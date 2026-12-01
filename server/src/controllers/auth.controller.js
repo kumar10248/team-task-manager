@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const AttendanceLog = require('../models/AttendanceLog');
+const { resolveClientIp } = require('../utils/ip');
 const Subscription = require('../models/Subscription');
 const { checkUserSubscriptionCoverage } = require('./subscription.controller');
 const { sendPasswordResetEmail } = require('../utils/email');
@@ -81,9 +82,17 @@ exports.signup = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name, email, and password are required',
+      });
+    }
+
     // Check for existing user (including soft-deleted accounts)
     const existing = await User.findOne({ email: email.toLowerCase() }).setOptions({ includeDeleted: true });
     if (existing) {
+      req.attemptedUser = existing;
       if (existing.isDeleted) {
         return res.status(409).json({
           success: false,
@@ -97,6 +106,8 @@ exports.signup = async (req, res) => {
     }
 
     const user = await User.create({ name, email, password });
+    req.user = user;
+    res.locals.activityNote = 'Account registered successfully';
     sendTokenResponse(user, 201, res);
   } catch (err) {
     if (err.name === 'ValidationError') {
@@ -124,7 +135,18 @@ exports.login = async (req, res) => {
     const user = await User.findOne({ email: email.toLowerCase() })
       .setOptions({ includeDeleted: true })
       .select('+password');
-    if (!user || !(await user.comparePassword(password))) {
+
+    if (user) {
+      req.attemptedUser = user;
+    }
+
+    if (!user) {
+      res.locals.activityNote = 'Failed login: account not found';
+      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    if (!(await user.comparePassword(password))) {
+      res.locals.activityNote = 'Failed login: wrong password';
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
 
@@ -145,6 +167,8 @@ exports.login = async (req, res) => {
     await bootstrapSuperAdminIfNeeded(user);
 
     await user.save({ validateBeforeSave: false });
+    req.user = user;
+    res.locals.activityNote = 'Logged in successfully';
 
     sendTokenResponse(user, 200, res);
   } catch (err) {
@@ -189,6 +213,8 @@ const autoClockOutIfExceeded = async (user) => {
       clockIn: clockInTime,
       clockOut: clockOutTime,
       durationMinutes: MAX_SHIFT_MINUTES,
+      clockInIp: user.lastClockInIp || null,
+      clockOutIp: null,
       autoClockedOut: true,
     });
 
@@ -575,11 +601,14 @@ exports.clockIn = async (req, res) => {
       user = await autoClockOutIfExceeded(user);
     }
 
+    const clientIp = resolveClientIp(req);
+
     user.isClockedIn = true;
     user.lastClockIn = new Date();
+    user.lastClockInIp = clientIp;
     await user.save({ validateBeforeSave: false });
 
-    res.json({ success: true, user: user.toPublicJSON() });
+    res.json({ success: true, user: user.toPublicJSON(), ip: clientIp });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
   }
@@ -593,6 +622,8 @@ exports.clockOut = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const clientIp = resolveClientIp(req);
 
     if (user.lastClockIn) {
       const now = new Date();
@@ -609,16 +640,19 @@ exports.clockOut = async (req, res) => {
         clockIn: clockInTime,
         clockOut: clockOutTime,
         durationMinutes,
+        clockInIp: user.lastClockInIp || null,
+        clockOutIp: clientIp,
         autoClockedOut: isAutoCapped,
       });
 
       user.lastClockOut = clockOutTime;
     }
 
+    user.lastClockOutIp = clientIp;
     user.isClockedIn = false;
     await user.save({ validateBeforeSave: false });
 
-    res.json({ success: true, user: user.toPublicJSON() });
+    res.json({ success: true, user: user.toPublicJSON(), ip: clientIp });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
   }

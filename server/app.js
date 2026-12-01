@@ -7,6 +7,7 @@ const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const compression = require('compression');
 const { globalApiLimiter } = require('./src/middleware/rateLimit.middleware');
+const { apiActivityLogger } = require('./src/middleware/activityLogger.middleware');
  
 const authRoutes = require('./src/routes/auth.route');
 const projectRoutes = require('./src/routes/project.route');
@@ -19,6 +20,7 @@ const paymentRoutes = require('./src/routes/payment.route');
 const intakeRoutes = require('./src/routes/intake.route');
  
 const app = express();
+app.set('trust proxy', 1);
  
 // ─── Middleware ──────────────────────────────────────────────────────────────
 app.use(helmet({
@@ -46,8 +48,11 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-razorpay-signature'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-razorpay-signature', 'X-Client-IP'],
 }));
+
+// Log every API request (including rate limits, failed logins/signups & invalid JSON)
+app.use('/api', apiActivityLogger);
 
 // Apply global rate limiting on all API routes
 app.use('/api', globalApiLimiter);

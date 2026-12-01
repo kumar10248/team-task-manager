@@ -168,7 +168,9 @@ export default function DashboardPage(): ReactElement {
       'User Name',
       'User Email',
       'Clock In',
+      'Check-In IP',
       'Clock Out',
+      'Check-Out IP',
       'Duration (Minutes)',
       'Duration (Formatted)',
       'Auto Clocked Out',
@@ -195,7 +197,9 @@ export default function DashboardPage(): ReactElement {
         escapeCSV(name),
         escapeCSV(email),
         escapeCSV(clockIn),
+        escapeCSV(log.clockInIp || '—'),
         escapeCSV(clockOut),
+        escapeCSV(log.clockOutIp || '—'),
         escapeCSV(durationMins),
         escapeCSV(formattedDuration),
         escapeCSV(autoClocked),
@@ -482,34 +486,40 @@ export default function DashboardPage(): ReactElement {
                 </div>
               </div>
 
-              <button
-                onClick={exportAttendanceCSV}
-                className="btn-secondary"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '8px 16px',
-                  fontSize: 13,
-                  fontFamily: 'Outfit, sans-serif',
-                  fontWeight: 500,
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                }}
-              >
-                <Download size={15} />
-                Export CSV
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <Link href="/attendance" className="btn-ghost" style={{ padding: '8px 14px', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  Full Attendance <ArrowRight size={14} />
+                </Link>
+                <button
+                  onClick={exportAttendanceCSV}
+                  className="btn-secondary"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '8px 16px',
+                    fontSize: 13,
+                    fontFamily: 'Outfit, sans-serif',
+                    fontWeight: 500,
+                    borderRadius: 10,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  <Download size={15} />
+                  Export CSV
+                </button>
+              </div>
             </div>
 
-            <div style={{ maxHeight: 360, overflowY: 'auto', paddingRight: 8 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
+            <div className="tf-scroll-x" style={{ maxHeight: 360, overflowY: 'auto', paddingRight: 8 }}>
+              <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', color: 'var(--text-secondary)', textAlign: 'left' }}>
                     <th style={{ padding: '12px 16px', fontWeight: 500 }}>User</th>
                     <th style={{ padding: '12px 16px', fontWeight: 500 }}>Clock In</th>
                     <th style={{ padding: '12px 16px', fontWeight: 500 }}>Clock Out</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 500 }}>IPs (In / Out)</th>
                     <th style={{ padding: '12px 16px', fontWeight: 500 }}>Duration</th>
                     <th style={{ padding: '12px 16px', fontWeight: 500, textAlign: 'right' }}>Type</th>
                   </tr>
@@ -537,6 +547,9 @@ export default function DashboardPage(): ReactElement {
                         </td>
                         <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{new Date(log.clockIn).toLocaleString()}</td>
                         <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{new Date(log.clockOut).toLocaleString()}</td>
+                        <td style={{ padding: '12px 16px', color: 'var(--text-muted)', fontFamily: 'DM Mono, monospace', fontSize: 12 }}>
+                          {log.clockInIp || '—'} / {log.clockOutIp || '—'}
+                        </td>
                         <td style={{ padding: '12px 16px', color: 'var(--text-primary)', fontWeight: 500 }}>
                           {Math.floor(log.durationMinutes / 60)}h {log.durationMinutes % 60}m
                         </td>

@@ -139,7 +139,7 @@ exports.getDashboard = async (req, res) => {
       // 9. Team Attendance across projects user belongs to
       projectIds.length > 0
         ? ProjectMember.find({ project: { $in: projectIds } })
-            .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut')
+            .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockOutIp')
             .lean()
         : Promise.resolve([]),
     ]);
@@ -186,6 +186,8 @@ exports.getDashboard = async (req, res) => {
           isClockedIn: memberUser.isClockedIn,
           lastClockIn: memberUser.lastClockIn,
           lastClockOut: memberUser.lastClockOut,
+          lastClockInIp: memberUser.lastClockInIp || null,
+          lastClockOutIp: memberUser.lastClockOutIp || null,
         });
       }
     }
@@ -350,13 +352,19 @@ exports.getAttendanceLogs = async (req, res) => {
       await autoClockOutIfExceeded(u);
     }
 
-    const logs = await AttendanceLog.find({ user: { $in: targetUsers } })
-      .populate('user', 'name email avatar')
-      .sort({ clockIn: -1 })
-      .limit(100)
-      .lean();
+    const [logs, teamDocs] = await Promise.all([
+      AttendanceLog.find({ user: { $in: targetUsers } })
+        .populate('user', 'name email avatar')
+        .sort({ clockIn: -1 })
+        .limit(200)
+        .lean(),
+      User.find({ _id: { $in: targetUsers } })
+        .select('name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockOutIp')
+        .sort({ isClockedIn: -1, name: 1 })
+        .lean(),
+    ]);
 
-    res.json({ success: true, logs });
+    res.json({ success: true, logs, teamAttendance: teamDocs });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch attendance logs' });
   }

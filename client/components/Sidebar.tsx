@@ -7,7 +7,7 @@ import { authApi } from '../lib/api';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Settings, LogOut,
   Zap, Bell, LucideIcon, Search, Video, CreditCard, Crown,
-  Sparkles, ArrowRight, Menu, X
+  Sparkles, ArrowRight, Menu, X, Clock
 } from 'lucide-react';
 import NotificationsPanel from './NotificationsPanel';
 import CommandPalette from './CommandPalette';
@@ -15,12 +15,13 @@ import CommandPalette from './CommandPalette';
 interface NavItem { label: string; href: string; icon: LucideIcon }
 
 const nav: NavItem[] = [
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Projects',  href: '/projects',  icon: FolderKanban },
-  { label: 'My Tasks',  href: '/tasks',     icon: CheckSquare },
-  { label: 'Meetings',  href: '/meetings',  icon: Video },
-  { label: 'Billing',   href: '/billing',   icon: CreditCard },
-  { label: 'Settings',  href: '/settings',  icon: Settings },
+  { label: 'Dashboard',  href: '/dashboard',  icon: LayoutDashboard },
+  { label: 'Projects',   href: '/projects',   icon: FolderKanban },
+  { label: 'My Tasks',   href: '/tasks',      icon: CheckSquare },
+  { label: 'Attendance', href: '/attendance', icon: Clock },
+  { label: 'Meetings',   href: '/meetings',   icon: Video },
+  { label: 'Billing',    href: '/billing',    icon: CreditCard },
+  { label: 'Settings',   href: '/settings',   icon: Settings },
 ];
 
 export default function Sidebar() {
@@ -170,7 +171,7 @@ export default function Sidebar() {
           return (
             <Link key={href} href={href} onClick={() => isDrawer && setMobileOpen(false)} style={{ textDecoration:'none' }}>
               <div style={{
-                display:'flex', alignItems:'center', gap:12, padding:'9px 14px',
+                display:'flex', alignItems:'center', gap:12, padding:'8px 14px',
                 borderRadius:10, cursor:'pointer', transition:'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                 background: active ? 'rgba(129, 140, 248, 0.1)' : 'transparent',
                 color: active ? 'var(--text-primary)' : 'var(--text-secondary)',

@@ -12,6 +12,7 @@ const Module = require('../models/Module');
 const Doc = require('../models/Doc');
 const IntakeTicket = require('../models/IntakeTicket');
 const AttendanceLog = require('../models/AttendanceLog');
+const ApiActivityLog = require('../models/ApiActivityLog');
 const Subscription = require('../models/Subscription');
 const Notification = require('../models/Notification');
 const { permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
@@ -1368,5 +1369,88 @@ exports.impersonateUser = async (req, res) => {
   } catch (err) {
     console.error('Admin impersonateUser error:', err);
     res.status(500).json({ success: false, message: 'Failed to open live user view' });
+  }
+};
+
+/**
+ * GET /api/admin/activity
+ * Lists every recorded API request with IP address, user, method, path, status, and duration.
+ * Query: ?search=...&method=GET|POST|...&status=2xx|4xx|5xx&userId=...&page=1&limit=50
+ */
+exports.getApiActivity = async (req, res) => {
+  try {
+    const {
+      search = '',
+      method = 'ALL',
+      status = 'all',
+      userId = '',
+      page = 1,
+      limit = 50,
+    } = req.query;
+
+    const filter = {};
+
+    if (method && method !== 'ALL') {
+      filter.method = String(method).toUpperCase();
+    }
+
+    if (status === '2xx') {
+      filter.statusCode = { $gte: 200, $lt: 300 };
+    } else if (status === '4xx') {
+      filter.statusCode = { $gte: 400, $lt: 500 };
+    } else if (status === '5xx') {
+      filter.statusCode = { $gte: 500 };
+    }
+
+    if (userId && mongoose.Types.ObjectId.isValid(String(userId))) {
+      filter.user = userId;
+    }
+
+    const q = String(search || '').trim();
+    if (q) {
+      const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [
+        { path: regex },
+        { ip: regex },
+        { userName: regex },
+        { userEmail: regex },
+        { outcomeMessage: regex },
+      ];
+    }
+
+    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+    const parsedLimit = Math.min(150, Math.max(10, parseInt(limit, 10) || 50));
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const [logs, totalCount, totalLast24h, uniqueIps24h, errorsLast24h] = await Promise.all([
+      ApiActivityLog.find(filter)
+        .populate('user', 'name email avatar isSuperAdmin')
+        .populate('impersonatedBy', 'name email')
+        .sort({ createdAt: -1 })
+        .skip((parsedPage - 1) * parsedLimit)
+        .limit(parsedLimit)
+        .lean(),
+      ApiActivityLog.countDocuments(filter),
+      ApiActivityLog.countDocuments({ createdAt: { $gte: since24h } }),
+      ApiActivityLog.distinct('ip', { createdAt: { $gte: since24h }, ip: { $ne: null } }),
+      ApiActivityLog.countDocuments({ createdAt: { $gte: since24h }, statusCode: { $gte: 400 } }),
+    ]);
+
+    res.json({
+      success: true,
+      logs,
+      totalCount,
+      page: parsedPage,
+      limit: parsedLimit,
+      totalPages: Math.max(1, Math.ceil(totalCount / parsedLimit)),
+      stats: {
+        totalLast24h,
+        uniqueIpsLast24h: uniqueIps24h.length,
+        errorsLast24h,
+      },
+    });
+  } catch (err) {
+    console.error('Admin getApiActivity error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load API activity logs' });
   }
 };

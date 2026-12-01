@@ -121,6 +121,14 @@ export default function CommandPalette() {
       action: () => navigateTo('/tasks'),
     },
     {
+      id: 'nav-attendance',
+      title: 'Attendance',
+      subtitle: 'Check in/out & view team shift logs',
+      icon: Clock,
+      category: 'Navigation',
+      action: () => navigateTo('/attendance'),
+    },
+    {
       id: 'nav-meetings',
       title: 'Meetings',
       subtitle: 'Schedule video calls & view agendas',

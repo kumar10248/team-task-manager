@@ -49,6 +49,14 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    lastClockInIp: {
+      type: String,
+      default: null,
+    },
+    lastClockOutIp: {
+      type: String,
+      default: null,
+    },
     projectAddPrivacy: {
       type: String,
       enum: ['anyone', 'nobody', 'request'],
@@ -108,6 +116,8 @@ userSchema.methods.toPublicJSON = function () {
     isClockedIn: this.isClockedIn,
     lastClockIn: this.lastClockIn,
     lastClockOut: this.lastClockOut,
+    lastClockInIp: this.lastClockInIp || null,
+    lastClockOutIp: this.lastClockOutIp || null,
     projectAddPrivacy: this.projectAddPrivacy || 'anyone',
     isSuperAdmin: Boolean(this.isSuperAdmin),
     isActive: this.isActive !== false,

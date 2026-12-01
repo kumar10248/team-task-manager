@@ -9,6 +9,7 @@ router.use(protect);
 router.use(requireSuperAdmin);
 
 router.get('/metrics', adminController.getMetrics);
+router.get('/activity', adminController.getApiActivity);
 
 // User directory, full account inspection, custom subscription access, role & deletion
 router.get('/users', adminController.getUsers);

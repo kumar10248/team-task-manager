@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
-import { authApi, subscriptionApi, tokenHelpers, User, Subscription } from './api';
+import { authApi, subscriptionApi, tokenHelpers, fetchClientIp, User, Subscription } from './api';
 
 interface AuthContextValue {
   user: User | null;
@@ -50,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let isMounted = true;
+    void fetchClientIp();
     (async () => {
       try {
         const d = await authApi.getMe();

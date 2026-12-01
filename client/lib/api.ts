@@ -16,6 +16,8 @@ export interface User {
   isClockedIn?: boolean;
   lastClockIn?: string;
   lastClockOut?: string;
+  lastClockInIp?: string | null;
+  lastClockOutIp?: string | null;
   projectAddPrivacy?: ProjectAddPrivacy;
   isSuperAdmin?: boolean;
   isActive?: boolean;
@@ -179,9 +181,14 @@ interface ApiError extends Error {
 
 async function request<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
+  if (typeof window !== 'undefined' && !cachedClientIp) {
+    // Non-blocking warm-up so subsequent requests include client IP header
+    void fetchClientIp();
+  }
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(cachedClientIp ? { 'X-Client-IP': cachedClientIp } : {}),
     ...(options.headers as Record<string, string> | undefined),
   };
 
@@ -222,13 +229,51 @@ const del   = <T>(path: string, opts?: RequestInit) => request<T>(path, { method
 
 export interface AuthResponse { success: boolean; token: string; user: User }
 
+let cachedClientIp: string | null = null;
+
+export async function fetchClientIp(forceRefresh = false): Promise<string | undefined> {
+  if (!forceRefresh && cachedClientIp) return cachedClientIp;
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1800);
+    const res = await fetch('https://api64.ipify.org?format=json', {
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    clearTimeout(timer);
+    if (!res.ok) return undefined;
+    const data = await res.json();
+    if (typeof data?.ip === 'string' && data.ip.trim()) {
+      const trimmed = data.ip.trim();
+      cachedClientIp = trimmed;
+      return trimmed;
+    }
+  } catch {
+    // Offline or blocked public IP lookup; server will still fall back to request IP
+  }
+  return undefined;
+}
+
 export const authApi = {
-  signup:         (d: { name: string; email: string; password: string }) => post<AuthResponse>('/auth/signup', d),
-  login:          (d: { email: string; password: string })               => post<AuthResponse>('/auth/login', d),
+  signup:         async (d: { name: string; email: string; password: string }) => {
+    await fetchClientIp();
+    return post<AuthResponse>('/auth/signup', d);
+  },
+  login:          async (d: { email: string; password: string }) => {
+    await fetchClientIp();
+    return post<AuthResponse>('/auth/login', d);
+  },
   logout:         ()                                                      => post<{ success: boolean; message: string }>('/auth/logout', {}),
   stopImpersonation: ()                                                   => post<AuthResponse>('/auth/stop-impersonation', {}),
-  forgotPassword: (d: { email: string })                                 => post<{ success: boolean; message: string }>('/auth/forgot-password', d),
-  resetPassword:  (d: { email: string; code: string; newPassword: string }) => post<{ success: boolean; message: string }>('/auth/reset-password', d),
+  forgotPassword: async (d: { email: string }) => {
+    await fetchClientIp();
+    return post<{ success: boolean; message: string }>('/auth/forgot-password', d);
+  },
+  resetPassword:  async (d: { email: string; code: string; newPassword: string }) => {
+    await fetchClientIp();
+    return post<{ success: boolean; message: string }>('/auth/reset-password', d);
+  },
   getMe:          ()                                                      => get<{
     success: boolean;
     user: User;
@@ -243,8 +288,14 @@ export const authApi = {
   uploadAvatar:   (image: string)                                         => post<{ success: boolean; message: string; avatar: string; user: User; isCloudinary: boolean }>('/auth/avatar', { image }),
   deleteAvatar:   ()                                                      => del<{ success: boolean; message: string; user: User }>('/auth/avatar'),
   changePassword: (d: { currentPassword: string; newPassword: string }) => post<AuthResponse>('/auth/change-password', d),
-  clockIn:        ()                                                      => post<{ success: boolean; user: User }>('/auth/clock-in', {}),
-  clockOut:       ()                                                      => post<{ success: boolean; user: User }>('/auth/clock-out', {}),
+  clockIn:        async (ip?: string)                                     => {
+    const resolvedIp = ip ?? (await fetchClientIp(true));
+    return post<{ success: boolean; user: User; ip?: string | null }>('/auth/clock-in', resolvedIp ? { ip: resolvedIp } : {});
+  },
+  clockOut:       async (ip?: string)                                     => {
+    const resolvedIp = ip ?? (await fetchClientIp(true));
+    return post<{ success: boolean; user: User; ip?: string | null }>('/auth/clock-out', resolvedIp ? { ip: resolvedIp } : {});
+  },
 };
 
 // ─── Projects ────────────────────────────────────────────────────────────────
@@ -478,13 +529,27 @@ export interface AttendanceLog {
   clockIn: string;
   clockOut: string;
   durationMinutes: number;
+  clockInIp?: string | null;
+  clockOutIp?: string | null;
   autoClockedOut?: boolean;
+}
+
+export interface TeamAttendanceMember {
+  _id: string;
+  name: string;
+  email: string;
+  avatar: string | null;
+  isClockedIn?: boolean;
+  lastClockIn?: string | null;
+  lastClockOut?: string | null;
+  lastClockInIp?: string | null;
+  lastClockOutIp?: string | null;
 }
 
 export const dashboardApi = {
   get:        ()          => get<{ success: boolean; dashboard: DashboardData }>('/dashboard'),
   getProject: (pid: string) => get<{ success: boolean; stats: unknown }>(`/dashboard/project/${pid}`),
-  getAttendanceLogs: ()     => get<{ success: boolean; logs: AttendanceLog[] }>('/dashboard/attendance-logs'),
+  getAttendanceLogs: ()     => get<{ success: boolean; logs: AttendanceLog[]; teamAttendance?: TeamAttendanceMember[] }>('/dashboard/attendance-logs'),
 };
 
 // ─── Notifications ─────────────────────────────────────────────────────────────
@@ -952,8 +1017,48 @@ export interface AdminProject {
   taskStats: { total: number; done: number };
 }
 
+export interface ApiActivityItem {
+  _id: string;
+  user: { _id: string; name: string; email: string; avatar?: string | null; isSuperAdmin?: boolean } | null;
+  userName?: string | null;
+  userEmail?: string | null;
+  method: string;
+  path: string;
+  statusCode: number;
+  ip?: string | null;
+  userAgent?: string | null;
+  durationMs: number;
+  outcomeMessage?: string | null;
+  impersonatedBy?: { _id: string; name: string; email: string } | null;
+  createdAt: string;
+}
+
+export interface AdminActivityResponse {
+  success: boolean;
+  logs: ApiActivityItem[];
+  totalCount: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  stats: {
+    totalLast24h: number;
+    uniqueIpsLast24h: number;
+    errorsLast24h: number;
+  };
+}
+
 export const adminApi = {
   getMetrics: () => get<{ success: boolean; metrics: AdminMetrics }>('/admin/metrics'),
+  getActivity: (params: { search?: string; method?: string; status?: string; userId?: string; page?: number; limit?: number } = {}) => {
+    const cleanParams: Record<string, string> = {};
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v) !== '') {
+        cleanParams[k] = String(v);
+      }
+    });
+    const qs = new URLSearchParams(cleanParams).toString();
+    return get<AdminActivityResponse>(`/admin/activity${qs ? `?${qs}` : ''}`);
+  },
   getUsers: (params: { search?: string; status?: string; plan?: string; page?: number; limit?: number } = {}) => {
     const qs = new URLSearchParams(params as Record<string, string>).toString();
     return get<{ success: boolean; users: AdminUser[]; totalCount: number; page: number; limit: number }>(`/admin/users${qs ? `?${qs}` : ''}`);
