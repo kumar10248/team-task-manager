@@ -477,9 +477,16 @@ exports.toggleUserStatus = async (req, res) => {
       });
     }
 
+    const updatePayload = { isActive: Boolean(isActive) };
+    if (Boolean(isActive)) {
+      updatePayload.failedLoginAttempts = 0;
+      updatePayload.lockUntil = null;
+      updatePayload.lastFailedLoginAt = null;
+    }
+
     const user = await User.findByIdAndUpdate(
       id,
-      { isActive: Boolean(isActive) },
+      updatePayload,
       { new: true }
     );
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1447,6 +1454,7 @@ exports.getApiActivity = async (req, res) => {
         totalLast24h,
         uniqueIpsLast24h: uniqueIps24h.length,
         errorsLast24h,
+        retentionDays: ApiActivityLog.API_ACTIVITY_TTL_DAYS || 60,
       },
     });
   } catch (err) {

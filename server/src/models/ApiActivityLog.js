@@ -1,5 +1,11 @@
 const mongoose = require('mongoose');
 
+const rawTtlDays = parseInt(process.env.API_ACTIVITY_TTL_DAYS || '60', 10);
+const API_ACTIVITY_TTL_DAYS = Number.isFinite(rawTtlDays)
+  ? Math.min(365, Math.max(7, rawTtlDays))
+  : 60;
+const TTL_SECONDS = API_ACTIVITY_TTL_DAYS * 24 * 60 * 60;
+
 const apiActivityLogSchema = new mongoose.Schema(
   {
     user: {
@@ -28,7 +34,17 @@ const apiActivityLogSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    // Authoritative server-observed IP (trusted proxy req.ip / socket)
     ip: {
+      type: String,
+      default: null,
+    },
+    serverIp: {
+      type: String,
+      default: null,
+    },
+    // Supplementary IP reported by client (body / X-Client-IP header), never trusted over serverIp
+    clientReportedIp: {
       type: String,
       default: null,
     },
@@ -55,9 +71,13 @@ const apiActivityLogSchema = new mongoose.Schema(
   }
 );
 
-apiActivityLogSchema.index({ createdAt: -1 });
+// MongoDB TTL auto-expiration keeps collection bounded and queries fast
+apiActivityLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: TTL_SECONDS });
 apiActivityLogSchema.index({ ip: 1, createdAt: -1 });
 apiActivityLogSchema.index({ user: 1, createdAt: -1 });
 apiActivityLogSchema.index({ method: 1, statusCode: 1, createdAt: -1 });
 
-module.exports = mongoose.model('ApiActivityLog', apiActivityLogSchema);
+const ApiActivityLog = mongoose.model('ApiActivityLog', apiActivityLogSchema);
+ApiActivityLog.API_ACTIVITY_TTL_DAYS = API_ACTIVITY_TTL_DAYS;
+
+module.exports = ApiActivityLog;

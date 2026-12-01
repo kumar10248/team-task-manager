@@ -139,7 +139,7 @@ exports.getDashboard = async (req, res) => {
       // 9. Team Attendance across projects user belongs to
       projectIds.length > 0
         ? ProjectMember.find({ project: { $in: projectIds } })
-            .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockOutIp')
+            .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockInReportedIp lastClockOutIp lastClockOutReportedIp')
             .lean()
         : Promise.resolve([]),
     ]);
@@ -187,7 +187,9 @@ exports.getDashboard = async (req, res) => {
           lastClockIn: memberUser.lastClockIn,
           lastClockOut: memberUser.lastClockOut,
           lastClockInIp: memberUser.lastClockInIp || null,
+          lastClockInReportedIp: memberUser.lastClockInReportedIp || null,
           lastClockOutIp: memberUser.lastClockOutIp || null,
+          lastClockOutReportedIp: memberUser.lastClockOutReportedIp || null,
         });
       }
     }
@@ -359,7 +361,7 @@ exports.getAttendanceLogs = async (req, res) => {
         .limit(200)
         .lean(),
       User.find({ _id: { $in: targetUsers } })
-        .select('name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockOutIp')
+        .select('name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockInReportedIp lastClockOutIp lastClockOutReportedIp')
         .sort({ isClockedIn: -1, name: 1 })
         .lean(),
     ]);

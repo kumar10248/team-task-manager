@@ -522,7 +522,7 @@ export default function SuperAdminPage() {
 
   const exportActivityCSV = () => {
     if (activityLogs.length === 0) return;
-    const headers = ['Timestamp', 'Method', 'Path', 'Status', 'Outcome', 'IP Address', 'User', 'Email', 'Duration (ms)'];
+    const headers = ['Timestamp', 'Method', 'Path', 'Status', 'Outcome', 'Server IP', 'Client Reported IP', 'User', 'Email', 'Duration (ms)'];
     const escapeCSV = (val: string | number | null | undefined) => {
       const s = String(val ?? '');
       return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
@@ -533,7 +533,8 @@ export default function SuperAdminPage() {
       escapeCSV(log.path),
       escapeCSV(log.statusCode),
       escapeCSV(log.outcomeMessage || ''),
-      escapeCSV(log.ip || '—'),
+      escapeCSV(log.serverIp || log.ip || '—'),
+      escapeCSV(log.clientReportedIp || '—'),
       escapeCSV(log.user?.name || log.userName || 'Guest / Public'),
       escapeCSV(log.user?.email || log.userEmail || '—'),
       escapeCSV(log.durationMs ?? 0),
@@ -1617,6 +1618,10 @@ export default function SuperAdminPage() {
                   <div style={{ fontSize: 11, color: '#fca5a5', textTransform: 'uppercase', letterSpacing: '0.05em' }}>4xx / 5xx Errors (24h)</div>
                   <div style={{ fontSize: 22, fontWeight: 700, color: '#f87171', marginTop: 2 }}>{activityStats.errorsLast24h}</div>
                 </div>
+                <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.2)' }}>
+                  <div style={{ fontSize: 11, color: '#86efac', textTransform: 'uppercase', letterSpacing: '0.05em' }}>TTL Auto-Retention</div>
+                  <div style={{ fontSize: 22, fontWeight: 700, color: '#4ade80', marginTop: 2 }}>{activityStats.retentionDays ?? 60} days</div>
+                </div>
               </div>
             )}
 
@@ -1736,13 +1741,27 @@ export default function SuperAdminPage() {
                               )}
                             </td>
                             <td style={{ padding: '11px 12px' }}>
-                              {log.ip ? (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.25)', padding: '2px 8px', borderRadius: 6 }}>
-                                  <Globe size={11} /> {log.ip}
-                                </span>
-                              ) : (
-                                <span style={{ color: 'var(--text-muted)' }}>—</span>
-                              )}
+                              {(() => {
+                                const authIp = log.serverIp || log.ip;
+                                const repIp = log.clientReportedIp;
+                                const differs = Boolean(authIp && repIp && authIp !== repIp);
+                                return (
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
+                                    {authIp ? (
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.25)', padding: '2px 8px', borderRadius: 6 }} title="Authoritative server-observed IP">
+                                        <Globe size={11} /> {authIp}
+                                      </span>
+                                    ) : (
+                                      <span style={{ color: 'var(--text-muted)' }}>—</span>
+                                    )}
+                                    {differs && (
+                                      <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: '#fbbf24', background: 'rgba(251, 191, 36, 0.08)', border: '1px solid rgba(251, 191, 36, 0.2)', padding: '1px 6px', borderRadius: 5 }} title="Client-reported IP header differs from server-observed IP">
+                                        Client: {repIp}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })()}
                             </td>
                             <td style={{ padding: '11px 12px', fontSize: 12 }}>
                               {(displayUserName || displayUserEmail) ? (

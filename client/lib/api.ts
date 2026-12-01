@@ -17,7 +17,9 @@ export interface User {
   lastClockIn?: string;
   lastClockOut?: string;
   lastClockInIp?: string | null;
+  lastClockInReportedIp?: string | null;
   lastClockOutIp?: string | null;
+  lastClockOutReportedIp?: string | null;
   projectAddPrivacy?: ProjectAddPrivacy;
   isSuperAdmin?: boolean;
   isActive?: boolean;
@@ -543,7 +545,9 @@ export interface AttendanceLog {
   clockOut: string;
   durationMinutes: number;
   clockInIp?: string | null;
+  clockInReportedIp?: string | null;
   clockOutIp?: string | null;
+  clockOutReportedIp?: string | null;
   autoClockedOut?: boolean;
 }
 
@@ -556,7 +560,9 @@ export interface TeamAttendanceMember {
   lastClockIn?: string | null;
   lastClockOut?: string | null;
   lastClockInIp?: string | null;
+  lastClockInReportedIp?: string | null;
   lastClockOutIp?: string | null;
+  lastClockOutReportedIp?: string | null;
 }
 
 export const dashboardApi = {
@@ -1039,6 +1045,8 @@ export interface ApiActivityItem {
   path: string;
   statusCode: number;
   ip?: string | null;
+  serverIp?: string | null;
+  clientReportedIp?: string | null;
   userAgent?: string | null;
   durationMs: number;
   outcomeMessage?: string | null;
@@ -1057,6 +1065,7 @@ export interface AdminActivityResponse {
     totalLast24h: number;
     uniqueIpsLast24h: number;
     errorsLast24h: number;
+    retentionDays?: number;
   };
 }
 

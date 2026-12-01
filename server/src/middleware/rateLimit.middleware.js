@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
 /**
  * Strict authentication limiter (login, signup)
@@ -12,6 +12,29 @@ const authLimiter = rateLimit({
   message: {
     success: false,
     message: 'Too many authentication attempts from this IP. Please try again after 15 minutes.',
+  },
+});
+
+/**
+ * Per-account failed login rate limiter (defends against rotating-IP bursts in memory;
+ * persistent DB-backed exponential backoff lockout runs in auth.controller.login).
+ */
+const accountLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (email) {
+      return `acct:${email}`;
+    }
+    return ipKeyGenerator(req.ip || '127.0.0.1');
+  },
+  message: {
+    success: false,
+    message: 'Too many failed login attempts for this account. Please wait and try again shortly.',
   },
 });
 
@@ -62,6 +85,7 @@ const globalApiLimiter = rateLimit({
 
 module.exports = {
   authLimiter,
+  accountLoginLimiter,
   passwordResetLimiter,
   publicIntakeLimiter,
   globalApiLimiter,

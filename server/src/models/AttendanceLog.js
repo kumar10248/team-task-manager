@@ -23,7 +23,15 @@ const attendanceLogSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    clockInReportedIp: {
+      type: String,
+      default: null,
+    },
     clockOutIp: {
+      type: String,
+      default: null,
+    },
+    clockOutReportedIp: {
       type: String,
       default: null,
     },

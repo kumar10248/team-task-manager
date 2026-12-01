@@ -2,7 +2,12 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const AttendanceLog = require('../models/AttendanceLog');
-const { resolveClientIp } = require('../utils/ip');
+const { resolveIpPair } = require('../utils/ip');
+
+const LOGIN_LOCK_THRESHOLD = 5;
+const STALE_FAILED_WINDOW_MS = 30 * 60 * 1000;
+const BASE_LOCK_MINUTES = 5;
+const MAX_LOCK_MINUTES = 60;
 const Subscription = require('../models/Subscription');
 const { checkUserSubscriptionCoverage } = require('./subscription.controller');
 const { sendPasswordResetEmail } = require('../utils/email');
@@ -131,10 +136,10 @@ exports.login = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
 
-    // Explicitly select password (it has select:false)
+    // Explicitly select password & brute-force lockout fields (select:false)
     const user = await User.findOne({ email: email.toLowerCase() })
       .setOptions({ includeDeleted: true })
-      .select('+password');
+      .select('+password +failedLoginAttempts +lockUntil +lastFailedLoginAt');
 
     if (user) {
       req.attemptedUser = user;
@@ -142,11 +147,6 @@ exports.login = async (req, res) => {
 
     if (!user) {
       res.locals.activityNote = 'Failed login: account not found';
-      return res.status(401).json({ success: false, message: 'Invalid email or password' });
-    }
-
-    if (!(await user.comparePassword(password))) {
-      res.locals.activityNote = 'Failed login: wrong password';
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
 
@@ -161,6 +161,49 @@ exports.login = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Account is deactivated' });
     }
 
+    // Check active per-account exponential lockout before checking password
+    if (user.lockUntil && new Date(user.lockUntil).getTime() > Date.now()) {
+      const retryMins = Math.max(1, Math.ceil((new Date(user.lockUntil).getTime() - Date.now()) / 60000));
+      res.locals.activityNote = `Blocked: account locked (${retryMins}m remaining)`;
+      return res.status(429).json({
+        success: false,
+        message: `Too many failed login attempts for this account. Please try again in ${retryMins} minute${retryMins === 1 ? '' : 's'}, or use Forgot Password to unlock.`,
+      });
+    }
+
+    if (!(await user.comparePassword(password))) {
+      const nowMs = Date.now();
+      const lastFailedMs = user.lastFailedLoginAt ? new Date(user.lastFailedLoginAt).getTime() : 0;
+      const isStaleWindow = !lastFailedMs || nowMs - lastFailedMs > STALE_FAILED_WINDOW_MS;
+      const nextAttempts = isStaleWindow ? 1 : (user.failedLoginAttempts || 0) + 1;
+
+      user.failedLoginAttempts = nextAttempts;
+      user.lastFailedLoginAt = new Date(nowMs);
+
+      if (nextAttempts >= LOGIN_LOCK_THRESHOLD) {
+        const lockMinutes = Math.min(
+          MAX_LOCK_MINUTES,
+          BASE_LOCK_MINUTES * Math.pow(2, nextAttempts - LOGIN_LOCK_THRESHOLD)
+        );
+        user.lockUntil = new Date(nowMs + lockMinutes * 60 * 1000);
+        await user.save({ validateBeforeSave: false });
+        res.locals.activityNote = `Account locked (${lockMinutes}m) after ${nextAttempts} failed login attempts`;
+        return res.status(429).json({
+          success: false,
+          message: `Account temporarily locked for ${lockMinutes} minute${lockMinutes === 1 ? '' : 's'} due to repeated failed login attempts.`,
+        });
+      }
+
+      user.lockUntil = null;
+      await user.save({ validateBeforeSave: false });
+      res.locals.activityNote = `Failed login: wrong password (attempt ${nextAttempts}/${LOGIN_LOCK_THRESHOLD})`;
+      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    // Successful login: clear any prior failed-attempt counters/locks
+    user.failedLoginAttempts = 0;
+    user.lockUntil = null;
+    user.lastFailedLoginAt = null;
     user.lastLogin = new Date();
 
     // Secure auto-bootstrap super admin if eligible
@@ -214,7 +257,9 @@ const autoClockOutIfExceeded = async (user) => {
       clockOut: clockOutTime,
       durationMinutes: MAX_SHIFT_MINUTES,
       clockInIp: user.lastClockInIp || null,
+      clockInReportedIp: user.lastClockInReportedIp || null,
       clockOutIp: null,
+      clockOutReportedIp: null,
       autoClockedOut: true,
     });
 
@@ -570,11 +615,14 @@ exports.resetPassword = async (req, res) => {
       });
     }
 
-    // Password reset successful: update password and wipe reset token state
+    // Password reset successful: update password, wipe reset token state & unlock account
     user.password = newPassword;
     user.resetPasswordCode = undefined;
     user.resetPasswordExpires = undefined;
     user.resetPasswordAttempts = 0;
+    user.failedLoginAttempts = 0;
+    user.lockUntil = null;
+    user.lastFailedLoginAt = null;
     await user.save();
 
     res.json({
@@ -601,14 +649,20 @@ exports.clockIn = async (req, res) => {
       user = await autoClockOutIfExceeded(user);
     }
 
-    const clientIp = resolveClientIp(req);
+    const { serverIp, clientReportedIp } = resolveIpPair(req);
 
     user.isClockedIn = true;
     user.lastClockIn = new Date();
-    user.lastClockInIp = clientIp;
+    user.lastClockInIp = serverIp;
+    user.lastClockInReportedIp = clientReportedIp;
     await user.save({ validateBeforeSave: false });
 
-    res.json({ success: true, user: user.toPublicJSON(), ip: clientIp });
+    res.json({
+      success: true,
+      user: user.toPublicJSON(),
+      ip: serverIp,
+      reportedIp: clientReportedIp,
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
   }
@@ -623,7 +677,7 @@ exports.clockOut = async (req, res) => {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-    const clientIp = resolveClientIp(req);
+    const { serverIp, clientReportedIp } = resolveIpPair(req);
 
     if (user.lastClockIn) {
       const now = new Date();
@@ -641,18 +695,26 @@ exports.clockOut = async (req, res) => {
         clockOut: clockOutTime,
         durationMinutes,
         clockInIp: user.lastClockInIp || null,
-        clockOutIp: clientIp,
+        clockInReportedIp: user.lastClockInReportedIp || null,
+        clockOutIp: serverIp,
+        clockOutReportedIp: clientReportedIp,
         autoClockedOut: isAutoCapped,
       });
 
       user.lastClockOut = clockOutTime;
     }
 
-    user.lastClockOutIp = clientIp;
+    user.lastClockOutIp = serverIp;
+    user.lastClockOutReportedIp = clientReportedIp;
     user.isClockedIn = false;
     await user.save({ validateBeforeSave: false });
 
-    res.json({ success: true, user: user.toPublicJSON(), ip: clientIp });
+    res.json({
+      success: true,
+      user: user.toPublicJSON(),
+      ip: serverIp,
+      reportedIp: clientReportedIp,
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
   }

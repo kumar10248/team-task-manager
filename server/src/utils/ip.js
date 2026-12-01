@@ -16,26 +16,40 @@ function sanitizeIp(raw) {
 }
 
 /**
- * Resolves the client IP address from an explicit value (e.g. body/header) or request headers/socket.
+ * Resolves both the authoritative server-observed IP (trusted proxy req.ip / socket)
+ * and the optional client-reported IP (body.ip / X-Client-IP header) separately,
+ * preventing clients from spoofing authoritative audit/attendance logs.
  */
-function resolveClientIp(req, explicitIp = null) {
-  const clientSuppliedIp = sanitizeIp(explicitIp ?? req.body?.ip ?? req.headers?.['x-client-ip']);
-  const serverObservedIp = sanitizeIp(
-    req.headers?.['cf-connecting-ip'] ||
-      req.headers?.['x-real-ip'] ||
+function resolveIpPair(req, explicitClientIp = null) {
+  const serverIp = sanitizeIp(
+    req.ip ||
+      req.socket?.remoteAddress ||
       req.headers?.['x-forwarded-for'] ||
-      req.ip ||
-      req.socket?.remoteAddress
+      req.headers?.['x-real-ip'] ||
+      req.headers?.['cf-connecting-ip']
   );
 
-  // Prefer validated client-supplied IP when non-loopback or when server sees loopback (local dev)
-  if (clientSuppliedIp) {
-    return clientSuppliedIp;
-  }
-  return serverObservedIp || null;
+  const clientReportedIp = sanitizeIp(
+    explicitClientIp ?? req.body?.ip ?? req.headers?.['x-client-ip']
+  );
+
+  return {
+    serverIp: serverIp || null,
+    clientReportedIp: clientReportedIp || null,
+  };
+}
+
+/**
+ * Backwards-compatible helper returning the authoritative server IP (falling back
+ * to clientReportedIp only if serverIp is unavailable).
+ */
+function resolveClientIp(req, explicitClientIp = null) {
+  const { serverIp, clientReportedIp } = resolveIpPair(req, explicitClientIp);
+  return serverIp || clientReportedIp || null;
 }
 
 module.exports = {
   sanitizeIp,
+  resolveIpPair,
   resolveClientIp,
 };

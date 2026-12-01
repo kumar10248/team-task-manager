@@ -193,9 +193,11 @@ export default function AttendancePage() {
       'User Name',
       'User Email',
       'Check In',
-      'Check-In IP',
+      'Check-In Server IP',
+      'Check-In Client IP',
       'Check Out',
-      'Check-Out IP',
+      'Check-Out Server IP',
+      'Check-Out Client IP',
       'Duration (Minutes)',
       'Duration (Formatted)',
       'Session Type',
@@ -216,8 +218,10 @@ export default function AttendancePage() {
         escapeCSV(log.user?.email || 'N/A'),
         escapeCSV(new Date(log.clockIn).toLocaleString()),
         escapeCSV(log.clockInIp || '—'),
+        escapeCSV(log.clockInReportedIp || '—'),
         escapeCSV(new Date(log.clockOut).toLocaleString()),
         escapeCSV(log.clockOutIp || (log.autoClockedOut ? 'Auto' : '—')),
+        escapeCSV(log.clockOutReportedIp || '—'),
         escapeCSV(mins),
         escapeCSV(formatDurationMinutes(mins)),
         escapeCSV(log.autoClockedOut ? 'Auto (14h cap)' : 'Standard'),
@@ -659,9 +663,16 @@ export default function AttendancePage() {
                           </td>
                           <td style={{ padding: '12px 14px' }}>
                             {log.clockInIp ? (
-                              <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#38bdf8', background: 'rgba(56,189,248,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.2)' }}>
-                                {log.clockInIp}
-                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
+                                <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#38bdf8', background: 'rgba(56,189,248,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.2)' }}>
+                                  {log.clockInIp}
+                                </span>
+                                {log.clockInReportedIp && log.clockInReportedIp !== log.clockInIp && (
+                                  <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: 'var(--text-muted)' }}>
+                                    Client: {log.clockInReportedIp}
+                                  </span>
+                                )}
+                              </div>
                             ) : (
                               <span style={{ color: 'var(--text-muted)' }}>—</span>
                             )}
@@ -671,9 +682,16 @@ export default function AttendancePage() {
                           </td>
                           <td style={{ padding: '12px 14px' }}>
                             {log.clockOutIp ? (
-                              <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#c084fc', background: 'rgba(192,132,252,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(192,132,252,0.2)' }}>
-                                {log.clockOutIp}
-                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
+                                <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#c084fc', background: 'rgba(192,132,252,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(192,132,252,0.2)' }}>
+                                  {log.clockOutIp}
+                                </span>
+                                {log.clockOutReportedIp && log.clockOutReportedIp !== log.clockOutIp && (
+                                  <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: 'var(--text-muted)' }}>
+                                    Client: {log.clockOutReportedIp}
+                                  </span>
+                                )}
+                              </div>
                             ) : (
                               <span style={{ color: 'var(--text-muted)' }}>—</span>
                             )}

@@ -53,9 +53,32 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    lastClockInReportedIp: {
+      type: String,
+      default: null,
+    },
     lastClockOutIp: {
       type: String,
       default: null,
+    },
+    lastClockOutReportedIp: {
+      type: String,
+      default: null,
+    },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    lockUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    lastFailedLoginAt: {
+      type: Date,
+      default: null,
+      select: false,
     },
     projectAddPrivacy: {
       type: String,
@@ -117,7 +140,9 @@ userSchema.methods.toPublicJSON = function () {
     lastClockIn: this.lastClockIn,
     lastClockOut: this.lastClockOut,
     lastClockInIp: this.lastClockInIp || null,
+    lastClockInReportedIp: this.lastClockInReportedIp || null,
     lastClockOutIp: this.lastClockOutIp || null,
+    lastClockOutReportedIp: this.lastClockOutReportedIp || null,
     projectAddPrivacy: this.projectAddPrivacy || 'anyone',
     isSuperAdmin: Boolean(this.isSuperAdmin),
     isActive: this.isActive !== false,

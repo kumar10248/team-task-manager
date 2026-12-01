@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const ApiActivityLog = require('../models/ApiActivityLog');
-const { resolveClientIp } = require('../utils/ip');
+const { resolveIpPair } = require('../utils/ip');
 const { JWT_SECRET } = require('../config/jwt');
 
 /**
@@ -69,7 +69,7 @@ function apiActivityLogger(req, res, next) {
   res.on('finish', () => {
     try {
       const durationMs = Math.max(0, Math.round(Number(process.hrtime.bigint() - startHr) / 1e6));
-      const ip = resolveClientIp(req);
+      const { serverIp, clientReportedIp } = resolveIpPair(req);
       const actor = req.user || req.attemptedUser || null;
       const bodyEmail =
         typeof req.body?.email === 'string' && req.body.email.trim()
@@ -93,7 +93,9 @@ function apiActivityLogger(req, res, next) {
         method: req.method,
         path: sanitizeLoggedPath(rawPath),
         statusCode: res.statusCode,
-        ip,
+        ip: serverIp,
+        serverIp,
+        clientReportedIp,
         userAgent: typeof userAgentHeader === 'string' ? userAgentHeader.slice(0, 240) : null,
         durationMs,
         outcomeMessage: res.locals.activityNote || res.locals.activityMessage || null,
