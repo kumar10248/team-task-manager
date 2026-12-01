@@ -58,7 +58,7 @@ export default function TrialExpiredPaywall() {
         currency: orderRes.currency || 'INR',
         name: 'TaskForge CRM',
         description: `${orderRes.plan.name} - ₹${orderRes.amount.toLocaleString('en-IN')}/month`,
-        order_id: (orderRes as any).order_id || orderRes.orderId,
+        order_id: orderRes.order_id || orderRes.orderId,
         prefill: {
           name: user?.name || '',
           email: user?.email || '',

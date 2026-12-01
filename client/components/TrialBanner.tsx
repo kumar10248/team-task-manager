@@ -1,4 +1,5 @@
 'use client';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -7,6 +8,12 @@ import { Sparkles, AlertTriangle, ArrowRight, Clock, CreditCard } from 'lucide-r
 export default function TrialBanner() {
   const { user, subscription, isCoveredByAdmin, ownedProjectsCount } = useAuth();
   const pathname = usePathname();
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Do not show banner if:
   // 1. User not logged in
@@ -24,7 +31,7 @@ export default function TrialBanner() {
   const daysRemaining = subscription.daysRemaining !== undefined
     ? Math.max(0, subscription.daysRemaining)
     : (subscription.currentPeriodEnd
-        ? Math.max(0, Math.ceil((new Date(subscription.currentPeriodEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+        ? Math.max(0, Math.ceil((new Date(subscription.currentPeriodEnd).getTime() - nowMs) / (1000 * 60 * 60 * 24)))
         : 14);
 
   const endDate = subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null;

@@ -35,49 +35,64 @@ export default function MeetingRoomPage() {
   // Set default display name from auth user or query parameter
   useEffect(() => {
     const queryName = searchParams?.get('name');
-    if (queryName) {
-      setDisplayName(queryName);
+    const resolvedName = queryName || user?.name;
+    if (!resolvedName) return;
+    const timer = setTimeout(() => {
+      setDisplayName(resolvedName);
       setInCall(true);
-      return;
-    }
-    if (user?.name) {
-      setDisplayName(user.name);
-      // Auto-join if user is already authenticated
-      setInCall(true);
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [user, searchParams]);
 
   // Pre-request media device permissions on TaskForge's origin and smoothly fade out TaskForge loading overlay
   useEffect(() => {
-    if (inCall && !meetingEnded) {
-      setLoadingOverlayVisible(true);
-      setLoadingOverlayOpacity(1);
-
-      if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
-        navigator.mediaDevices
-          .getUserMedia({ video: true, audio: true })
-          .then((stream) => {
-            // Release tracks immediately so the iframe in the background can acquire them cleanly
-            stream.getTracks().forEach((track) => track.stop());
-            setTimeout(() => {
-              setLoadingOverlayOpacity(0);
-              setTimeout(() => setLoadingOverlayVisible(false), 500);
-            }, 1800);
-          })
-          .catch(() => {
-            // Fallback timer if user dismisses or has restricted devices
-            setTimeout(() => {
-              setLoadingOverlayOpacity(0);
-              setTimeout(() => setLoadingOverlayVisible(false), 500);
-            }, 3000);
-          });
-      } else {
-        setTimeout(() => {
-          setLoadingOverlayOpacity(0);
-          setTimeout(() => setLoadingOverlayVisible(false), 500);
-        }, 2500);
+    if (!inCall || meetingEnded) return;
+    let active = true;
+    const resetTimer = setTimeout(() => {
+      if (active) {
+        setLoadingOverlayVisible(true);
+        setLoadingOverlayOpacity(1);
       }
+    }, 0);
+
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices
+        .getUserMedia({ video: true, audio: true })
+        .then((stream) => {
+          // Release tracks immediately so the iframe in the background can acquire them cleanly
+          stream.getTracks().forEach((track) => track.stop());
+          setTimeout(() => {
+            if (!active) return;
+            setLoadingOverlayOpacity(0);
+            setTimeout(() => {
+              if (active) setLoadingOverlayVisible(false);
+            }, 500);
+          }, 1800);
+        })
+        .catch(() => {
+          // Fallback timer if user dismisses or has restricted devices
+          setTimeout(() => {
+            if (!active) return;
+            setLoadingOverlayOpacity(0);
+            setTimeout(() => {
+              if (active) setLoadingOverlayVisible(false);
+            }, 500);
+          }, 3000);
+        });
+    } else {
+      setTimeout(() => {
+        if (!active) return;
+        setLoadingOverlayOpacity(0);
+        setTimeout(() => {
+          if (active) setLoadingOverlayVisible(false);
+        }, 500);
+      }, 2500);
     }
+
+    return () => {
+      active = false;
+      clearTimeout(resetTimer);
+    };
   }, [inCall, meetingEnded]);
 
   // Call duration timer

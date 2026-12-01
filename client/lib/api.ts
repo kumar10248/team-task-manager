@@ -784,6 +784,7 @@ export interface SubscriptionResponse {
 export interface CreateOrderResponse {
   success: boolean;
   orderId: string;
+  order_id?: string;
   amount: number;
   amountInPaise: number;
   currency: string;

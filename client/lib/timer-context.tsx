@@ -33,37 +33,43 @@ export function formatStopwatch(totalSec: number): string {
 const TimerContext = createContext<TimerContextValue | null>(null);
 
 export function TimerProvider({ children }: { children: ReactNode }) {
-  const [activeTimer, setActiveTimer] = useState<ActiveTimerData | null>(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-  const toast = useToast();
-
-  // Restore active timer from localStorage on mount
-  useEffect(() => {
+  const [activeTimer, setActiveTimer] = useState<ActiveTimerData | null>(() => {
+    if (typeof window === 'undefined') return null;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed: ActiveTimerData = JSON.parse(saved);
         if (parsed.taskId && parsed.startTime) {
-          setActiveTimer(parsed);
-          setElapsedSeconds(Math.max(0, Math.floor((Date.now() - parsed.startTime) / 1000)));
+          return parsed;
         }
       }
     } catch (err) {
       console.error('Failed to restore active timer from localStorage:', err);
     }
-  }, []);
+    return null;
+  });
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(() => {
+    if (!activeTimer) return 0;
+    return Math.max(0, Math.floor((Date.now() - activeTimer.startTime) / 1000));
+  });
+  const toast = useToast();
 
   // Timer tick effect based on wall clock time
   useEffect(() => {
     if (!activeTimer) return;
 
-    setElapsedSeconds(Math.max(0, Math.floor((Date.now() - activeTimer.startTime) / 1000)));
+    const initialSync = setTimeout(() => {
+      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - activeTimer.startTime) / 1000)));
+    }, 0);
 
     const interval = setInterval(() => {
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - activeTimer.startTime) / 1000)));
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialSync);
+      clearInterval(interval);
+    };
   }, [activeTimer]);
 
   const startTimer = useCallback((

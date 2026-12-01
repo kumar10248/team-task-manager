@@ -1,0 +1,239 @@
+const { describe, it, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
+
+const User = require('../src/models/User');
+const Subscription = require('../src/models/Subscription');
+const AttendanceLog = require('../src/models/AttendanceLog');
+const ApiActivityLog = require('../src/models/ApiActivityLog');
+const authController = require('../src/controllers/auth.controller');
+const { apiActivityLogger } = require('../src/middleware/activityLogger.middleware');
+const { resolveIpPair, sanitizeIp } = require('../src/utils/ip');
+const { JWT_SECRET } = require('../src/config/jwt');
+const { runHandler, createStubRegistry, makeQuery } = require('./helpers/httpMock');
+
+const stubs = createStubRegistry();
+
+afterEach(() => {
+  stubs.restoreAll();
+});
+
+describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
+  it('signup rejects missing required fields with 400', async () => {
+    const { statusCode, body } = await runHandler(authController.signup, {
+      body: { email: 'alice@example.com' },
+    });
+    assert.equal(statusCode, 400);
+    assert.equal(body.success, false);
+  });
+
+  it('signup rejects duplicate email (including soft-deleted accounts) and attaches req.attemptedUser', async () => {
+    const existing = { _id: 'u-del', email: 'alice@example.com', name: 'Alice', isDeleted: true };
+    let capturedOpts = null;
+    stubs.stub(User, 'findOne', () => {
+      const q = makeQuery(existing);
+      const origSetOpts = q.setOptions;
+      q.setOptions = (opts) => {
+        capturedOpts = opts;
+        return origSetOpts(opts);
+      };
+      return q;
+    });
+
+    const { req, statusCode, body } = await runHandler(authController.signup, {
+      body: { name: 'Alice', email: 'ALICE@example.com', password: 'password123' },
+    });
+
+    assert.equal(statusCode, 409);
+    assert.deepEqual(capturedOpts, { includeDeleted: true });
+    assert.equal(req.attemptedUser, existing);
+    assert.match(body.message, /previously deleted.*Super Admin/i);
+  });
+
+  it('signup creates user, sets activity note, and returns signed httpOnly JWT', async () => {
+    const createdUser = {
+      _id: 'u-new-1',
+      name: 'Bob Builder',
+      email: 'bob@example.com',
+      isSuperAdmin: false,
+      toPublicJSON() {
+        return { _id: this._id, name: this.name, email: this.email, isSuperAdmin: this.isSuperAdmin };
+      },
+    };
+    let capturedCreatePayload = null;
+
+    stubs.stub(User, 'findOne', () => makeQuery(null));
+    stubs.stub(User, 'create', async (doc) => {
+      capturedCreatePayload = doc;
+      return createdUser;
+    });
+
+    const { res, statusCode, body, cookies } = await runHandler(authController.signup, {
+      body: { name: 'Bob Builder', email: 'bob@example.com', password: 'password123' },
+    });
+
+    assert.equal(statusCode, 201);
+    assert.equal(body.success, true);
+    assert.equal(capturedCreatePayload.email, 'bob@example.com');
+    assert.ok(body.token);
+    const decoded = jwt.verify(body.token, JWT_SECRET);
+    assert.equal(decoded.id, 'u-new-1');
+    assert.equal(cookies.token.options.httpOnly, true);
+    assert.equal(res.locals.activityNote, 'Account registered successfully');
+  });
+
+  it('login tracks failed password attempts, triggers 5m lock on 5th failure, and rejects locked accounts with 429', async () => {
+    let savedCount = 0;
+    const userDoc = {
+      _id: 'u-lock-1',
+      name: 'Carol',
+      email: 'carol@example.com',
+      isDeleted: false,
+      isActive: true,
+      failedLoginAttempts: 3,
+      lastFailedLoginAt: new Date(),
+      lockUntil: null,
+      async comparePassword(pw) {
+        return pw === 'CorrectPass!1';
+      },
+      async save() {
+        savedCount += 1;
+      },
+      toPublicJSON() {
+        return { _id: this._id, name: this.name, email: this.email };
+      },
+    };
+
+    stubs.stub(User, 'findOne', () => makeQuery(userDoc));
+    stubs.stub(User, 'countDocuments', async () => 1);
+
+    // 4th failed attempt -> 401
+    const attempt4 = await runHandler(authController.login, {
+      body: { email: 'carol@example.com', password: 'wrong' },
+    });
+    assert.equal(attempt4.statusCode, 401);
+    assert.equal(userDoc.failedLoginAttempts, 4);
+    assert.equal(userDoc.lockUntil, null);
+
+    // 5th failed attempt -> locks for 5 minutes with 429
+    const attempt5 = await runHandler(authController.login, {
+      body: { email: 'carol@example.com', password: 'wrong' },
+    });
+    assert.equal(attempt5.statusCode, 429);
+    assert.equal(userDoc.failedLoginAttempts, 5);
+    assert.ok(userDoc.lockUntil instanceof Date);
+    assert.match(attempt5.body.message, /locked for 5 minutes/i);
+
+    // Immediate retry even with correct password is blocked while lockUntil is active
+    const blocked = await runHandler(authController.login, {
+      body: { email: 'carol@example.com', password: 'CorrectPass!1' },
+    });
+    assert.equal(blocked.statusCode, 429);
+    assert.match(blocked.body.message, /Too many failed login attempts/i);
+
+    // Expired lock + valid password clears lockout counters
+    userDoc.lockUntil = new Date(Date.now() - 1000);
+    const unlocked = await runHandler(authController.login, {
+      body: { email: 'carol@example.com', password: 'CorrectPass!1' },
+    });
+    assert.equal(unlocked.statusCode, 200);
+    assert.equal(userDoc.failedLoginAttempts, 0);
+    assert.equal(userDoc.lockUntil, null);
+    assert.ok(savedCount >= 3);
+  });
+
+  it('resolveIpPair & clockIn/clockOut isolate spoofed client IP from authoritative server IP', async () => {
+    assert.equal(sanitizeIp('::ffff:103.211.17.206'), '103.211.17.206');
+    assert.equal(sanitizeIp('::1'), '127.0.0.1');
+    assert.equal(sanitizeIp('not-an-ip'), null);
+
+    const pair = resolveIpPair({
+      ip: '::ffff:49.36.10.22',
+      body: { ip: '1.2.3.4' },
+      headers: { 'x-client-ip': '8.8.8.8' },
+    });
+    assert.equal(pair.serverIp, '49.36.10.22');
+    assert.equal(pair.clientReportedIp, '1.2.3.4');
+
+    const userDoc = {
+      _id: 'u-att-1',
+      name: 'Harsha',
+      email: 'harsha@example.com',
+      isClockedIn: false,
+      lastClockIn: null,
+      lastClockInIp: null,
+      lastClockInReportedIp: null,
+      lastClockOut: null,
+      lastClockOutIp: null,
+      lastClockOutReportedIp: null,
+      async save() {},
+      toPublicJSON() {
+        return { _id: this._id, isClockedIn: this.isClockedIn, lastClockInIp: this.lastClockInIp };
+      },
+    };
+
+    let createdAttendance = null;
+    stubs.stub(User, 'findById', async () => userDoc);
+    stubs.stub(AttendanceLog, 'create', async (doc) => {
+      createdAttendance = doc;
+      return doc;
+    });
+
+    const inRes = await runHandler(authController.clockIn, {
+      user: { _id: 'u-att-1' },
+      ip: '::ffff:103.211.17.206',
+      body: { ip: '9.9.9.9' },
+    });
+    assert.equal(inRes.statusCode, 200);
+    assert.equal(inRes.body.ip, '103.211.17.206');
+    assert.equal(inRes.body.reportedIp, '9.9.9.9');
+    assert.equal(userDoc.lastClockInIp, '103.211.17.206');
+    assert.equal(userDoc.lastClockInReportedIp, '9.9.9.9');
+
+    // Move clock-in 15 minutes into the past
+    userDoc.lastClockIn = new Date(Date.now() - 15 * 60 * 1000);
+    const outRes = await runHandler(authController.clockOut, {
+      user: { _id: 'u-att-1' },
+      ip: '2409:40e3:406e:72:3de2:f66d:b34a:e65',
+      body: { ip: '10.0.0.1' },
+    });
+    assert.equal(outRes.statusCode, 200);
+    assert.equal(createdAttendance.clockInIp, '103.211.17.206');
+    assert.equal(createdAttendance.clockInReportedIp, '9.9.9.9');
+    assert.equal(createdAttendance.clockOutIp, '2409:40e3:406e:72:3de2:f66d:b34a:e65');
+    assert.equal(createdAttendance.clockOutReportedIp, '10.0.0.1');
+    assert.equal(createdAttendance.durationMinutes, 15);
+  });
+
+  it('apiActivityLogger records failed auth attempts and redacts sensitive query parameters', async () => {
+    const logged = [];
+    stubs.stub(ApiActivityLog, 'create', async (doc) => {
+      logged.push(doc);
+      return doc;
+    });
+
+    await runHandler(
+      [
+        apiActivityLogger,
+        (req, res) => res.status(401).json({ success: false, message: 'Invalid email or password' }),
+      ],
+      {
+        method: 'POST',
+        originalUrl: '/api/auth/login?token=secret123&code=999999&ref=web',
+        ip: '::ffff:203.0.113.8',
+        body: { email: 'Attacker@Example.com' },
+        headers: { 'user-agent': 'node-test' },
+      }
+    );
+
+    assert.equal(logged.length, 1);
+    assert.equal(logged[0].statusCode, 401);
+    assert.equal(logged[0].ip, '203.0.113.8');
+    assert.equal(logged[0].serverIp, '203.0.113.8');
+    assert.equal(logged[0].userEmail, 'attacker@example.com');
+    assert.equal(logged[0].outcomeMessage, 'Invalid email or password');
+    assert.ok(logged[0].path.includes('token=%5Bredacted%5D'));
+    assert.ok(logged[0].path.includes('code=%5Bredacted%5D'));
+    assert.ok(!logged[0].path.includes('secret123'));
+  });
+});

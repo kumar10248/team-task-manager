@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { projectsApi, tasksApi, meetingsApi, getPersonalizedMeetLink, generateTaskForgeRoomUrl, cyclesApi, modulesApi, docsApi, intakeApi } from '@/lib/api';
 import type {
-  Project, ProjectMember, Task, TaskStatus, TaskPriority, Comment, ChecklistItem,
+  Project, ProjectMember, Task, TaskStatus, TaskPriority, Comment, ChecklistItem, TimeLog,
   Meeting, User as ApiUser, Cycle, Module, CycleStatus, ModuleStatus,
   Doc, CreateDocPayload, IntakeTicket, TicketPriority, TicketCategory, TicketStatus, ConvertTicketPayload,
   MemberCandidate, ProjectInvitation
@@ -802,9 +802,10 @@ function CommentsPanel({
 
   // Listen for real-time time-logged events (e.g. from the floating widget or other controls)
   useEffect(() => {
-    const handleTimeLogged = (e: any) => {
-      if (e.detail?.taskId === task._id && e.detail?.updatedTask) {
-        const updated = e.detail.updatedTask;
+    const handleTimeLogged = (e: Event) => {
+      const detail = (e as CustomEvent<{ taskId?: string; updatedTask?: Task }>).detail;
+      if (detail?.taskId === task._id && detail?.updatedTask) {
+        const updated = detail.updatedTask;
         if (updated.timeLogs) setTimeLogs(updated.timeLogs);
         if (typeof updated.loggedMinutes === 'number') setLoggedMinutes(updated.loggedMinutes);
         if (updated.comments) {
@@ -1437,8 +1438,8 @@ function CommentsPanel({
         {/* Time Logs History List */}
         {showLogsList && timeLogs.length > 0 && (
           <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 150, overflowY: 'auto' }}>
-            {timeLogs.map((tl: any, i: number) => {
-              const tlUser = typeof tl.user === 'object' ? tl.user : members.find((m) => m.user._id === tl.user)?.user;
+            {timeLogs.map((tl: TimeLog, i: number) => {
+              const tlUser = typeof tl.user === 'object' ? tl.user : members.find((m) => m.user._id === String(tl.user))?.user;
               const name = tlUser?.name || 'Member';
               return (
                 <div
@@ -1926,6 +1927,7 @@ export default function ProjectDetailPage() {
   const [loading, setLoading]   = useState(true);
   const [tab, setTab]           = useState<'board' | 'list' | 'calendar' | 'cycles' | 'modules' | 'docs' | 'triage' | 'meetings' | 'members'>('board');
   const [calendarDate, setCalendarDate] = useState<Date>(() => new Date());
+  const [nowMs] = useState<number>(() => Date.now());
 
   // Cycles (Sprints) State
   const [cycles, setCycles]                                   = useState<Cycle[]>([]);
@@ -2189,10 +2191,12 @@ export default function ProjectDetailPage() {
 
   // Listen for global real-time time logged events to update task cards & stats instantly
   useEffect(() => {
-    const handleGlobalTimeLogged = (e: any) => {
-      if (e.detail?.taskId && e.detail?.updatedTask) {
+    const handleGlobalTimeLogged = (e: Event) => {
+      const detail = (e as CustomEvent<{ taskId?: string; updatedTask?: Task }>).detail;
+      if (detail?.taskId && detail?.updatedTask) {
+        const updatedTask = detail.updatedTask;
         setTasks((prev) =>
-          prev.map((t) => (t._id === e.detail.taskId ? e.detail.updatedTask : t))
+          prev.map((t) => (t._id === detail.taskId ? updatedTask : t))
         );
       }
     };
@@ -3186,14 +3190,16 @@ export default function ProjectDetailPage() {
   // Debounce member search query (300ms)
   useEffect(() => {
     if (!memberSearchQuery.trim()) {
-      setDebouncedSearchQuery('');
-      setMemberCandidates([]);
-      setCandidateDropdownOpen(false);
-      setIsSearchingCandidates(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setDebouncedSearchQuery('');
+        setMemberCandidates([]);
+        setCandidateDropdownOpen(false);
+        setIsSearchingCandidates(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
-    setIsSearchingCandidates(true);
     const timer = setTimeout(() => {
+      setIsSearchingCandidates(true);
       setDebouncedSearchQuery(memberSearchQuery.trim());
       setIsSearchingCandidates(false);
     }, 300);
@@ -3204,12 +3210,16 @@ export default function ProjectDetailPage() {
   // Fetch candidates from backend only when debounced query is present
   useEffect(() => {
     if (!debouncedSearchQuery || !showMemberModal) {
-      setMemberCandidates([]);
-      setCandidateDropdownOpen(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setMemberCandidates([]);
+        setCandidateDropdownOpen(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
     let active = true;
-    setLoadingCandidates(true);
+    const startTimer = setTimeout(() => {
+      if (active) setLoadingCandidates(true);
+    }, 0);
     projectsApi.getCandidates(id, debouncedSearchQuery)
       .then((res) => {
         if (active && res.success && res.candidates) {
@@ -3223,11 +3233,11 @@ export default function ProjectDetailPage() {
       .finally(() => {
         if (active) setLoadingCandidates(false);
       });
-
     return () => {
       active = false;
+      clearTimeout(startTimer);
     };
-  }, [id, debouncedSearchQuery, showMemberModal]);
+  }, [debouncedSearchQuery, showMemberModal, id]);
 
   // Close candidate dropdown when clicking outside
   useEffect(() => {
@@ -5110,7 +5120,7 @@ export default function ProjectDetailPage() {
 
                 const startDateStr = new Date(activeCycle.startDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
                 const endDateStr = new Date(activeCycle.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-                const daysRemaining = Math.ceil((new Date(activeCycle.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                const daysRemaining = Math.ceil((new Date(activeCycle.endDate).getTime() - nowMs) / (1000 * 60 * 60 * 24));
 
                 return (
                   <div
@@ -5733,7 +5743,7 @@ export default function ProjectDetailPage() {
                     No Feature Modules Yet
                   </h4>
                   <p style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', lineHeight: 1.5, margin: '0 0 20px' }}>
-                    Break down your project into high-level feature modules (like 'User Auth', 'Payments', 'Analytics') to group tasks and track major milestone deliverables.
+                    Break down your project into high-level feature modules (like &apos;User Auth&apos;, &apos;Payments&apos;, &apos;Analytics&apos;) to group tasks and track major milestone deliverables.
                   </p>
                   {myRole === 'admin' && project?.hasActiveSubscription !== false && (
                     <button
@@ -6162,7 +6172,7 @@ export default function ProjectDetailPage() {
                               <ReactMarkdown>{activeDoc.content}</ReactMarkdown>
                             ) : (
                               <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '32px 0', textAlign: 'center' }}>
-                                This document is empty. Click "Edit Spec" above to add requirements and notes.
+                                This document is empty. Click &quot;Edit Spec&quot; above to add requirements and notes.
                               </div>
                             )}
                           </div>
@@ -6330,7 +6340,7 @@ export default function ProjectDetailPage() {
                     No Intake Tickets Found
                   </h4>
                   <p style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', lineHeight: 1.5, margin: '0 0 20px' }}>
-                    Share your project's public intake form link with clients to receive feature requests, bug reports, and inquiries directly into this triage queue.
+                    Share your project&apos;s public intake form link with clients to receive feature requests, bug reports, and inquiries directly into this triage queue.
                   </p>
                   <button
                     type="button"
@@ -7308,7 +7318,7 @@ export default function ProjectDetailPage() {
                     >
                       <Ban size={18} color="#ef4444" style={{ flexShrink: 0 }} />
                       <div>
-                        <strong style={{ color: '#fca5a5' }}>Cannot be added:</strong> {activeMatchedCandidate.name}'s privacy preference is set to <strong>Nobody</strong>. They do not allow anyone to add them to projects.
+                        <strong style={{ color: '#fca5a5' }}>Cannot be added:</strong> {activeMatchedCandidate.name}&apos;s privacy preference is set to <strong>Nobody</strong>. They do not allow anyone to add them to projects.
                       </div>
                     </div>
                   ) : activeMatchedCandidate.isAlreadyMember ? (
@@ -7818,7 +7828,7 @@ export default function ProjectDetailPage() {
                   .filter((c) => c._id !== rolloverModalCycle._id && c.status !== 'completed')
                   .map((c) => (
                     <option key={c._id} value={c._id}>
-                      ⚡ Rollover into "{c.name}" ({c.status})
+                      ⚡ Rollover into &quot;{c.name}&quot; ({c.status})
                     </option>
                   ))}
               </select>
@@ -8386,7 +8396,7 @@ export default function ProjectDetailPage() {
         onConfirm={confirmDeleteTagline}
         message={
           <>
-            Are you sure you want to permanently delete the tagline <strong style={{ color: 'var(--text-primary)' }}>#{deleteTagTarget}</strong> from this project's database? It will be removed from all assigned tasks.
+            Are you sure you want to permanently delete the tagline <strong style={{ color: 'var(--text-primary)' }}>#{deleteTagTarget}</strong> from this project&apos;s database? It will be removed from all assigned tasks.
           </>
         }
       />

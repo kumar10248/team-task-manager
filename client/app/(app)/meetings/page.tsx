@@ -1998,7 +1998,7 @@ function MeetingsContent() {
                 ? deleteMeetingTarget.title
                 : 'this meeting'}
             </strong>?
-            The meeting link will be deactivated and removed from all participants' schedules.
+            The meeting link will be deactivated and removed from all participants&apos; schedules.
           </>
         }
       />
