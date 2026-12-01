@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, ReactNode } from 'react';
+import { useId, useRef, ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 interface ModalProps {
   title: string;
@@ -10,29 +11,41 @@ interface ModalProps {
 }
 
 export default function Modal({ title, onClose, children, width = 480 }: ModalProps) {
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [onClose]);
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap({
+    containerRef: dialogRef,
+    isOpen: true,
+    onClose,
+  });
 
   return (
-    <div
-      onClick={onClose}
-      style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.7)', backdropFilter:'blur(4px)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}
-    >
+    <div onClick={onClose} className="tf-modal-backdrop">
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="animate-slide-up"
-        style={{ background:'var(--bg-surface)', border:'1px solid var(--bg-border)', borderRadius:12, width:'100%', maxWidth:width, maxHeight:'90vh', overflow:'auto' }}
+        className="tf-modal-card animate-slide-up"
+        style={{ maxWidth: width }}
       >
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'20px 24px', borderBottom:'1px solid var(--bg-border)' }}>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:18, color:'var(--text-primary)' }}>{title}</h2>
-          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', padding:4, display:'flex', borderRadius:4 }}>
+        <div className="tf-modal-header">
+          <h2 id={titleId} className="tf-modal-title">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="tf-modal-close"
+          >
             <X size={18} />
           </button>
         </div>
-        <div style={{ padding:24 }}>{children}</div>
+        <div className="tf-modal-body">{children}</div>
       </div>
     </div>
   );

@@ -47,4 +47,21 @@ const notificationSchema = new mongoose.Schema(
 notificationSchema.index({ recipient: 1, createdAt: -1 });
 notificationSchema.index({ recipient: 1, isRead: 1 });
 
+notificationSchema.post('save', (doc) => {
+  if (!doc || !doc.recipient) return;
+  try {
+    const { emitToUser } = require('../utils/realtime');
+    emitToUser(doc.recipient, 'notification:new', {
+      _id: doc._id,
+      type: doc.type,
+      project: doc.project,
+      task: doc.task,
+      text: doc.text,
+      createdAt: doc.createdAt,
+    });
+  } catch {
+    // Do not disrupt notification persistence if realtime stream fails
+  }
+});
+
 module.exports = mongoose.model('Notification', notificationSchema);

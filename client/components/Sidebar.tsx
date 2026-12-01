@@ -1,9 +1,11 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../lib/auth-context';
-import { authApi } from '../lib/api';
+import { authApi, notificationsApi } from '../lib/api';
+import { useRealtimeEvent } from '../lib/realtime-context';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Settings, LogOut,
   Zap, Bell, LucideIcon, Search, Video, CreditCard, Crown,
@@ -29,7 +31,34 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [now, setNow] = useState<number>(() => Date.now());
+  const mobileDrawerRef = useRef<HTMLElement>(null);
+
+  useFocusTrap({
+    containerRef: mobileDrawerRef,
+    isOpen: mobileOpen,
+    onClose: () => setMobileOpen(false),
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    notificationsApi.list()
+      .then((res) => {
+        if (active && res.success) {
+          setUnreadCount(res.notifications.filter((n) => !n.isRead).length);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  useRealtimeEvent('notification:new', () => {
+    setUnreadCount((prev) => prev + 1);
+  });
 
   const isTrialing = Boolean(
     subscription?.status === 'trialing' &&
@@ -321,11 +350,13 @@ export default function Sidebar() {
               if (isDrawer) setMobileOpen(false);
               setNotifsOpen(true);
             }}
-            aria-label="Open notifications"
+            aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
             style={{ background:'none', border:'none', cursor:'pointer', color:'var(--text-secondary)', display:'flex', padding:4, position:'relative', transition:'all 0.2s' }}
           >
             <Bell size={18} />
-            <span style={{ position:'absolute', top:2, right:4, width:8, height:8, borderRadius:'50%', background:'var(--amber)', boxShadow:'0 0 8px var(--amber)' }} />
+            {unreadCount > 0 && (
+              <span style={{ position:'absolute', top:1, right:2, minWidth:8, height:8, borderRadius:'50%', background:'var(--amber)', boxShadow:'0 0 8px var(--amber)' }} />
+            )}
           </button>
         </div>
 
@@ -417,7 +448,7 @@ export default function Sidebar() {
           <button
             type="button"
             onClick={() => setNotifsOpen(true)}
-            aria-label="Open notifications"
+            aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
             style={{
               background: 'rgba(255,255,255,0.04)',
               border: '1px solid rgba(255,255,255,0.08)',
@@ -430,7 +461,9 @@ export default function Sidebar() {
             }}
           >
             <Bell size={17} />
-            <span style={{ position: 'absolute', top: 4, right: 5, width: 7, height: 7, borderRadius: '50%', background: 'var(--amber)' }} />
+            {unreadCount > 0 && (
+              <span style={{ position: 'absolute', top: 4, right: 5, width: 7, height: 7, borderRadius: '50%', background: 'var(--amber)' }} />
+            )}
           </button>
         </div>
       </header>
@@ -472,6 +505,11 @@ export default function Sidebar() {
           }}
         >
           <aside
+            ref={mobileDrawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
             style={{
               width: 276,
@@ -483,6 +521,7 @@ export default function Sidebar() {
               flexDirection: 'column',
               boxShadow: '20px 0 50px rgba(0, 0, 0, 0.65)',
               overflowY: 'auto',
+              outline: 'none',
             }}
           >
             {sidebarBody(true)}
@@ -490,7 +529,11 @@ export default function Sidebar() {
         </div>
       )}
 
-      <NotificationsPanel isOpen={notifsOpen} onClose={() => setNotifsOpen(false)} />
+      <NotificationsPanel
+        isOpen={notifsOpen}
+        onClose={() => setNotifsOpen(false)}
+        onUnreadChange={setUnreadCount}
+      />
       <CommandPalette />
     </>
   );

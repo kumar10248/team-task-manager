@@ -14,6 +14,11 @@ exports.protect = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
     } else if (req.cookies?.token) {
       token = req.cookies.token;
+    } else if (
+      typeof req.query?.token === 'string' &&
+      (req.originalUrl || req.url || '').startsWith('/api/events')
+    ) {
+      token = req.query.token;
     }
 
     if (!token || token === 'null' || token === 'undefined' || token === 'Bearer') {
@@ -87,6 +92,11 @@ exports.optionalAuth = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
     } else if (req.cookies?.token) {
       token = req.cookies.token;
+    } else if (
+      typeof req.query?.token === 'string' &&
+      (req.originalUrl || req.url || '').startsWith('/api/events')
+    ) {
+      token = req.query.token;
     }
     if (token && token !== 'null' && token !== 'undefined' && token !== 'Bearer') {
       const decoded = jwt.verify(token, JWT_SECRET);

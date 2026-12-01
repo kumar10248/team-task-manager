@@ -1,7 +1,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatTimeAgo } from '../lib/format.ts';
-import { fetchClientIp, tokenHelpers, authApi } from '../lib/api.ts';
+import { fetchClientIp, tokenHelpers, authApi, dashboardApi } from '../lib/api.ts';
 
 const origWindow = globalThis.window;
 const origFetch = globalThis.fetch;
@@ -120,5 +120,44 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
     assert.ok(!requests[0].url.includes('/api/api/'));
     assert.equal(requests[0].init.headers.Authorization, 'Bearer tok_abc');
     assert.equal(requests[0].init.body, JSON.stringify({ ip: '103.211.17.206' }));
+  });
+
+  it('dashboardApi serializes attendance filters and updates office IP policy via PUT', async () => {
+    const requests = [];
+    globalThis.fetch = async (url, init = {}) => {
+      requests.push({ url: String(url), init });
+      return {
+        ok: true,
+        async json() {
+          return { success: true, logs: [], policy: { allowedOfficeIps: ['192.168.1.0/24'], strictEnforcement: true } };
+        },
+      };
+    };
+
+    await dashboardApi.getAttendanceLogs({
+      startDate: '2026-12-01',
+      endDate: '2026-12-02',
+      scope: 'mine',
+      search: '103.211',
+      page: 2,
+      limit: 10,
+    });
+    assert.ok(requests[0].url.includes('/api/dashboard/attendance-logs?'));
+    assert.ok(requests[0].url.includes('startDate=2026-12-01'));
+    assert.ok(requests[0].url.includes('endDate=2026-12-02'));
+    assert.ok(requests[0].url.includes('scope=mine'));
+    assert.ok(requests[0].url.includes('page=2'));
+    assert.ok(requests[0].url.includes('limit=10'));
+
+    await dashboardApi.updateAttendancePolicy({
+      allowedOfficeIps: ['192.168.1.0/24'],
+      strictEnforcement: true,
+    });
+    assert.ok(requests[1].url.endsWith('/api/dashboard/attendance-policy'));
+    assert.equal(requests[1].init.method, 'PUT');
+    assert.equal(
+      requests[1].init.body,
+      JSON.stringify({ allowedOfficeIps: ['192.168.1.0/24'], strictEnforcement: true })
+    );
   });
 });

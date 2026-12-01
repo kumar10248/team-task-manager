@@ -4,6 +4,7 @@ const ProjectMember = require('../models/ProjectMember');
 const Task = require('../models/Task');
 const { verifyProjectSubscription } = require('./subscription.controller');
 const { getProjectAccess } = require('../utils/projectAccess');
+const { emitToProject } = require('../utils/realtime');
 
 async function getMembership(projectId, userId, userObj = null) {
   const access = await getProjectAccess(projectId, userObj || { _id: userId });
@@ -112,6 +113,7 @@ exports.submitPublicTicket = async (req, res) => {
       console.error('Failed to notify admins of intake ticket:', notifErr);
     }
 
+    void emitToProject(projectId, 'triage:updated', { action: 'created', ticketId: ticket._id });
     res.status(201).json({
       success: true,
       message: 'Ticket submitted successfully! Our team will review your request.',
@@ -203,6 +205,7 @@ exports.updateTicketStatus = async (req, res) => {
       .populate('reviewedBy', 'name email avatar')
       .populate('convertedToTask', 'title status priority');
 
+    void emitToProject(projectId, 'triage:updated', { action: 'updated', ticketId: ticket._id, actorId: req.user._id });
     res.json({ success: true, ticket: populated });
   } catch (err) {
     console.error('Update ticket status error:', err);
@@ -289,6 +292,8 @@ exports.convertTicketToTask = async (req, res) => {
       .populate('reviewedBy', 'name email avatar')
       .populate('convertedToTask', 'title status priority');
 
+    void emitToProject(projectId, 'triage:updated', { action: 'converted', ticketId: ticket._id, taskId: task._id, actorId: req.user._id });
+    void emitToProject(projectId, 'task:updated', { action: 'created', taskId: task._id, actorId: req.user._id });
     res.status(201).json({
       success: true,
       message: 'Ticket successfully converted to task',
@@ -321,6 +326,7 @@ exports.deleteTicket = async (req, res) => {
       if (!deleted) {
         return res.status(404).json({ success: false, message: 'Ticket not found' });
       }
+      void emitToProject(projectId, 'triage:updated', { action: 'deleted', ticketId, actorId: req.user._id });
       return res.json({
         success: true,
         permanentlyDeleted: true,
@@ -334,6 +340,7 @@ exports.deleteTicket = async (req, res) => {
     }
 
     await ticket.softDelete(req.user._id);
+    void emitToProject(projectId, 'triage:updated', { action: 'deleted', ticketId, actorId: req.user._id });
     res.json({
       success: true,
       softDeleted: true,

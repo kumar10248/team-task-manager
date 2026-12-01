@@ -2,7 +2,9 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const AttendanceLog = require('../models/AttendanceLog');
-const { resolveIpPair } = require('../utils/ip');
+const WorkspaceSetting = require('../models/WorkspaceSetting');
+const { resolveIpPair, evaluateIpPolicy } = require('../utils/ip');
+const { emitAttendanceToTeam } = require('../utils/realtime');
 
 const LOGIN_LOCK_THRESHOLD = 5;
 const STALE_FAILED_WINDOW_MS = 30 * 60 * 1000;
@@ -651,17 +653,42 @@ exports.clockIn = async (req, res) => {
 
     const { serverIp, clientReportedIp } = resolveIpPair(req);
 
+    // Optional workspace office IP / CIDR policy check
+    let policyEval = { hasRules: false, allowed: null, matchedRule: null };
+    try {
+      const setting = await WorkspaceSetting.findOne({ key: 'global' }).lean();
+      if (setting && Array.isArray(setting.allowedOfficeIps) && setting.allowedOfficeIps.length > 0) {
+        policyEval = evaluateIpPolicy(serverIp, setting.allowedOfficeIps);
+        if (setting.strictEnforcement && !req.user?.isSuperAdmin && !policyEval.allowed) {
+          return res.status(403).json({
+            success: false,
+            outsideOfficePolicy: true,
+            ip: serverIp,
+            message: `Check-in blocked: your IP (${serverIp || 'unknown'}) is outside the workspace allowed office IP / subnet rules.`,
+          });
+        }
+      }
+    } catch {
+      // Do not fail check-in if optional policy lookup cannot be read (e.g. unit test mocks)
+    }
+
     user.isClockedIn = true;
     user.lastClockIn = new Date();
     user.lastClockInIp = serverIp;
     user.lastClockInReportedIp = clientReportedIp;
     await user.save({ validateBeforeSave: false });
 
+    void emitAttendanceToTeam(user._id, 'attendance:updated', {
+      isClockedIn: true,
+      ip: serverIp,
+    });
+
     res.json({
       success: true,
       user: user.toPublicJSON(),
       ip: serverIp,
       reportedIp: clientReportedIp,
+      policyAllowed: policyEval.allowed,
     });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
@@ -708,6 +735,11 @@ exports.clockOut = async (req, res) => {
     user.lastClockOutReportedIp = clientReportedIp;
     user.isClockedIn = false;
     await user.save({ validateBeforeSave: false });
+
+    void emitAttendanceToTeam(user._id, 'attendance:updated', {
+      isClockedIn: false,
+      ip: serverIp,
+    });
 
     res.json({
       success: true,

@@ -6,6 +6,7 @@ const User = require('../src/models/User');
 const Subscription = require('../src/models/Subscription');
 const AttendanceLog = require('../src/models/AttendanceLog');
 const ApiActivityLog = require('../src/models/ApiActivityLog');
+const WorkspaceSetting = require('../src/models/WorkspaceSetting');
 const authController = require('../src/controllers/auth.controller');
 const { apiActivityLogger } = require('../src/middleware/activityLogger.middleware');
 const { resolveIpPair, sanitizeIp } = require('../src/utils/ip');
@@ -174,6 +175,7 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
 
     let createdAttendance = null;
     stubs.stub(User, 'findById', async () => userDoc);
+    stubs.stub(WorkspaceSetting, 'findOne', () => makeQuery(null));
     stubs.stub(AttendanceLog, 'create', async (doc) => {
       createdAttendance = doc;
       return doc;

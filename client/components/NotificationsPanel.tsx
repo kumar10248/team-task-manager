@@ -1,49 +1,77 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { X, Bell, AtSign, CheckCircle2, MessageSquare, Plus, UserPlus, Check, UserMinus, UserCheck } from 'lucide-react';
 import { notificationsApi, projectsApi, Notification } from '../lib/api';
+import { useRealtimeEvent } from '../lib/realtime-context';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import { useToast } from './Toast';
 
 interface NotificationsPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  onUnreadChange?: (count: number) => void;
 }
 
-export default function NotificationsPanel({ isOpen, onClose }: NotificationsPanelProps) {
+export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: NotificationsPanelProps) {
   const router = useRouter();
   const toast = useToast();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
   const [handledInvites, setHandledInvites] = useState<Record<string, 'accepted' | 'declined'>>({});
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap({
+    containerRef: panelRef,
+    isOpen,
+    onClose,
+  });
+
+  const refreshNotifications = useCallback(async () => {
+    try {
+      const res = await notificationsApi.list();
+      if (res.success) {
+        setNotifications(res.notifications);
+        onUnreadChange?.(res.notifications.filter((n) => !n.isRead).length);
+      }
+    } catch {
+      // Ignore silent refresh failure
+    }
+  }, [onUnreadChange]);
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      let active = true;
-      queueMicrotask(() => {
-        if (active) setLoading(true);
+    if (!isOpen) return;
+    let active = true;
+    const startTimer = setTimeout(() => {
+      if (active) setLoading(true);
+    }, 0);
+    notificationsApi.list()
+      .then((res) => {
+        if (active && res.success) {
+          setNotifications(res.notifications);
+          onUnreadChange?.(res.notifications.filter((n) => !n.isRead).length);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-      notificationsApi.list()
-        .then(res => {
-          if (active && res.success) setNotifications(res.notifications);
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-      return () => {
-        active = false;
-        document.body.style.overflow = 'auto';
-      };
-    } else {
-      document.body.style.overflow = 'auto';
+    return () => {
+      active = false;
+      clearTimeout(startTimer);
+    };
+  }, [isOpen, onUnreadChange]);
+
+  useRealtimeEvent('notification:new', () => {
+    if (isOpen) {
+      void refreshNotifications();
     }
-  }, [isOpen]);
+  });
 
   const handleMarkAllRead = async () => {
     try {
       await notificationsApi.markAsRead();
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+      onUnreadChange?.(0);
     } catch {}
   };
 
@@ -106,20 +134,21 @@ export default function NotificationsPanel({ isOpen, onClose }: NotificationsPan
   return (
     <>
       {/* Backdrop overlay */}
-      <div 
-        className="animate-fade-in"
-        style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)', zIndex: 100 }}
+      <div
+        className="tf-drawer-backdrop animate-fade-in"
         onClick={onClose}
       />
-      
+
       {/* Sliding Panel */}
-      <div 
-        style={{ 
-          position: 'fixed', top: 0, right: 0, bottom: 0, width: 400, maxWidth: '100%', 
-          background: 'rgba(10, 10, 15, 0.85)', backdropFilter: 'blur(40px)', borderLeft: '1px solid rgba(255,255,255,0.05)', 
-          zIndex: 101, display: 'flex', flexDirection: 'column',
-          boxShadow: '-20px 0 40px rgba(0,0,0,0.5)',
-          animation: 'slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tf-notifs-title"
+        tabIndex={-1}
+        className="tf-drawer-panel"
+        style={{
+          animation: 'slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         }}
       >
         <style>{`
@@ -128,20 +157,20 @@ export default function NotificationsPanel({ isOpen, onClose }: NotificationsPan
             to { transform: translateX(0); }
           }
         `}</style>
-        
+
         {/* Header */}
         <div style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(129, 140, 248, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Bell size={16} color="var(--accent-primary)" />
             </div>
-            <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', fontWeight: 500 }}>Activity Feed</h2>
+            <h2 id="tf-notifs-title" style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', fontWeight: 500 }}>Activity Feed</h2>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 8, transition: 'all 0.2s' }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'var(--text-primary)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; }}
+            aria-label="Close activity feed"
+            className="tf-modal-close"
           >
             <X size={20} />
           </button>

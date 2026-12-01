@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState, ReactElement } from 'react';
+import { useEffect, useState, useCallback, ReactElement } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { dashboardApi, AttendanceLog } from '@/lib/api';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import Sidebar from '@/components/Sidebar';
 import { DashboardSkeleton } from '@/components/Skeletons';
 import { CheckCircle2, Clock, AlertTriangle, Layers, TrendingUp, Users, LucideIcon, ArrowRight, Download } from 'lucide-react';
@@ -136,6 +137,21 @@ export default function DashboardPage(): ReactElement {
     if (!authLoading && !user) router.push('/login');
   }, [user, authLoading, router]);
 
+  const refreshDashboard = useCallback(() => {
+    if (!user) return;
+    dashboardApi
+      .get()
+      .then((d) => setData(d.dashboard))
+      .catch(console.error);
+    dashboardApi
+      .getAttendanceLogs({ limit: 50 })
+      .then((res) => setAttendanceLogs(res.logs))
+      .catch(console.error);
+  }, [user]);
+
+  useRealtimeEvent('attendance:updated', refreshDashboard);
+  useRealtimeEvent('task:updated', refreshDashboard);
+
   useEffect(() => {
     let active = true;
     if (!user) return;
@@ -150,7 +166,7 @@ export default function DashboardPage(): ReactElement {
       });
 
     dashboardApi
-      .getAttendanceLogs()
+      .getAttendanceLogs({ limit: 50 })
       .then((res) => {
         if (active) setAttendanceLogs(res.logs);
       })

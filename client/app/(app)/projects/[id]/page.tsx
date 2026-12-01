@@ -11,6 +11,7 @@ import type {
   MemberCandidate, ProjectInvitation
 } from '@/lib/api';
 import { useTimer } from '@/lib/timer-context';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import Modal from '@/components/Model';
@@ -752,6 +753,14 @@ function CommentsPanel({
   const [timeLogs, setTimeLogs] = useState(task.timeLogs || []);
   const [loggedMinutes, setLoggedMinutes] = useState(task.loggedMinutes || 0);
   const [estimatedHours, setEstimatedHours] = useState(task.estimatedHours || 0);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setComments(task.comments || []);
+      setTaskStatus(task.status);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [task.comments, task.status]);
 
   const handleCycleUpdate = async (newCycleId: string) => {
     setTaskCycle(newCycleId);
@@ -2188,6 +2197,49 @@ export default function ProjectDetailPage() {
       clearInterval(timer);
     };
   }, [user, id, router, toast]);
+
+  // Real-time SSE updates for Kanban board tasks, comments, and triage tickets
+  const realtimeTaskTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const realtimeTriageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleRealtimeTaskOrComment = useCallback((payload: { projectId?: string }) => {
+    if (!user || (payload.projectId && payload.projectId !== id)) return;
+    if (realtimeTaskTimerRef.current) clearTimeout(realtimeTaskTimerRef.current);
+    realtimeTaskTimerRef.current = setTimeout(() => {
+      tasksApi.list(id, { limit: 1000 })
+        .then((tRes) => {
+          setTasks(tRes.tasks);
+          setCommentTask((prev) => (prev ? (tRes.tasks.find((t) => t._id === prev._id) || null) : prev));
+        })
+        .catch(() => {});
+    }, 180);
+  }, [user, id]);
+
+  const handleRealtimeTriage = useCallback((payload: { projectId?: string }) => {
+    if (!user || (payload.projectId && payload.projectId !== id)) return;
+    if (realtimeTriageTimerRef.current) clearTimeout(realtimeTriageTimerRef.current);
+    realtimeTriageTimerRef.current = setTimeout(() => {
+      intakeApi.list(id)
+        .then((iRes) => {
+          if (iRes.success && iRes.tickets) {
+            setIntakeTickets(iRes.tickets);
+            setPendingTicketsCount(iRes.pendingCount || 0);
+          }
+        })
+        .catch(() => {});
+    }, 180);
+  }, [user, id]);
+
+  useRealtimeEvent('task:updated', handleRealtimeTaskOrComment);
+  useRealtimeEvent('comment:updated', handleRealtimeTaskOrComment);
+  useRealtimeEvent('triage:updated', handleRealtimeTriage);
+
+  useEffect(() => {
+    return () => {
+      if (realtimeTaskTimerRef.current) clearTimeout(realtimeTaskTimerRef.current);
+      if (realtimeTriageTimerRef.current) clearTimeout(realtimeTriageTimerRef.current);
+    };
+  }, []);
 
   // Listen for global real-time time logged events to update task cards & stats instantly
   useEffect(() => {

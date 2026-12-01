@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { projectsApi, authApi, Project } from '@/lib/api';
 import {
   Search,
@@ -32,6 +33,20 @@ export default function CommandPalette() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const close = useCallback(() => {
+    setIsOpen(false);
+    setQuery('');
+    setSelectedIndex(0);
+  }, []);
+
+  useFocusTrap({
+    containerRef: dialogRef,
+    isOpen,
+    onClose: close,
+    initialFocusRef: inputRef,
+  });
 
   // Load project list when palette opens
   useEffect(() => {
@@ -51,27 +66,11 @@ export default function CommandPalette() {
         setIsOpen((prev) => !prev);
         setQuery('');
         setSelectedIndex(0);
-      } else if (e.key === 'Escape' && isOpen) {
-        e.preventDefault();
-        setIsOpen(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  // Focus input on open
-  useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [isOpen]);
-
-  const close = useCallback(() => {
-    setIsOpen(false);
-    setQuery('');
-    setSelectedIndex(0);
   }, []);
 
   const navigateTo = useCallback(
@@ -226,6 +225,11 @@ export default function CommandPalette() {
       onClick={close}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        tabIndex={-1}
         className="glass-panel"
         style={{
           width: '100%',
@@ -237,6 +241,7 @@ export default function CommandPalette() {
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
+          outline: 'none',
         }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}

@@ -4,7 +4,20 @@ const Project = require('../models/Project');
 const ProjectMember = require('../models/ProjectMember');
 const AttendanceLog = require('../models/AttendanceLog');
 const User = require('../models/User');
+const WorkspaceSetting = require('../models/WorkspaceSetting');
 const { autoClockOutIfExceeded } = require('./auth.controller');
+const { normalizeIpRule, evaluateIpPolicy } = require('../utils/ip');
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function canManageAttendancePolicy(user) {
+  if (!user) return false;
+  if (user.isSuperAdmin) return true;
+  const adminMembership = await ProjectMember.findOne({ user: user._id, role: 'admin' }).select('_id').lean();
+  return Boolean(adminMembership);
+}
 
 /**
  * GET /api/dashboard
@@ -329,7 +342,7 @@ exports.getProjectDashboard = async (req, res) => {
 
 /**
  * GET /api/dashboard/attendance-logs
- * Detailed attendance logs for the user's team across projects (or just themselves).
+ * Detailed attendance logs with date-range filtering, search, pagination, and workspace office IP policy status.
  */
 exports.getAttendanceLogs = async (req, res) => {
   try {
@@ -354,20 +367,225 @@ exports.getAttendanceLogs = async (req, res) => {
       await autoClockOutIfExceeded(u);
     }
 
-    const [logs, teamDocs] = await Promise.all([
-      AttendanceLog.find({ user: { $in: targetUsers } })
+    const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '25'), 10) || 25));
+    const scope = req.query.scope === 'mine' ? 'mine' : 'all';
+    const searchRaw = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+
+    const logQuery = {
+      user: scope === 'mine' ? req.user._id : { $in: targetUsers },
+    };
+
+    const startDateStr = typeof req.query.startDate === 'string' ? req.query.startDate.trim() : '';
+    const endDateStr = typeof req.query.endDate === 'string' ? req.query.endDate.trim() : '';
+    if (startDateStr || endDateStr) {
+      const dateFilter = {};
+      if (startDateStr) {
+        const parsedStart = new Date(startDateStr);
+        if (!Number.isNaN(parsedStart.getTime())) {
+          dateFilter.$gte = parsedStart;
+        }
+      }
+      if (endDateStr) {
+        const parsedEnd = new Date(endDateStr);
+        if (!Number.isNaN(parsedEnd.getTime())) {
+          // Include full calendar day if passed as YYYY-MM-DD
+          if (/^\d{4}-\d{2}-\d{2}$/.test(endDateStr)) {
+            parsedEnd.setUTCHours(23, 59, 59, 999);
+          }
+          dateFilter.$lte = parsedEnd;
+        }
+      }
+      if (Object.keys(dateFilter).length > 0) {
+        logQuery.clockIn = dateFilter;
+      }
+    }
+
+    if (searchRaw) {
+      const regex = new RegExp(escapeRegex(searchRaw), 'i');
+      const matchingUsers = await User.find({
+        _id: scope === 'mine' ? req.user._id : { $in: targetUsers },
+        $or: [{ name: regex }, { email: regex }],
+      })
+        .select('_id')
+        .lean();
+      const matchingUserIds = matchingUsers.map((u) => u._id);
+
+      const orClauses = [
+        { clockInIp: regex },
+        { clockOutIp: regex },
+        { clockInReportedIp: regex },
+        { clockOutReportedIp: regex },
+      ];
+      if (matchingUserIds.length > 0) {
+        orClauses.push({ user: { $in: matchingUserIds } });
+      }
+      logQuery.$or = orClauses;
+    }
+
+    const skip = (page - 1) * limit;
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const [rawLogs, totalLogs, teamDocs, setting, canManage, summaryAgg, myTodayAgg] = await Promise.all([
+      AttendanceLog.find(logQuery)
         .populate('user', 'name email avatar')
         .sort({ clockIn: -1 })
-        .limit(200)
+        .skip(skip)
+        .limit(limit)
         .lean(),
+      AttendanceLog.countDocuments(logQuery),
       User.find({ _id: { $in: targetUsers } })
         .select('name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockInReportedIp lastClockOutIp lastClockOutReportedIp')
         .sort({ isClockedIn: -1, name: 1 })
         .lean(),
+      WorkspaceSetting.findOne({ key: 'global' }).lean(),
+      canManageAttendancePolicy(req.user),
+      AttendanceLog.aggregate([
+        { $match: logQuery },
+        { $group: { _id: null, totalMinutes: { $sum: '$durationMinutes' } } },
+      ]),
+      AttendanceLog.aggregate([
+        { $match: { user: req.user._id, clockIn: { $gte: todayStart } } },
+        { $group: { _id: null, todayMinutes: { $sum: '$durationMinutes' } } },
+      ]),
     ]);
 
-    res.json({ success: true, logs, teamAttendance: teamDocs });
+    const allowedOfficeIps = Array.isArray(setting?.allowedOfficeIps) ? setting.allowedOfficeIps : [];
+    const strictEnforcement = Boolean(setting?.strictEnforcement);
+
+    const logs = rawLogs.map((log) => {
+      const inEval = log.clockInIp ? evaluateIpPolicy(log.clockInIp, allowedOfficeIps) : { allowed: null };
+      const outEval = log.clockOutIp ? evaluateIpPolicy(log.clockOutIp, allowedOfficeIps) : { allowed: null };
+      return {
+        ...log,
+        clockInPolicyAllowed: inEval.allowed,
+        clockOutPolicyAllowed: outEval.allowed,
+      };
+    });
+
+    const teamAttendance = teamDocs.map((member) => {
+      const activeIp = member.isClockedIn ? member.lastClockInIp : member.lastClockOutIp;
+      const evalRes = activeIp ? evaluateIpPolicy(activeIp, allowedOfficeIps) : { allowed: null };
+      return {
+        ...member,
+        policyAllowed: evalRes.allowed,
+      };
+    });
+
+    const totalPages = Math.max(1, Math.ceil(totalLogs / limit));
+    const filteredTotalMinutes = summaryAgg?.[0]?.totalMinutes || 0;
+    const myTodayLoggedMinutes = myTodayAgg?.[0]?.todayMinutes || 0;
+
+    res.json({
+      success: true,
+      logs,
+      teamAttendance,
+      pagination: {
+        page,
+        limit,
+        total: totalLogs,
+        totalPages,
+      },
+      summary: {
+        filteredTotalMinutes,
+        myTodayLoggedMinutes,
+      },
+      policy: {
+        allowedOfficeIps,
+        strictEnforcement,
+        updatedAt: setting?.updatedAt || null,
+        canManage,
+      },
+    });
   } catch (err) {
+    console.error('getAttendanceLogs error:', err);
     res.status(500).json({ success: false, message: 'Failed to fetch attendance logs' });
+  }
+};
+
+/**
+ * GET /api/dashboard/attendance-policy
+ * Fetches workspace office IP / CIDR rules for attendance verification.
+ */
+exports.getAttendancePolicy = async (req, res) => {
+  try {
+    const [setting, canManage] = await Promise.all([
+      WorkspaceSetting.findOne({ key: 'global' }).lean(),
+      canManageAttendancePolicy(req.user),
+    ]);
+    res.json({
+      success: true,
+      policy: {
+        allowedOfficeIps: Array.isArray(setting?.allowedOfficeIps) ? setting.allowedOfficeIps : [],
+        strictEnforcement: Boolean(setting?.strictEnforcement),
+        updatedAt: setting?.updatedAt || null,
+        canManage,
+      },
+    });
+  } catch {
+    res.status(500).json({ success: false, message: 'Failed to load attendance policy' });
+  }
+};
+
+/**
+ * PUT /api/dashboard/attendance-policy
+ * Updates workspace allowed office IPs / CIDR subnets. Restricted to Super Admin or project admins.
+ */
+exports.updateAttendancePolicy = async (req, res) => {
+  try {
+    const allowed = await canManageAttendancePolicy(req.user);
+    if (!allowed) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only workspace project admins or Super Admins can update office IP rules',
+      });
+    }
+
+    const rawList = Array.isArray(req.body?.allowedOfficeIps) ? req.body.allowedOfficeIps : [];
+    const strictEnforcement = Boolean(req.body?.strictEnforcement);
+
+    const normalizedList = [];
+    const invalidEntries = [];
+    for (const entry of rawList) {
+      if (typeof entry !== 'string' || !entry.trim()) continue;
+      const normalized = normalizeIpRule(entry);
+      if (!normalized) {
+        invalidEntries.push(entry.trim());
+      } else if (!normalizedList.includes(normalized)) {
+        normalizedList.push(normalized);
+      }
+    }
+
+    if (invalidEntries.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid IP or CIDR entry: ${invalidEntries.join(', ')}`,
+      });
+    }
+
+    const updated = await WorkspaceSetting.findOneAndUpdate(
+      { key: 'global' },
+      {
+        key: 'global',
+        allowedOfficeIps: normalizedList,
+        strictEnforcement,
+        updatedBy: req.user._id,
+      },
+      { upsert: true, new: true }
+    ).lean();
+
+    res.json({
+      success: true,
+      policy: {
+        allowedOfficeIps: updated?.allowedOfficeIps || normalizedList,
+        strictEnforcement: Boolean(updated?.strictEnforcement ?? strictEnforcement),
+        updatedAt: updated?.updatedAt || new Date(),
+        canManage: true,
+      },
+    });
+  } catch (err) {
+    console.error('updateAttendancePolicy error:', err);
+    res.status(500).json({ success: false, message: 'Failed to update attendance policy' });
   }
 };

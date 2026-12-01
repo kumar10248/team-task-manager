@@ -4,6 +4,7 @@ const ProjectMember = require('../models/ProjectMember');
 const User = require('../models/User');
 const { verifyProjectSubscription, getProjectsSubscriptionMap } = require('./subscription.controller');
 const { getProjectAccess, stripDeletedComments } = require('../utils/projectAccess');
+const { emitToProject } = require('../utils/realtime');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -195,6 +196,7 @@ exports.createTask = async (req, res) => {
       syncProjectTags(projectId, tags).catch(() => {});
     }
 
+    void emitToProject(projectId, 'task:updated', { action: 'created', taskId: task._id, actorId: req.user._id });
     res.status(201).json({ success: true, task: populated });
   } catch (err) {
     console.error('Create task error:', err);
@@ -537,6 +539,7 @@ exports.updateTask = async (req, res) => {
       .populate('module', 'name status targetDate lead')
       .lean();
 
+    void emitToProject(projectId, 'task:updated', { action: 'updated', taskId: task._id, actorId: req.user._id });
     res.json({ success: true, task: stripDeletedComments(populated) });
   } catch (err) {
     if (err.name === 'ValidationError') {
@@ -573,6 +576,7 @@ exports.deleteTask = async (req, res) => {
         { $set: { convertedToTask: null } }
       ).catch(() => {});
 
+      void emitToProject(projectId, 'task:updated', { action: 'deleted', taskId, actorId: req.user._id });
       return res.json({
         success: true,
         permanentlyDeleted: true,
@@ -584,6 +588,7 @@ exports.deleteTask = async (req, res) => {
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
 
     await task.softDelete(req.user._id);
+    void emitToProject(projectId, 'task:updated', { action: 'deleted', taskId, actorId: req.user._id });
     res.json({
       success: true,
       softDeleted: true,
@@ -650,6 +655,7 @@ exports.addComment = async (req, res) => {
       });
     });
 
+    void emitToProject(projectId, 'comment:updated', { action: 'created', taskId: task._id, commentId: newComment?._id, actorId: req.user._id });
     res.status(201).json({ success: true, comment: newComment });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to add comment' });
@@ -702,6 +708,7 @@ exports.updateComment = async (req, res) => {
     await task.populate('comments.user', 'name email avatar');
     const updatedComment = task.comments.id(commentId);
 
+    void emitToProject(projectId, 'comment:updated', { action: 'updated', taskId, commentId, actorId: req.user._id });
     res.json({ success: true, comment: updatedComment });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to update comment' });
@@ -748,6 +755,7 @@ exports.deleteComment = async (req, res) => {
     if (isSuperAdmin) {
       comment.deleteOne();
       await task.save();
+      void emitToProject(projectId, 'comment:updated', { action: 'deleted', taskId, commentId, actorId: req.user._id });
       return res.json({
         success: true,
         permanentlyDeleted: true,
@@ -760,6 +768,7 @@ exports.deleteComment = async (req, res) => {
     comment.deletedBy = req.user._id;
     await task.save();
 
+    void emitToProject(projectId, 'comment:updated', { action: 'deleted', taskId, commentId, actorId: req.user._id });
     res.json({
       success: true,
       softDeleted: true,

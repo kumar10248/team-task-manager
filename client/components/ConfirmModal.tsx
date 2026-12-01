@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, ReactNode } from 'react';
+import { useId, useRef, ReactNode } from 'react';
 import { AlertTriangle, Trash2, UserMinus, X, Loader2, ShieldAlert, ArchiveRestore } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -33,14 +34,14 @@ export default function ConfirmModal({
   hideDeletePolicyHint = false,
 }: ConfirmModalProps) {
   const { user } = useAuth();
-  useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoading) onClose();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [isOpen, onClose, isLoading]);
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap({
+    containerRef: dialogRef,
+    isOpen,
+    onClose: isLoading ? undefined : onClose,
+  });
 
   if (!isOpen) return null;
 
@@ -76,6 +77,11 @@ export default function ConfirmModal({
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="animate-slide-up"
         style={{
@@ -87,6 +93,7 @@ export default function ConfirmModal({
           boxShadow: `0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px ${accentGlow}`,
           overflow: 'hidden',
           position: 'relative',
+          outline: 'none',
         }}
       >
         {/* Subtle top indicator line */}
@@ -113,6 +120,7 @@ export default function ConfirmModal({
 
             <div style={{ flex: 1, paddingTop: 2 }}>
               <h3
+                id={titleId}
                 style={{
                   fontFamily: 'Fraunces, serif',
                   fontSize: 19,

@@ -3,6 +3,7 @@ import './globals.css';
 import { AuthProvider } from '../lib/auth-context';
 import { ToastProvider } from '../components/Toast';
 import { TimerProvider } from '../lib/timer-context';
+import { RealtimeProvider } from '../lib/realtime-context';
 
 export const metadata: Metadata = {
   title: 'TaskForge — Team Task Manager',
@@ -22,11 +23,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <AuthProvider>
-          <ToastProvider>
-            <TimerProvider>
-              {children}
-            </TimerProvider>
-          </ToastProvider>
+          <RealtimeProvider>
+            <ToastProvider>
+              <TimerProvider>
+                {children}
+              </TimerProvider>
+            </ToastProvider>
+          </RealtimeProvider>
         </AuthProvider>
       </body>
     </html>

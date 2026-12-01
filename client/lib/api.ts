@@ -4,6 +4,10 @@ const RAW_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'https://team-task-mana
 // Strip trailing slash and trailing /api to prevent double /api/api
 const BASE_URL = RAW_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
 
+export function getApiBaseUrl(): string {
+  return BASE_URL;
+}
+
 // ─── Domain types ─────────────────────────────────────────────────────────────
 
 export type ProjectAddPrivacy = 'anyone' | 'nobody' | 'request';
@@ -549,6 +553,8 @@ export interface AttendanceLog {
   clockOutIp?: string | null;
   clockOutReportedIp?: string | null;
   autoClockedOut?: boolean;
+  clockInPolicyAllowed?: boolean | null;
+  clockOutPolicyAllowed?: boolean | null;
 }
 
 export interface TeamAttendanceMember {
@@ -563,12 +569,65 @@ export interface TeamAttendanceMember {
   lastClockInReportedIp?: string | null;
   lastClockOutIp?: string | null;
   lastClockOutReportedIp?: string | null;
+  policyAllowed?: boolean | null;
+}
+
+export interface AttendancePolicy {
+  allowedOfficeIps: string[];
+  strictEnforcement: boolean;
+  updatedAt?: string | null;
+  canManage?: boolean;
+}
+
+export interface AttendancePagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AttendanceQueryParams {
+  startDate?: string;
+  endDate?: string;
+  scope?: 'all' | 'mine';
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface AttendanceLogsResponse {
+  success: boolean;
+  logs: AttendanceLog[];
+  teamAttendance?: TeamAttendanceMember[];
+  pagination?: AttendancePagination;
+  summary?: {
+    filteredTotalMinutes: number;
+    myTodayLoggedMinutes: number;
+  };
+  policy?: AttendancePolicy;
 }
 
 export const dashboardApi = {
   get:        ()          => get<{ success: boolean; dashboard: DashboardData }>('/dashboard'),
   getProject: (pid: string) => get<{ success: boolean; stats: unknown }>(`/dashboard/project/${pid}`),
-  getAttendanceLogs: ()     => get<{ success: boolean; logs: AttendanceLog[]; teamAttendance?: TeamAttendanceMember[] }>('/dashboard/attendance-logs'),
+  getAttendanceLogs: (params: AttendanceQueryParams = {}) => {
+    const sp = new URLSearchParams();
+    if (params.startDate) sp.set('startDate', params.startDate);
+    if (params.endDate) sp.set('endDate', params.endDate);
+    if (params.scope) sp.set('scope', params.scope);
+    if (params.search?.trim()) sp.set('search', params.search.trim());
+    if (params.page) sp.set('page', String(params.page));
+    if (params.limit) sp.set('limit', String(params.limit));
+    const qs = sp.toString();
+    return get<AttendanceLogsResponse>(`/dashboard/attendance-logs${qs ? `?${qs}` : ''}`);
+  },
+  getAttendancePolicy: () =>
+    get<{ success: boolean; policy: AttendancePolicy }>('/dashboard/attendance-policy'),
+  updateAttendancePolicy: (d: { allowedOfficeIps: string[]; strictEnforcement: boolean }) =>
+    request<{ success: boolean; policy: AttendancePolicy }>('/dashboard/attendance-policy', {
+      method: 'PUT',
+      body: JSON.stringify(d),
+    }),
 };
 
 // ─── Notifications ─────────────────────────────────────────────────────────────
