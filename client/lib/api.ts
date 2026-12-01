@@ -231,26 +231,39 @@ export interface AuthResponse { success: boolean; token: string; user: User }
 
 let cachedClientIp: string | null = null;
 
-export async function fetchClientIp(forceRefresh = false): Promise<string | undefined> {
-  if (!forceRefresh && cachedClientIp) return cachedClientIp;
-  if (typeof window === 'undefined') return undefined;
+async function queryIpEndpoint(url: string, timeoutMs = 1200): Promise<string | undefined> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1800);
-    const res = await fetch('https://api64.ipify.org?format=json', {
+    const res = await fetch(url, {
       signal: controller.signal,
       cache: 'no-store',
     });
-    clearTimeout(timer);
     if (!res.ok) return undefined;
     const data = await res.json();
     if (typeof data?.ip === 'string' && data.ip.trim()) {
-      const trimmed = data.ip.trim();
-      cachedClientIp = trimmed;
-      return trimmed;
+      return data.ip.trim();
     }
   } catch {
-    // Offline or blocked public IP lookup; server will still fall back to request IP
+    // Endpoint blocked, timed out, or unreachable on this network stack
+  } finally {
+    clearTimeout(timer);
+  }
+  return undefined;
+}
+
+export async function fetchClientIp(forceRefresh = false): Promise<string | undefined> {
+  if (!forceRefresh && cachedClientIp) return cachedClientIp;
+  if (typeof window === 'undefined') return undefined;
+
+  // Prefer IPv4 for uniform formatting & stable router IPs; fall back to IPv6-capable endpoint
+  const ip =
+    (await queryIpEndpoint('https://api.ipify.org?format=json', 1200)) ??
+    (await queryIpEndpoint('https://api64.ipify.org?format=json', 1200));
+
+  if (ip) {
+    cachedClientIp = ip;
+    return ip;
   }
   return undefined;
 }
