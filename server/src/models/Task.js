@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const commentSchema = new mongoose.Schema(
   {
@@ -20,6 +21,19 @@ const commentSchema = new mongoose.Schema(
     },
     editedAt: {
       type: Date,
+      default: null,
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       default: null,
     },
   },
@@ -202,5 +216,6 @@ taskSchema.index({ status: 1, dueDate: 1 });
 taskSchema.index({ project: 1, updatedAt: -1 });
 taskSchema.index({ project: 1, cycle: 1 });
 taskSchema.index({ project: 1, module: 1 });
+taskSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('Task', taskSchema);

@@ -25,16 +25,40 @@ exports.protect = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Invalid token' });
     }
 
-    const user = await User.findById(decoded.id);
+    // Verify Super Admin impersonation claim if present
+    let impersonator = null;
+    if (decoded.impersonatedBy) {
+      impersonator = await User.findById(decoded.impersonatedBy);
+      if (!impersonator || !impersonator.isActive || !impersonator.isSuperAdmin) {
+        return res.status(401).json({
+          success: false,
+          message: 'Impersonation session expired or unauthorized.',
+        });
+      }
+    }
+
+    const user = await User.findById(decoded.id).setOptions({ includeDeleted: true });
 
     if (!user) {
       return res.status(401).json({ success: false, message: 'User no longer exists' });
     }
-    if (!user.isActive) {
-      return res.status(403).json({ success: false, message: 'Account is deactivated' });
+
+    if (!impersonator) {
+      if (user.isDeleted) {
+        return res.status(403).json({
+          success: false,
+          message: 'This account has been deleted. Only a Super Admin can restore it.',
+        });
+      }
+      if (!user.isActive) {
+        return res.status(403).json({ success: false, message: 'Account is deactivated' });
+      }
     }
 
     req.user = user;
+    if (impersonator) {
+      req.impersonator = impersonator;
+    }
     next();
   } catch (err) {
     console.error('[auth.middleware.protect] Auth failed:', err.message);
@@ -68,7 +92,7 @@ exports.optionalAuth = async (req, res, next) => {
       const decoded = jwt.verify(token, JWT_SECRET);
       if (decoded && decoded.id) {
         const user = await User.findById(decoded.id);
-        if (user && user.isActive) {
+        if (user && user.isActive && !user.isDeleted) {
           req.user = user;
         }
       }

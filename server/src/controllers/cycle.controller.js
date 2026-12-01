@@ -3,9 +3,12 @@ const Cycle = require('../models/Cycle');
 const Task = require('../models/Task');
 const ProjectMember = require('../models/ProjectMember');
 const { verifyProjectSubscription } = require('./subscription.controller');
+const { getProjectAccess } = require('../utils/projectAccess');
 
-async function getMembership(projectId, userId) {
-  return ProjectMember.findOne({ project: projectId, user: userId });
+async function getMembership(projectId, userId, userObj = null) {
+  const access = await getProjectAccess(projectId, userObj || { _id: userId });
+  if (!access.project) return null;
+  return access.membership;
 }
 
 /**
@@ -15,18 +18,20 @@ async function getMembership(projectId, userId) {
 exports.createCycle = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Only admins can create cycles' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'An active subscription is required to manage cycles.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'An active subscription is required to manage cycles.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const { name, description, startDate, endDate, status } = req.body;
@@ -72,7 +77,7 @@ exports.createCycle = async (req, res) => {
 exports.getCycles = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -134,7 +139,7 @@ exports.getCycles = async (req, res) => {
 exports.getCycle = async (req, res) => {
   try {
     const { projectId, cycleId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -179,7 +184,7 @@ exports.getCycle = async (req, res) => {
 exports.updateCycle = async (req, res) => {
   try {
     const { projectId, cycleId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Only admins can update cycles' });
     }
@@ -233,7 +238,7 @@ exports.updateCycle = async (req, res) => {
 exports.rolloverCycle = async (req, res) => {
   try {
     const { projectId, cycleId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Only admins can rollover tasks' });
     }
@@ -258,20 +263,43 @@ exports.rolloverCycle = async (req, res) => {
 
 /**
  * DELETE /api/projects/:projectId/cycles/:cycleId
- * Delete cycle and detach assigned tasks.
+ * Delete cycle.
+ * - Normal admin: Soft deletes the cycle (only Super Admin can restore).
+ * - Super Admin: Permanently deletes the cycle and detaches tasks.
  */
 exports.deleteCycle = async (req, res) => {
   try {
     const { projectId, cycleId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Only admins can delete cycles' });
     }
 
-    await Cycle.deleteOne({ _id: cycleId, project: projectId });
-    await Task.updateMany({ project: projectId, cycle: cycleId }, { cycle: null });
+    if (isSuperAdmin) {
+      const deleted = await Cycle.findOneAndDelete({ _id: cycleId, project: projectId }).setOptions({ includeDeleted: true });
+      if (!deleted) {
+        return res.status(404).json({ success: false, message: 'Cycle not found' });
+      }
+      await Task.updateMany({ project: projectId, cycle: cycleId }, { cycle: null }).setOptions({ includeDeleted: true });
+      return res.json({
+        success: true,
+        permanentlyDeleted: true,
+        message: 'Cycle permanently deleted by Super Admin',
+      });
+    }
 
-    res.json({ success: true, message: 'Cycle deleted' });
+    const cycle = await Cycle.findOne({ _id: cycleId, project: projectId });
+    if (!cycle) {
+      return res.status(404).json({ success: false, message: 'Cycle not found' });
+    }
+
+    await cycle.softDelete(req.user._id);
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Cycle moved to Trash (only a Super Admin can restore it)',
+    });
   } catch (err) {
     console.error('Delete cycle error:', err);
     res.status(500).json({ success: false, message: 'Failed to delete cycle' });

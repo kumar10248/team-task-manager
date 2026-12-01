@@ -350,8 +350,8 @@ export default function ProjectsPage(): ReactElement {
     if (!deleteTarget) return;
     setIsDeleting(true);
     try {
-      await projectsApi.delete(deleteTarget._id);
-      toast('Project deleted');
+      const res = await projectsApi.delete(deleteTarget._id);
+      toast(res.message || 'Project deleted');
       setDeleteTarget(null);
       load();
     } catch (err) { toast(err instanceof Error ? err.message : 'Error', 'error'); }

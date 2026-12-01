@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const intakeTicketSchema = new mongoose.Schema(
   {
@@ -81,5 +82,6 @@ const intakeTicketSchema = new mongoose.Schema(
 );
 
 intakeTicketSchema.index({ project: 1, status: 1, createdAt: -1 });
+intakeTicketSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('IntakeTicket', intakeTicketSchema);

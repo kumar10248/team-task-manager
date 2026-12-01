@@ -1,9 +1,12 @@
 const Doc = require('../models/Doc');
 const ProjectMember = require('../models/ProjectMember');
 const { verifyProjectSubscription } = require('./subscription.controller');
+const { getProjectAccess } = require('../utils/projectAccess');
 
-async function getMembership(projectId, userId) {
-  return ProjectMember.findOne({ project: projectId, user: userId });
+async function getMembership(projectId, userId, userObj = null) {
+  const access = await getProjectAccess(projectId, userObj || { _id: userId });
+  if (!access.project) return null;
+  return access.membership;
 }
 
 /**
@@ -13,18 +16,20 @@ async function getMembership(projectId, userId) {
 exports.createDoc = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'An active subscription is required to create documents.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'An active subscription is required to create documents.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const { title, content, isPinned, tags, access } = req.body;
@@ -61,7 +66,7 @@ exports.createDoc = async (req, res) => {
 exports.getDocs = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -101,7 +106,7 @@ exports.getDocs = async (req, res) => {
 exports.getDoc = async (req, res) => {
   try {
     const { projectId, docId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -129,18 +134,20 @@ exports.getDoc = async (req, res) => {
 exports.updateDoc = async (req, res) => {
   try {
     const { projectId, docId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'An active subscription is required to edit documents.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'An active subscription is required to edit documents.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const doc = await Doc.findOne({ _id: docId, project: projectId });
@@ -177,28 +184,45 @@ exports.updateDoc = async (req, res) => {
 /**
  * DELETE /api/projects/:projectId/docs/:docId
  * Delete document.
+ * - Normal author/admin: Soft deletes the document (only Super Admin can restore).
+ * - Super Admin: Permanently deletes the document.
  */
 exports.deleteDoc = async (req, res) => {
   try {
     const { projectId, docId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
-    const doc = await Doc.findOne({ _id: docId, project: projectId });
+    const docQuery = Doc.findOne({ _id: docId, project: projectId });
+    if (isSuperAdmin) docQuery.setOptions({ includeDeleted: true });
+    const doc = await docQuery;
     if (!doc) {
       return res.status(404).json({ success: false, message: 'Document not found' });
     }
 
     const isAuthor = doc.createdBy.toString() === req.user._id.toString();
-    if (membership.role !== 'admin' && !isAuthor) {
+    if (membership.role !== 'admin' && !isAuthor && !isSuperAdmin) {
       return res.status(403).json({ success: false, message: 'Only admins or the document author can delete this document' });
     }
 
-    await Doc.deleteOne({ _id: docId, project: projectId });
+    if (isSuperAdmin) {
+      await Doc.deleteOne({ _id: docId, project: projectId }).setOptions({ includeDeleted: true });
+      return res.json({
+        success: true,
+        permanentlyDeleted: true,
+        message: 'Document permanently deleted by Super Admin',
+      });
+    }
 
-    res.json({ success: true, message: 'Document deleted' });
+    await doc.softDelete(req.user._id);
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Document moved to Trash (only a Super Admin can restore it)',
+    });
   } catch (err) {
     console.error('Delete doc error:', err);
     res.status(500).json({ success: false, message: 'Failed to delete document' });

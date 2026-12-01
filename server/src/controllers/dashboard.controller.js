@@ -24,10 +24,15 @@ exports.getDashboard = async (req, res) => {
   try {
     const now = new Date();
 
-    // All memberships for this user
+    // All memberships for this user (filtered to non-deleted projects)
     const memberships = await ProjectMember.find({ user: req.user._id }).lean();
-    const projectIds = memberships.map((m) => m.project);
-    const adminProjectIds = memberships
+    const rawProjectIds = memberships.map((m) => m.project);
+    const activeProjectDocs = await Project.find({ _id: { $in: rawProjectIds } }).select('_id').lean();
+    const activeSet = new Set(activeProjectDocs.map((p) => p._id.toString()));
+
+    const activeMemberships = memberships.filter((m) => activeSet.has(m.project.toString()));
+    const projectIds = activeMemberships.map((m) => m.project);
+    const adminProjectIds = activeMemberships
       .filter((m) => m.role === 'admin')
       .map((m) => m.project);
 

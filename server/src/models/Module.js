@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const moduleSchema = new mongoose.Schema(
   {
@@ -51,5 +52,6 @@ const moduleSchema = new mongoose.Schema(
 );
 
 moduleSchema.index({ project: 1, status: 1 });
+moduleSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('Module', moduleSchema);

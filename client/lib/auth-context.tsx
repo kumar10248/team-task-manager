@@ -8,10 +8,13 @@ interface AuthContextValue {
   isCoveredByAdmin: boolean;
   coveringAdminName: string | null;
   ownedProjectsCount: number;
+  isImpersonating: boolean;
+  impersonator: { _id: string; name: string; email: string } | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  exitImpersonation: () => Promise<void>;
   setUser: (user: User) => void;
   setSubscription: (sub: Subscription | null) => void;
   refreshSubscription: () => Promise<Subscription | null>;
@@ -25,6 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isCoveredByAdmin, setIsCoveredByAdmin]     = useState<boolean>(false);
   const [coveringAdminName, setCoveringAdminName]   = useState<string | null>(null);
   const [ownedProjectsCount, setOwnedProjectsCount] = useState<number>(0);
+  const [isImpersonating, setIsImpersonating]       = useState<boolean>(false);
+  const [impersonator, setImpersonator]             = useState<{ _id: string; name: string; email: string } | null>(null);
   const [loading, setLoading]                       = useState<boolean>(true);
 
   const refreshSubscription = useCallback(async (): Promise<Subscription | null> => {
@@ -50,6 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const d = await authApi.getMe();
         if (!isMounted) return;
         setUser(d.user);
+        setIsImpersonating(Boolean(d.isImpersonating));
+        setImpersonator(d.impersonator || null);
 
         if (d.subscription) {
           setSubscription(d.subscription);
@@ -69,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSubscription(null);
         setIsCoveredByAdmin(false);
         setCoveringAdminName(null);
+        setIsImpersonating(false);
+        setImpersonator(null);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -104,7 +113,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSubscription(null);
       setIsCoveredByAdmin(false);
       setCoveringAdminName(null);
+      setIsImpersonating(false);
+      setImpersonator(null);
       window.location.href = '/login';
+    }
+  };
+
+  const exitImpersonation = async (): Promise<void> => {
+    const res = await authApi.stopImpersonation();
+    if (res.success && res.token) {
+      tokenHelpers.set(res.token);
+      setUser(res.user);
+      setIsImpersonating(false);
+      setImpersonator(null);
+      window.location.href = '/super-admin';
     }
   };
 
@@ -115,10 +137,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isCoveredByAdmin,
       coveringAdminName,
       ownedProjectsCount,
+      isImpersonating,
+      impersonator,
       loading,
       login,
       signup,
       logout,
+      exitImpersonation,
       setUser,
       setSubscription,
       refreshSubscription,

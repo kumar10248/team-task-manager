@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const cycleSchema = new mongoose.Schema(
   {
@@ -47,5 +48,6 @@ const cycleSchema = new mongoose.Schema(
 
 cycleSchema.index({ project: 1, status: 1 });
 cycleSchema.index({ project: 1, startDate: -1 });
+cycleSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('Cycle', cycleSchema);

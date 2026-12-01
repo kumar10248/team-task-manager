@@ -1,38 +1,78 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { adminApi, AdminMetrics, AdminUser, AdminProject } from '@/lib/api';
+import {
+  adminApi,
+  tokenHelpers,
+  AdminMetrics,
+  AdminUser,
+  AdminProject,
+  AdminUserFullDetails,
+  TrashItem,
+  TrashSummary,
+  TrashItemType,
+} from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import ConfirmModal from '@/components/ConfirmModal';
 import {
   Crown, Users, FolderKanban, TrendingUp, ShieldCheck,
-  Search, RefreshCw, Sparkles, Clock, CheckCircle2,
-  XCircle, Filter, ArrowUpRight, CheckSquare, Video
+  Search, RefreshCw, Clock, Filter,
+  Eye, SlidersHorizontal, Trash2, RotateCcw, Ban, UserCheck,
+  ExternalLink, Briefcase, CheckSquare, X,
+  ArchiveRestore, Sparkles, FileText
 } from 'lucide-react';
+
+const TRASH_TYPE_LABELS: Record<TrashItemType, { label: string; color: string; bg: string }> = {
+  project: { label: 'Project', color: '#818cf8', bg: 'rgba(129, 140, 248, 0.15)' },
+  task: { label: 'Task', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.15)' },
+  comment: { label: 'Comment', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.15)' },
+  meeting: { label: 'Meeting', color: '#34d399', bg: 'rgba(52, 211, 153, 0.15)' },
+  cycle: { label: 'Sprint Cycle', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.15)' },
+  module: { label: 'Module', color: '#f472b6', bg: 'rgba(244, 114, 182, 0.15)' },
+  doc: { label: 'Document', color: '#60a5fa', bg: 'rgba(96, 165, 250, 0.15)' },
+  ticket: { label: 'Intake Ticket', color: '#fb923c', bg: 'rgba(251, 146, 60, 0.15)' },
+  user: { label: 'User Account', color: '#f87171', bg: 'rgba(248, 113, 113, 0.15)' },
+  member: { label: 'Removed Member', color: '#a78bfa', bg: 'rgba(167, 139, 250, 0.15)' },
+  invitation: { label: 'Invitation', color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.15)' },
+};
 
 export default function SuperAdminPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState<'users' | 'projects' | 'payments'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'projects' | 'trash' | 'payments'>('users');
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [projects, setProjects] = useState<AdminProject[]>([]);
+  const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
+  const [trashSummary, setTrashSummary] = useState<TrashSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [planFilter, setPlanFilter] = useState<string>('all');
+  const [trashTypeFilter, setTrashTypeFilter] = useState<string>('all');
+  const [trashSearch, setTrashSearch] = useState('');
   const [accessDenied, setAccessDenied] = useState(false);
 
-  // Edit Plan Modal
+  // Full User Account View Modal
+  const [viewingUserDetails, setViewingUserDetails] = useState<AdminUserFullDetails | null>(null);
+  const [loadingUserDetails, setLoadingUserDetails] = useState(false);
+  const [userDetailTab, setUserDetailTab] = useState<'overview' | 'projects' | 'tasks' | 'attendance'>('overview');
+
+  // Customize Access / Custom Days Modal
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<'standard' | 'pro' | 'free'>('pro');
+  const [customPlan, setCustomPlan] = useState<'free' | 'standard' | 'pro'>('pro');
+  const [customStatus, setCustomStatus] = useState<'active' | 'trialing' | 'lifetime' | 'expired'>('active');
+  const [customDays, setCustomDays] = useState<number>(30);
+  const [customMode, setCustomMode] = useState<'set_from_now' | 'add_days'>('set_from_now');
+  const [customNote, setCustomNote] = useState<string>('');
+  const [previewBaseMs, setPreviewBaseMs] = useState<number>(0);
 
   // Confirmation Card State
   const [confirmModalConfig, setConfirmModalConfig] = useState<{
@@ -41,6 +81,8 @@ export default function SuperAdminPage() {
     message: React.ReactNode;
     confirmText?: string;
     variant?: 'danger' | 'warning' | 'primary';
+    iconType?: 'trash' | 'alert' | 'user-minus';
+    hideDeletePolicyHint?: boolean;
     onConfirm: () => void | Promise<void>;
   }>({
     isOpen: false,
@@ -52,15 +94,20 @@ export default function SuperAdminPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [mRes, uRes, pRes] = await Promise.all([
+      const [mRes, uRes, pRes, tRes] = await Promise.all([
         adminApi.getMetrics(),
-        adminApi.getUsers({ search, status: statusFilter, plan: planFilter }),
+        adminApi.getUsers({ search, status: statusFilter }),
         adminApi.getProjects(),
+        adminApi.getTrash('all'),
       ]);
 
       if (mRes.success) setMetrics(mRes.metrics);
       if (uRes.success) setUsers(uRes.users);
       if (pRes.success) setProjects(pRes.projects);
+      if (tRes.success) {
+        setTrashItems(tRes.items);
+        setTrashSummary(tRes.summary);
+      }
       setAccessDenied(false);
     } catch (err: unknown) {
       console.error('Super Admin fetch error:', err);
@@ -73,19 +120,122 @@ export default function SuperAdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, planFilter, toast]);
+  }, [search, statusFilter, toast]);
 
   useEffect(() => {
-    if (!authLoading) {
-      if (!user) {
-        router.push('/login');
-      } else {
-        loadData();
-      }
+    if (authLoading) return;
+    if (!user) {
+      router.push('/login');
+      return;
     }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (!cancelled) void loadData();
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [user, authLoading, router, loadData]);
 
-  // Handle Subscription Overrides
+  // Open Live Logged-In User View (Impersonation)
+  const handleImpersonateUser = async (userId: string, userName: string) => {
+    setActionLoading(userId);
+    try {
+      const res = await adminApi.impersonateUser(userId);
+      if (res.success && res.token) {
+        tokenHelpers.set(res.token);
+        toast(`Opening live view as ${userName}…`, 'success');
+        window.location.href = '/dashboard';
+      }
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed to open live user view', 'error');
+      setActionLoading(null);
+    }
+  };
+
+  // Open Full User Account Summary Modal
+  const openFullUserView = async (userId: string) => {
+    setLoadingUserDetails(true);
+    setUserDetailTab('overview');
+    try {
+      const res = await adminApi.getUserDetails(userId);
+      if (res.success) {
+        setViewingUserDetails(res.account);
+      }
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed to load full user account', 'error');
+    } finally {
+      setLoadingUserDetails(false);
+    }
+  };
+
+  // Open Customize Access Modal
+  const openCustomizeAccess = (u: AdminUser) => {
+    setEditingUser(u);
+    const plan = u.subscription?.plan || 'pro';
+    setCustomPlan(plan === 'free' ? 'pro' : plan);
+    if (u.subscription?.isLifetime) {
+      setCustomStatus('lifetime');
+    } else if (u.subscription?.status === 'expired') {
+      setCustomStatus('active');
+    } else if (u.subscription?.status === 'trialing') {
+      setCustomStatus('trialing');
+    } else {
+      setCustomStatus('active');
+    }
+    setCustomDays(30);
+    setCustomMode('set_from_now');
+    setCustomNote('');
+    setPreviewBaseMs(Date.now());
+  };
+
+  // Live Expiry Preview for Custom Days
+  const customExpiryPreview = useMemo(() => {
+    if (!editingUser) return '';
+    if (customStatus === 'lifetime') return 'Never expires (Lifetime VIP)';
+    if (customStatus === 'expired') return 'Access ends immediately';
+    const d = Math.max(1, Number(customDays) || 1);
+    const now = previewBaseMs;
+    const existingEnd = editingUser.subscription?.currentPeriodEnd
+      ? new Date(editingUser.subscription.currentPeriodEnd).getTime()
+      : 0;
+    const base = customMode === 'add_days' && existingEnd > now ? existingEnd : now;
+    const target = new Date(base + d * 24 * 60 * 60 * 1000);
+    return target.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }, [editingUser, customStatus, customDays, customMode, previewBaseMs]);
+
+  // Apply Custom Access
+  const handleApplyCustomAccess = async () => {
+    if (!editingUser) return;
+    setActionLoading(editingUser._id);
+    try {
+      const res = await adminApi.updateSubscription(editingUser._id, {
+        action: 'custom_access',
+        plan: customPlan,
+        status: customStatus === 'lifetime' ? 'active' : customStatus,
+        days: Math.max(1, Number(customDays) || 1),
+        mode: customMode,
+        isLifetime: customStatus === 'lifetime',
+        note: customNote,
+      });
+      if (res.success) {
+        toast(res.message || `Updated access for ${editingUser.name}`, 'success');
+        const targetId = editingUser._id;
+        setEditingUser(null);
+        await loadData();
+        if (viewingUserDetails?.user._id === targetId) {
+          openFullUserView(targetId);
+        }
+      }
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed to update access', 'error');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // Quick Grant Lifetime VIP
   const handleGrantLifetime = (u: AdminUser) => {
     setConfirmModalConfig({
       isOpen: true,
@@ -99,6 +249,8 @@ export default function SuperAdminPage() {
       ),
       confirmText: 'Grant Lifetime',
       variant: 'primary',
+      iconType: 'alert',
+      hideDeletePolicyHint: true,
       onConfirm: async () => {
         setActionLoading(u._id);
         try {
@@ -106,7 +258,8 @@ export default function SuperAdminPage() {
           if (res.success) {
             toast(`👑 Lifetime Pro VIP access granted to ${u.name}!`, 'success');
             setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }));
-            loadData();
+            await loadData();
+            if (viewingUserDetails?.user._id === u._id) openFullUserView(u._id);
           }
         } catch (err) {
           toast(err instanceof Error ? err.message : 'Action failed', 'error');
@@ -117,44 +270,35 @@ export default function SuperAdminPage() {
     });
   };
 
-  const handleExtendTrial = async (u: AdminUser, days = 14) => {
-    setActionLoading(u._id);
-    try {
-      const res = await adminApi.updateSubscription(u._id, { action: 'extend_trial', days });
-      if (res.success) {
-        toast(`Added +${days} days free trial to ${u.name}`, 'success');
-        loadData();
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Action failed', 'error');
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleExpireUser = (u: AdminUser) => {
+  // Toggle Account Active/Suspended Status
+  const handleToggleUserStatus = (u: AdminUser) => {
+    const nextActive = !u.isActive;
     setConfirmModalConfig({
       isOpen: true,
-      title: 'Force Expire Subscription',
+      title: nextActive ? 'Activate User Account' : 'Suspend User Account',
       message: (
         <>
-          Force expire subscription for <strong style={{ color: 'var(--text-primary)' }}>{u.name}</strong>?
-          Their active workspace access will end immediately and they will see the subscription paywall.
+          Are you sure you want to {nextActive ? 'reactivate' : 'suspend'}{' '}
+          <strong style={{ color: 'var(--text-primary)' }}>{u.name}</strong> ({u.email})?
+          {!nextActive && ' They will immediately be blocked from logging in or using the platform.'}
         </>
       ),
-      confirmText: 'Expire Subscription',
-      variant: 'danger',
+      confirmText: nextActive ? 'Activate Account' : 'Suspend Account',
+      variant: nextActive ? 'primary' : 'warning',
+      iconType: 'alert',
+      hideDeletePolicyHint: true,
       onConfirm: async () => {
         setActionLoading(u._id);
         try {
-          const res = await adminApi.updateSubscription(u._id, { action: 'expire' });
+          const res = await adminApi.toggleUserStatus(u._id, nextActive);
           if (res.success) {
-            toast(`Subscription expired for ${u.name}`, 'success');
+            toast(res.message, 'success');
             setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }));
-            loadData();
+            await loadData();
+            if (viewingUserDetails?.user._id === u._id) openFullUserView(u._id);
           }
         } catch (err) {
-          toast(err instanceof Error ? err.message : 'Action failed', 'error');
+          toast(err instanceof Error ? err.message : 'Failed to update status', 'error');
         } finally {
           setActionLoading(null);
         }
@@ -162,26 +306,7 @@ export default function SuperAdminPage() {
     });
   };
 
-  const handleApplyPlanEdit = async () => {
-    if (!editingUser) return;
-    setActionLoading(editingUser._id);
-    try {
-      const res = await adminApi.updateSubscription(editingUser._id, {
-        action: 'set_plan',
-        plan: selectedPlan,
-      });
-      if (res.success) {
-        toast(`Successfully set ${editingUser.name} to ${selectedPlan.toUpperCase()} plan!`, 'success');
-        setEditingUser(null);
-        loadData();
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to update plan', 'error');
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
+  // Toggle Super Admin Role
   const handleToggleSuperAdmin = (u: AdminUser) => {
     const nextState = !u.isSuperAdmin;
     setConfirmModalConfig({
@@ -192,12 +317,14 @@ export default function SuperAdminPage() {
           Are you sure you want to {nextState ? 'promote' : 'demote'}{' '}
           <strong style={{ color: 'var(--text-primary)' }}>{u.name}</strong> {nextState ? 'to' : 'from'} Super Admin?
           {nextState
-            ? ' They will have full administrative privileges across all workspaces and users.'
+            ? ' They will have full administrative privileges across all workspaces, billing, user accounts, and Trash restoration.'
             : ' They will return to standard user permissions.'}
         </>
       ),
       confirmText: nextState ? 'Promote to Admin' : 'Demote User',
       variant: nextState ? 'primary' : 'danger',
+      iconType: 'alert',
+      hideDeletePolicyHint: true,
       onConfirm: async () => {
         setActionLoading(u._id);
         try {
@@ -205,7 +332,8 @@ export default function SuperAdminPage() {
           if (res.success) {
             toast(res.message, 'success');
             setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }));
-            loadData();
+            await loadData();
+            if (viewingUserDetails?.user._id === u._id) openFullUserView(u._id);
           }
         } catch (err) {
           toast(err instanceof Error ? err.message : 'Failed to toggle Super Admin role', 'error');
@@ -215,6 +343,132 @@ export default function SuperAdminPage() {
       },
     });
   };
+
+  // Permanently Delete User (Super Admin)
+  const handleDeleteUser = (u: AdminUser) => {
+    setConfirmModalConfig({
+      isOpen: true,
+      title: 'Permanently Delete User Account',
+      message: (
+        <>
+          Are you sure you want to permanently delete{' '}
+          <strong style={{ color: 'var(--text-primary)' }}>{u.name}</strong> ({u.email})?
+          Their profile, attendance logs, subscriptions, and memberships will be erased forever.
+        </>
+      ),
+      confirmText: 'Delete Forever',
+      variant: 'danger',
+      iconType: 'trash',
+      onConfirm: async () => {
+        setActionLoading(u._id);
+        try {
+          const res = await adminApi.deleteUser(u._id);
+          if (res.success) {
+            toast(res.message, 'success');
+            setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }));
+            if (viewingUserDetails?.user._id === u._id) setViewingUserDetails(null);
+            loadData();
+          }
+        } catch (err) {
+          toast(err instanceof Error ? err.message : 'Failed to delete user', 'error');
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
+  };
+
+  // Permanently Delete Workspace (Super Admin)
+  const handleDeleteProject = (p: AdminProject) => {
+    setConfirmModalConfig({
+      isOpen: true,
+      title: 'Permanently Delete Workspace',
+      message: (
+        <>
+          Permanently delete <strong style={{ color: 'var(--text-primary)' }}>{p.name}</strong>?
+          All tasks, docs, sprint cycles, modules, meetings, and tickets inside it will be permanently erased.
+        </>
+      ),
+      confirmText: 'Delete Forever',
+      variant: 'danger',
+      iconType: 'trash',
+      onConfirm: async () => {
+        setActionLoading(p._id);
+        try {
+          const res = await adminApi.deleteProject(p._id);
+          if (res.success) {
+            toast(res.message, 'success');
+            setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }));
+            loadData();
+          }
+        } catch (err) {
+          toast(err instanceof Error ? err.message : 'Failed to delete workspace', 'error');
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
+  };
+
+  // Restore Soft-Deleted Item (Super Admin ONLY)
+  const handleRestoreTrashItem = async (item: TrashItem) => {
+    setActionLoading(item._id);
+    try {
+      const res = await adminApi.restoreTrashItem(item.type, item._id);
+      if (res.success) {
+        toast(res.message || 'Item restored successfully!', 'success');
+        loadData();
+      }
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed to restore item', 'error');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // Permanently Delete Soft-Deleted Item (Super Admin ONLY)
+  const handlePermanentDeleteTrashItem = (item: TrashItem) => {
+    setConfirmModalConfig({
+      isOpen: true,
+      title: 'Permanently Delete Item',
+      message: (
+        <>
+          Permanently delete <strong style={{ color: 'var(--text-primary)' }}>{item.title}</strong> ({TRASH_TYPE_LABELS[item.type]?.label || item.type})?
+          This action is irreversible and removes it from the database forever.
+        </>
+      ),
+      confirmText: 'Delete Forever',
+      variant: 'danger',
+      iconType: 'trash',
+      onConfirm: async () => {
+        setActionLoading(item._id);
+        try {
+          const res = await adminApi.permanentDeleteTrashItem(item.type, item._id);
+          if (res.success) {
+            toast(res.message, 'success');
+            setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }));
+            loadData();
+          }
+        } catch (err) {
+          toast(err instanceof Error ? err.message : 'Failed to permanently delete item', 'error');
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
+  };
+
+  const filteredTrash = useMemo(() => {
+    return trashItems.filter((item) => {
+      if (trashTypeFilter !== 'all' && item.type !== trashTypeFilter) return false;
+      if (trashSearch.trim()) {
+        const q = trashSearch.trim().toLowerCase();
+        const hay = `${item.title} ${item.subtitle} ${item.projectName} ${item.deletedBy?.name || ''} ${item.deletedBy?.email || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [trashItems, trashTypeFilter, trashSearch]);
 
   const getSubBadge = (sub: AdminUser['subscription']) => {
     if (sub.isLifetime) {
@@ -269,13 +523,6 @@ export default function SuperAdminPage() {
             <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontFamily: 'Outfit, sans-serif', lineHeight: 1.6, margin: '0 0 20px' }}>
               You are currently logged in as <strong style={{ color: 'var(--text-primary)' }}>{user?.email}</strong>. This section is restricted to platform Super Admins.
             </p>
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: 14, textAlign: 'left', marginBottom: 24, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
-              <div style={{ color: '#fbbf24', fontWeight: 600, marginBottom: 4 }}>👑 To promote your account:</div>
-              Open terminal in project root and run:<br />
-              <code style={{ color: 'var(--text-primary)', background: 'rgba(0,0,0,0.4)', padding: '4px 8px', borderRadius: 4, display: 'inline-block', marginTop: 6 }}>
-                cd server && npm run make-admin {user?.email}
-              </code>
-            </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
               <button
                 type="button"
@@ -342,11 +589,11 @@ export default function SuperAdminPage() {
                   Super Admin Control Center
                 </h1>
                 <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.4)', fontWeight: 700 }}>
-                  ROOT ACCESS
+                  FULL ROOT ACCESS
                 </span>
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', margin: '4px 0 0' }}>
-                Global user directory, subscription lifecycle overrides, VIP lifetime grants, and system-wide revenue metrics.
+                Full user account inspection, custom-day access controls, workspace oversight, and Trash recovery.
               </p>
             </div>
           </div>
@@ -379,18 +626,16 @@ export default function SuperAdminPage() {
         {metrics && (
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
             gap: 18,
             marginBottom: 32,
           }}>
-            {/* MRR Card */}
             <div style={{
               background: 'var(--bg-surface)',
               border: '1px solid var(--bg-border)',
               borderRadius: 16,
               padding: '20px 22px',
               backdropFilter: 'blur(16px)',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
@@ -403,11 +648,10 @@ export default function SuperAdminPage() {
                 <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--text-muted)' }}> / mo</span>
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6, fontFamily: 'Outfit, sans-serif' }}>
-                {metrics.subscriptions.active} active paying subscribers ({metrics.subscriptions.activeStandard} Standard • {metrics.subscriptions.activePro} Pro)
+                {metrics.subscriptions.active} active ({metrics.subscriptions.activeStandard} Standard • {metrics.subscriptions.activePro} Pro)
               </div>
             </div>
 
-            {/* Total Users Card */}
             <div style={{
               background: 'var(--bg-surface)',
               border: '1px solid var(--bg-border)',
@@ -425,11 +669,10 @@ export default function SuperAdminPage() {
                 {metrics.totalUsers}
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6, fontFamily: 'Outfit, sans-serif' }}>
-                {metrics.subscriptions.trialing} in trial • {metrics.subscriptions.lifetime} VIP Lifetime • {metrics.subscriptions.expired} expired
+                {metrics.subscriptions.trialing} trial • {metrics.subscriptions.lifetime} VIP • {metrics.subscriptions.expired} expired
               </div>
             </div>
 
-            {/* Platform Projects & Tasks */}
             <div style={{
               background: 'var(--bg-surface)',
               border: '1px solid var(--bg-border)',
@@ -448,101 +691,77 @@ export default function SuperAdminPage() {
                 <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--text-muted)' }}> projects</span>
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6, fontFamily: 'Outfit, sans-serif' }}>
-                {metrics.totalTasks} total tasks • {metrics.totalMeetings} scheduled meetings
+                {metrics.totalTasks} tasks • {metrics.totalMeetings} meetings
               </div>
             </div>
 
-            {/* Razorpay Gateway Status */}
-            <div style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--bg-border)',
-              borderRadius: 16,
-              padding: '20px 22px',
-              backdropFilter: 'blur(16px)',
-            }}>
+            <div
+              onClick={() => setActiveTab('trash')}
+              style={{
+                background: 'var(--bg-surface)',
+                border: '1px solid rgba(248, 113, 113, 0.25)',
+                borderRadius: 16,
+                padding: '20px 22px',
+                backdropFilter: 'blur(16px)',
+                cursor: 'pointer',
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
-                  Razorpay Gateway
+                  Soft-Deleted Trash
                 </span>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#4ade80', boxShadow: '0 0 10px #4ade80' }} />
+                <ArchiveRestore size={16} color="#f87171" />
               </div>
-              <div style={{ fontSize: 20, fontWeight: 600, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}>
-                Live & Connected
+              <div style={{ fontSize: 26, fontWeight: 700, fontFamily: 'Outfit, sans-serif', color: '#f87171' }}>
+                {trashSummary?.total ?? metrics.trashCount ?? 0}
+                <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--text-muted)' }}> recoverable</span>
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6, fontFamily: 'Outfit, sans-serif' }}>
-                Mode: Sandbox (UPI, Cards, Netbanking active)
+                Click to restore or permanently erase
               </div>
             </div>
           </div>
         )}
 
         {/* Navigation Tabs */}
-        <div style={{ display: 'flex', gap: 12, borderBottom: '1px solid rgba(255, 255, 255, 0.08)', marginBottom: 24 }}>
-          <button
-            type="button"
-            onClick={() => setActiveTab('users')}
-            style={{
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'users' ? '2px solid #fbbf24' : '2px solid transparent',
-              padding: '10px 18px',
-              color: activeTab === 'users' ? '#fbbf24' : 'var(--text-secondary)',
-              fontWeight: 600,
-              fontSize: 14,
-              fontFamily: 'Outfit, sans-serif',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <Users size={16} /> User Directory & Subscription Overrides ({users.length})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('projects')}
-            style={{
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'projects' ? '2px solid #fbbf24' : '2px solid transparent',
-              padding: '10px 18px',
-              color: activeTab === 'projects' ? '#fbbf24' : 'var(--text-secondary)',
-              fontWeight: 600,
-              fontSize: 14,
-              fontFamily: 'Outfit, sans-serif',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <FolderKanban size={16} /> Platform Workspaces ({projects.length})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('payments')}
-            style={{
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'payments' ? '2px solid #fbbf24' : '2px solid transparent',
-              padding: '10px 18px',
-              color: activeTab === 'payments' ? '#fbbf24' : 'var(--text-secondary)',
-              fontWeight: 600,
-              fontSize: 14,
-              fontFamily: 'Outfit, sans-serif',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <TrendingUp size={16} /> Razorpay Payment Audit Log
-          </button>
+        <div style={{ display: 'flex', gap: 10, borderBottom: '1px solid rgba(255, 255, 255, 0.08)', marginBottom: 24, overflowX: 'auto' }}>
+          {[
+            { id: 'users', label: `Users & Access (${users.length})`, icon: Users },
+            { id: 'projects', label: `Platform Workspaces (${projects.length})`, icon: FolderKanban },
+            { id: 'trash', label: `Trash & Recovery (${trashSummary?.total ?? trashItems.length})`, icon: ArchiveRestore },
+            { id: 'payments', label: 'Payment & Override Log', icon: TrendingUp },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  borderBottom: active ? '2px solid #fbbf24' : '2px solid transparent',
+                  padding: '10px 16px',
+                  color: active ? '#fbbf24' : 'var(--text-secondary)',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  fontFamily: 'Outfit, sans-serif',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Icon size={16} />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* TAB 1: USERS DIRECTORY */}
+        {/* ══ TAB 1: USERS DIRECTORY ════════════════════════════════════════════ */}
         {activeTab === 'users' && (
           <div style={{
             background: 'var(--bg-surface)',
@@ -551,7 +770,6 @@ export default function SuperAdminPage() {
             padding: '24px 28px',
             backdropFilter: 'blur(16px)',
           }}>
-            {/* Search & Filter Toolbar */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: '8px 14px', width: 320 }}>
                 <Search size={15} color="var(--text-muted)" />
@@ -564,7 +782,7 @@ export default function SuperAdminPage() {
                 />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', display: 'flex', alignItems: 'center', gap: 4 }}>
                   <Filter size={13} /> Filter:
                 </span>
@@ -574,6 +792,7 @@ export default function SuperAdminPage() {
                   { id: 'trialing', label: 'Free Trial' },
                   { id: 'lifetime', label: '👑 Lifetime VIP' },
                   { id: 'expired', label: 'Expired' },
+                  { id: 'suspended', label: 'Suspended' },
                 ].map((f) => (
                   <button
                     key={f.id}
@@ -589,7 +808,6 @@ export default function SuperAdminPage() {
                       fontFamily: 'Outfit, sans-serif',
                       fontWeight: 500,
                       cursor: 'pointer',
-                      transition: 'all 0.2s',
                     }}
                   >
                     {f.label}
@@ -598,21 +816,20 @@ export default function SuperAdminPage() {
               </div>
             </div>
 
-            {/* Users Table */}
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
                     <th style={{ padding: '12px 14px' }}>User Details</th>
                     <th style={{ padding: '12px 14px' }}>Subscription Plan</th>
-                    <th style={{ padding: '12px 14px' }}>Access Status</th>
+                    <th style={{ padding: '12px 14px' }}>Access Expiry</th>
                     <th style={{ padding: '12px 14px' }}>Workspaces</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>Super Admin Actions</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>Super Admin Controls</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.map((u) => (
-                    <tr key={u._id} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.03)' }}>
+                    <tr key={u._id} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.03)', opacity: u.isActive === false ? 0.65 : 1 }}>
                       <td style={{ padding: '14px 14px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <div style={{
@@ -636,11 +853,32 @@ export default function SuperAdminPage() {
                             )}
                           </div>
                           <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{u.name}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => openFullUserView(u._id)}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  padding: 0,
+                                  fontWeight: 600,
+                                  color: 'var(--text-primary)',
+                                  cursor: 'pointer',
+                                  fontSize: 13,
+                                  textAlign: 'left',
+                                }}
+                                title="Click to inspect full account"
+                              >
+                                {u.name}
+                              </button>
                               {u.isSuperAdmin && (
-                                <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 6, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', fontWeight: 700 }}>
+                                <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 6, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', fontWeight: 700 }}>
                                   ADMIN
+                                </span>
+                              )}
+                              {u.isActive === false && (
+                                <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 6, background: 'rgba(239, 68, 68, 0.2)', color: '#f87171', fontWeight: 700 }}>
+                                  SUSPENDED
                                 </span>
                               )}
                             </div>
@@ -676,8 +914,68 @@ export default function SuperAdminPage() {
                       </td>
 
                       <td style={{ padding: '14px 14px', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          {/* Grant Lifetime VIP Pro */}
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleImpersonateUser(u._id, u.name)}
+                            disabled={actionLoading === u._id}
+                            title="Open Full Live App View as This User"
+                            style={{
+                              background: 'rgba(56, 189, 248, 0.14)',
+                              border: '1px solid rgba(56, 189, 248, 0.35)',
+                              borderRadius: 8,
+                              padding: '6px 10px',
+                              color: '#38bdf8',
+                              fontSize: 11,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <Eye size={12} /> View Account
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openFullUserView(u._id)}
+                            title="Inspect Account Details, Attendance & Payment History"
+                            style={{
+                              background: 'rgba(255, 255, 255, 0.05)',
+                              border: '1px solid rgba(255, 255, 255, 0.12)',
+                              borderRadius: 8,
+                              padding: '6px 8px',
+                              color: 'var(--text-secondary)',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <FileText size={12} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openCustomizeAccess(u)}
+                            title="Customize Access & Custom Days"
+                            style={{
+                              background: 'rgba(129, 140, 248, 0.12)',
+                              border: '1px solid rgba(129, 140, 248, 0.35)',
+                              borderRadius: 8,
+                              padding: '6px 10px',
+                              color: '#a5b4fc',
+                              fontSize: 11,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <SlidersHorizontal size={12} /> Custom Days
+                          </button>
+
                           {!u.subscription.isLifetime && (
                             <button
                               type="button"
@@ -688,86 +986,37 @@ export default function SuperAdminPage() {
                                 background: 'rgba(251, 191, 36, 0.1)',
                                 border: '1px solid rgba(251, 191, 36, 0.3)',
                                 borderRadius: 8,
-                                padding: '6px 10px',
+                                padding: '6px 8px',
                                 color: '#fbbf24',
                                 fontSize: 11,
                                 fontWeight: 600,
-                                fontFamily: 'Outfit, sans-serif',
                                 cursor: 'pointer',
-                                display: 'flex',
+                                display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 4,
                               }}
                             >
-                              <Crown size={12} /> VIP Pro
+                              <Crown size={12} /> VIP
                             </button>
                           )}
 
-                          {/* +14 Days Trial */}
                           <button
                             type="button"
-                            onClick={() => handleExtendTrial(u, 14)}
+                            onClick={() => handleToggleUserStatus(u)}
                             disabled={actionLoading === u._id}
-                            title="Add +14 Days to Free Trial"
+                            title={u.isActive !== false ? 'Suspend Account' : 'Activate Account'}
                             style={{
-                              background: 'rgba(129, 140, 248, 0.1)',
-                              border: '1px solid rgba(129, 140, 248, 0.25)',
+                              background: u.isActive !== false ? 'rgba(255, 255, 255, 0.04)' : 'rgba(74, 222, 128, 0.12)',
+                              border: u.isActive !== false ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(74, 222, 128, 0.3)',
                               borderRadius: 8,
-                              padding: '6px 10px',
-                              color: 'var(--accent-primary)',
-                              fontSize: 11,
-                              fontFamily: 'Outfit, sans-serif',
+                              padding: '6px 8px',
+                              color: u.isActive !== false ? 'var(--text-muted)' : '#4ade80',
                               cursor: 'pointer',
                             }}
                           >
-                            +14d
+                            {u.isActive !== false ? <Ban size={12} /> : <UserCheck size={12} />}
                           </button>
 
-                          {/* Set Plan Dialog */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingUser(u);
-                              setSelectedPlan(u.subscription.plan === 'standard' ? 'standard' : 'pro');
-                            }}
-                            title="Override or change plan tier"
-                            style={{
-                              background: 'rgba(255, 255, 255, 0.05)',
-                              border: '1px solid rgba(255, 255, 255, 0.12)',
-                              borderRadius: 8,
-                              padding: '6px 10px',
-                              color: 'var(--text-secondary)',
-                              fontSize: 11,
-                              fontFamily: 'Outfit, sans-serif',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Plan…
-                          </button>
-
-                          {/* Expire User */}
-                          {u.subscription.status !== 'expired' && (
-                            <button
-                              type="button"
-                              onClick={() => handleExpireUser(u)}
-                              disabled={actionLoading === u._id}
-                              title="Force Expire Subscription"
-                              style={{
-                                background: 'rgba(239, 68, 68, 0.08)',
-                                border: '1px solid rgba(239, 68, 68, 0.2)',
-                                borderRadius: 8,
-                                padding: '6px 8px',
-                                color: '#f87171',
-                                fontSize: 11,
-                                fontFamily: 'Outfit, sans-serif',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Expire
-                            </button>
-                          )}
-
-                          {/* Toggle Super Admin */}
                           <button
                             type="button"
                             onClick={() => handleToggleSuperAdmin(u)}
@@ -779,12 +1028,28 @@ export default function SuperAdminPage() {
                               borderRadius: 8,
                               padding: '6px 8px',
                               color: u.isSuperAdmin ? '#fbbf24' : 'var(--text-muted)',
-                              fontSize: 11,
-                              fontFamily: 'Outfit, sans-serif',
                               cursor: 'pointer',
                             }}
                           >
                             <ShieldCheck size={12} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUser(u)}
+                            disabled={actionLoading === u._id || u._id === user?._id}
+                            title="Permanently Delete User"
+                            style={{
+                              background: 'rgba(239, 68, 68, 0.08)',
+                              border: '1px solid rgba(239, 68, 68, 0.2)',
+                              borderRadius: 8,
+                              padding: '6px 8px',
+                              color: '#f87171',
+                              cursor: u._id === user?._id ? 'not-allowed' : 'pointer',
+                              opacity: u._id === user?._id ? 0.35 : 1,
+                            }}
+                          >
+                            <Trash2 size={12} />
                           </button>
                         </div>
                       </td>
@@ -796,7 +1061,7 @@ export default function SuperAdminPage() {
           </div>
         )}
 
-        {/* TAB 2: PLATFORM WORKSPACES */}
+        {/* ══ TAB 2: PLATFORM WORKSPACES ════════════════════════════════════════ */}
         {activeTab === 'projects' && (
           <div style={{
             background: 'var(--bg-surface)',
@@ -818,6 +1083,7 @@ export default function SuperAdminPage() {
                     <th style={{ padding: '12px 14px' }}>Team Members</th>
                     <th style={{ padding: '12px 14px' }}>Tasks Completed</th>
                     <th style={{ padding: '12px 14px' }}>Created Date</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -883,6 +1149,49 @@ export default function SuperAdminPage() {
                         <td style={{ padding: '14px 14px', color: 'var(--text-muted)', fontSize: 12 }}>
                           {new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </td>
+
+                        <td style={{ padding: '14px 14px', textAlign: 'right' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                            <Link
+                              href={`/projects/${p._id}`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                padding: '6px 10px',
+                                borderRadius: 8,
+                                background: 'rgba(129, 140, 248, 0.12)',
+                                border: '1px solid rgba(129, 140, 248, 0.3)',
+                                color: '#a5b4fc',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                textDecoration: 'none',
+                              }}
+                            >
+                              <ExternalLink size={12} /> Open
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProject(p)}
+                              disabled={actionLoading === p._id}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                padding: '6px 10px',
+                                borderRadius: 8,
+                                background: 'rgba(239, 68, 68, 0.1)',
+                                border: '1px solid rgba(239, 68, 68, 0.25)',
+                                color: '#f87171',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Trash2 size={12} /> Delete Forever
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
@@ -892,7 +1201,195 @@ export default function SuperAdminPage() {
           </div>
         )}
 
-        {/* TAB 3: TRANSACTIONS AUDIT LOG */}
+        {/* ══ TAB 3: SOFT DELETE TRASH & RECOVERY ═══════════════════════════════ */}
+        {activeTab === 'trash' && (
+          <div style={{
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--bg-border)',
+            borderRadius: 18,
+            padding: '24px 28px',
+            backdropFilter: 'blur(16px)',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+              <div>
+                <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: 0 }}>
+                  Soft-Deleted Trash & Recovery Bin
+                </h3>
+                <p style={{ color: 'var(--text-secondary)', fontSize: 12, margin: '4px 0 0', fontFamily: 'Outfit, sans-serif' }}>
+                  Items deleted by users or project admins are safely held here. Only Super Admins can restore them or permanently delete them forever.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: '8px 14px', width: 280 }}>
+                <Search size={14} color="var(--text-muted)" />
+                <input
+                  type="text"
+                  placeholder="Search deleted items…"
+                  value={trashSearch}
+                  onChange={(e) => setTrashSearch(e.target.value)}
+                  style={{ background: 'none', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: 13, width: '100%' }}
+                />
+              </div>
+            </div>
+
+            {/* Trash Type Filters */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+              <button
+                type="button"
+                onClick={() => setTrashTypeFilter('all')}
+                style={{
+                  background: trashTypeFilter === 'all' ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                  border: trashTypeFilter === 'all' ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
+                  color: trashTypeFilter === 'all' ? '#fbbf24' : 'var(--text-secondary)',
+                  borderRadius: 8,
+                  padding: '5px 12px',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+              >
+                All ({trashSummary?.total ?? trashItems.length})
+              </button>
+              {(Object.keys(TRASH_TYPE_LABELS) as TrashItemType[]).map((t) => {
+                const count = trashSummary?.byType?.[t] || 0;
+                if (count === 0 && trashTypeFilter !== t) return null;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTrashTypeFilter(t)}
+                    style={{
+                      background: trashTypeFilter === t ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                      border: trashTypeFilter === t ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
+                      color: trashTypeFilter === t ? '#fbbf24' : 'var(--text-secondary)',
+                      borderRadius: 8,
+                      padding: '5px 12px',
+                      fontSize: 12,
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {TRASH_TYPE_LABELS[t].label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            {filteredTrash.length === 0 ? (
+              <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
+                <ArchiveRestore size={34} style={{ margin: '0 auto 10px', opacity: 0.4 }} />
+                <div>Trash is currently empty.</div>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
+                      <th style={{ padding: '12px 14px' }}>Type</th>
+                      <th style={{ padding: '12px 14px' }}>Deleted Item</th>
+                      <th style={{ padding: '12px 14px' }}>Workspace / Context</th>
+                      <th style={{ padding: '12px 14px' }}>Deleted By</th>
+                      <th style={{ padding: '12px 14px' }}>Deleted At</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>Recovery Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredTrash.map((item) => {
+                      const badge = TRASH_TYPE_LABELS[item.type] || { label: item.type, color: '#94a3b8', bg: 'rgba(148,163,184,0.15)' };
+                      return (
+                        <tr key={`${item.type}-${item._id}`} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.04)' }}>
+                          <td style={{ padding: '13px 14px' }}>
+                            <span style={{
+                              padding: '3px 9px',
+                              borderRadius: 12,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              background: badge.bg,
+                              color: badge.color,
+                              whiteSpace: 'nowrap',
+                            }}>
+                              {badge.label}
+                            </span>
+                          </td>
+                          <td style={{ padding: '13px 14px', maxWidth: 320 }}>
+                            <div style={{ fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {item.title}
+                            </div>
+                            <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {item.subtitle}
+                            </div>
+                          </td>
+                          <td style={{ padding: '13px 14px', color: 'var(--text-secondary)', fontSize: 12 }}>
+                            {item.projectName}
+                          </td>
+                          <td style={{ padding: '13px 14px', fontSize: 12 }}>
+                            {item.deletedBy ? (
+                              <div>
+                                <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{item.deletedBy.name}</div>
+                                <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{item.deletedBy.email}</div>
+                              </div>
+                            ) : (
+                              <span style={{ color: 'var(--text-muted)' }}>System / Unknown</span>
+                            )}
+                          </td>
+                          <td style={{ padding: '13px 14px', color: 'var(--text-muted)', fontSize: 12 }}>
+                            {new Date(item.deletedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </td>
+                          <td style={{ padding: '13px 14px', textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                              <button
+                                type="button"
+                                onClick={() => handleRestoreTrashItem(item)}
+                                disabled={actionLoading === item._id}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '6px 12px',
+                                  borderRadius: 8,
+                                  background: 'rgba(74, 222, 128, 0.14)',
+                                  border: '1px solid rgba(74, 222, 128, 0.35)',
+                                  color: '#4ade80',
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <RotateCcw size={12} /> Restore
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handlePermanentDeleteTrashItem(item)}
+                                disabled={actionLoading === item._id}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '6px 10px',
+                                  borderRadius: 8,
+                                  background: 'rgba(239, 68, 68, 0.1)',
+                                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                                  color: '#f87171',
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <Trash2 size={12} /> Delete Forever
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══ TAB 4: TRANSACTIONS AUDIT LOG ═════════════════════════════════════ */}
         {activeTab === 'payments' && metrics && (
           <div style={{
             background: 'var(--bg-surface)',
@@ -902,7 +1399,7 @@ export default function SuperAdminPage() {
             backdropFilter: 'blur(16px)',
           }}>
             <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: '0 0 16px' }}>
-              Razorpay Transactions & Overrides Log
+              Razorpay Transactions & Super Admin Overrides Log
             </h3>
 
             <div style={{ overflowX: 'auto' }}>
@@ -910,12 +1407,12 @@ export default function SuperAdminPage() {
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
                     <th style={{ padding: '12px 14px' }}>Date</th>
-                    <th style={{ padding: '12px 14px' }}>Plan</th>
+                    <th style={{ padding: '12px 14px' }}>User</th>
+                    <th style={{ padding: '12px 14px' }}>Plan / Action</th>
                     <th style={{ padding: '12px 14px' }}>Amount</th>
                     <th style={{ padding: '12px 14px' }}>Gateway</th>
                     <th style={{ padding: '12px 14px' }}>Method</th>
-                    <th style={{ padding: '12px 14px' }}>Payment ID</th>
-                    <th style={{ padding: '12px 14px' }}>Status</th>
+                    <th style={{ padding: '12px 14px' }}>Payment / Grant ID</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -928,8 +1425,12 @@ export default function SuperAdminPage() {
                   ) : (
                     metrics.recentPayments.map((tx, idx) => (
                       <tr key={idx} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.03)' }}>
-                        <td style={{ padding: '12px 14px', color: 'var(--text-primary)' }}>
+                        <td style={{ padding: '12px 14px', color: 'var(--text-primary)', fontSize: 12 }}>
                           {new Date(tx.paidAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </td>
+                        <td style={{ padding: '12px 14px' }}>
+                          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{tx.userName || 'User'}</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tx.userEmail}</div>
                         </td>
                         <td style={{ padding: '12px 14px', color: 'var(--text-secondary)' }}>
                           {tx.plan}
@@ -939,9 +1440,6 @@ export default function SuperAdminPage() {
                         </td>
                         <td style={{ padding: '12px 14px' }}>
                           <span style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
                             fontSize: 11,
                             padding: '3px 8px',
                             borderRadius: 6,
@@ -954,17 +1452,12 @@ export default function SuperAdminPage() {
                           </span>
                         </td>
                         <td style={{ padding: '12px 14px' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, padding: '3px 8px', borderRadius: 6, background: 'rgba(192, 132, 252, 0.12)', color: '#d8b4fe', border: '1px solid rgba(192, 132, 252, 0.25)', fontWeight: 600, textTransform: 'uppercase' }}>
+                          <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, background: 'rgba(192, 132, 252, 0.12)', color: '#d8b4fe', border: '1px solid rgba(192, 132, 252, 0.25)', fontWeight: 600, textTransform: 'uppercase' }}>
                             {tx.method || 'UPI'}
                           </span>
                         </td>
                         <td style={{ padding: '12px 14px', color: 'var(--text-muted)', fontFamily: 'DM Mono, monospace', fontSize: 12 }}>
                           {tx.paymentId || '—'}
-                        </td>
-                        <td style={{ padding: '12px 14px' }}>
-                          <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 12, background: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', fontWeight: 600, border: '1px solid rgba(74, 222, 128, 0.3)' }}>
-                            Captured
-                          </span>
                         </td>
                       </tr>
                     ))
@@ -975,59 +1468,230 @@ export default function SuperAdminPage() {
           </div>
         )}
 
-        {/* MODAL: Override User Plan */}
+        {/* ══ MODAL 1: CUSTOMIZE ACCESS & CUSTOM NO. OF DAYS ═══════════════════ */}
         {editingUser && (
-          <div style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-            padding: 20,
-          }}>
-            <div style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--bg-border)',
-              borderRadius: 20,
-              padding: '28px 32px',
-              maxWidth: 440,
-              width: '100%',
-              boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
-            }}>
-              <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', margin: '0 0 8px' }}>
-                Change Subscription Plan
-              </h3>
+          <div
+            onClick={() => setEditingUser(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0, 0, 0, 0.78)',
+              backdropFilter: 'blur(8px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000,
+              padding: 20,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--bg-border)',
+                borderRadius: 20,
+                padding: '28px 32px',
+                maxWidth: 520,
+                width: '100%',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 21, color: 'var(--text-primary)', margin: 0 }}>
+                  Customize User Access
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', margin: '0 0 20px' }}>
-                Set plan tier for <strong>{editingUser.name}</strong> ({editingUser.email}). This will give them 30 days active access under this plan.
+                Grant custom plan access & exact duration for <strong>{editingUser.name}</strong> ({editingUser.email}).
               </p>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
-                {[
-                  { id: 'standard', name: 'Standard Plan', price: '₹2,000 / mo', desc: '15 active projects • 25 team members' },
-                  { id: 'pro', name: 'Pro Plan', price: '₹3,000 / mo', desc: 'Unlimited projects & members • VIP support' },
-                ].map((p) => (
-                  <div
-                    key={p.id}
-                    onClick={() => setSelectedPlan(p.id as 'standard' | 'pro')}
-                    style={{
-                      border: selectedPlan === p.id ? '2px solid var(--accent-primary)' : '1px solid rgba(255, 255, 255, 0.1)',
-                      borderRadius: 12,
-                      padding: '14px 16px',
-                      background: selectedPlan === p.id ? 'rgba(129, 140, 248, 0.1)' : 'rgba(255, 255, 255, 0.02)',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 14 }}>{p.name}</span>
-                      <span style={{ color: 'var(--accent-primary)', fontWeight: 600, fontSize: 13 }}>{p.price}</span>
-                    </div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{p.desc}</div>
+              {/* Step 1: Plan Tier */}
+              <div style={{ marginBottom: 18 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  1. Plan Tier
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                  {[
+                    { id: 'free', name: 'Free Trial', price: '₹0' },
+                    { id: 'standard', name: 'Standard', price: '₹2,000/mo' },
+                    { id: 'pro', name: 'Pro Plan', price: '₹3,000/mo' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setCustomPlan(p.id as 'free' | 'standard' | 'pro')}
+                      style={{
+                        padding: '10px 10px',
+                        borderRadius: 10,
+                        border: customPlan === p.id ? '2px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.1)',
+                        background: customPlan === p.id ? 'rgba(129, 140, 248, 0.14)' : 'rgba(255,255,255,0.02)',
+                        color: 'var(--text-primary)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, fontSize: 13 }}>{p.name}</div>
+                      <div style={{ fontSize: 11, color: 'var(--accent-primary)', marginTop: 2 }}>{p.price}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Step 2: Access Mode / Status */}
+              <div style={{ marginBottom: 18 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  2. Access Status
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                  {[
+                    { id: 'active', label: 'Active Subscription' },
+                    { id: 'trialing', label: 'Trialing Access' },
+                    { id: 'lifetime', label: '👑 Lifetime VIP (No Expiry)' },
+                    { id: 'expired', label: 'Force Expire Now' },
+                  ].map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setCustomStatus(s.id as typeof customStatus)}
+                      style={{
+                        padding: '9px 12px',
+                        borderRadius: 10,
+                        border: customStatus === s.id ? '2px solid #fbbf24' : '1px solid rgba(255,255,255,0.1)',
+                        background: customStatus === s.id ? 'rgba(251, 191, 36, 0.12)' : 'rgba(255,255,255,0.02)',
+                        color: customStatus === s.id ? '#fbbf24' : 'var(--text-secondary)',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Step 3: Custom No. of Days */}
+              {customStatus !== 'lifetime' && customStatus !== 'expired' && (
+                <div style={{ marginBottom: 18, padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    3. Custom Duration (Number of Days)
+                  </label>
+
+                  {/* Calculation Mode */}
+                  <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                    <button
+                      type="button"
+                      onClick={() => setCustomMode('set_from_now')}
+                      style={{
+                        flex: 1,
+                        padding: '7px 10px',
+                        borderRadius: 8,
+                        border: customMode === 'set_from_now' ? '1px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.1)',
+                        background: customMode === 'set_from_now' ? 'rgba(129,140,248,0.15)' : 'transparent',
+                        color: customMode === 'set_from_now' ? '#fff' : 'var(--text-muted)',
+                        fontSize: 12,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Set N days from today
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCustomMode('add_days')}
+                      style={{
+                        flex: 1,
+                        padding: '7px 10px',
+                        borderRadius: 8,
+                        border: customMode === 'add_days' ? '1px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.1)',
+                        background: customMode === 'add_days' ? 'rgba(129,140,248,0.15)' : 'transparent',
+                        color: customMode === 'add_days' ? '#fff' : 'var(--text-muted)',
+                        fontSize: 12,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Add N days to current expiry
+                    </button>
                   </div>
-                ))}
+
+                  {/* Quick Presets */}
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+                    {[7, 14, 30, 45, 60, 90, 180, 365].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setCustomDays(preset)}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: 6,
+                          border: customDays === preset ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.1)',
+                          background: customDays === preset ? 'rgba(251,191,36,0.18)' : 'rgba(255,255,255,0.03)',
+                          color: customDays === preset ? '#fbbf24' : 'var(--text-secondary)',
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {preset}d
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom Numeric Input */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <input
+                      type="number"
+                      min={1}
+                      max={36500}
+                      value={customDays}
+                      onChange={(e) => setCustomDays(Math.max(1, parseInt(e.target.value || '1', 10)))}
+                      style={{
+                        width: 120,
+                        padding: '9px 12px',
+                        borderRadius: 8,
+                        border: '1px solid rgba(255,255,255,0.15)',
+                        background: 'rgba(0,0,0,0.35)',
+                        color: 'var(--text-primary)',
+                        fontSize: 14,
+                        fontWeight: 600,
+                      }}
+                    />
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      days → Expires on <strong style={{ color: '#4ade80' }}>{customExpiryPreview}</strong>
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Optional Admin Note */}
+              <div style={{ marginBottom: 22 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
+                  Admin Note (optional audit reason)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Custom 45-day enterprise trial / Partner grant"
+                  value={customNote}
+                  onChange={(e) => setCustomNote(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: 8,
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    background: 'rgba(255,255,255,0.03)',
+                    color: 'var(--text-primary)',
+                    fontSize: 13,
+                  }}
+                />
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
@@ -1038,10 +1702,9 @@ export default function SuperAdminPage() {
                     background: 'none',
                     border: '1px solid rgba(255, 255, 255, 0.15)',
                     borderRadius: 8,
-                    padding: '8px 16px',
+                    padding: '9px 16px',
                     color: 'var(--text-muted)',
                     fontSize: 13,
-                    fontFamily: 'Outfit, sans-serif',
                     cursor: 'pointer',
                   }}
                 >
@@ -1049,23 +1712,446 @@ export default function SuperAdminPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleApplyPlanEdit}
+                  onClick={handleApplyCustomAccess}
                   disabled={actionLoading !== null}
                   style={{
                     background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
                     border: 'none',
                     borderRadius: 8,
-                    padding: '8px 18px',
+                    padding: '9px 20px',
                     color: '#fff',
                     fontWeight: 600,
                     fontSize: 13,
-                    fontFamily: 'Outfit, sans-serif',
                     cursor: 'pointer',
                   }}
                 >
-                  Apply Plan Change
+                  Apply Access Update
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ══ MODAL 2: FULL USER ACCOUNT VIEW (SUPER ADMIN) ═════════════════════ */}
+        {(viewingUserDetails || loadingUserDetails) && (
+          <div
+            onClick={() => !loadingUserDetails && setViewingUserDetails(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0, 0, 0, 0.8)',
+              backdropFilter: 'blur(8px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 990,
+              padding: 20,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--bg-border)',
+                borderRadius: 22,
+                padding: '28px 32px',
+                maxWidth: 880,
+                width: '100%',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                boxShadow: '0 25px 70px rgba(0,0,0,0.7)',
+              }}
+            >
+              {loadingUserDetails || !viewingUserDetails ? (
+                <div style={{ padding: 60, textAlign: 'center', color: 'var(--text-secondary)' }}>
+                  Loading complete user account profile…
+                </div>
+              ) : (
+                <>
+                  {/* Header */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 22, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <div style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: '50%',
+                        background: viewingUserDetails.user.isSuperAdmin
+                          ? 'linear-gradient(135deg, #fbbf24, #d97706)'
+                          : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 22,
+                        fontWeight: 700,
+                        color: '#fff',
+                        overflow: 'hidden',
+                      }}>
+                        {viewingUserDetails.user.avatar ? (
+                          <img src={viewingUserDetails.user.avatar} alt={viewingUserDetails.user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          viewingUserDetails.user.name[0]?.toUpperCase()
+                        )}
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', margin: 0 }}>
+                            {viewingUserDetails.user.name}
+                          </h2>
+                          {viewingUserDetails.user.isSuperAdmin && (
+                            <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, background: 'rgba(251,191,36,0.2)', color: '#fbbf24', fontWeight: 700 }}>
+                              SUPER ADMIN
+                            </span>
+                          )}
+                          <span style={{
+                            fontSize: 10,
+                            padding: '2px 8px',
+                            borderRadius: 10,
+                            background: viewingUserDetails.user.isActive !== false ? 'rgba(74,222,128,0.15)' : 'rgba(239,68,68,0.18)',
+                            color: viewingUserDetails.user.isActive !== false ? '#4ade80' : '#f87171',
+                            fontWeight: 700,
+                          }}>
+                            {viewingUserDetails.user.isActive !== false ? 'ACTIVE' : 'SUSPENDED'}
+                          </span>
+                        </div>
+                        <div style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 2 }}>{viewingUserDetails.user.email}</div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 4 }}>
+                          Joined {new Date(viewingUserDetails.user.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {' • '}Privacy: <strong>{viewingUserDetails.user.projectAddPrivacy || 'anyone'}</strong>
+                          {viewingUserDetails.user.lastLogin && (
+                            <> • Last Login: {new Date(viewingUserDetails.user.lastLogin).toLocaleString('en-IN')}</>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setViewingUserDetails(null)}
+                      style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: 6, color: 'var(--text-muted)', cursor: 'pointer' }}
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  {/* Quick Root Actions */}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleImpersonateUser(viewingUserDetails.user._id, viewingUserDetails.user.name)}
+                      style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(56,189,248,0.35)', background: 'rgba(56,189,248,0.14)', color: '#38bdf8', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      <Eye size={13} /> Open Live View as User
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const match = users.find((u) => u._id === viewingUserDetails.user._id);
+                        if (match) {
+                          openCustomizeAccess(match);
+                        } else {
+                          openCustomizeAccess({
+                            _id: viewingUserDetails.user._id,
+                            name: viewingUserDetails.user.name,
+                            email: viewingUserDetails.user.email,
+                            avatar: viewingUserDetails.user.avatar,
+                            isActive: viewingUserDetails.user.isActive !== false,
+                            isSuperAdmin: Boolean(viewingUserDetails.user.isSuperAdmin),
+                            isClockedIn: Boolean(viewingUserDetails.user.isClockedIn),
+                            createdAt: viewingUserDetails.user.createdAt,
+                            subscription: viewingUserDetails.subscription,
+                            ownedProjectsCount: viewingUserDetails.projects.owned.length,
+                            memberProjectsCount: viewingUserDetails.projects.memberships.length,
+                          });
+                        }
+                      }}
+                      style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(129,140,248,0.35)', background: 'rgba(129,140,248,0.14)', color: '#a5b4fc', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      <SlidersHorizontal size={13} /> Customize Access / Custom Days
+                    </button>
+                    {!viewingUserDetails.subscription.isLifetime && (
+                      <button
+                        type="button"
+                        onClick={() => handleGrantLifetime({
+                          _id: viewingUserDetails.user._id,
+                          name: viewingUserDetails.user.name,
+                          email: viewingUserDetails.user.email,
+                          avatar: viewingUserDetails.user.avatar,
+                          isActive: viewingUserDetails.user.isActive !== false,
+                          isSuperAdmin: Boolean(viewingUserDetails.user.isSuperAdmin),
+                          isClockedIn: Boolean(viewingUserDetails.user.isClockedIn),
+                          createdAt: viewingUserDetails.user.createdAt,
+                          subscription: viewingUserDetails.subscription,
+                          ownedProjectsCount: viewingUserDetails.projects.owned.length,
+                          memberProjectsCount: viewingUserDetails.projects.memberships.length,
+                        })}
+                        style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(251,191,36,0.35)', background: 'rgba(251,191,36,0.12)', color: '#fbbf24', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <Crown size={13} /> Grant VIP Lifetime
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleToggleUserStatus({
+                        _id: viewingUserDetails.user._id,
+                        name: viewingUserDetails.user.name,
+                        email: viewingUserDetails.user.email,
+                        avatar: viewingUserDetails.user.avatar,
+                        isActive: viewingUserDetails.user.isActive !== false,
+                        isSuperAdmin: Boolean(viewingUserDetails.user.isSuperAdmin),
+                        isClockedIn: Boolean(viewingUserDetails.user.isClockedIn),
+                        createdAt: viewingUserDetails.user.createdAt,
+                        subscription: viewingUserDetails.subscription,
+                        ownedProjectsCount: viewingUserDetails.projects.owned.length,
+                        memberProjectsCount: viewingUserDetails.projects.memberships.length,
+                      })}
+                      style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.04)', color: 'var(--text-primary)', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      {viewingUserDetails.user.isActive !== false ? <Ban size={13} /> : <UserCheck size={13} />}
+                      {viewingUserDetails.user.isActive !== false ? 'Suspend Account' : 'Activate Account'}
+                    </button>
+                    {viewingUserDetails.user._id !== user?._id && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteUser({
+                          _id: viewingUserDetails.user._id,
+                          name: viewingUserDetails.user.name,
+                          email: viewingUserDetails.user.email,
+                          avatar: viewingUserDetails.user.avatar,
+                          isActive: viewingUserDetails.user.isActive !== false,
+                          isSuperAdmin: Boolean(viewingUserDetails.user.isSuperAdmin),
+                          isClockedIn: Boolean(viewingUserDetails.user.isClockedIn),
+                          createdAt: viewingUserDetails.user.createdAt,
+                          subscription: viewingUserDetails.subscription,
+                          ownedProjectsCount: viewingUserDetails.projects.owned.length,
+                          memberProjectsCount: viewingUserDetails.projects.memberships.length,
+                        })}
+                        style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.1)', color: '#f87171', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <Trash2 size={13} /> Delete User Forever
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Modal Sub-Tabs */}
+                  <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: 18 }}>
+                    {[
+                      { id: 'overview', label: 'Subscription & Billing', icon: Sparkles },
+                      { id: 'projects', label: `Projects (${viewingUserDetails.projects.memberships.length})`, icon: Briefcase },
+                      { id: 'tasks', label: `Tasks (${viewingUserDetails.tasks.breakdown.total || 0})`, icon: CheckSquare },
+                      { id: 'attendance', label: `Attendance & Meetings`, icon: Clock },
+                    ].map((t) => {
+                      const Icon = t.icon;
+                      const active = userDetailTab === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setUserDetailTab(t.id as typeof userDetailTab)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            borderBottom: active ? '2px solid #fbbf24' : '2px solid transparent',
+                            padding: '8px 14px',
+                            color: active ? '#fbbf24' : 'var(--text-secondary)',
+                            fontSize: 13,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <Icon size={14} /> {t.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* SUB-TAB 1: Subscription & History */}
+                  {userDetailTab === 'overview' && (
+                    <div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 20 }}>
+                        <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Current Plan</div>
+                          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginTop: 4 }}>
+                            {viewingUserDetails.subscription.plan.toUpperCase()} {viewingUserDetails.subscription.isLifetime ? '(VIP)' : ''}
+                          </div>
+                        </div>
+                        <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Status</div>
+                          <div style={{ marginTop: 4 }}>{getSubBadge(viewingUserDetails.subscription)}</div>
+                        </div>
+                        <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Access Ends</div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginTop: 4 }}>
+                            {viewingUserDetails.subscription.isLifetime
+                              ? 'Never'
+                              : viewingUserDetails.subscription.currentPeriodEnd
+                              ? new Date(viewingUserDetails.subscription.currentPeriodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                              : '—'}
+                          </div>
+                        </div>
+                        <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Days Remaining</div>
+                          <div style={{ fontSize: 16, fontWeight: 700, color: '#4ade80', marginTop: 4 }}>
+                            {viewingUserDetails.subscription.isLifetime ? 'Unlimited' : `${viewingUserDetails.subscription.daysRemaining} days`}
+                          </div>
+                        </div>
+                      </div>
+
+                      <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 10px' }}>
+                        Payment & Admin Override History
+                      </h4>
+                      {(!viewingUserDetails.subscription.history || viewingUserDetails.subscription.history.length === 0) ? (
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '16px 0' }}>No payment or access override history yet.</div>
+                      ) : (
+                        <div style={{ overflowX: 'auto' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                            <thead>
+                              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', textAlign: 'left' }}>
+                                <th style={{ padding: '8px 10px' }}>Date</th>
+                                <th style={{ padding: '8px 10px' }}>Description / Plan</th>
+                                <th style={{ padding: '8px 10px' }}>Amount</th>
+                                <th style={{ padding: '8px 10px' }}>Source</th>
+                                <th style={{ padding: '8px 10px' }}>ID</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {[...viewingUserDetails.subscription.history].reverse().map((h, i) => (
+                                <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                                  <td style={{ padding: '8px 10px', color: 'var(--text-secondary)' }}>{new Date(h.paidAt).toLocaleDateString('en-IN')}</td>
+                                  <td style={{ padding: '8px 10px', color: 'var(--text-primary)' }}>{h.plan}</td>
+                                  <td style={{ padding: '8px 10px', color: '#4ade80' }}>₹{h.amount}</td>
+                                  <td style={{ padding: '8px 10px', color: 'var(--text-muted)' }}>{h.gateway || h.method || 'Razorpay'}</td>
+                                  <td style={{ padding: '8px 10px', color: 'var(--text-muted)', fontFamily: 'DM Mono, monospace' }}>{h.paymentId || '—'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* SUB-TAB 2: Projects & Roles */}
+                  {userDetailTab === 'projects' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {viewingUserDetails.projects.memberships.length === 0 ? (
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '20px 0' }}>User does not belong to any projects yet.</div>
+                      ) : (
+                        viewingUserDetails.projects.memberships.map((m) => (
+                          <div key={m._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                              <div style={{ width: 10, height: 10, borderRadius: 3, background: m.project.color || 'var(--accent-primary)' }} />
+                              <div>
+                                <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 14 }}>{m.project.name}</div>
+                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                  Role: <strong style={{ color: m.role === 'admin' ? '#fbbf24' : 'var(--text-secondary)' }}>{m.role.toUpperCase()}</strong>
+                                  {' • '}Status: {m.project.status}
+                                  {m.project.isDeleted && ' • (IN TRASH)'}
+                                </div>
+                              </div>
+                            </div>
+                            {!m.project.isDeleted && (
+                              <Link
+                                href={`/projects/${m.project._id}`}
+                                style={{ fontSize: 12, color: '#a5b4fc', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                              >
+                                Open Workspace <ExternalLink size={12} />
+                              </Link>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+
+                  {/* SUB-TAB 3: Tasks */}
+                  {userDetailTab === 'tasks' && (
+                    <div>
+                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+                        {Object.entries(viewingUserDetails.tasks.breakdown).map(([k, v]) => (
+                          <div key={k} style={{ padding: '8px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
+                            <span style={{ color: 'var(--text-muted)', textTransform: 'capitalize' }}>{k.replace('_', ' ')}: </span>
+                            <strong style={{ color: 'var(--text-primary)' }}>{v}</strong>
+                          </div>
+                        ))}
+                        <div style={{ padding: '8px 14px', borderRadius: 10, background: 'rgba(129,140,248,0.1)', border: '1px solid rgba(129,140,248,0.25)', fontSize: 12 }}>
+                          <span style={{ color: '#a5b4fc' }}>Tasks Created: </span>
+                          <strong style={{ color: '#fff' }}>{viewingUserDetails.tasks.createdCount}</strong>
+                        </div>
+                      </div>
+
+                      {viewingUserDetails.tasks.recentAssigned.length === 0 ? (
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>No assigned tasks.</div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          {viewingUserDetails.tasks.recentAssigned.map((t) => (
+                            <div key={t._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', fontSize: 13 }}>
+                              <div>
+                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{t.title}</div>
+                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                  {t.project?.name || 'Project'} • Priority: {t.priority}
+                                </div>
+                              </div>
+                              <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+                                {t.status.replace('_', ' ')}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* SUB-TAB 4: Attendance & Meetings */}
+                  {userDetailTab === 'attendance' && (
+                    <div>
+                      <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+                        <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
+                          Current Shift: <strong style={{ color: viewingUserDetails.user.isClockedIn ? '#4ade80' : 'var(--text-muted)' }}>{viewingUserDetails.user.isClockedIn ? 'Clocked In' : 'Clocked Out'}</strong>
+                        </div>
+                        <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
+                          Recent Shifts: <strong style={{ color: 'var(--text-primary)' }}>{viewingUserDetails.attendance.totalLogs}</strong>
+                        </div>
+                        <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
+                          Logged Time: <strong style={{ color: '#38bdf8' }}>{Math.round(viewingUserDetails.attendance.totalWorkedMinutes / 60)}h {viewingUserDetails.attendance.totalWorkedMinutes % 60}m</strong>
+                        </div>
+                      </div>
+
+                      <h4 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px' }}>Recent Attendance Logs</h4>
+                      {viewingUserDetails.attendance.logs.length === 0 ? (
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>No attendance logs recorded.</div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 18 }}>
+                          {viewingUserDetails.attendance.logs.slice(0, 8).map((log) => (
+                            <div key={log._id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', fontSize: 12 }}>
+                              <span style={{ color: 'var(--text-secondary)' }}>
+                                {new Date(log.clockIn).toLocaleString('en-IN')} → {new Date(log.clockOut).toLocaleTimeString('en-IN')}
+                              </span>
+                              <span style={{ color: '#4ade80', fontWeight: 600 }}>{log.durationMinutes} min</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <h4 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px' }}>Meetings ({viewingUserDetails.meetings.length})</h4>
+                      {viewingUserDetails.meetings.length === 0 ? (
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>No meetings found.</div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {viewingUserDetails.meetings.slice(0, 6).map((mt) => (
+                            <div key={mt._id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', fontSize: 12 }}>
+                              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{mt.title}</span>
+                              <span style={{ color: 'var(--text-muted)' }}>{new Date(mt.startTime).toLocaleDateString('en-IN')} • {mt.status}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
         )}
@@ -1078,7 +2164,8 @@ export default function SuperAdminPage() {
         message={confirmModalConfig.message}
         confirmText={confirmModalConfig.confirmText || 'Confirm'}
         variant={confirmModalConfig.variant || 'danger'}
-        iconType={confirmModalConfig.variant === 'primary' ? 'alert' : 'trash'}
+        iconType={confirmModalConfig.iconType || (confirmModalConfig.variant === 'primary' ? 'alert' : 'trash')}
+        hideDeletePolicyHint={confirmModalConfig.hideDeletePolicyHint}
         isLoading={Boolean(actionLoading)}
         onClose={() => setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }))}
         onConfirm={confirmModalConfig.onConfirm}

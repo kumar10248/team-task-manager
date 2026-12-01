@@ -2276,9 +2276,9 @@ export default function ProjectDetailPage() {
     const meetingId = deleteMeetingTarget;
     setIsDeletingItem(true);
     try {
-      await meetingsApi.delete(meetingId);
+      const res = await meetingsApi.delete(meetingId);
       setProjectMeetings((prev) => prev.filter((m) => m._id !== meetingId));
-      toast('Meeting cancelled', 'success');
+      toast(res.message || 'Meeting cancelled', 'success');
       setDeleteMeetingTarget(null);
     } catch (err) {
       console.error(err);
@@ -2411,8 +2411,8 @@ export default function ProjectDetailPage() {
   const confirmDeleteCycle = async () => {
     if (!deleteCycleTarget) return;
     try {
-      await cyclesApi.delete(id, deleteCycleTarget._id);
-      toast('Sprint cycle deleted', 'success');
+      const res = await cyclesApi.delete(id, deleteCycleTarget._id);
+      toast(res.message || 'Sprint cycle deleted', 'success');
       setCycles((prev) => prev.filter((c) => c._id !== deleteCycleTarget._id));
       setDeleteCycleTarget(null);
       await load(true);
@@ -2486,8 +2486,8 @@ export default function ProjectDetailPage() {
   const confirmDeleteModule = async () => {
     if (!deleteModuleTarget) return;
     try {
-      await modulesApi.delete(id, deleteModuleTarget._id);
-      toast('Feature module deleted', 'success');
+      const res = await modulesApi.delete(id, deleteModuleTarget._id);
+      toast(res.message || 'Feature module deleted', 'success');
       setModules((prev) => prev.filter((m) => m._id !== deleteModuleTarget._id));
       setDeleteModuleTarget(null);
       await load(true);
@@ -2593,8 +2593,8 @@ export default function ProjectDetailPage() {
   const confirmDeleteDoc = async () => {
     if (!deleteDocTarget) return;
     try {
-      await docsApi.delete(id, deleteDocTarget._id);
-      toast('Document deleted', 'success');
+      const res = await docsApi.delete(id, deleteDocTarget._id);
+      toast(res.message || 'Document deleted', 'success');
       const remaining = docs.filter((d) => d._id !== deleteDocTarget._id);
       setDocs(remaining);
       if (activeDoc?._id === deleteDocTarget._id) {
@@ -2717,8 +2717,8 @@ export default function ProjectDetailPage() {
   const confirmDeleteTicket = async () => {
     if (!deleteTicketTarget) return;
     try {
-      await intakeApi.delete(id, deleteTicketTarget._id);
-      toast('Ticket deleted', 'success');
+      const res = await intakeApi.delete(id, deleteTicketTarget._id);
+      toast(res.message || 'Ticket deleted', 'success');
       setIntakeTickets((prev) => prev.filter((t) => t._id !== deleteTicketTarget._id));
       if (deleteTicketTarget.status === 'pending_review') {
         setPendingTicketsCount((prev) => Math.max(0, prev - 1));
@@ -3162,8 +3162,8 @@ export default function ProjectDetailPage() {
     if (!deleteTaskTarget) return;
     const targetId = deleteTaskTarget._id;
     try {
-      await tasksApi.delete(id, targetId);
-      toast('Task deleted');
+      const res = await tasksApi.delete(id, targetId);
+      toast(res.message || 'Task deleted');
       setTasks((prev) => prev.filter((t) => t._id !== targetId));
       setDeleteTaskTarget(null);
     } catch (err) {

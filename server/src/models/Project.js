@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const projectSchema = new mongoose.Schema(
   {
@@ -70,5 +71,6 @@ projectSchema.virtual('tasks', {
 projectSchema.index({ createdBy: 1 });
 projectSchema.index({ status: 1 });
 projectSchema.index({ createdAt: -1 });
+projectSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('Project', projectSchema);

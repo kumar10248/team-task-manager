@@ -5,15 +5,22 @@ const ProjectInvitation = require('../models/ProjectInvitation');
 const Task = require('../models/Task');
 const User = require('../models/User');
 const { verifyProjectSubscription, getProjectsSubscriptionMap } = require('./subscription.controller');
+const { getProjectAccess, permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 /**
- * Returns the membership record for req.user in the given project.
- * Returns null if not a member.
+ * Returns the membership record for userId in the given project.
+ * Grants virtual admin role if req.user is a Super Admin (when userObj is passed).
  */
-const getMembership = (projectId, userId) =>
-  ProjectMember.findOne({ project: projectId, user: userId }).lean();
+const getMembership = async (projectId, userId, userObj = null) => {
+  const m = await ProjectMember.findOne({ project: projectId, user: userId }).lean();
+  if (m) return m;
+  if (userObj?.isSuperAdmin) {
+    return { project: projectId, user: userId, role: 'admin', isSuperAdminBypass: true };
+  }
+  return null;
+};
 
 // ─── Controllers ────────────────────────────────────────────────────────────
 
@@ -76,13 +83,20 @@ exports.getProjects = async (req, res) => {
     const memberships = await ProjectMember.find({ user: req.user._id }).select('project role').lean();
     const projectIds = memberships.map((m) => m.project);
 
-    const [projects, taskStatsAggregation, subscriptionMap] = await Promise.all([
-      Project.find({ _id: { $in: projectIds } })
-        .populate('createdBy', 'name email avatar')
-        .sort({ createdAt: -1 })
-        .lean(),
+    const projectFilter = req.user.isSuperAdmin && req.query.all === 'true'
+      ? {}
+      : { _id: { $in: projectIds } };
+
+    const projects = await Project.find(projectFilter)
+      .populate('createdBy', 'name email avatar')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const activeProjectIds = projects.map((p) => p._id);
+
+    const [taskStatsAggregation, subscriptionMap] = await Promise.all([
       Task.aggregate([
-        { $match: { project: { $in: projectIds } } },
+        { $match: { project: { $in: activeProjectIds }, isDeleted: { $ne: true } } },
         {
           $group: {
             _id: { project: '$project', status: '$status' },
@@ -90,7 +104,7 @@ exports.getProjects = async (req, res) => {
           },
         },
       ]),
-      getProjectsSubscriptionMap(projectIds),
+      getProjectsSubscriptionMap(activeProjectIds),
     ]);
 
     // Build task stats map per project: { [projectId]: { total, done } }
@@ -132,10 +146,12 @@ exports.getProjects = async (req, res) => {
  */
 exports.getProject = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
-    if (!membership) {
+    const access = await getProjectAccess(req.params.id, req.user);
+    if (!access.project) return res.status(404).json({ success: false, message: 'Project not found' });
+    if (!access.isMember) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
+    const membership = access.membership;
 
     const projectObjectId = new mongoose.Types.ObjectId(req.params.id);
 
@@ -145,7 +161,7 @@ exports.getProject = async (req, res) => {
         .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut')
         .lean(),
       Task.aggregate([
-        { $match: { project: projectObjectId } },
+        { $match: { project: projectObjectId, isDeleted: { $ne: true } } },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
       Task.distinct('tags', { project: projectObjectId }),
@@ -200,18 +216,20 @@ exports.getProject = async (req, res) => {
  */
 exports.updateProject = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
 
-    const subCoverage = await verifyProjectSubscription(req.params.id);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to add members.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(req.params.id);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to add members.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const allowed = ['name', 'description', 'color', 'dueDate', 'status'];
@@ -239,41 +257,58 @@ exports.updateProject = async (req, res) => {
 
 /**
  * DELETE /api/projects/:id
- * Delete a project and all its tasks. Creator/Owner only.
+ * Delete a project.
+ * - Normal creator/owner: Soft deletes the project (only Super Admin can restore).
+ * - Super Admin: Permanently deletes the project and all associated data.
  */
 exports.deleteProject = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
 
-    const subCoverage = await verifyProjectSubscription(req.params.id);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to add members.',
-        isProjectLocked: true,
-      });
+    if (!isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(req.params.id);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to delete projects.',
+          isProjectLocked: true,
+        });
+      }
     }
 
-    const project = await Project.findById(req.params.id);
+    const projectQuery = Project.findById(req.params.id);
+    if (isSuperAdmin) projectQuery.setOptions({ includeDeleted: true });
+    const project = await projectQuery;
     if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
 
-    // Only the project creator/owner can delete the project
-    if (project.createdBy.toString() !== req.user._id.toString()) {
+    // Only the project creator/owner or a Super Admin can delete the project
+    if (!isSuperAdmin && project.createdBy.toString() !== req.user._id.toString()) {
       return res
         .status(403)
         .json({ success: false, message: 'Only the project creator/owner can delete this project' });
     }
 
-    await Project.findByIdAndDelete(req.params.id);
-    await ProjectMember.deleteMany({ project: req.params.id });
-    await ProjectInvitation.deleteMany({ project: req.params.id });
-    await Task.deleteMany({ project: req.params.id });
+    if (isSuperAdmin) {
+      await permanentlyDeleteProjectCascade(req.params.id);
+      return res.json({
+        success: true,
+        permanentlyDeleted: true,
+        message: 'Project permanently deleted by Super Admin',
+      });
+    }
 
-    res.json({ success: true, message: 'Project deleted successfully' });
+    await project.softDelete(req.user._id);
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Project moved to Trash (only a Super Admin can restore it)',
+    });
   } catch (err) {
+    console.error('Delete project error:', err);
     res.status(500).json({ success: false, message: 'Failed to delete project' });
   }
 };
@@ -288,7 +323,7 @@ exports.deleteProject = async (req, res) => {
  */
 exports.getMemberCandidates = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
@@ -352,18 +387,20 @@ exports.getMemberCandidates = async (req, res) => {
  */
 exports.addMember = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
 
-    const subCoverage = await verifyProjectSubscription(req.params.id);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to add members.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(req.params.id);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to add members.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const { email, role = 'member' } = req.body;
@@ -436,13 +473,28 @@ exports.addMember = async (req, res) => {
       });
     }
 
-    // 3. ANYONE: Directly add member (default)
-    const newMember = await ProjectMember.create({
+    // 3. ANYONE: Directly add member (or reactivate previously soft-deleted membership)
+    let newMember = await ProjectMember.findOne({
       project: req.params.id,
       user: targetUser._id,
-      role,
-      invitedBy: req.user._id,
-    });
+    }).setOptions({ includeDeleted: true });
+
+    if (newMember) {
+      newMember.isDeleted = false;
+      newMember.deletedAt = null;
+      newMember.deletedBy = null;
+      newMember.role = role;
+      newMember.joinedAt = new Date();
+      newMember.invitedBy = req.user._id;
+      await newMember.save();
+    } else {
+      newMember = await ProjectMember.create({
+        project: req.params.id,
+        user: targetUser._id,
+        role,
+        invitedBy: req.user._id,
+      });
+    }
 
     const { createNotification } = require('./notification.controller');
     await createNotification({
@@ -485,18 +537,21 @@ exports.addMember = async (req, res) => {
  */
 exports.updateMemberRole = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
 
-    const subCoverage = await verifyProjectSubscription(req.params.id);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to add members.',
-        isProjectLocked: true,
-      });
+    if (!isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(req.params.id);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to update members.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const project = await Project.findById(req.params.id);
@@ -516,13 +571,14 @@ exports.updateMemberRole = async (req, res) => {
       });
     }
 
-    // 2. Only the project creator/owner can modify roles of other admins
+    // 2. Only the project creator/owner or Super Admin can modify roles of other admins
     const targetMembership = await getMembership(req.params.id, targetUserId);
     if (!targetMembership) {
       return res.status(404).json({ success: false, message: 'Member not found' });
     }
 
     if (
+      !isSuperAdmin &&
       targetMembership.role === 'admin' &&
       currentUserId !== ownerId &&
       targetUserId !== currentUserId
@@ -566,18 +622,21 @@ exports.updateMemberRole = async (req, res) => {
  */
 exports.removeMember = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
 
-    const subCoverage = await verifyProjectSubscription(req.params.id);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to add members.',
-        isProjectLocked: true,
-      });
+    if (!isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(req.params.id);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to manage members.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const project = await Project.findById(req.params.id);
@@ -597,14 +656,19 @@ exports.removeMember = async (req, res) => {
       });
     }
 
-    // 2. Only the project creator/owner can remove another admin
-    const targetMembership = await getMembership(req.params.id, targetUserId);
-    if (!targetMembership) {
+    // 2. Only the project creator/owner or Super Admin can remove another admin
+    const targetMembershipDoc = await ProjectMember.findOne({
+      project: req.params.id,
+      user: targetUserId,
+    }).setOptions({ includeDeleted: isSuperAdmin });
+
+    if (!targetMembershipDoc) {
       return res.status(404).json({ success: false, message: 'Member not found' });
     }
 
     if (
-      targetMembership.role === 'admin' &&
+      !isSuperAdmin &&
+      targetMembershipDoc.role === 'admin' &&
       currentUserId !== ownerId &&
       targetUserId !== currentUserId
     ) {
@@ -615,7 +679,7 @@ exports.removeMember = async (req, res) => {
     }
 
     // 3. Prevent removing the last admin
-    if (targetMembership.role === 'admin') {
+    if (targetMembershipDoc.role === 'admin') {
       const adminCount = await ProjectMember.countDocuments({
         project: req.params.id,
         role: 'admin',
@@ -630,10 +694,14 @@ exports.removeMember = async (req, res) => {
     const targetUser = await User.findById(targetUserId).select('name email avatar');
     const targetName = targetUser?.name || 'A team member';
 
-    await ProjectMember.findOneAndDelete({
-      project: req.params.id,
-      user: req.params.userId,
-    });
+    if (isSuperAdmin) {
+      await ProjectMember.findOneAndDelete({
+        project: req.params.id,
+        user: req.params.userId,
+      }).setOptions({ includeDeleted: true });
+    } else {
+      await targetMembershipDoc.softDelete(req.user._id);
+    }
 
     // Unassign tasks that were assigned to removed user
     await Task.updateMany(
@@ -704,7 +772,7 @@ exports.getMyInvitations = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    res.json({ success: true, invitations });
+    res.json({ success: true, invitations: invitations.filter((inv) => Boolean(inv.project)) });
   } catch (err) {
     console.error('Fetch invitations error:', err);
     res.status(500).json({ success: false, message: 'Failed to fetch invitations' });
@@ -733,13 +801,21 @@ exports.acceptInvitation = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Project no longer exists' });
     }
 
-    // Check if already a member
+    // Check if already a member (or reactivate previously soft-deleted membership)
     let member = await ProjectMember.findOne({
       project: invitation.project,
       user: req.user._id,
-    });
+    }).setOptions({ includeDeleted: true });
 
-    if (!member) {
+    if (member && member.isDeleted) {
+      member.isDeleted = false;
+      member.deletedAt = null;
+      member.deletedBy = null;
+      member.role = invitation.role || 'member';
+      member.joinedAt = new Date();
+      member.invitedBy = invitation.invitedBy;
+      await member.save();
+    } else if (!member) {
       member = await ProjectMember.create({
         project: invitation.project,
         user: req.user._id,
@@ -868,7 +944,7 @@ exports.getMySentInvitations = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    res.json({ success: true, invitations });
+    res.json({ success: true, invitations: invitations.filter((inv) => Boolean(inv.project)) });
   } catch (err) {
     console.error('Fetch sent invitations error:', err);
     res.status(500).json({ success: false, message: 'Failed to fetch sent invitations' });
@@ -881,7 +957,7 @@ exports.getMySentInvitations = async (req, res) => {
  */
 exports.getProjectInvitations = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
@@ -895,7 +971,7 @@ exports.getProjectInvitations = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    res.json({ success: true, invitations });
+    res.json({ success: true, invitations: invitations.filter((inv) => Boolean(inv.project)) });
   } catch (err) {
     console.error('Fetch project invitations error:', err);
     res.status(500).json({ success: false, message: 'Failed to fetch project invitations' });
@@ -908,20 +984,28 @@ exports.getProjectInvitations = async (req, res) => {
  */
 exports.cancelInvitation = async (req, res) => {
   try {
-    const invitation = await ProjectInvitation.findById(req.params.id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const invQuery = ProjectInvitation.findById(req.params.id);
+    if (isSuperAdmin) invQuery.setOptions({ includeDeleted: true });
+    const invitation = await invQuery;
+
     if (!invitation) {
       return res.status(404).json({ success: false, message: 'Invitation not found' });
     }
 
     const isInviter = invitation.invitedBy.toString() === req.user._id.toString();
-    const membership = await getMembership(invitation.project, req.user._id);
+    const membership = await getMembership(invitation.project, req.user._id, req.user);
     const isAdmin = membership && membership.role === 'admin';
 
-    if (!isInviter && !isAdmin) {
+    if (!isInviter && !isAdmin && !isSuperAdmin) {
       return res.status(403).json({ success: false, message: 'You are not authorized to cancel this invitation' });
     }
 
-    await ProjectInvitation.deleteOne({ _id: invitation._id });
+    if (isSuperAdmin) {
+      await ProjectInvitation.deleteOne({ _id: invitation._id }).setOptions({ includeDeleted: true });
+    } else {
+      await invitation.softDelete(req.user._id);
+    }
 
     try {
       const Notification = require('../models/Notification');
@@ -933,7 +1017,14 @@ exports.cancelInvitation = async (req, res) => {
       console.error('Failed to clean up notification on invite cancel:', notifErr);
     }
 
-    res.json({ success: true, message: 'Invitation revoked successfully' });
+    res.json({
+      success: true,
+      softDeleted: !isSuperAdmin,
+      permanentlyDeleted: isSuperAdmin,
+      message: isSuperAdmin
+        ? 'Invitation permanently deleted by Super Admin'
+        : 'Invitation cancelled and moved to Trash',
+    });
   } catch (err) {
     console.error('Cancel invitation error:', err);
     res.status(500).json({ success: false, message: 'Failed to cancel invitation' });
@@ -956,10 +1047,10 @@ exports.resendInvitation = async (req, res) => {
     }
 
     const isInviter = invitation.invitedBy.toString() === req.user._id.toString();
-    const membership = await getMembership(invitation.project, req.user._id);
+    const membership = await getMembership(invitation.project, req.user._id, req.user);
     const isAdmin = membership && membership.role === 'admin';
 
-    if (!isInviter && !isAdmin) {
+    if (!isInviter && !isAdmin && !req.user.isSuperAdmin) {
       return res.status(403).json({ success: false, message: 'You are not authorized to resend this invitation' });
     }
 
@@ -986,7 +1077,7 @@ exports.resendInvitation = async (req, res) => {
  */
 exports.getProjectTags = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -1028,7 +1119,7 @@ exports.getProjectTags = async (req, res) => {
  */
 exports.addProjectTag = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -1067,7 +1158,7 @@ exports.addProjectTag = async (req, res) => {
  */
 exports.deleteProjectTag = async (req, res) => {
   try {
-    const membership = await getMembership(req.params.id, req.user._id);
+    const membership = await getMembership(req.params.id, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }

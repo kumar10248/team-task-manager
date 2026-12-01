@@ -282,10 +282,10 @@ function MeetingsContent() {
     const id = typeof deleteMeetingTarget === 'object' ? deleteMeetingTarget._id : deleteMeetingTarget;
     setIsDeleting(true);
     try {
-      await meetingsApi.delete(id);
+      const res = await meetingsApi.delete(id);
       setMeetings((prev) => prev.filter((m) => m._id !== id));
       if (viewingMeeting?._id === id) setViewingMeeting(null);
-      toast('Meeting cancelled and deleted', 'success');
+      toast(res.message || 'Meeting cancelled and deleted', 'success');
       setDeleteMeetingTarget(null);
     } catch (err: unknown) {
       console.error(err);

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const projectInvitationSchema = new mongoose.Schema(
   {
@@ -33,5 +34,6 @@ const projectInvitationSchema = new mongoose.Schema(
 
 projectInvitationSchema.index({ project: 1, user: 1 });
 projectInvitationSchema.index({ user: 1, status: 1 });
+projectInvitationSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('ProjectInvitation', projectInvitationSchema);

@@ -3,9 +3,12 @@ const Project = require('../models/Project');
 const ProjectMember = require('../models/ProjectMember');
 const Task = require('../models/Task');
 const { verifyProjectSubscription } = require('./subscription.controller');
+const { getProjectAccess } = require('../utils/projectAccess');
 
-async function getMembership(projectId, userId) {
-  return ProjectMember.findOne({ project: projectId, user: userId });
+async function getMembership(projectId, userId, userObj = null) {
+  const access = await getProjectAccess(projectId, userObj || { _id: userId });
+  if (!access.project) return null;
+  return access.membership;
 }
 
 /**
@@ -131,7 +134,7 @@ exports.submitPublicTicket = async (req, res) => {
 exports.getProjectTickets = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -174,7 +177,7 @@ exports.getProjectTickets = async (req, res) => {
 exports.updateTicketStatus = async (req, res) => {
   try {
     const { projectId, ticketId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
@@ -214,18 +217,20 @@ exports.updateTicketStatus = async (req, res) => {
 exports.convertTicketToTask = async (req, res) => {
   try {
     const { projectId, ticketId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Only admins can convert tickets to tasks' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'An active subscription is required to create tasks.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'An active subscription is required to create tasks.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const ticket = await IntakeTicket.findOne({ _id: ticketId, project: projectId });
@@ -299,18 +304,41 @@ exports.convertTicketToTask = async (req, res) => {
 /**
  * DELETE /api/projects/:projectId/intake/:ticketId
  * Delete an intake ticket. Admin only.
+ * - Normal admin: Soft deletes the ticket (only Super Admin can restore).
+ * - Super Admin: Permanently deletes the ticket.
  */
 exports.deleteTicket = async (req, res) => {
   try {
     const { projectId, ticketId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
 
-    await IntakeTicket.deleteOne({ _id: ticketId, project: projectId });
+    if (isSuperAdmin) {
+      const deleted = await IntakeTicket.findOneAndDelete({ _id: ticketId, project: projectId }).setOptions({ includeDeleted: true });
+      if (!deleted) {
+        return res.status(404).json({ success: false, message: 'Ticket not found' });
+      }
+      return res.json({
+        success: true,
+        permanentlyDeleted: true,
+        message: 'Ticket permanently deleted by Super Admin',
+      });
+    }
 
-    res.json({ success: true, message: 'Ticket deleted' });
+    const ticket = await IntakeTicket.findOne({ _id: ticketId, project: projectId });
+    if (!ticket) {
+      return res.status(404).json({ success: false, message: 'Ticket not found' });
+    }
+
+    await ticket.softDelete(req.user._id);
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Ticket moved to Trash (only a Super Admin can restore it)',
+    });
   } catch (err) {
     console.error('Delete ticket error:', err);
     res.status(500).json({ success: false, message: 'Failed to delete ticket' });

@@ -24,7 +24,7 @@ const nav: NavItem[] = [
 ];
 
 export default function Sidebar() {
-  const { user, logout, setUser, subscription, isCoveredByAdmin, ownedProjectsCount } = useAuth();
+  const { user, logout, setUser, subscription, isCoveredByAdmin, ownedProjectsCount, isImpersonating } = useAuth();
   const pathname = usePathname();
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [now, setNow] = useState<number>(() => Date.now());
@@ -39,7 +39,7 @@ export default function Sidebar() {
   const daysRemaining = subscription?.daysRemaining !== undefined
     ? Math.max(0, subscription.daysRemaining)
     : (subscription?.currentPeriodEnd
-        ? Math.max(0, Math.ceil((new Date(subscription.currentPeriodEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+        ? Math.max(0, Math.ceil((new Date(subscription.currentPeriodEnd).getTime() - now) / (1000 * 60 * 60 * 24)))
         : 14);
 
   const endDate = subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null;
@@ -68,7 +68,7 @@ export default function Sidebar() {
 
   return (
     <>
-      <aside style={{ width:240, height:'100vh', position:'sticky', top:0, background:'rgba(255,255,255,0.01)', backdropFilter:'blur(20px)', borderRight:'1px solid var(--bg-border)', display:'flex', flexDirection:'column', flexShrink:0, zIndex:50 }}>
+      <aside style={{ width:240, height: isImpersonating ? 'calc(100vh - 46px)' : '100vh', position:'sticky', top: isImpersonating ? 46 : 0, background:'rgba(255,255,255,0.01)', backdropFilter:'blur(20px)', borderRight:'1px solid var(--bg-border)', display:'flex', flexDirection:'column', flexShrink:0, zIndex:50 }}>
         {/* Logo */}
         <div style={{ padding:'32px 24px 16px' }}>
           <Link

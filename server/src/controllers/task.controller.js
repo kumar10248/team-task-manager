@@ -3,11 +3,15 @@ const Project = require('../models/Project');
 const ProjectMember = require('../models/ProjectMember');
 const User = require('../models/User');
 const { verifyProjectSubscription, getProjectsSubscriptionMap } = require('./subscription.controller');
+const { getProjectAccess, stripDeletedComments } = require('../utils/projectAccess');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-const getMembership = (projectId, userId) =>
-  ProjectMember.findOne({ project: projectId, user: userId }).lean();
+const getMembership = async (projectId, userId, userObj = null) => {
+  const access = await getProjectAccess(projectId, userObj || { _id: userId });
+  if (!access.project) return null;
+  return access.membership;
+};
 
 /**
  * Sync custom tags to the Project in database (Case-Insensitive uniqueness)
@@ -49,7 +53,11 @@ const syncProjectTags = async (projectId, tags) => {
 exports.getMyTasks = async (req, res) => {
   try {
     const memberships = await ProjectMember.find({ user: req.user._id }).select('project role').lean();
-    const projectIds = memberships.map((m) => m.project);
+    const memberProjectIds = memberships.map((m) => m.project);
+
+    // Exclude projects that have been soft-deleted
+    const activeProjects = await Project.find({ _id: { $in: memberProjectIds } }).select('_id').lean();
+    const projectIds = activeProjects.map((p) => p._id);
 
     const roleMap = {};
     memberships.forEach((m) => {
@@ -78,13 +86,14 @@ exports.getMyTasks = async (req, res) => {
     ]);
 
     const formattedTasks = tasks.map((t) => {
-      const pid = typeof t.project === 'object' && t.project ? t.project._id.toString() : t.project?.toString();
+      const cleaned = stripDeletedComments(t);
+      const pid = typeof cleaned.project === 'object' && cleaned.project ? cleaned.project._id.toString() : cleaned.project?.toString();
       const isLocked = !subMap[pid];
       return {
-        ...t,
-        description: isLocked ? '• • • • • (Subscription required to unlock details)' : t.description,
+        ...cleaned,
+        description: isLocked ? '• • • • • (Subscription required to unlock details)' : cleaned.description,
         isProjectLocked: isLocked,
-        projectName: typeof t.project === 'object' && t.project ? t.project.name : 'Unknown',
+        projectName: typeof cleaned.project === 'object' && cleaned.project ? cleaned.project.name : 'Unknown',
         projectId: pid,
         myRole: roleMap[pid] || 'member',
       };
@@ -105,7 +114,7 @@ exports.getMyTasks = async (req, res) => {
 exports.createTask = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -114,13 +123,15 @@ exports.createTask = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Only admins can create tasks' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to create tasks.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to create tasks.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const { title, description, assignedTo, status, priority, dueDate, tags, checklist, estimatedHours, cycle, module } = req.body;
@@ -204,7 +215,7 @@ exports.createTask = async (req, res) => {
 exports.getTasks = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -249,8 +260,8 @@ exports.getTasks = async (req, res) => {
       verifyProjectSubscription(projectId),
     ]);
 
-    if (!subCoverage.hasActiveSubscription) {
-      const maskedTasks = tasks.map((t) => ({
+    if (!subCoverage.hasActiveSubscription && !req.user.isSuperAdmin) {
+      const maskedTasks = stripDeletedComments(tasks).map((t) => ({
         ...t,
         description: '• • • • • (Subscription required to unlock details)',
         checklist: [],
@@ -271,7 +282,7 @@ exports.getTasks = async (req, res) => {
 
     res.json({
       success: true,
-      tasks,
+      tasks: stripDeletedComments(tasks),
       isProjectLocked: false,
       pagination: {
         total,
@@ -292,7 +303,7 @@ exports.getTasks = async (req, res) => {
 exports.getTask = async (req, res) => {
   try {
     const { projectId, taskId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -309,11 +320,13 @@ exports.getTask = async (req, res) => {
 
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
 
-    if (!subCoverage.hasActiveSubscription) {
+    const cleanedTask = stripDeletedComments(task);
+
+    if (!subCoverage.hasActiveSubscription && !req.user.isSuperAdmin) {
       return res.json({
         success: true,
         task: {
-          ...task,
+          ...cleanedTask,
           description: '• • • • • (Subscription required to unlock details)',
           checklist: [],
           isMasked: true,
@@ -322,7 +335,7 @@ exports.getTask = async (req, res) => {
       });
     }
 
-    res.json({ success: true, task, isProjectLocked: false });
+    res.json({ success: true, task: cleanedTask, isProjectLocked: false });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch task' });
   }
@@ -337,18 +350,20 @@ exports.getTask = async (req, res) => {
 exports.updateTask = async (req, res) => {
   try {
     const { projectId, taskId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to update tasks.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to update tasks.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const task = await Task.findOne({ _id: taskId, project: projectId });
@@ -519,9 +534,10 @@ exports.updateTask = async (req, res) => {
       .populate('comments.user', 'name email avatar')
       .populate('timeLogs.user', 'name email avatar')
       .populate('cycle', 'name status startDate endDate')
-      .populate('module', 'name status targetDate lead');
+      .populate('module', 'name status targetDate lead')
+      .lean();
 
-    res.json({ success: true, task: populated });
+    res.json({ success: true, task: stripDeletedComments(populated) });
   } catch (err) {
     if (err.name === 'ValidationError') {
       const messages = Object.values(err.errors).map((e) => e.message);
@@ -534,19 +550,45 @@ exports.updateTask = async (req, res) => {
 /**
  * DELETE /api/projects/:projectId/tasks/:taskId
  * Delete a task. Admin only.
+ * - Normal admin: Soft deletes the task (only Super Admin can restore).
+ * - Super Admin: Permanently deletes the task.
  */
 exports.deleteTask = async (req, res) => {
   try {
     const { projectId, taskId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
 
-    const task = await Task.findOneAndDelete({ _id: taskId, project: projectId });
+    if (isSuperAdmin) {
+      const task = await Task.findOneAndDelete({ _id: taskId, project: projectId }).setOptions({ includeDeleted: true });
+      if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
+
+      // Clear reference in any converted intake ticket
+      const IntakeTicket = require('../models/IntakeTicket');
+      await IntakeTicket.updateMany(
+        { convertedToTask: taskId },
+        { $set: { convertedToTask: null } }
+      ).catch(() => {});
+
+      return res.json({
+        success: true,
+        permanentlyDeleted: true,
+        message: 'Task permanently deleted by Super Admin',
+      });
+    }
+
+    const task = await Task.findOne({ _id: taskId, project: projectId });
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
 
-    res.json({ success: true, message: 'Task deleted successfully' });
+    await task.softDelete(req.user._id);
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Task moved to Trash (only a Super Admin can restore it)',
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to delete task' });
   }
@@ -562,18 +604,20 @@ exports.deleteTask = async (req, res) => {
 exports.addComment = async (req, res) => {
   try {
     const { projectId, taskId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to update tasks.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to update tasks.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const task = await Task.findOne({ _id: taskId, project: projectId });
@@ -619,28 +663,30 @@ exports.addComment = async (req, res) => {
 exports.updateComment = async (req, res) => {
   try {
     const { projectId, taskId, commentId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to update tasks.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to update tasks.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const task = await Task.findOne({ _id: taskId, project: projectId });
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
 
     const comment = task.comments.id(commentId);
-    if (!comment) return res.status(404).json({ success: false, message: 'Comment not found' });
+    if (!comment || comment.isDeleted) return res.status(404).json({ success: false, message: 'Comment not found' });
 
     const isAuthor = comment.user.toString() === req.user._id.toString();
-    if (!isAuthor) {
+    if (!isAuthor && !req.user.isSuperAdmin) {
       return res.status(403).json({ success: false, message: 'Not authorized to edit this comment' });
     }
     
@@ -669,35 +715,56 @@ exports.updateComment = async (req, res) => {
 exports.deleteComment = async (req, res) => {
   try {
     const { projectId, taskId, commentId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'This project is locked because an active subscription is required to update tasks.',
-        isProjectLocked: true,
-      });
+    if (!isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'This project is locked because an active subscription is required to update tasks.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const task = await Task.findOne({ _id: taskId, project: projectId });
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
 
     const comment = task.comments.id(commentId);
-    if (!comment) return res.status(404).json({ success: false, message: 'Comment not found' });
+    if (!comment || (!isSuperAdmin && comment.isDeleted)) {
+      return res.status(404).json({ success: false, message: 'Comment not found' });
+    }
 
     const isAuthor = comment.user.toString() === req.user._id.toString();
-    if (!isAuthor && membership.role !== 'admin') {
+    if (!isAuthor && membership.role !== 'admin' && !isSuperAdmin) {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this comment' });
     }
 
-    comment.deleteOne();
+    if (isSuperAdmin) {
+      comment.deleteOne();
+      await task.save();
+      return res.json({
+        success: true,
+        permanentlyDeleted: true,
+        message: 'Comment permanently deleted by Super Admin',
+      });
+    }
+
+    comment.isDeleted = true;
+    comment.deletedAt = new Date();
+    comment.deletedBy = req.user._id;
     await task.save();
 
-    res.json({ success: true, message: 'Comment deleted' });
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Comment moved to Trash (only a Super Admin can restore it)',
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to delete comment' });
   }
@@ -711,7 +778,7 @@ exports.deleteComment = async (req, res) => {
 exports.logTime = async (req, res) => {
   try {
     const { projectId, taskId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -762,9 +829,10 @@ exports.logTime = async (req, res) => {
       .populate('comments.user', 'name email avatar')
       .populate('timeLogs.user', 'name email avatar')
       .populate('cycle', 'name status startDate endDate')
-      .populate('module', 'name status targetDate lead');
+      .populate('module', 'name status targetDate lead')
+      .lean();
 
-    res.status(201).json({ success: true, task: populated });
+    res.status(201).json({ success: true, task: stripDeletedComments(populated) });
   } catch (err) {
     console.error('Log time error:', err);
     res.status(500).json({ success: false, message: 'Failed to log time' });

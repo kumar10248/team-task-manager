@@ -416,10 +416,16 @@ exports.updateMeeting = async (req, res) => {
 /**
  * DELETE /api/meetings/:id
  * Delete / cancel a meeting with strict BOLA authorization check.
+ * - Normal host/admin: Soft deletes the meeting (only Super Admin can restore).
+ * - Super Admin: Permanently deletes the meeting.
  */
 exports.deleteMeeting = async (req, res) => {
   try {
-    const meeting = await Meeting.findById(req.params.id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const meetingQuery = Meeting.findById(req.params.id);
+    if (isSuperAdmin) meetingQuery.setOptions({ includeDeleted: true });
+    const meeting = await meetingQuery;
+
     if (!meeting) {
       return res.status(404).json({ success: false, message: 'Meeting not found' });
     }
@@ -432,8 +438,21 @@ exports.deleteMeeting = async (req, res) => {
       });
     }
 
-    await Meeting.findByIdAndDelete(req.params.id);
-    res.json({ success: true, message: 'Meeting deleted successfully' });
+    if (isSuperAdmin) {
+      await Meeting.findByIdAndDelete(req.params.id).setOptions({ includeDeleted: true });
+      return res.json({
+        success: true,
+        permanentlyDeleted: true,
+        message: 'Meeting permanently deleted by Super Admin',
+      });
+    }
+
+    await meeting.softDelete(req.user._id);
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Meeting moved to Trash (only a Super Admin can restore it)',
+    });
   } catch (err) {
     console.error('Failed to delete meeting:', err);
     res.status(500).json({ success: false, message: 'Failed to delete meeting' });

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const docSchema = new mongoose.Schema(
   {
@@ -53,5 +54,6 @@ const docSchema = new mongoose.Schema(
 
 docSchema.index({ project: 1, isPinned: -1, updatedAt: -1 });
 docSchema.index({ project: 1, tags: 1 });
+docSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('Doc', docSchema);

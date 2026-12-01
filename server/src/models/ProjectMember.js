@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 /**
  * ProjectMember — join table linking Users to Projects with roles.
@@ -42,5 +43,6 @@ const projectMemberSchema = new mongoose.Schema(
 projectMemberSchema.index({ project: 1, user: 1 }, { unique: true });
 projectMemberSchema.index({ user: 1, role: 1 });
 projectMemberSchema.index({ project: 1, role: 1 });
+projectMemberSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('ProjectMember', projectMemberSchema);

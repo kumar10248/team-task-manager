@@ -3,9 +3,12 @@ const Module = require('../models/Module');
 const Task = require('../models/Task');
 const ProjectMember = require('../models/ProjectMember');
 const { verifyProjectSubscription } = require('./subscription.controller');
+const { getProjectAccess } = require('../utils/projectAccess');
 
-async function getMembership(projectId, userId) {
-  return ProjectMember.findOne({ project: projectId, user: userId });
+async function getMembership(projectId, userId, userObj = null) {
+  const access = await getProjectAccess(projectId, userObj || { _id: userId });
+  if (!access.project) return null;
+  return access.membership;
 }
 
 /**
@@ -15,18 +18,20 @@ async function getMembership(projectId, userId) {
 exports.createModule = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Only admins can create modules' });
     }
 
-    const subCoverage = await verifyProjectSubscription(projectId);
-    if (!subCoverage.hasActiveSubscription) {
-      return res.status(403).json({
-        success: false,
-        message: 'An active subscription is required to manage feature modules.',
-        isProjectLocked: true,
-      });
+    if (!req.user.isSuperAdmin) {
+      const subCoverage = await verifyProjectSubscription(projectId);
+      if (!subCoverage.hasActiveSubscription) {
+        return res.status(403).json({
+          success: false,
+          message: 'An active subscription is required to manage feature modules.',
+          isProjectLocked: true,
+        });
+      }
     }
 
     const { name, description, status, startDate, targetDate, lead } = req.body;
@@ -63,7 +68,7 @@ exports.createModule = async (req, res) => {
 exports.getModules = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -118,7 +123,7 @@ exports.getModules = async (req, res) => {
 exports.getModule = async (req, res) => {
   try {
     const { projectId, moduleId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
@@ -164,7 +169,7 @@ exports.getModule = async (req, res) => {
 exports.updateModule = async (req, res) => {
   try {
     const { projectId, moduleId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Only admins can update modules' });
     }
@@ -198,20 +203,43 @@ exports.updateModule = async (req, res) => {
 
 /**
  * DELETE /api/projects/:projectId/modules/:moduleId
- * Delete module and detach assigned tasks.
+ * Delete module.
+ * - Normal admin: Soft deletes the module (only Super Admin can restore).
+ * - Super Admin: Permanently deletes the module and detaches tasks.
  */
 exports.deleteModule = async (req, res) => {
   try {
     const { projectId, moduleId } = req.params;
-    const membership = await getMembership(projectId, req.user._id);
+    const isSuperAdmin = Boolean(req.user.isSuperAdmin);
+    const membership = await getMembership(projectId, req.user._id, req.user);
     if (!membership || membership.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Only admins can delete modules' });
     }
 
-    await Module.deleteOne({ _id: moduleId, project: projectId });
-    await Task.updateMany({ project: projectId, module: moduleId }, { module: null });
+    if (isSuperAdmin) {
+      const deleted = await Module.findOneAndDelete({ _id: moduleId, project: projectId }).setOptions({ includeDeleted: true });
+      if (!deleted) {
+        return res.status(404).json({ success: false, message: 'Module not found' });
+      }
+      await Task.updateMany({ project: projectId, module: moduleId }, { module: null }).setOptions({ includeDeleted: true });
+      return res.json({
+        success: true,
+        permanentlyDeleted: true,
+        message: 'Module permanently deleted by Super Admin',
+      });
+    }
 
-    res.json({ success: true, message: 'Module deleted' });
+    const mod = await Module.findOne({ _id: moduleId, project: projectId });
+    if (!mod) {
+      return res.status(404).json({ success: false, message: 'Module not found' });
+    }
+
+    await mod.softDelete(req.user._id);
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Module moved to Trash (only a Super Admin can restore it)',
+    });
   } catch (err) {
     console.error('Delete module error:', err);
     res.status(500).json({ success: false, message: 'Failed to delete module' });

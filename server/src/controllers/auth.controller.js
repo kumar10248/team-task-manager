@@ -81,9 +81,15 @@ exports.signup = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // Check for existing user
-    const existing = await User.findOne({ email: email.toLowerCase() });
+    // Check for existing user (including soft-deleted accounts)
+    const existing = await User.findOne({ email: email.toLowerCase() }).setOptions({ includeDeleted: true });
     if (existing) {
+      if (existing.isDeleted) {
+        return res.status(409).json({
+          success: false,
+          message: 'This account was previously deleted. Please contact a Super Admin to restore it.',
+        });
+      }
       return res.status(409).json({
         success: false,
         message: 'An account with this email already exists',
@@ -115,9 +121,18 @@ exports.login = async (req, res) => {
     }
 
     // Explicitly select password (it has select:false)
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const user = await User.findOne({ email: email.toLowerCase() })
+      .setOptions({ includeDeleted: true })
+      .select('+password');
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    if (user.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been deleted. Only a Super Admin can restore it.',
+      });
     }
 
     if (!user.isActive) {
@@ -201,8 +216,8 @@ exports.getMe = async (req, res) => {
       user = await autoClockOutIfExceeded(user);
     }
 
-    // Secure auto-bootstrap if eligible
-    if (!user.isSuperAdmin) {
+    // Secure auto-bootstrap if eligible (skip when impersonating)
+    if (!req.impersonator && !user.isSuperAdmin) {
       await bootstrapSuperAdminIfNeeded(user);
     }
 
@@ -215,10 +230,42 @@ exports.getMe = async (req, res) => {
       isCoveredByAdmin: coverage.isCoveredByAdmin,
       coveringAdminName: coverage.coveringAdminName,
       ownedProjectsCount: coverage.ownedProjectsCount,
+      isImpersonating: Boolean(req.impersonator),
+      impersonator: req.impersonator
+        ? { _id: req.impersonator._id, name: req.impersonator.name, email: req.impersonator.email }
+        : null,
     });
   } catch (err) {
     console.error('getMe error:', err);
     res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/**
+ * POST /api/auth/stop-impersonation
+ * Restores the original Super Admin session from an active impersonation session.
+ */
+exports.stopImpersonation = async (req, res) => {
+  try {
+    if (!req.impersonator) {
+      return res.status(400).json({
+        success: false,
+        message: 'You are not currently viewing another user account.',
+      });
+    }
+
+    const superAdmin = await User.findById(req.impersonator._id);
+    if (!superAdmin || !superAdmin.isActive || !superAdmin.isSuperAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Original Super Admin account is no longer valid.',
+      });
+    }
+
+    sendTokenResponse(superAdmin, 200, res);
+  } catch (err) {
+    console.error('stopImpersonation error:', err);
+    res.status(500).json({ success: false, message: 'Failed to exit user view' });
   }
 };
 

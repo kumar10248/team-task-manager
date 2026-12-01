@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const agendaItemSchema = new mongoose.Schema(
   {
@@ -80,5 +81,6 @@ meetingSchema.index({ createdBy: 1 });
 meetingSchema.index({ participants: 1 });
 meetingSchema.index({ project: 1 });
 meetingSchema.index({ status: 1 });
+meetingSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('Meeting', meetingSchema);

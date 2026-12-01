@@ -6,6 +6,7 @@ import Sidebar from '@/components/Sidebar';
 import TrialExpiredPaywall from '@/components/TrialExpiredPaywall';
 import TrialBanner from '@/components/TrialBanner';
 import ActiveTimerWidget from '@/components/ActiveTimerWidget';
+import ImpersonationBanner from '@/components/ImpersonationBanner';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -25,6 +26,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (isCoveredByAdmin) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', maxWidth: '100vw' }}>
+        <ImpersonationBanner />
         <TrialBanner />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, width: '100%' }}>
           {children}
@@ -45,11 +47,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // If user is logged in but subscription status is still fetching, show loading state on protected pages
   if (loading || (user && !subscription && !isExempt)) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', background: 'var(--bg-base)' }}>
-        <Sidebar />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
-            Verifying workspace access…
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--bg-base)' }}>
+        <ImpersonationBanner />
+        <div style={{ display: 'flex', flex: 1, minWidth: 0, width: '100%' }}>
+          <Sidebar />
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
+              Verifying workspace access…
+            </div>
           </div>
         </div>
       </div>
@@ -58,11 +63,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // Option A: Hard Paywall (Lock Screen) for expired subscriptions
   if (user && !isExempt && isExpired) {
-    return <TrialExpiredPaywall />;
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
+        <ImpersonationBanner />
+        <TrialExpiredPaywall />
+      </div>
+    );
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', maxWidth: '100vw' }}>
+      <ImpersonationBanner />
       <TrialBanner />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, width: '100%' }}>
         {children}

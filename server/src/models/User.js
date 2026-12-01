@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
+const softDeletePlugin = require('./plugins/softDelete');
 
 const userSchema = new mongoose.Schema(
   {
@@ -109,8 +110,11 @@ userSchema.methods.toPublicJSON = function () {
     lastClockOut: this.lastClockOut,
     projectAddPrivacy: this.projectAddPrivacy || 'anyone',
     isSuperAdmin: Boolean(this.isSuperAdmin),
+    isActive: this.isActive !== false,
     createdAt: this.createdAt,
   };
 };
+
+userSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('User', userSchema);

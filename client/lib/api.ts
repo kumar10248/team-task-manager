@@ -18,6 +18,7 @@ export interface User {
   lastClockOut?: string;
   projectAddPrivacy?: ProjectAddPrivacy;
   isSuperAdmin?: boolean;
+  isActive?: boolean;
   createdAt: string;
 }
 
@@ -225,6 +226,7 @@ export const authApi = {
   signup:         (d: { name: string; email: string; password: string }) => post<AuthResponse>('/auth/signup', d),
   login:          (d: { email: string; password: string })               => post<AuthResponse>('/auth/login', d),
   logout:         ()                                                      => post<{ success: boolean; message: string }>('/auth/logout', {}),
+  stopImpersonation: ()                                                   => post<AuthResponse>('/auth/stop-impersonation', {}),
   forgotPassword: (d: { email: string })                                 => post<{ success: boolean; message: string }>('/auth/forgot-password', d),
   resetPassword:  (d: { email: string; code: string; newPassword: string }) => post<{ success: boolean; message: string }>('/auth/reset-password', d),
   getMe:          ()                                                      => get<{
@@ -234,6 +236,8 @@ export const authApi = {
     isCoveredByAdmin?: boolean;
     coveringAdminName?: string | null;
     ownedProjectsCount?: number;
+    isImpersonating?: boolean;
+    impersonator?: { _id: string; name: string; email: string } | null;
   }>('/auth/me'),
   updateMe:       (d: Partial<Pick<User, 'name' | 'avatar' | 'projectAddPrivacy'>>) => patch<{ success: boolean; user: User }>('/auth/me', d),
   uploadAvatar:   (image: string)                                         => post<{ success: boolean; message: string; avatar: string; user: User; isCloudinary: boolean }>('/auth/avatar', { image }),
@@ -818,12 +822,43 @@ export const subscriptionApi = {
 
 // ─── Super Admin Control Panel ────────────────────────────────────────────────
 
+export type TrashItemType =
+  | 'project'
+  | 'task'
+  | 'comment'
+  | 'meeting'
+  | 'cycle'
+  | 'module'
+  | 'doc'
+  | 'ticket'
+  | 'user'
+  | 'member'
+  | 'invitation';
+
+export interface TrashItem {
+  _id: string;
+  parentId?: string;
+  type: TrashItemType;
+  title: string;
+  subtitle: string;
+  projectName: string;
+  deletedAt: string;
+  deletedBy: { _id: string; name: string; email: string; avatar?: string | null } | null;
+}
+
+export interface TrashSummary {
+  total: number;
+  byType: Record<TrashItemType, number>;
+}
+
 export interface AdminMetrics {
   totalUsers: number;
   totalProjects: number;
   totalTasks: number;
   totalMeetings: number;
   estimatedMRR: number;
+  trashCount?: number;
+  trashByType?: Record<string, number>;
   subscriptions: {
     total: number;
     active: number;
@@ -842,6 +877,8 @@ export interface AdminMetrics {
     gateway?: string;
     method?: string;
     userId: string;
+    userName?: string;
+    userEmail?: string;
   }>;
 }
 
@@ -850,12 +887,57 @@ export interface AdminUser {
   name: string;
   email: string;
   avatar: string | null;
+  isActive: boolean;
   isSuperAdmin: boolean;
   isClockedIn: boolean;
+  lastLogin?: string | null;
+  lastClockIn?: string | null;
+  lastClockOut?: string | null;
+  projectAddPrivacy?: ProjectAddPrivacy;
   createdAt: string;
   subscription: Subscription;
   ownedProjectsCount: number;
   memberProjectsCount: number;
+}
+
+export interface AdminUserFullDetails {
+  user: User & {
+    isDeleted?: boolean;
+    deletedAt?: string | null;
+    deletedBy?: { _id: string; name: string; email: string } | null;
+    lastLogin?: string | null;
+    updatedAt?: string;
+  };
+  subscription: Subscription;
+  projects: {
+    owned: Array<Project & { isDeleted?: boolean }>;
+    memberships: Array<{
+      _id: string;
+      role: 'admin' | 'member';
+      joinedAt: string;
+      project: Project & { isDeleted?: boolean };
+    }>;
+  };
+  tasks: {
+    breakdown: Record<string, number>;
+    createdCount: number;
+    recentAssigned: Array<{
+      _id: string;
+      title: string;
+      status: TaskStatus;
+      priority: TaskPriority;
+      dueDate: string | null;
+      project: { _id: string; name: string; color?: string } | null;
+      updatedAt: string;
+    }>;
+  };
+  attendance: {
+    totalLogs: number;
+    totalWorkedMinutes: number;
+    logs: AttendanceLog[];
+  };
+  meetings: Meeting[];
+  pendingInvitations: ProjectInvitation[];
 }
 
 export interface AdminProject {
@@ -876,17 +958,43 @@ export const adminApi = {
     const qs = new URLSearchParams(params as Record<string, string>).toString();
     return get<{ success: boolean; users: AdminUser[]; totalCount: number; page: number; limit: number }>(`/admin/users${qs ? `?${qs}` : ''}`);
   },
+  getUserDetails: (userId: string) =>
+    get<{ success: boolean; account: AdminUserFullDetails }>(`/admin/users/${userId}`),
+  impersonateUser: (userId: string) =>
+    post<{
+      success: boolean;
+      message: string;
+      token: string;
+      user: User;
+      impersonator: { _id: string; name: string; email: string };
+    }>(`/admin/users/${userId}/impersonate`, {}),
   updateSubscription: (
     userId: string,
     data: {
-      action: 'grant_lifetime' | 'extend_trial' | 'set_plan' | 'expire' | 'reset_trial';
+      action: 'custom_access' | 'grant_lifetime' | 'extend_trial' | 'set_plan' | 'expire' | 'reset_trial';
       plan?: 'free' | 'standard' | 'pro';
+      status?: 'active' | 'trialing' | 'expired' | 'cancelled';
       days?: number;
+      mode?: 'set_from_now' | 'add_days';
+      isLifetime?: boolean;
+      note?: string;
     }
   ) => patch<{ success: boolean; message: string; subscription: Subscription }>(`/admin/users/${userId}/subscription`, data),
   toggleSuperAdmin: (userId: string, isSuperAdmin: boolean) =>
     patch<{ success: boolean; message: string; user: User }>(`/admin/users/${userId}/role`, { isSuperAdmin }),
+  toggleUserStatus: (userId: string, isActive: boolean) =>
+    patch<{ success: boolean; message: string; user: User }>(`/admin/users/${userId}/status`, { isActive }),
+  deleteUser: (userId: string) =>
+    del<{ success: boolean; permanentlyDeleted?: boolean; message: string }>(`/admin/users/${userId}`),
   getProjects: () => get<{ success: boolean; projects: AdminProject[] }>('/admin/projects'),
+  deleteProject: (projectId: string) =>
+    del<{ success: boolean; permanentlyDeleted?: boolean; message: string }>(`/admin/projects/${projectId}`),
+  getTrash: (type: string = 'all') =>
+    get<{ success: boolean; items: TrashItem[]; summary: TrashSummary }>(`/admin/trash?type=${encodeURIComponent(type)}`),
+  restoreTrashItem: (type: TrashItemType, id: string) =>
+    post<{ success: boolean; message: string }>(`/admin/trash/${type}/${id}/restore`, {}),
+  permanentDeleteTrashItem: (type: TrashItemType, id: string) =>
+    del<{ success: boolean; message: string }>(`/admin/trash/${type}/${id}`),
 };
 
 // ─── Token helpers ────────────────────────────────────────────────────────────

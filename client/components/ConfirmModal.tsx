@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, ReactNode } from 'react';
-import { AlertTriangle, Trash2, UserMinus, X, Loader2 } from 'lucide-react';
+import { AlertTriangle, Trash2, UserMinus, X, Loader2, ShieldAlert, ArchiveRestore } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export interface ConfirmModalProps {
   iconType?: 'trash' | 'alert' | 'user-minus';
   isLoading?: boolean;
   width?: number;
+  hideDeletePolicyHint?: boolean;
 }
 
 export default function ConfirmModal({
@@ -28,7 +30,9 @@ export default function ConfirmModal({
   iconType = 'trash',
   isLoading = false,
   width = 440,
+  hideDeletePolicyHint = false,
 }: ConfirmModalProps) {
+  const { user } = useAuth();
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: KeyboardEvent) => {
@@ -150,11 +154,47 @@ export default function ConfirmModal({
               fontFamily: 'Outfit, sans-serif',
               color: 'var(--text-secondary)',
               lineHeight: 1.6,
-              marginBottom: 26,
+              marginBottom: (!hideDeletePolicyHint && variant === 'danger' && (iconType === 'trash' || iconType === 'user-minus')) ? 14 : 26,
             }}
           >
             {message}
           </div>
+
+          {/* Role-aware Soft Delete / Permanent Delete notice */}
+          {!hideDeletePolicyHint && variant === 'danger' && (iconType === 'trash' || iconType === 'user-minus') && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 8,
+                padding: '10px 12px',
+                borderRadius: 10,
+                marginBottom: 22,
+                fontSize: 12,
+                lineHeight: 1.45,
+                fontFamily: 'Outfit, sans-serif',
+                background: user?.isSuperAdmin ? 'rgba(239, 68, 68, 0.1)' : 'rgba(99, 102, 241, 0.1)',
+                border: user?.isSuperAdmin ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid rgba(99, 102, 241, 0.25)',
+                color: user?.isSuperAdmin ? '#fca5a5' : '#c7d2fe',
+              }}
+            >
+              {user?.isSuperAdmin ? (
+                <>
+                  <ShieldAlert size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                  <span>
+                    <strong>Super Admin Action:</strong> Deleting as Super Admin will <strong>permanently delete</strong> this item and it cannot be restored.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <ArchiveRestore size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                  <span>
+                    <strong>Soft Delete:</strong> This item will be moved to Trash. Only a <strong>Super Admin</strong> can restore it later.
+                  </span>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Action Buttons */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
