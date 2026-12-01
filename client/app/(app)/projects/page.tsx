@@ -436,7 +436,7 @@ export default function ProjectsPage(): ReactElement {
         <div style={{ position:'absolute', top:'-10%', left:'50%', transform:'translateX(-50%)', width:'60vw', height:'40vw', background:'radial-gradient(circle, rgba(129, 140, 248, 0.05) 0%, transparent 60%)', filter:'blur(80px)', zIndex:-1, pointerEvents:'none' }} />
 
         <div className="animate-fade-in">
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: 28 }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 28 }}>
             <div>
               <p style={{ fontFamily:'Outfit, sans-serif', fontSize: 13, fontWeight:500, color:'var(--accent-primary)', letterSpacing:'0.08em', textTransform:'uppercase', marginBottom: 8 }}>Workspace</p>
               <h1 style={{ fontFamily:'Fraunces, serif', fontSize: 36, fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Projects</h1>
@@ -761,7 +761,7 @@ export default function ProjectsPage(): ReactElement {
               )}
             </div>
           ) : (
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(320px, 1fr))', gap: 24, width: '100%' }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 24, width: '100%' }}>
               {filteredProjects.map((p) => (
                 <ProjectCard
                   key={p._id}

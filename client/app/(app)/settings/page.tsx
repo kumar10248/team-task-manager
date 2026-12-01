@@ -246,7 +246,7 @@ export default function SettingsPage(): ReactElement {
           </div>
 
           {/* ── Tabs ── */}
-          <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.05)', marginBottom: 40 }}>
+          <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.05)', marginBottom: 40, overflowX: 'auto' }}>
             {(['profile', 'privacy', 'preferences', 'security'] as const).map((t) => (
               <button key={t} onClick={() => setTab(t)} style={{
                 background: 'none', border: 'none', cursor: 'pointer', padding: '12px 24px',
@@ -268,7 +268,7 @@ export default function SettingsPage(): ReactElement {
               <div className="glass-panel" style={{ padding: 32, marginBottom: 24, overflow: 'hidden', position: 'relative' }}>
                 <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 120, background: 'linear-gradient(180deg, rgba(129, 140, 248, 0.1) 0%, transparent 100%)' }} />
                 
-                <div style={{ position: 'relative', zIndex: 1, display: 'flex', gap: 32, alignItems: 'flex-start' }}>
+                <div className="tf-profile-row" style={{ position: 'relative', zIndex: 1 }}>
                   {/* Glowing Cloudinary Avatar */}
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                     <div style={{ position: 'relative' }}>

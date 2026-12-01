@@ -217,7 +217,7 @@ export default function TrialExpiredPaywall() {
           {/* Pricing Cards Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
             gap: 24,
             marginBottom: 36,
             textAlign: 'left',

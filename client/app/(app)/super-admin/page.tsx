@@ -523,7 +523,7 @@ export default function SuperAdminPage() {
             <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontFamily: 'Outfit, sans-serif', lineHeight: 1.6, margin: '0 0 20px' }}>
               You are currently logged in as <strong style={{ color: 'var(--text-primary)' }}>{user?.email}</strong>. This section is restricted to platform Super Admins.
             </p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => router.push('/dashboard')}
@@ -566,10 +566,10 @@ export default function SuperAdminPage() {
     <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)' }}>
       <Sidebar />
 
-      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '36px 44px', overflowY: 'auto' }}>
+      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '36px 44px', overflowX: 'clip' }}>
         {/* Page Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 280px', minWidth: 0 }}>
             <div style={{
               width: 44,
               height: 44,
@@ -579,16 +579,17 @@ export default function SuperAdminPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
               boxShadow: '0 0 25px rgba(251, 191, 36, 0.3)',
             }}>
               <Crown size={22} color="#fbbf24" />
             </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 26, fontWeight: 500, color: 'var(--text-primary)', margin: 0 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(22px, 3.5vw, 26px)', fontWeight: 500, color: 'var(--text-primary)', margin: 0, lineHeight: 1.2 }}>
                   Super Admin Control Center
                 </h1>
-                <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.4)', fontWeight: 700 }}>
+                <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.4)', fontWeight: 700, whiteSpace: 'nowrap' }}>
                   FULL ROOT ACCESS
                 </span>
               </div>
@@ -626,7 +627,7 @@ export default function SuperAdminPage() {
         {metrics && (
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
             gap: 18,
             marginBottom: 32,
           }}>
@@ -724,7 +725,7 @@ export default function SuperAdminPage() {
         )}
 
         {/* Navigation Tabs */}
-        <div style={{ display: 'flex', gap: 10, borderBottom: '1px solid rgba(255, 255, 255, 0.08)', marginBottom: 24, overflowX: 'auto' }}>
+        <div className="tf-tabs-bar">
           {[
             { id: 'users', label: `Users & Access (${users.length})`, icon: Users },
             { id: 'projects', label: `Platform Workspaces (${projects.length})`, icon: FolderKanban },
@@ -737,12 +738,12 @@ export default function SuperAdminPage() {
               <button
                 key={tab.id}
                 type="button"
+                className="tf-tab-btn"
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
                 style={{
                   background: 'none',
                   border: 'none',
                   borderBottom: active ? '2px solid #fbbf24' : '2px solid transparent',
-                  padding: '10px 16px',
                   color: active ? '#fbbf24' : 'var(--text-secondary)',
                   fontWeight: 600,
                   fontSize: 14,
@@ -763,15 +764,17 @@ export default function SuperAdminPage() {
 
         {/* ══ TAB 1: USERS DIRECTORY ════════════════════════════════════════════ */}
         {activeTab === 'users' && (
-          <div style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--bg-border)',
-            borderRadius: 18,
-            padding: '24px 28px',
-            backdropFilter: 'blur(16px)',
-          }}>
+          <div
+            className="tf-card-pad"
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--bg-border)',
+              borderRadius: 18,
+              backdropFilter: 'blur(16px)',
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: '8px 14px', width: 320 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: '8px 14px', width: '100%', maxWidth: 320, flex: '1 1 220px' }}>
                 <Search size={15} color="var(--text-muted)" />
                 <input
                   type="text"
@@ -816,8 +819,8 @@ export default function SuperAdminPage() {
               </div>
             </div>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
+            <div className="tf-scroll-x">
+              <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
                     <th style={{ padding: '12px 14px' }}>User Details</th>
@@ -1063,19 +1066,21 @@ export default function SuperAdminPage() {
 
         {/* ══ TAB 2: PLATFORM WORKSPACES ════════════════════════════════════════ */}
         {activeTab === 'projects' && (
-          <div style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--bg-border)',
-            borderRadius: 18,
-            padding: '24px 28px',
-            backdropFilter: 'blur(16px)',
-          }}>
+          <div
+            className="tf-card-pad"
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--bg-border)',
+              borderRadius: 18,
+              backdropFilter: 'blur(16px)',
+            }}
+          >
             <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: '0 0 16px' }}>
               All Workspaces Across Platform
             </h3>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
+            <div className="tf-scroll-x">
+              <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
                     <th style={{ padding: '12px 14px' }}>Project Name</th>
@@ -1203,13 +1208,15 @@ export default function SuperAdminPage() {
 
         {/* ══ TAB 3: SOFT DELETE TRASH & RECOVERY ═══════════════════════════════ */}
         {activeTab === 'trash' && (
-          <div style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--bg-border)',
-            borderRadius: 18,
-            padding: '24px 28px',
-            backdropFilter: 'blur(16px)',
-          }}>
+          <div
+            className="tf-card-pad"
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--bg-border)',
+              borderRadius: 18,
+              backdropFilter: 'blur(16px)',
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
               <div>
                 <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: 0 }}>
@@ -1220,7 +1227,7 @@ export default function SuperAdminPage() {
                 </p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: '8px 14px', width: 280 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: '8px 14px', width: '100%', maxWidth: 280, flex: '1 1 200px' }}>
                 <Search size={14} color="var(--text-muted)" />
                 <input
                   type="text"
@@ -1281,8 +1288,8 @@ export default function SuperAdminPage() {
                 <div>Trash is currently empty.</div>
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
+              <div className="tf-scroll-x">
+                <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
                       <th style={{ padding: '12px 14px' }}>Type</th>
@@ -1391,19 +1398,21 @@ export default function SuperAdminPage() {
 
         {/* ══ TAB 4: TRANSACTIONS AUDIT LOG ═════════════════════════════════════ */}
         {activeTab === 'payments' && metrics && (
-          <div style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--bg-border)',
-            borderRadius: 18,
-            padding: '24px 28px',
-            backdropFilter: 'blur(16px)',
-          }}>
+          <div
+            className="tf-card-pad"
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--bg-border)',
+              borderRadius: 18,
+              backdropFilter: 'blur(16px)',
+            }}
+          >
             <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: '0 0 16px' }}>
               Razorpay Transactions & Super Admin Overrides Log
             </h3>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
+            <div className="tf-scroll-x">
+              <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
                     <th style={{ padding: '12px 14px' }}>Date</th>
@@ -1481,16 +1490,16 @@ export default function SuperAdminPage() {
               alignItems: 'center',
               justifyContent: 'center',
               zIndex: 1000,
-              padding: 20,
+              padding: 12,
             }}
           >
             <div
               onClick={(e) => e.stopPropagation()}
+              className="tf-card-pad"
               style={{
                 background: 'var(--bg-surface)',
                 border: '1px solid var(--bg-border)',
                 borderRadius: 20,
-                padding: '28px 32px',
                 maxWidth: 520,
                 width: '100%',
                 maxHeight: '90vh',
@@ -1519,7 +1528,7 @@ export default function SuperAdminPage() {
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   1. Plan Tier
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                <div className="tf-grid-3" style={{ gap: 8 }}>
                   {[
                     { id: 'free', name: 'Free Trial', price: '₹0' },
                     { id: 'standard', name: 'Standard', price: '₹2,000/mo' },
@@ -1551,7 +1560,7 @@ export default function SuperAdminPage() {
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   2. Access Status
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                <div className="tf-grid-2" style={{ gap: 8 }}>
                   {[
                     { id: 'active', label: 'Active Subscription' },
                     { id: 'trialing', label: 'Trialing Access' },
@@ -1588,12 +1597,12 @@ export default function SuperAdminPage() {
                   </label>
 
                   {/* Calculation Mode */}
-                  <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
                     <button
                       type="button"
                       onClick={() => setCustomMode('set_from_now')}
                       style={{
-                        flex: 1,
+                        flex: '1 1 160px',
                         padding: '7px 10px',
                         borderRadius: 8,
                         border: customMode === 'set_from_now' ? '1px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.1)',
@@ -1609,7 +1618,7 @@ export default function SuperAdminPage() {
                       type="button"
                       onClick={() => setCustomMode('add_days')}
                       style={{
-                        flex: 1,
+                        flex: '1 1 160px',
                         padding: '7px 10px',
                         borderRadius: 8,
                         border: customMode === 'add_days' ? '1px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.1)',
@@ -1647,7 +1656,7 @@ export default function SuperAdminPage() {
                   </div>
 
                   {/* Custom Numeric Input */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                     <input
                       type="number"
                       min={1}
@@ -1655,7 +1664,7 @@ export default function SuperAdminPage() {
                       value={customDays}
                       onChange={(e) => setCustomDays(Math.max(1, parseInt(e.target.value || '1', 10)))}
                       style={{
-                        width: 120,
+                        width: 110,
                         padding: '9px 12px',
                         borderRadius: 8,
                         border: '1px solid rgba(255,255,255,0.15)',
@@ -1694,7 +1703,7 @@ export default function SuperAdminPage() {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10 }}>
                 <button
                   type="button"
                   onClick={() => setEditingUser(null)}
@@ -1745,16 +1754,16 @@ export default function SuperAdminPage() {
               alignItems: 'center',
               justifyContent: 'center',
               zIndex: 990,
-              padding: 20,
+              padding: 12,
             }}
           >
             <div
               onClick={(e) => e.stopPropagation()}
+              className="tf-card-pad"
               style={{
                 background: 'var(--bg-surface)',
                 border: '1px solid var(--bg-border)',
                 borderRadius: 22,
-                padding: '28px 32px',
                 maxWidth: 880,
                 width: '100%',
                 maxHeight: '90vh',
@@ -1770,11 +1779,12 @@ export default function SuperAdminPage() {
                 <>
                   {/* Header */}
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 22, flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 14, flex: '1 1 220px', minWidth: 0 }}>
                       <div style={{
                         width: 56,
                         height: 56,
                         borderRadius: '50%',
+                        flexShrink: 0,
                         background: viewingUserDetails.user.isSuperAdmin
                           ? 'linear-gradient(135deg, #fbbf24, #d97706)'
                           : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
@@ -1792,9 +1802,9 @@ export default function SuperAdminPage() {
                           viewingUserDetails.user.name[0]?.toUpperCase()
                         )}
                       </div>
-                      <div>
+                      <div style={{ flex: '1 1 200px', minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', margin: 0 }}>
+                          <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(19px, 3vw, 22px)', color: 'var(--text-primary)', margin: 0 }}>
                             {viewingUserDetails.user.name}
                           </h2>
                           {viewingUserDetails.user.isSuperAdmin && (
@@ -1813,7 +1823,7 @@ export default function SuperAdminPage() {
                             {viewingUserDetails.user.isActive !== false ? 'ACTIVE' : 'SUSPENDED'}
                           </span>
                         </div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 2 }}>{viewingUserDetails.user.email}</div>
+                        <div style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 2, overflowWrap: 'anywhere' }}>{viewingUserDetails.user.email}</div>
                         <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 4 }}>
                           Joined {new Date(viewingUserDetails.user.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                           {' • '}Privacy: <strong>{viewingUserDetails.user.projectAddPrivacy || 'anyone'}</strong>
@@ -1933,7 +1943,7 @@ export default function SuperAdminPage() {
                   </div>
 
                   {/* Modal Sub-Tabs */}
-                  <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: 18 }}>
+                  <div className="tf-tabs-bar" style={{ marginBottom: 18 }}>
                     {[
                       { id: 'overview', label: 'Subscription & Billing', icon: Sparkles },
                       { id: 'projects', label: `Projects (${viewingUserDetails.projects.memberships.length})`, icon: Briefcase },
@@ -1951,7 +1961,7 @@ export default function SuperAdminPage() {
                             background: 'none',
                             border: 'none',
                             borderBottom: active ? '2px solid #fbbf24' : '2px solid transparent',
-                            padding: '8px 14px',
+                            padding: '8px 12px',
                             color: active ? '#fbbf24' : 'var(--text-secondary)',
                             fontSize: 13,
                             fontWeight: 600,
@@ -1959,6 +1969,7 @@ export default function SuperAdminPage() {
                             display: 'flex',
                             alignItems: 'center',
                             gap: 6,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           <Icon size={14} /> {t.label}
@@ -1970,7 +1981,7 @@ export default function SuperAdminPage() {
                   {/* SUB-TAB 1: Subscription & History */}
                   {userDetailTab === 'overview' && (
                     <div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 20 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 12, marginBottom: 20 }}>
                         <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                           <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Current Plan</div>
                           <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginTop: 4 }}>
@@ -2005,8 +2016,8 @@ export default function SuperAdminPage() {
                       {(!viewingUserDetails.subscription.history || viewingUserDetails.subscription.history.length === 0) ? (
                         <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '16px 0' }}>No payment or access override history yet.</div>
                       ) : (
-                        <div style={{ overflowX: 'auto' }}>
-                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                        <div className="tf-scroll-x">
+                          <table style={{ width: '100%', minWidth: 520, borderCollapse: 'collapse', fontSize: 12 }}>
                             <thead>
                               <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', textAlign: 'left' }}>
                                 <th style={{ padding: '8px 10px' }}>Date</th>
@@ -2040,7 +2051,7 @@ export default function SuperAdminPage() {
                         <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '20px 0' }}>User does not belong to any projects yet.</div>
                       ) : (
                         viewingUserDetails.projects.memberships.map((m) => (
-                          <div key={m._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div key={m._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '12px 16px', borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                               <div style={{ width: 10, height: 10, borderRadius: 3, background: m.project.color || 'var(--accent-primary)' }} />
                               <div>
@@ -2087,7 +2098,7 @@ export default function SuperAdminPage() {
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                           {viewingUserDetails.tasks.recentAssigned.map((t) => (
-                            <div key={t._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', fontSize: 13 }}>
+                            <div key={t._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '10px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', fontSize: 13 }}>
                               <div>
                                 <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{t.title}</div>
                                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -2125,7 +2136,7 @@ export default function SuperAdminPage() {
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 18 }}>
                           {viewingUserDetails.attendance.logs.slice(0, 8).map((log) => (
-                            <div key={log._id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', fontSize: 12 }}>
+                            <div key={log._id} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', fontSize: 12 }}>
                               <span style={{ color: 'var(--text-secondary)' }}>
                                 {new Date(log.clockIn).toLocaleString('en-IN')} → {new Date(log.clockOut).toLocaleTimeString('en-IN')}
                               </span>
@@ -2141,7 +2152,7 @@ export default function SuperAdminPage() {
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           {viewingUserDetails.meetings.slice(0, 6).map((mt) => (
-                            <div key={mt._id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', fontSize: 12 }}>
+                            <div key={mt._id} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', fontSize: 12 }}>
                               <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{mt.title}</span>
                               <span style={{ color: 'var(--text-muted)' }}>{new Date(mt.startTime).toLocaleDateString('en-IN')} • {mt.status}</span>
                             </div>

@@ -107,7 +107,7 @@ export default function SignupPage() {
           <p style={{ color:'var(--text-secondary)', fontSize:14, fontFamily:'Outfit, sans-serif' }}>Join TaskForge today and get started</p>
         </div>
 
-        <div className="glass-panel" style={{ padding:40, borderRadius:24, boxShadow:'0 20px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)' }}>
+        <div className="glass-panel auth-glass-card" style={{ padding:40, borderRadius:24, boxShadow:'0 20px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)' }}>
           <form onSubmit={submit}>
             {fields.map(({ key, label, type, placeholder }) => (
               <div key={key} style={{ marginBottom:20 }}>

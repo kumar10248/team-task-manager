@@ -169,8 +169,8 @@ function TaskCard({ task, myRole, currentUserId, onStatusChange, onEdit, onDelet
       <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: 3, background: pColor, boxShadow: `0 0 10px ${pColor}` }} />
 
       {/* Title + priority */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, flex: 1, marginRight: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, flex: '1 1 160px', minWidth: 0 }}>
           {canUpdateStatus && (
             <span style={{ color: 'var(--text-muted)', opacity: 0.45, cursor: 'grab', display: 'flex', paddingTop: 2 }} title="Drag to move card">
               <GripVertical size={14} />
@@ -480,7 +480,7 @@ function TaskCard({ task, myRole, currentUserId, onStatusChange, onEdit, onDelet
       </div>
 
       {/* Status + actions */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 12 }}>
         <select
           value={task.status}
           disabled={!canUpdateStatus}
@@ -1145,7 +1145,7 @@ function CommentsPanel({
       {/* Agile Sprint & Feature Module Quick Selectors */}
       {(cycles.length > 0 || modules.length > 0) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.04)', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 200 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 180px', minWidth: 160 }}>
             <Zap size={13} color="#facc15" />
             <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', fontWeight: 500 }}>Sprint:</span>
             {myRole === 'admin' ? (
@@ -1178,7 +1178,7 @@ function CommentsPanel({
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 200 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 180px', minWidth: 160 }}>
             <Package size={13} color="#c084fc" />
             <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', fontWeight: 500 }}>Module:</span>
             {myRole === 'admin' ? (
@@ -1224,7 +1224,7 @@ function CommentsPanel({
 
       {/* Time Tracking Section */}
       <div style={{ marginBottom: 18, padding: 14, background: 'rgba(255, 255, 255, 0.025)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
           <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <Clock size={14} color="#38bdf8" />
             Time Tracking
@@ -1474,7 +1474,7 @@ function CommentsPanel({
 
       {/* Subtasks Checklist Section */}
       <div style={{ marginBottom: 20, padding: 14, background: 'rgba(255, 255, 255, 0.025)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
           <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <CheckSquare size={14} color="var(--accent-primary)" />
             Subtask Checklist {taskChecklist.length > 0 && `(${taskChecklist.filter(c => c.completed).length}/${taskChecklist.length})`}
@@ -3502,7 +3502,7 @@ export default function ProjectDetailPage() {
         <textarea placeholder="Details…" rows={3} value={taskForm.description} onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })} style={{ resize: 'none' }} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+      <div className="tf-grid-2" style={{ gap: 20, marginBottom: 20 }}>
         {/* Priority */}
         <div>
           <FieldLabel>Priority</FieldLabel>
@@ -3525,7 +3525,7 @@ export default function ProjectDetailPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+      <div className="tf-grid-2" style={{ gap: 20, marginBottom: 20 }}>
         {/* Estimated Hours */}
         <div>
           <FieldLabel>
@@ -3564,7 +3564,7 @@ export default function ProjectDetailPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+      <div className="tf-grid-2" style={{ gap: 20, marginBottom: 20 }}>
         {/* Sprint Cycle */}
         <div>
           <FieldLabel>
@@ -4139,7 +4139,7 @@ export default function ProjectDetailPage() {
   return (
     <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)', position: 'relative' }}>
       <Sidebar />
-      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflow: 'auto', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
+      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflowX: 'clip', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
         
         {/* Subtle background glow */}
         <div style={{ position:'absolute', top:'-10%', left:'50%', transform:'translateX(-50%)', width:'60vw', height:'40vw', background:`radial-gradient(circle, ${project?.color || 'var(--accent-primary)'}20 0%, transparent 60%)`, filter:'blur(80px)', zIndex:-1, pointerEvents:'none' }} />
@@ -4147,17 +4147,17 @@ export default function ProjectDetailPage() {
         <div className="animate-fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
 
           {/* ── Header ── */}
-          <div style={{ marginBottom: 40 }}>
+          <div style={{ marginBottom: 28 }}>
             <Link href="/projects" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-muted)', textDecoration: 'none', marginBottom: 20, transition: 'color 0.2s' }}
               onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-primary)')}
               onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-muted)')}>
               <ArrowLeft size={14} /> Back to Projects
             </Link>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
                 <div style={{ width: 16, height: 16, borderRadius: '50%', background: project?.color ?? 'var(--accent-primary)', flexShrink: 0, boxShadow: `0 0 15px ${project?.color ?? 'var(--accent-primary)'}` }} />
-                <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 36, fontWeight: 400, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>{project?.name}</h1>
+                <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(24px, 4vw, 36px)', fontWeight: 400, color: 'var(--text-primary)', letterSpacing: '-0.01em', lineHeight: 1.15 }}>{project?.name}</h1>
                 <span className={`badge badge-${myRole}`} style={{ fontSize: 13 }}>
                   {project && (typeof project.createdBy === 'object' ? project.createdBy?._id : project.createdBy) === user?._id ? 'Owner' : myRole}
                 </span>
@@ -4180,7 +4180,7 @@ export default function ProjectDetailPage() {
                   </span>
                 )}
               </div>
-              <div style={{ display: 'flex', gap: 12 }}>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 {project?.hasActiveSubscription === false && myRole === 'admin' && (
                   <Link href="/billing" style={{ textDecoration: 'none' }}>
                     <button className="btn-primary" style={{ padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}>
@@ -4216,7 +4216,7 @@ export default function ProjectDetailPage() {
           </div>
 
           {/* ── Tabs ── */}
-          <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.05)', marginBottom: 32, overflowX: 'auto', paddingBottom: 1 }}>
+          <div className="tf-tabs-bar">
             {(['board', 'list', 'calendar', 'cycles', 'modules', 'docs', 'triage', 'meetings', 'members'] as const).map((t) => {
               const activeCount = t === 'cycles'
                 ? cycles.filter(c => c.status === 'current').length
@@ -4228,12 +4228,12 @@ export default function ProjectDetailPage() {
               return (
                 <button
                   key={t}
+                  className="tf-tab-btn"
                   onClick={() => setTab(t)}
                   style={{
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    padding: '12px 18px',
                     fontFamily: 'Outfit, sans-serif',
                     fontSize: 13,
                     fontWeight: 500,
@@ -4307,8 +4307,9 @@ export default function ProjectDetailPage() {
                   border: '1px solid rgba(255,255,255,0.06)',
                   borderRadius: 10,
                   padding: '6px 12px',
-                  minWidth: 220,
-                  flex: '1 1 220px',
+                  minWidth: 0,
+                  width: '100%',
+                  flex: '1 1 200px',
                   maxWidth: 340,
                 }}
               >
@@ -4585,13 +4586,10 @@ export default function ProjectDetailPage() {
           {/* ══ List view ══ */}
           {tab === 'list' && (
             <div
-              className="glass-panel"
-              style={{
-                overflow: 'hidden',
-                ...(project?.hasActiveSubscription === false ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : {}),
-              }}
+              className="glass-panel tf-scroll-x"
+              style={project?.hasActiveSubscription === false ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : undefined}
             >
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                     {['Task', 'Subtasks', 'Status', 'Priority', 'Assignee', 'Time Logged', 'Due Date', 'Discussion', ''].map((h, i) => (
@@ -4797,17 +4795,16 @@ export default function ProjectDetailPage() {
           {/* ══ Calendar view ══ */}
           {tab === 'calendar' && (
             <div
-              className="glass-panel"
+              className="glass-panel tf-card-pad"
               style={{
-                padding: 24,
                 overflow: 'hidden',
                 ...(project?.hasActiveSubscription === false ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : {}),
               }}
             >
               {/* Calendar Controls */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                  <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 26, fontWeight: 400, color: 'var(--text-primary)', margin: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(20px, 3.5vw, 26px)', fontWeight: 400, color: 'var(--text-primary)', margin: 0 }}>
                     {monthNames[calMonth]} {calYear}
                   </h3>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: 4 }}>
@@ -4837,9 +4834,9 @@ export default function ProjectDetailPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   {/* Legend */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-primary)' }} />
                       Tasks Due
@@ -4862,8 +4859,11 @@ export default function ProjectDetailPage() {
                 </div>
               </div>
 
-              {/* Day of Week Headers */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, marginBottom: 8 }}>
+              {/* Scrollable Calendar Grid on smaller screens */}
+              <div className="tf-scroll-x">
+                <div style={{ minWidth: 720 }}>
+                  {/* Day of Week Headers */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, marginBottom: 8 }}>
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
                   <div
                     key={day}
@@ -5068,6 +5068,8 @@ export default function ProjectDetailPage() {
                   );
                 })}
               </div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -5112,9 +5114,8 @@ export default function ProjectDetailPage() {
 
                 return (
                   <div
-                    className="glass-panel"
+                    className="glass-panel tf-card-pad"
                     style={{
-                      padding: 24,
                       marginBottom: 32,
                       borderRadius: 16,
                       background: 'radial-gradient(circle at top right, rgba(234, 179, 8, 0.08), rgba(255, 255, 255, 0.015))',
@@ -5124,7 +5125,7 @@ export default function ProjectDetailPage() {
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 16 }}>
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                           <span
                             style={{
                               fontSize: 10,
@@ -5218,7 +5219,7 @@ export default function ProjectDetailPage() {
 
                     {/* Burndown & Progress Section */}
                     <div style={{ marginTop: 20, paddingTop: 18, borderTop: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, fontSize: 12, fontFamily: 'Outfit, sans-serif' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8, fontSize: 12, fontFamily: 'Outfit, sans-serif' }}>
                         <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
                           Sprint Progress: <strong style={{ color: 'var(--text-primary)' }}>{pct}%</strong>
                         </span>
@@ -5233,7 +5234,7 @@ export default function ProjectDetailPage() {
                         <div style={{ width: `${total > 0 ? (todo / total) * 100 : 0}%`, background: 'rgba(255,255,255,0.1)', transition: 'width 0.4s ease' }} title={`To Do: ${todo}`} />
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 12, fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginTop: 12, fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#4ade80' }} />
                           <strong>{completed}</strong> Completed
@@ -5257,7 +5258,7 @@ export default function ProjectDetailPage() {
                 const upcoming = cycles.filter((c) => c.status === 'upcoming' || c.status === 'draft');
                 return (
                   <div style={{ marginBottom: 36 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
                       <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: 0 }}>
                         Upcoming Sprints ({upcoming.length})
                       </h4>
@@ -5287,7 +5288,7 @@ export default function ProjectDetailPage() {
                         )}
                       </div>
                     ) : (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
                         {upcoming.map((c) => {
                           const start = new Date(c.startDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
                           const end = new Date(c.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -5338,7 +5339,7 @@ export default function ProjectDetailPage() {
                                 )}
                               </div>
 
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -5441,7 +5442,7 @@ export default function ProjectDetailPage() {
                               </div>
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                               <div style={{ width: 100, height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
                                 <div style={{ width: `${pct}%`, height: '100%', background: '#4ade80' }} />
                               </div>
@@ -5480,9 +5481,8 @@ export default function ProjectDetailPage() {
               {/* No cycles at all empty state */}
               {cycles.length === 0 && (
                 <div
-                  className="glass-panel"
+                  className="glass-panel tf-card-pad"
                   style={{
-                    padding: 48,
                     textAlign: 'center',
                     borderRadius: 16,
                     maxWidth: 500,
@@ -5552,7 +5552,7 @@ export default function ProjectDetailPage() {
 
               {/* Modules Grid */}
               {modules.length > 0 ? (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 20 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 20 }}>
                   {modules.map((m) => {
                     const total = m.totalTasks || 0;
                     const completed = m.completedTasks || 0;
@@ -5584,7 +5584,7 @@ export default function ProjectDetailPage() {
                       >
                         <div>
                           {/* Top Badges */}
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
                             <span
                               style={{
                                 fontSize: 10,
@@ -5665,7 +5665,7 @@ export default function ProjectDetailPage() {
                             />
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
                             <button
                               type="button"
                               onClick={() => {
@@ -5706,9 +5706,8 @@ export default function ProjectDetailPage() {
                 </div>
               ) : (
                 <div
-                  className="glass-panel"
+                  className="glass-panel tf-card-pad"
                   style={{
-                    padding: 48,
                     textAlign: 'center',
                     borderRadius: 16,
                     maxWidth: 500,
@@ -5820,7 +5819,7 @@ export default function ProjectDetailPage() {
                   )}
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 24, alignItems: 'start' }}>
+                <div className="tf-grid-docs" style={{ alignItems: 'start' }}>
                   {/* Left Sidebar: Document List */}
                   <div
                     style={{
@@ -5897,7 +5896,7 @@ export default function ProjectDetailPage() {
                     )}
 
                     {/* Doc Cards */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '65vh', overflowY: 'auto' }}>
+                    <div className="tf-docs-list-scroll">
                       {filteredDocs.map((d) => {
                         const isSelected = activeDoc?._id === d._id;
                         return (
@@ -5965,12 +5964,14 @@ export default function ProjectDetailPage() {
                   {/* Right Pane: Document Viewer / Editor */}
                   {activeDoc ? (
                     <div
+                      className="tf-card-pad"
                       style={{
                         background: 'rgba(255, 255, 255, 0.02)',
                         border: '1px solid rgba(255, 255, 255, 0.06)',
                         borderRadius: 14,
-                        padding: 24,
-                        minHeight: 520,
+                        minHeight: 360,
+                        minWidth: 0,
+                        overflow: 'hidden',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 16,
@@ -5985,10 +5986,11 @@ export default function ProjectDetailPage() {
                             onChange={(e) => setDocTitle(e.target.value)}
                             placeholder="Document title..."
                             style={{
-                              flex: 1,
-                              minWidth: 260,
+                              flex: '1 1 200px',
+                              minWidth: 0,
+                              width: '100%',
                               fontFamily: 'Fraunces, serif',
-                              fontSize: 22,
+                              fontSize: 'clamp(18px, 3vw, 22px)',
                               color: 'var(--text-primary)',
                               background: 'transparent',
                               border: 'none',
@@ -5998,8 +6000,8 @@ export default function ProjectDetailPage() {
                             }}
                           />
                         ) : (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 260 }}>
-                            <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 24, color: 'var(--text-primary)', margin: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, flex: '1 1 200px', minWidth: 0 }}>
+                            <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(20px, 3vw, 24px)', color: 'var(--text-primary)', margin: 0, overflowWrap: 'anywhere' }}>
                               {activeDoc.title}
                             </h2>
                             {activeDoc.isPinned && (
@@ -6011,7 +6013,7 @@ export default function ProjectDetailPage() {
                         )}
 
                         {/* Action buttons */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                           <button
                             type="button"
                             onClick={() => handleTogglePinDoc(activeDoc)}
@@ -6126,8 +6128,8 @@ export default function ProjectDetailPage() {
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                           {/* Metadata row */}
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-secondary)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                               <span>Created by <strong style={{ color: 'var(--text-primary)' }}>{activeDoc.createdBy?.name || 'Member'}</strong></span>
                               <span>•</span>
                               <span>Last updated {new Date(activeDoc.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
@@ -6145,12 +6147,15 @@ export default function ProjectDetailPage() {
 
                           {/* Rendered Markdown Content */}
                           <div
+                            className="comment-markdown"
                             style={{
                               color: 'var(--text-primary)',
                               fontFamily: 'Outfit, sans-serif',
                               fontSize: 14,
                               lineHeight: 1.7,
                               paddingTop: 8,
+                              overflowWrap: 'anywhere',
+                              overflowX: 'auto',
                             }}
                           >
                             {activeDoc.content ? (
@@ -6192,7 +6197,7 @@ export default function ProjectDetailPage() {
                     External clients and stakeholders can submit feature requests, bug reports, and inquiries directly into this queue.
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     onClick={copyPublicIntakeLink}
@@ -6248,7 +6253,7 @@ export default function ProjectDetailPage() {
                 </div>
 
                 {/* Category & Search */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 240px', justifyContent: 'flex-end' }}>
                   <select
                     value={ticketCategoryFilter}
                     onChange={(e) => setTicketCategoryFilter(e.target.value)}
@@ -6261,6 +6266,7 @@ export default function ProjectDetailPage() {
                       fontSize: 12,
                       fontFamily: 'Outfit, sans-serif',
                       outline: 'none',
+                      width: 'auto',
                     }}
                   >
                     <option value="all">All Categories</option>
@@ -6270,7 +6276,7 @@ export default function ProjectDetailPage() {
                     <option value="support">Support Tickets</option>
                   </select>
 
-                  <div style={{ position: 'relative' }}>
+                  <div style={{ position: 'relative', flex: '1 1 160px', minWidth: 140, maxWidth: 220 }}>
                     <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                     <input
                       type="text"
@@ -6286,7 +6292,7 @@ export default function ProjectDetailPage() {
                         fontSize: 12,
                         fontFamily: 'Outfit, sans-serif',
                         outline: 'none',
-                        width: 170,
+                        width: '100%',
                       }}
                     />
                   </div>
@@ -6429,7 +6435,7 @@ export default function ProjectDetailPage() {
 
                         {/* Converted Task Link Callout */}
                         {t.status === 'accepted' && t.convertedToTask && (
-                          <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: 8, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                          <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: 8, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
                               <CheckCircle2 size={15} color="#10b981" />
                               <span style={{ color: 'var(--text-primary)' }}>
@@ -6456,7 +6462,7 @@ export default function ProjectDetailPage() {
 
                         {/* Actions for Admin */}
                         {myRole === 'admin' && project?.hasActiveSubscription !== false && (
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, paddingTop: 4 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10, paddingTop: 4 }}>
                             {t.status === 'pending_review' && (
                               <>
                                 <button
@@ -6531,13 +6537,14 @@ export default function ProjectDetailPage() {
                 return (
                   <div key={m._id} style={{ 
                     background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 12,
-                    padding: '16px 24px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 16,
+                    padding: '16px 20px', marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14,
                     transition: 'all 0.2s'
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'; }}
                   >
-                    <div style={{ position: 'relative' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 220px', minWidth: 0 }}>
+                    <div style={{ position: 'relative', flexShrink: 0 }}>
                       <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontFamily: 'Outfit, sans-serif', color: '#fff', fontWeight: 600, flexShrink: 0, overflow: 'hidden' }}>
                         {m.user?.avatar ? (
                           <img src={m.user.avatar} alt={m.user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -6548,8 +6555,8 @@ export default function ProjectDetailPage() {
                       {/* Status Dot */}
                       <span style={{ position:'absolute', bottom:-2, right:-2, width:12, height:12, borderRadius:'50%', background: m.user?.isClockedIn ? '#4ade80' : 'var(--text-muted)', border:'2px solid #0a0a0f', boxShadow: m.user?.isClockedIn ? '0 0 8px #4ade80' : 'none' }} />
                     </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
                         <div style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)', fontWeight: 500 }}>{m.user?.name}</div>
                         {isMemberOwner && (
                           <span style={{
@@ -6567,7 +6574,7 @@ export default function ProjectDetailPage() {
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>{m.user?.email}</div>
+                      <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{m.user?.email}</div>
                       <div style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)', marginTop: 4 }}>
                         {m.user?.isClockedIn 
                           ? `Clocked in at ${m.user?.lastClockIn ? new Date(m.user.lastClockIn).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Unknown'}` 
@@ -6576,11 +6583,13 @@ export default function ProjectDetailPage() {
                             : 'Offline'}
                       </div>
                     </div>
+                    </div>
 
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                     <span className={`badge badge-${m.role}`} style={{ fontSize: 13 }}>{m.role}</span>
 
                     {canManageMember && (
-                      <div style={{ display: 'flex', gap: 12 }}>
+                      <div style={{ display: 'flex', gap: 6 }}>
                         <button
                           onClick={() => setEditingMember({ ...m })}
                           style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 8, borderRadius: 8, transition: 'all 0.2s' }}
@@ -6601,6 +6610,7 @@ export default function ProjectDetailPage() {
                         </button>
                       </div>
                     )}
+                    </div>
                   </div>
                 );
               })}
@@ -6608,7 +6618,7 @@ export default function ProjectDetailPage() {
               {/* ── Pending Sent Invitations (Admin only) ── */}
               {myRole === 'admin' && projectInvitations.length > 0 && (
                 <div style={{ marginTop: 36, paddingTop: 24, borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ width: 28, height: 28, borderRadius: 8, background: 'rgba(249, 115, 22, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fb923c' }}>
                         <Send size={15} />
@@ -6643,7 +6653,7 @@ export default function ProjectDetailPage() {
                             gap: 12,
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 220px', minWidth: 0 }}>
                             <div
                               style={{
                                 width: 40,
@@ -6657,6 +6667,7 @@ export default function ProjectDetailPage() {
                                 fontSize: 15,
                                 fontWeight: 600,
                                 overflow: 'hidden',
+                                flexShrink: 0,
                               }}
                             >
                               {typeof inv.user === 'object' && inv.user?.avatar ? (
@@ -6665,8 +6676,8 @@ export default function ProjectDetailPage() {
                                 inviteeName.charAt(0).toUpperCase()
                               )}
                             </div>
-                            <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                                 <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>
                                   {inviteeName}
                                 </span>
@@ -6674,16 +6685,16 @@ export default function ProjectDetailPage() {
                                   Role: {inv.role}
                                 </span>
                               </div>
-                              <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif' }}>
+                              <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', overflowWrap: 'anywhere' }}>
                                 {inviteeEmail}
                               </div>
-                              <div style={{ fontSize: 11, color: '#facc15', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <div style={{ fontSize: 11, color: '#facc15', marginTop: 2, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
                                 <span>⏳ Awaiting acceptance</span> • Sent on {new Date(inv.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                               </div>
                             </div>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                             <button
                               type="button"
                               onClick={() => handleResendProjectInvite(inv._id)}
@@ -6733,7 +6744,7 @@ export default function ProjectDetailPage() {
           {/* ══ Meetings view ══ */}
           {tab === 'meetings' && (
             <div style={{ maxWidth: 1000, ...(project?.hasActiveSubscription === false ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : {}) }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 24 }}>
                 <div>
                   <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', margin: 0 }}>Project Video Syncs</h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', marginTop: 4 }}>
@@ -6752,7 +6763,7 @@ export default function ProjectDetailPage() {
               </div>
 
               {loadingMeetings ? (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
                   {[1, 2].map((i) => (
                     <div key={i} className="glass-panel" style={{ height: 180, opacity: 0.5, animation: 'pulse 1.5s infinite' }} />
                   ))}
@@ -6771,7 +6782,7 @@ export default function ProjectDetailPage() {
                   </button>
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 20 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 20 }}>
                   {projectMeetings.map((m) => {
                     const start = new Date(m.startTime);
                     const end = new Date(m.endTime);
@@ -6814,7 +6825,7 @@ export default function ProjectDetailPage() {
                             {m.title}
                           </h4>
 
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
                               <Calendar size={13} />
                               <span>{start.toLocaleDateString(undefined, { month: 'short', day: 'numeric', weekday: 'short' })}</span>
@@ -6872,7 +6883,7 @@ export default function ProjectDetailPage() {
                           )}
                         </div>
 
-                        <div style={{ paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <button
                               onClick={() => copyProjectMeetingLink(m)}
@@ -7519,7 +7530,7 @@ export default function ProjectDetailPage() {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 14, marginBottom: 18 }}>
+            <div className="tf-grid-title-priority" style={{ gap: 14, marginBottom: 18 }}>
               <div>
                 <FieldLabel>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -7710,7 +7721,7 @@ export default function ProjectDetailPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <div className="tf-grid-2" style={{ gap: 14 }}>
                 <div>
                   <FieldLabel>Start Date *</FieldLabel>
                   <input
@@ -7887,7 +7898,7 @@ export default function ProjectDetailPage() {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 18 }}>
+            <div className="tf-grid-2" style={{ gap: 14, marginBottom: 18 }}>
               <div>
                 <FieldLabel>Status</FieldLabel>
                 <select
@@ -7918,7 +7929,7 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 24 }}>
+            <div className="tf-grid-2" style={{ gap: 14, marginBottom: 24 }}>
               <div>
                 <FieldLabel>Start Date</FieldLabel>
                 <input
@@ -8128,7 +8139,7 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+            <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
               <div>
                 <FieldLabel>Priority</FieldLabel>
                 <select
@@ -8153,7 +8164,7 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+            <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
               <div>
                 <FieldLabel>Sprint Cycle</FieldLabel>
                 <select

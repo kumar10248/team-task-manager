@@ -420,7 +420,7 @@ export default function BillingPage() {
           Select Your Monthly Plan
         </h2>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24, marginBottom: 48 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 24, marginBottom: 48 }}>
           {/* Standard Plan: 2k/month */}
           <div style={{
             background: 'var(--bg-surface)',
@@ -723,7 +723,7 @@ export default function BillingPage() {
           borderRadius: 16,
           padding: '24px 28px',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
           gap: 24,
         }}>
           <div>

@@ -528,6 +528,7 @@ export default function MeetingRoomPage() {
     >
       {/* Top Header Bar */}
       <header
+        className="tf-room-header"
         style={{
           height: 56,
           background: 'rgba(13, 14, 21, 0.95)',
@@ -571,6 +572,7 @@ export default function MeetingRoomPage() {
           </div>
 
           <div
+            className="tf-hide-mobile"
             style={{
               height: 18,
               width: 1,
@@ -580,6 +582,7 @@ export default function MeetingRoomPage() {
 
           {/* Room Badge */}
           <div
+            className="tf-hide-mobile"
             onClick={handleCopyLink}
             title="Click to copy invitation link"
             style={{
@@ -603,6 +606,7 @@ export default function MeetingRoomPage() {
 
           {/* P2P Encrypted Badge */}
           <div
+            className="tf-hide-mobile"
             style={{
               display: 'flex',
               alignItems: 'center',

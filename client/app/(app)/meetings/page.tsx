@@ -851,7 +851,7 @@ function MeetingsContent() {
 
         {/* ── Meeting Cards Grid ── */}
         {loading ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 20 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 20 }}>
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
@@ -918,7 +918,7 @@ function MeetingsContent() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
               gap: 20,
             }}
           >
@@ -1310,7 +1310,7 @@ function MeetingsContent() {
             </div>
 
             {/* Date/Time & Duration */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 14, marginBottom: 18 }}>
+            <div className="tf-grid-title-priority" style={{ gap: 14, marginBottom: 18 }}>
               <div>
                 <label
                   style={{

@@ -46,7 +46,7 @@ export default function HomePage() {
       <div style={{ position:'absolute', top:'40%', right:'5%', width:'35vw', height:'35vw', background:'radial-gradient(circle, rgba(192, 132, 252, 0.2) 0%, transparent 70%)', filter:'blur(60px)', opacity:0.5, zIndex:-1, pointerEvents:'none', animation:'float 10s ease-in-out infinite reverse' }} />
 
       {/* ── Navbar ── */}
-      <nav style={{
+      <nav className="tf-landing-nav" style={{
         position:'fixed', top:0, left:0, right:0, zIndex:100,
         padding:'0 48px', height:70, display:'flex', alignItems:'center', justifyContent:'space-between',
         background: scrolled ? 'var(--bg-surface)' : 'transparent',
@@ -79,9 +79,10 @@ export default function HomePage() {
           </div>
           <span style={{ fontFamily:'Fraunces, serif', fontSize:20, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>TaskForge</span>
         </Link>
-        <div style={{ display:'flex', alignItems:'center', gap:20 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:14 }}>
           <a
             href="#features"
+            className="tf-hide-mobile"
             style={{
               fontFamily: 'Outfit, sans-serif',
               fontSize: 14,
@@ -97,6 +98,7 @@ export default function HomePage() {
           </a>
           <a
             href="#pricing"
+            className="tf-hide-mobile"
             style={{
               fontFamily: 'Outfit, sans-serif',
               fontSize: 14,
@@ -160,8 +162,8 @@ export default function HomePage() {
       </section>
 
       {/* ── Stats bar ── */}
-      <section style={{ borderTop:'1px solid var(--bg-border)', borderBottom:'1px solid var(--bg-border)', padding:'40px 48px', background:'rgba(255,255,255,0.01)', backdropFilter:'blur(10px)' }}>
-        <div style={{ maxWidth:1000, margin:'0 auto', display:'grid', gridTemplateColumns:'repeat(4, 1fr)' }}>
+      <section className="tf-landing-section" style={{ borderTop:'1px solid var(--bg-border)', borderBottom:'1px solid var(--bg-border)', padding:'40px 48px', background:'rgba(255,255,255,0.01)', backdropFilter:'blur(10px)' }}>
+        <div className="tf-landing-stats" style={{ maxWidth:1000, margin:'0 auto', gap: 16 }}>
           {stats.map(({ value, label }, i) => (
             <div key={label} style={{ textAlign:'center', padding:'12px 0', borderRight: i < 3 ? '1px solid var(--bg-border)' : 'none' }}>
               <div style={{ fontFamily:'Fraunces, serif', fontSize:48, fontWeight:300, color:'var(--accent-primary)', lineHeight:1, marginBottom:10 }}>{value}</div>
@@ -191,7 +193,7 @@ export default function HomePage() {
 
           <div style={{ display:'flex', background:'rgba(0,0,0,0.1)' }}>
             {/* Fake sidebar */}
-            <div style={{ width:220, borderRight:'1px solid var(--bg-border)', padding:'24px 16px', flexShrink:0, background:'rgba(255,255,255,0.01)' }}>
+            <div className="tf-landing-mockup-sidebar" style={{ borderRight:'1px solid var(--bg-border)', padding:'24px 16px', background:'rgba(255,255,255,0.01)' }}>
               <div style={{ display:'flex', alignItems:'center', gap:12, padding:'8px 12px', marginBottom:24 }}>
                 <div style={{ width:24, height:24, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center' }}>
                   <Zap size={14} color="#fff" fill="#fff" />
@@ -211,7 +213,7 @@ export default function HomePage() {
                 <div style={{ height:12, width:100, background:'var(--bg-border)', borderRadius:6, marginBottom:12 }} />
                 <div style={{ height:24, width:240, background:'rgba(255,255,255,0.05)', borderRadius:6 }} />
               </div>
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:16, marginBottom:32 }}>
+              <div className="tf-grid-4" style={{ marginBottom:32 }}>
                 {(['var(--accent-primary)','#4ade80','#60a5fa','#f87171'] as const).map((color, i) => (
                   <div key={i} className="glass-panel-elevated" style={{ padding:20 }}>
                     <div style={{ height:8, width:60, background:'var(--bg-border)', borderRadius:4, marginBottom:16 }} />
@@ -219,7 +221,7 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:16 }}>
+              <div className="tf-grid-3">
                 {([['To Do',['Design mockups','Write tests'],'var(--text-muted)'],['In Progress',['API integration','Auth flow'],'var(--accent-primary)'],['Done',['DB schema'],'#4ade80']] as Array<[string, string[], string]>).map(([col, items, color]) => (
                   <div key={col}>
                     <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:16 }}>
@@ -246,7 +248,7 @@ export default function HomePage() {
           <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight:500, color:'var(--accent-primary)', letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:16 }}>Powerful Features</p>
           <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>Crafted for perfection.</h2>
         </div>
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(320px, 1fr))', gap:24 }}>
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap:24 }}>
           {features.map(({ icon: Icon, title, desc }) => (
             <div key={title} className="glass-panel" style={{ padding:36, transition:'all 0.3s ease', cursor:'default' }} onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' }} onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.borderColor = 'var(--bg-border)' }}>
               <div style={{ width:48, height:48, borderRadius:12, background:'rgba(255,255,255,0.05)', display:'flex', alignItems:'center', justifyContent:'center', marginBottom:20, border:'1px solid rgba(255,255,255,0.05)' }}>
@@ -277,7 +279,7 @@ export default function HomePage() {
         </div>
 
         {/* 3 Tier Cards Grid */}
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(310px, 1fr))', gap:24, alignItems:'stretch' }}>
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:24, alignItems:'stretch' }}>
           
           {/* Card 1: 14-Day Free Trial */}
           <div className="glass-panel" style={{
@@ -527,17 +529,17 @@ export default function HomePage() {
       </section>
 
       {/* ── How it works ── */}
-      <section style={{ padding:'100px 48px', position:'relative' }}>
+      <section className="tf-landing-section" style={{ padding:'100px 48px', position:'relative' }}>
         <div style={{ position:'absolute', inset:0, background:'rgba(255,255,255,0.01)', backdropFilter:'blur(20px)', borderTop:'1px solid var(--bg-border)', borderBottom:'1px solid var(--bg-border)', zIndex:-1 }} />
         <div style={{ maxWidth:1000, margin:'0 auto' }}>
           <div style={{ textAlign:'center', marginBottom:80 }}>
             <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight:500, color:'var(--accent-secondary)', letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:16 }}>Workflow</p>
             <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>Three steps to clarity.</h2>
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:32 }}>
+          <div className="tf-grid-3" style={{ gap:32 }}>
             {steps.map(({ step, title, desc }, i) => (
               <div key={step} style={{ padding:'16px', position:'relative' }}>
-                {i < 2 && <div style={{ position:'absolute', top:40, right:-16, width:32, height:1, background:'var(--bg-border)' }} />}
+                {i < 2 && <div className="tf-hide-mobile" style={{ position:'absolute', top:40, right:-16, width:32, height:1, background:'var(--bg-border)' }} />}
                 <div style={{ fontFamily:'Fraunces, serif', fontSize:72, fontWeight:300, color:'rgba(255,255,255,0.05)', lineHeight:1, marginBottom:20, userSelect:'none' }}>{step}</div>
                 <h3 style={{ fontFamily:'Fraunces, serif', fontSize:22, fontWeight:400, color:'var(--text-primary)', marginBottom:12 }}>{title}</h3>
                 <p style={{ fontFamily:'Outfit, sans-serif', fontSize:15, color:'var(--text-secondary)', lineHeight:1.6, fontWeight:300 }}>{desc}</p>
@@ -564,7 +566,7 @@ export default function HomePage() {
       </section>
 
       {/* ── Footer ── */}
-      <footer style={{ borderTop:'1px solid var(--bg-border)', padding:'40px 48px', display:'flex', alignItems:'center', justifyContent:'space-between', background:'rgba(0,0,0,0.2)' }}>
+      <footer className="tf-landing-nav" style={{ borderTop:'1px solid var(--bg-border)', padding:'40px 48px', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:16, background:'rgba(0,0,0,0.2)' }}>
         <Link href="/" style={{ display:'flex', alignItems:'center', gap:10, textDecoration:'none', cursor:'pointer' }} title="TaskForge Home">
           <div style={{ width:24, height:24, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center' }}>
             <Zap size={12} color="#fff" fill="#fff" />

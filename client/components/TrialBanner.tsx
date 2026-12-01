@@ -37,6 +37,7 @@ export default function TrialBanner() {
 
   return (
     <aside
+      className="tf-trial-banner"
       aria-label="Subscription Trial Status"
       style={{
         width: '100%',

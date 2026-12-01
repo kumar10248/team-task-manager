@@ -248,7 +248,7 @@ export default function DashboardPage(): ReactElement {
         <div className="animate-fade-in">
 
           {/* Header */}
-          <div style={{ marginBottom: 40, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <div style={{ marginBottom: 40, display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap: 'wrap', gap: 16 }}>
             <div>
               <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 13, fontWeight:500, color: 'var(--accent-primary)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
                 Overview
@@ -263,14 +263,14 @@ export default function DashboardPage(): ReactElement {
           </div>
 
           {/* Stat cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 20, marginBottom: 40 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 210px), 1fr))', gap: 20, marginBottom: 40 }}>
             <StatCard icon={Layers}        label="Total Tasks"  value={totalTasks}                         sub={`${completion}% complete`} color="var(--accent-secondary)" />
             <StatCard icon={CheckCircle2}  label="Done"         value={doneCount}                          color="#4ade80" />
             <StatCard icon={Clock}         label="In Progress"  value={tasksByStatus.in_progress ?? 0}     color="#60a5fa" />
             <StatCard icon={AlertTriangle} label="Overdue"      value={overdueCount}                       color="#f87171" />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 24, marginBottom: 24 }}>
+          <div className="tf-grid-2-1" style={{ marginBottom: 24 }}>
 
             {/* Projects */}
             <div className="glass-panel" style={{ padding: 32 }}>
@@ -360,7 +360,7 @@ export default function DashboardPage(): ReactElement {
           </div>
 
           {/* Recent + Overdue */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+          <div className="tf-grid-2">
 
             {/* Recent Activity */}
             <div className="glass-panel" style={{ padding: 32 }}>
@@ -437,7 +437,7 @@ export default function DashboardPage(): ReactElement {
               </div>
               <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, fontWeight:400, color: 'var(--text-primary)' }}>Team Attendance</h2>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))', gap: 16 }}>
               {teamAttendance.map(member => (
                 <div key={member._id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px', background:'rgba(255,255,255,0.02)', borderRadius:12, border:'1px solid rgba(255,255,255,0.05)' }}>
                   <div style={{ position: 'relative' }}>
