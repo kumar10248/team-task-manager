@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, RefObject } from 'react';
+import { useEffect, useRef, RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -37,6 +37,11 @@ export function useFocusTrap({
   lockScroll = true,
   initialFocusRef,
 }: UseFocusTrapOptions) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!isOpen || typeof document === 'undefined') return;
 
@@ -68,9 +73,9 @@ export function useFocusTrap({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (onClose) {
+        if (onCloseRef.current) {
           e.stopPropagation();
-          onClose();
+          onCloseRef.current();
         }
         return;
       }
@@ -112,5 +117,5 @@ export function useFocusTrap({
         previouslyFocused.focus();
       }
     };
-  }, [isOpen, containerRef, onClose, lockScroll, initialFocusRef]);
+  }, [isOpen, containerRef, lockScroll, initialFocusRef]);
 }
