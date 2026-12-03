@@ -71,6 +71,14 @@ export default function ProjectWorkspaceClient({
   initialTickets,
   initialPendingTicketsCount = 0,
   initialTab = 'board',
+  initialSearch = '',
+  initialDocId = '',
+  initialDocTag = '',
+  initialDocSearch = '',
+  initialTriageStatus = 'all',
+  initialTriageCategory = 'all',
+  initialTriageSearch = '',
+  initialMonth = '',
 }: {
   initialProject?: Project | null;
   initialMembers?: ProjectMember[] | null;
@@ -81,6 +89,14 @@ export default function ProjectWorkspaceClient({
   initialTickets?: IntakeTicket[] | null;
   initialPendingTicketsCount?: number;
   initialTab?: ProjectTabKey;
+  initialSearch?: string;
+  initialDocId?: string;
+  initialDocTag?: string;
+  initialDocSearch?: string;
+  initialTriageStatus?: string;
+  initialTriageCategory?: string;
+  initialTriageSearch?: string;
+  initialMonth?: string;
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const { user, loading: authLoading } = useAuth();
@@ -94,6 +110,7 @@ export default function ProjectWorkspaceClient({
   const [tasks, setTasks]       = useState<Task[]>(initialTasks || []);
   const [myRole, setMyRole]     = useState<'admin' | 'member'>(initialProject?.myRole ?? 'member');
   const [loading, setLoading]   = useState(!initialProject);
+  const skipInitialFetchRef     = useRef<boolean>(Boolean(initialProject));
   const rawTab = searchParams?.get('tab') as ProjectTabKey | null;
   const tab: ProjectTabKey = rawTab && VALID_PROJECT_TABS.includes(rawTab) ? rawTab : initialTab;
   const [nowMs] = useState<number>(() => Date.now());
@@ -117,7 +134,7 @@ export default function ProjectWorkspaceClient({
   const [submittingRollover, setSubmittingRollover]           = useState(false);
 
   // Feature Modules State
-  const [modules, setModules]                                 = useState<Module[]>([]);
+  const [modules, setModules]                                 = useState<Module[]>(initialModules || []);
   const [loadingModules, setLoadingModules]                   = useState(false);
   const [showModuleModal, setShowModuleModal]                 = useState(false);
   const [editingModule, setEditingModule]                     = useState<Module | null>(null);
@@ -131,26 +148,31 @@ export default function ProjectWorkspaceClient({
   const [deleteModuleTarget, setDeleteModuleTarget]           = useState<Module | null>(null);
 
   // Project Docs & Wiki State
-  const [docs, setDocs]                                       = useState<Doc[]>([]);
-  const [activeDoc, setActiveDoc]                             = useState<Doc | null>(null);
+  const urlDocId = searchParams?.get('doc') ?? initialDocId;
+  const docTagFilter = searchParams?.get('docTag') ?? initialDocTag;
+  const urlDocSearch = searchParams?.get('docSearch') ?? initialDocSearch;
+  const [docs, setDocs]                                       = useState<Doc[]>(initialDocs || []);
+  const [activeDoc, setActiveDoc]                             = useState<Doc | null>(
+    (urlDocId && initialDocs ? initialDocs.find((d) => d._id === urlDocId) : null) || initialDocs?.[0] || null
+  );
   const [isEditingDoc, setIsEditingDoc]                       = useState(false);
   const [docTitle, setDocTitle]                               = useState('');
   const [docContent, setDocContent]                           = useState('');
   const [docTags, setDocTags]                                 = useState<string[]>([]);
   const [docTagInput, setDocTagInput]                         = useState('');
   const [docIsPinned, setDocIsPinned]                         = useState(false);
-  const [docSearch, setDocSearch]                             = useState('');
-  const [docTagFilter, setDocTagFilter]                       = useState('');
+  const [docSearch, setDocSearch]                             = useState(urlDocSearch);
   const [showNewDocModal, setShowNewDocModal]                 = useState(false);
   const [submittingDoc, setSubmittingDoc]                     = useState(false);
   const [deleteDocTarget, setDeleteDocTarget]                 = useState<Doc | null>(null);
 
   // Client Intake & CRM Triage State
-  const [intakeTickets, setIntakeTickets]                     = useState<IntakeTicket[]>([]);
-  const [pendingTicketsCount, setPendingTicketsCount]         = useState(0);
-  const [ticketStatusFilter, setTicketStatusFilter]           = useState<string>('all');
-  const [ticketCategoryFilter, setTicketCategoryFilter]       = useState<string>('all');
-  const [ticketSearch, setTicketSearch]                       = useState('');
+  const ticketStatusFilter = searchParams?.get('triageStatus') ?? initialTriageStatus;
+  const ticketCategoryFilter = searchParams?.get('triageCategory') ?? initialTriageCategory;
+  const urlTriageSearch = searchParams?.get('triageSearch') ?? initialTriageSearch;
+  const [intakeTickets, setIntakeTickets]                     = useState<IntakeTicket[]>(initialTickets || []);
+  const [pendingTicketsCount, setPendingTicketsCount]         = useState(initialPendingTicketsCount || 0);
+  const [ticketSearch, setTicketSearch]                       = useState(urlTriageSearch);
   const [convertTicketTarget, setConvertTicketTarget]         = useState<IntakeTicket | null>(null);
   const [convertPriority, setConvertPriority]                 = useState<TaskPriority>('medium');
   const [convertAssignees, setConvertAssignees]               = useState<string[]>([]);
@@ -201,12 +223,14 @@ export default function ProjectWorkspaceClient({
   const [isTagDeleteMode, setIsTagDeleteMode]   = useState(false);
 
   // Filters & Search synced with URL query parameters
-  const [searchQuery, setSearchQuery] = useState('');
+  const urlSearch = searchParams?.get('search') ?? initialSearch;
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const filterPriority = searchParams?.get('priority') || '';
   const filterAssignee = searchParams?.get('assignee') || '';
   const filterCycle = searchParams?.get('cycle') || '';
   const filterModule = searchParams?.get('module') || '';
   const onlyMyTasks = searchParams?.get('mine') === '1';
+  const monthKey = searchParams?.get('month') ?? initialMonth;
 
   const updateProjectUrl = useCallback(
     (updates: Record<string, string | number | null | undefined>) => {
@@ -216,11 +240,60 @@ export default function ProjectWorkspaceClient({
     [id, router, searchParams]
   );
 
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed === urlSearch.trim()) return;
+    const timer = setTimeout(() => {
+      updateProjectUrl({ search: trimmed || null });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery, urlSearch, updateProjectUrl]);
+
+  useEffect(() => {
+    const trimmed = docSearch.trim();
+    if (trimmed === urlDocSearch.trim()) return;
+    const timer = setTimeout(() => {
+      updateProjectUrl({ docSearch: trimmed || null });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [docSearch, urlDocSearch, updateProjectUrl]);
+
+  useEffect(() => {
+    const trimmed = ticketSearch.trim();
+    if (trimmed === urlTriageSearch.trim()) return;
+    const timer = setTimeout(() => {
+      updateProjectUrl({ triageSearch: trimmed || null });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [ticketSearch, urlTriageSearch, updateProjectUrl]);
+
+  const resolvedActiveDoc = useMemo(() => {
+    if (urlDocId) {
+      const fromUrl = docs.find((d) => d._id === urlDocId);
+      if (fromUrl) return fromUrl;
+    }
+    return activeDoc;
+  }, [docs, urlDocId, activeDoc]);
+
+  const resetFiltersHref = useMemo(
+    () =>
+      buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', {
+        search: null,
+        priority: null,
+        assignee: null,
+        cycle: null,
+        module: null,
+        mine: null,
+      }),
+    [id, searchParams]
+  );
+
   const isFiltering = !!(searchQuery.trim() || filterPriority || filterAssignee || filterCycle || filterModule || onlyMyTasks);
 
   const resetFilters = () => {
     setSearchQuery('');
     updateProjectUrl({
+      search: null,
       priority: null,
       assignee: null,
       cycle: null,
@@ -284,44 +357,48 @@ export default function ProjectWorkspaceClient({
     let active = true;
     if (!user) return;
 
-    Promise.all([
-      projectsApi.get(id),
-      tasksApi.list(id, { limit: 1000 }),
-      cyclesApi.list(id).catch(() => ({ success: false, cycles: [] })),
-      modulesApi.list(id).catch(() => ({ success: false, modules: [] })),
-      docsApi.list(id).catch(() => ({ success: false, docs: [] })),
-      intakeApi.list(id).catch(() => ({ success: false, tickets: [], pendingCount: 0 })),
-      projectsApi.getProjectInvitations(id).catch(() => ({ success: false, invitations: [] })),
-    ])
-      .then(([pRes, tRes, cRes, mRes, dRes, iRes, invRes]) => {
-        if (!active) return;
-        setProject(pRes.project);
-        if (pRes.project?.tags) setProjectTags(pRes.project.tags);
-        setMembers(pRes.members);
-        setMyRole(pRes.project.myRole ?? 'member');
-        setTasks(tRes.tasks);
-        if (cRes.success && cRes.cycles) setCycles(cRes.cycles);
-        if (mRes.success && mRes.modules) setModules(mRes.modules);
-        if (dRes.success && dRes.docs) {
-          setDocs(dRes.docs);
-          setActiveDoc((prev) => prev ? (dRes.docs.find((d) => d._id === prev._id) || dRes.docs[0] || null) : (dRes.docs[0] || null));
-        }
-        if (iRes.success && iRes.tickets) {
-          setIntakeTickets(iRes.tickets);
-          setPendingTicketsCount(iRes.pendingCount || 0);
-        }
-        if (invRes?.success && invRes.invitations) {
-          setProjectInvitations(invRes.invitations);
-        }
-      })
-      .catch(() => {
-        if (!active) return;
-        toast('Failed to load project', 'error');
-        router.push('/projects');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false;
+    } else {
+      Promise.all([
+        projectsApi.get(id),
+        tasksApi.list(id, { limit: 1000 }),
+        cyclesApi.list(id).catch(() => ({ success: false, cycles: [] })),
+        modulesApi.list(id).catch(() => ({ success: false, modules: [] })),
+        docsApi.list(id).catch(() => ({ success: false, docs: [] })),
+        intakeApi.list(id).catch(() => ({ success: false, tickets: [], pendingCount: 0 })),
+        projectsApi.getProjectInvitations(id).catch(() => ({ success: false, invitations: [] })),
+      ])
+        .then(([pRes, tRes, cRes, mRes, dRes, iRes, invRes]) => {
+          if (!active) return;
+          setProject(pRes.project);
+          if (pRes.project?.tags) setProjectTags(pRes.project.tags);
+          setMembers(pRes.members);
+          setMyRole(pRes.project.myRole ?? 'member');
+          setTasks(tRes.tasks);
+          if (cRes.success && cRes.cycles) setCycles(cRes.cycles);
+          if (mRes.success && mRes.modules) setModules(mRes.modules);
+          if (dRes.success && dRes.docs) {
+            setDocs(dRes.docs);
+            setActiveDoc((prev) => prev ? (dRes.docs.find((d) => d._id === prev._id) || dRes.docs[0] || null) : (dRes.docs[0] || null));
+          }
+          if (iRes.success && iRes.tickets) {
+            setIntakeTickets(iRes.tickets);
+            setPendingTicketsCount(iRes.pendingCount || 0);
+          }
+          if (invRes?.success && invRes.invitations) {
+            setProjectInvitations(invRes.invitations);
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          toast('Failed to load project', 'error');
+          router.push('/projects');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }
 
     // 30s background revalidation for real-time live updates between teammates
     const timer = setInterval(() => {
@@ -797,19 +874,20 @@ export default function ProjectWorkspaceClient({
   };
 
   const handleStartEditingDoc = () => {
-    if (!activeDoc) return;
-    setDocTitle(activeDoc.title);
-    setDocContent(activeDoc.content);
-    setDocTags(activeDoc.tags || []);
-    setDocIsPinned(Boolean(activeDoc.isPinned));
+    if (!resolvedActiveDoc) return;
+    setDocTitle(resolvedActiveDoc.title);
+    setDocContent(resolvedActiveDoc.content);
+    setDocTags(resolvedActiveDoc.tags || []);
+    setDocIsPinned(Boolean(resolvedActiveDoc.isPinned));
     setIsEditingDoc(true);
   };
 
   const handleSaveActiveDoc = async () => {
-    if (!activeDoc || !docTitle.trim()) return;
+    if (!resolvedActiveDoc || !docTitle.trim()) return;
+    const currentDocId = resolvedActiveDoc._id;
     try {
       setSubmittingDoc(true);
-      const res = await docsApi.update(id, activeDoc._id, {
+      const res = await docsApi.update(id, currentDocId, {
         title: docTitle.trim(),
         content: docContent,
         tags: docTags,
@@ -819,7 +897,7 @@ export default function ProjectWorkspaceClient({
         toast('Document saved! 💾', 'success');
         setDocs((prev) =>
           prev
-            .map((d) => (d._id === activeDoc._id ? res.doc : d))
+            .map((d) => (d._id === currentDocId ? res.doc : d))
             .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0))
         );
         setActiveDoc(res.doc);
@@ -843,7 +921,7 @@ export default function ProjectWorkspaceClient({
             .map((d) => (d._id === doc._id ? res.doc : d))
             .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0))
         );
-        if (activeDoc?._id === doc._id) setActiveDoc(res.doc);
+        if (resolvedActiveDoc?._id === doc._id) setActiveDoc(res.doc);
       }
     } catch (err: unknown) {
       toast(err instanceof Error ? err.message : 'Failed to toggle pin', 'error');
@@ -857,9 +935,12 @@ export default function ProjectWorkspaceClient({
       toast(res.message || 'Document deleted', 'success');
       const remaining = docs.filter((d) => d._id !== deleteDocTarget._id);
       setDocs(remaining);
-      if (activeDoc?._id === deleteDocTarget._id) {
+      if (resolvedActiveDoc?._id === deleteDocTarget._id) {
         setActiveDoc(remaining[0] || null);
         setIsEditingDoc(false);
+        if (urlDocId === deleteDocTarget._id) {
+          updateProjectUrl({ doc: remaining[0]?._id || null });
+        }
       }
       setDeleteDocTarget(null);
     } catch (err: unknown) {
@@ -2013,12 +2094,11 @@ export default function ProjectWorkspaceClient({
                   <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
                     Showing {filteredTasks.length} of {tasks.length}
                   </span>
-                  <button
-                    type="button"
-                    onClick={resetFilters}
+                  <Link
+                    href={resetFiltersHref}
+                    onClick={() => setSearchQuery('')}
                     style={{
-                      background: 'none',
-                      border: 'none',
+                      textDecoration: 'none',
                       cursor: 'pointer',
                       fontSize: 12,
                       fontFamily: 'Outfit, sans-serif',
@@ -2031,7 +2111,7 @@ export default function ProjectWorkspaceClient({
                     }}
                   >
                     <X size={12} /> Clear filters
-                  </button>
+                  </Link>
                 </div>
               )}
             </div>
@@ -2088,7 +2168,7 @@ export default function ProjectWorkspaceClient({
           )}
 
           <SmoothFilterContainer
-            filterKey={`${tab}|${filterPriority}|${filterAssignee}|${filterCycle}|${filterModule}|${onlyMyTasks ? '1' : '0'}|${searchQuery}`}
+            filterKey={`${tab}|${filterPriority}|${filterAssignee}|${filterCycle}|${filterModule}|${onlyMyTasks ? '1' : '0'}|${urlSearch}`}
           >
             {/* ══ Board view ══ */}
             {tab === 'board' && (
@@ -2114,6 +2194,7 @@ export default function ProjectWorkspaceClient({
                 isLocked={project?.hasActiveSubscription === false}
                 myRole={myRole}
                 currentUserId={user?._id}
+                resetFiltersHref={resetFiltersHref}
                 onResetFilters={resetFilters}
                 onOpenComments={setCommentTask}
                 onStatusChange={handleStatusChange}
@@ -2130,6 +2211,12 @@ export default function ProjectWorkspaceClient({
                 isLocked={project?.hasActiveSubscription === false}
                 myRole={myRole}
                 currentUserName={user?.name}
+                monthKey={monthKey}
+                buildMonthHref={(nextMonth) =>
+                  buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', {
+                    month: nextMonth,
+                  })
+                }
                 onCreateTask={openCreateTask}
                 onOpenComments={setCommentTask}
               />
@@ -2142,6 +2229,12 @@ export default function ProjectWorkspaceClient({
                 myRole={myRole}
                 isLocked={project?.hasActiveSubscription === false}
                 nowMs={nowMs}
+                buildCycleTasksHref={(cycleId) =>
+                  buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', {
+                    cycle: cycleId,
+                    tab: null,
+                  })
+                }
                 onCreateCycle={openCreateCycle}
                 onEditCycle={openEditCycle}
                 onStartSprintNow={handleStartSprintNow}
@@ -2159,6 +2252,12 @@ export default function ProjectWorkspaceClient({
                 modules={modules}
                 myRole={myRole}
                 isLocked={project?.hasActiveSubscription === false}
+                buildModuleTasksHref={(moduleId) =>
+                  buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', {
+                    module: moduleId,
+                    tab: null,
+                  })
+                }
                 onCreateModule={openCreateModule}
                 onEditModule={openEditModule}
                 onDeleteModule={setDeleteModuleTarget}
@@ -2174,7 +2273,7 @@ export default function ProjectWorkspaceClient({
                 docs={docs}
                 filteredDocs={filteredDocs}
                 allDocTags={allDocTags}
-                activeDoc={activeDoc}
+                activeDoc={resolvedActiveDoc}
                 isEditingDoc={isEditingDoc}
                 docTitle={docTitle}
                 docContent={docContent}
@@ -2186,10 +2285,24 @@ export default function ProjectWorkspaceClient({
                 myRole={myRole}
                 currentUserId={user?._id}
                 isLocked={project?.hasActiveSubscription === false}
+                buildDocTagHref={(tag) =>
+                  buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', {
+                    docTag: tag || null,
+                  })
+                }
+                buildDocHref={(docId) =>
+                  buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', {
+                    doc: docId,
+                  })
+                }
+                resetDocFiltersHref={buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', {
+                  docSearch: null,
+                  docTag: null,
+                })}
                 onCreateDoc={openCreateDoc}
                 onSelectDoc={handleSelectDoc}
                 onDocSearchChange={setDocSearch}
-                onDocTagFilterChange={setDocTagFilter}
+                onDocTagFilterChange={(tag) => updateProjectUrl({ docTag: tag || null })}
                 onDocTitleChange={setDocTitle}
                 onDocContentChange={setDocContent}
                 onDocTagsChange={setDocTags}
@@ -2198,12 +2311,12 @@ export default function ProjectWorkspaceClient({
                 onDownloadMarkdown={downloadDocMarkdown}
                 onDuplicateDoc={handleDuplicateDoc}
                 onCancelEdit={() => {
-                  if (!activeDoc) return;
+                  if (!resolvedActiveDoc) return;
                   setIsEditingDoc(false);
-                  setDocTitle(activeDoc.title);
-                  setDocContent(activeDoc.content);
-                  setDocTags(activeDoc.tags || []);
-                  setDocIsPinned(Boolean(activeDoc.isPinned));
+                  setDocTitle(resolvedActiveDoc.title);
+                  setDocContent(resolvedActiveDoc.content);
+                  setDocTags(resolvedActiveDoc.tags || []);
+                  setDocIsPinned(Boolean(resolvedActiveDoc.isPinned));
                 }}
                 onSaveDoc={handleSaveActiveDoc}
                 onStartEdit={handleStartEditingDoc}
@@ -2225,9 +2338,15 @@ export default function ProjectWorkspaceClient({
                 ticketSearch={ticketSearch}
                 myRole={myRole}
                 isLocked={project?.hasActiveSubscription === false}
+                buildStatusHref={(st) =>
+                  buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', {
+                    triageStatus: st === 'all' ? null : st,
+                  })
+                }
+                boardHref={buildUrlWithParams(`/projects/${id}`, searchParams?.toString() || '', { tab: null })}
                 onCopyIntakeLink={copyPublicIntakeLink}
-                onStatusFilterChange={setTicketStatusFilter}
-                onCategoryFilterChange={setTicketCategoryFilter}
+                onStatusFilterChange={(st) => updateProjectUrl({ triageStatus: st === 'all' ? null : st })}
+                onCategoryFilterChange={(cat) => updateProjectUrl({ triageCategory: cat === 'all' ? null : cat })}
                 onSearchChange={setTicketSearch}
                 onViewBoard={() => updateProjectUrl({ tab: null })}
                 onDeclineTicket={openDeclineTicketModal}

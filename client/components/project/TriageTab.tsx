@@ -1,5 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { IntakeTicket } from '@/lib/api';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { Inbox, Check, Copy, ExternalLink, Search, User, Mail, Building, CheckCircle2, ArrowUpRight, Sparkles, Trash2 } from 'lucide-react';
 
 interface TriageTabProps {
@@ -13,6 +15,8 @@ interface TriageTabProps {
   ticketSearch: string;
   myRole: 'admin' | 'member';
   isLocked: boolean;
+  buildStatusHref?: (status: string) => string;
+  boardHref?: string;
   onCopyIntakeLink: () => void;
   onStatusFilterChange: (val: string) => void;
   onCategoryFilterChange: (val: string) => void;
@@ -34,6 +38,8 @@ export default function TriageTab({
   ticketSearch,
   myRole,
   isLocked,
+  buildStatusHref,
+  boardHref,
   onCopyIntakeLink,
   onStatusFilterChange,
   onCategoryFilterChange,
@@ -91,27 +97,50 @@ export default function TriageTab({
             { key: 'pending_review', label: `Pending Review (${pendingTicketsCount})` },
             { key: 'accepted', label: `Accepted (${intakeTickets.filter(t => t.status === 'accepted').length})` },
             { key: 'declined', label: `Declined (${intakeTickets.filter(t => t.status === 'declined').length})` },
-          ].map((filter) => (
-            <button
-              key={filter.key}
-              type="button"
-              onClick={() => onStatusFilterChange(filter.key)}
-              style={{
-                padding: '6px 12px',
-                borderRadius: 8,
-                fontSize: 12,
-                fontFamily: 'Outfit, sans-serif',
-                fontWeight: 500,
-                border: 'none',
-                cursor: 'pointer',
-                background: ticketStatusFilter === filter.key ? 'rgba(249, 115, 22, 0.2)' : 'rgba(255,255,255,0.04)',
-                color: ticketStatusFilter === filter.key ? '#fb923c' : 'var(--text-secondary)',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              {filter.label}
-            </button>
-          ))}
+          ].map((filter) =>
+            buildStatusHref ? (
+              <Link
+                key={filter.key}
+                href={buildStatusHref(filter.key)}
+                style={{
+                  textDecoration: 'none',
+                  padding: '6px 12px',
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontFamily: 'Outfit, sans-serif',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  background: ticketStatusFilter === filter.key ? 'rgba(249, 115, 22, 0.2)' : 'rgba(255,255,255,0.04)',
+                  color: ticketStatusFilter === filter.key ? '#fb923c' : 'var(--text-secondary)',
+                  transition: 'all 0.15s ease',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                {filter.label}
+              </Link>
+            ) : (
+              <button
+                key={filter.key}
+                type="button"
+                onClick={() => onStatusFilterChange(filter.key)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontFamily: 'Outfit, sans-serif',
+                  fontWeight: 500,
+                  border: 'none',
+                  cursor: 'pointer',
+                  background: ticketStatusFilter === filter.key ? 'rgba(249, 115, 22, 0.2)' : 'rgba(255,255,255,0.04)',
+                  color: ticketStatusFilter === filter.key ? '#fb923c' : 'var(--text-secondary)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                {filter.label}
+              </button>
+            )
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 240px', justifyContent: 'flex-end' }}>
@@ -160,18 +189,19 @@ export default function TriageTab({
         </div>
       </div>
 
-      {filteredTickets.length === 0 ? (
-        <div
-          style={{
-            background: 'rgba(255,255,255,0.02)',
-            border: '1px dashed rgba(255,255,255,0.1)',
-            borderRadius: 14,
-            padding: '48px 24px',
-            textAlign: 'center',
-            maxWidth: 540,
-            margin: '32px auto',
-          }}
-        >
+      <SmoothFilterContainer filterKey={`${ticketStatusFilter}|${ticketCategoryFilter}|${ticketSearch}`}>
+        {filteredTickets.length === 0 ? (
+          <div
+            style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px dashed rgba(255,255,255,0.1)',
+              borderRadius: 14,
+              padding: '48px 24px',
+              textAlign: 'center',
+              maxWidth: 540,
+              margin: '32px auto',
+            }}
+          >
           <div
             style={{
               width: 54,
@@ -298,14 +328,24 @@ export default function TriageTab({
                         Active Task: <strong>{typeof t.convertedToTask === 'object' ? t.convertedToTask.title : 'Kanban Task'}</strong>
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={onViewBoard}
-                      className="btn-ghost"
-                      style={{ padding: '4px 10px', fontSize: 11, color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                    >
-                      <span>View on Board</span> <ArrowUpRight size={12} />
-                    </button>
+                    {boardHref ? (
+                      <Link
+                        href={boardHref}
+                        className="btn-ghost"
+                        style={{ textDecoration: 'none', padding: '4px 10px', fontSize: 11, color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      >
+                        <span>View on Board</span> <ArrowUpRight size={12} />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={onViewBoard}
+                        className="btn-ghost"
+                        style={{ padding: '4px 10px', fontSize: 11, color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      >
+                        <span>View on Board</span> <ArrowUpRight size={12} />
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -352,7 +392,8 @@ export default function TriageTab({
             );
           })}
         </div>
-      )}
+        )}
+      </SmoothFilterContainer>
     </div>
   );
 }

@@ -13,12 +13,30 @@ export default async function ProjectDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    search?: string;
+    doc?: string;
+    docTag?: string;
+    docSearch?: string;
+    triageStatus?: string;
+    triageCategory?: string;
+    triageSearch?: string;
+    month?: string;
+  }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
   const initialTab: TabKey =
     sp.tab && VALID_TABS.includes(sp.tab as TabKey) ? (sp.tab as TabKey) : 'board';
+  const initialSearch = sp.search || '';
+  const initialDocId = sp.doc || '';
+  const initialDocTag = sp.docTag || '';
+  const initialDocSearch = sp.docSearch || '';
+  const initialTriageStatus = sp.triageStatus || 'all';
+  const initialTriageCategory = sp.triageCategory || 'all';
+  const initialTriageSearch = sp.triageSearch || '';
+  const initialMonth = sp.month || '';
 
   const [projRes, taskRes, cycRes, modRes, docRes, tktRes] = await Promise.all([
     serverFetch<{ success: boolean; project: Project; members: ProjectMember[] }>(`/projects/${id}`),
@@ -41,6 +59,14 @@ export default async function ProjectDetailPage({
         initialTickets={tktRes?.tickets || null}
         initialPendingTicketsCount={tktRes?.pendingCount || 0}
         initialTab={initialTab}
+        initialSearch={initialSearch}
+        initialDocId={initialDocId}
+        initialDocTag={initialDocTag}
+        initialDocSearch={initialDocSearch}
+        initialTriageStatus={initialTriageStatus}
+        initialTriageCategory={initialTriageCategory}
+        initialTriageSearch={initialTriageSearch}
+        initialMonth={initialMonth}
       />
     </Suspense>
   );

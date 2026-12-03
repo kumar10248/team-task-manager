@@ -7,6 +7,7 @@ import { authApi, projectsApi, ProjectInvitation, ProjectAddPrivacy } from '@/li
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import ConfirmModal from '@/components/ConfirmModal';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import {
   User, Lock, Save, Bell, Moon, Smartphone, ShieldCheck, Mail,
   Shield, Users, UserPlus, ShieldAlert, Check, X, Clock, CheckCircle2,
@@ -83,11 +84,22 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
   useEffect(() => {
     let active = true;
     if (user && tab === 'privacy') {
-      projectsApi.getInvitations()
-        .then((res) => {
-          if (active && res.success) setInvitations(res.invitations);
-        })
-        .catch(console.error);
+      const timer = setTimeout(() => {
+        if (!active) return;
+        setLoadingInvites(true);
+        projectsApi.getInvitations()
+          .then((res) => {
+            if (active && res.success) setInvitations(res.invitations);
+          })
+          .catch(console.error)
+          .finally(() => {
+            if (active) setLoadingInvites(false);
+          });
+      }, 0);
+      return () => {
+        active = false;
+        clearTimeout(timer);
+      };
     }
     return () => {
       active = false;
@@ -602,11 +614,12 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
                   )}
                 </div>
 
-                {loadingInvites ? (
-                  <div style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)', fontSize: 14 }}>
-                    Loading invitations…
-                  </div>
-                ) : invitations.length === 0 ? (
+                <SmoothFilterContainer filterKey={`privacy|${invitations.length}`} loading={loadingInvites}>
+                  {loadingInvites ? (
+                    <div style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)', fontSize: 14 }}>
+                      Loading invitations…
+                    </div>
+                  ) : invitations.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '40px 16px', background: 'rgba(255, 255, 255, 0.01)', borderRadius: 12, border: '1px dashed var(--bg-border)' }}>
                     <CheckCircle2 size={32} color="var(--accent-primary)" style={{ margin: '0 auto 12px' }} />
                     <p style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', marginBottom: 6 }}>
@@ -689,7 +702,8 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
                       </div>
                     ))}
                   </div>
-                )}
+                  )}
+                </SmoothFilterContainer>
               </div>
             </div>
           )}

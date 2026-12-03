@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, ReactElement, FormEvent } from 'react';
+import { useEffect, useState, useRef, ReactElement, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
@@ -223,6 +223,7 @@ export default function ProjectsClient({
   const [showModal, setShowModal]             = useState(false);
   const [deleteTarget, setDeleteTarget]       = useState<Project | null>(null);
   const [cancelInviteTarget, setCancelInviteTarget] = useState<ProjectInvitation | null>(null);
+  const skipInitialFetchRef                     = useRef<boolean>(Boolean(initialProjects));
   const [isDeleting, setIsDeleting]           = useState(false);
   const [saving, setSaving]                   = useState(false);
   const [form, setForm]                       = useState<ProjectForm>({ name:'', description:'', color: COLORS[0] });
@@ -264,6 +265,10 @@ export default function ProjectsClient({
   useEffect(() => {
     let active = true;
     if (!user) return;
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false;
+      return;
+    }
 
     Promise.all([
       projectsApi.list().catch((err) => {

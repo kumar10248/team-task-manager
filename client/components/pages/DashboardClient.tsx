@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useCallback, ReactElement } from 'react';
+import { useEffect, useState, useCallback, useRef, ReactElement } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { dashboardApi, AttendanceLog } from '@/lib/api';
@@ -138,6 +138,7 @@ export default function DashboardClient({
   const [data, setData]     = useState<DashboardData | null>(initialData);
   const [attendanceLogs, setAttendanceLogs] = useState<AttendanceLog[]>(initialAttendanceLogs || []);
   const [loading, setLoading] = useState<boolean>(!initialData);
+  const skipInitialFetchRef = useRef<boolean>(Boolean(initialData));
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
@@ -161,6 +162,10 @@ export default function DashboardClient({
   useEffect(() => {
     let active = true;
     if (!user) return;
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false;
+      return;
+    }
     dashboardApi
       .get()
       .then((d) => {

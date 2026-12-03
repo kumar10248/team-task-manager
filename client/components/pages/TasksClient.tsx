@@ -1,5 +1,6 @@
 'use client';
-import React, { useEffect, useState, ReactElement } from 'react';
+import React, { useEffect, useState, useRef, ReactElement } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { tasksApi, ChecklistItem } from '@/lib/api';
@@ -77,6 +78,7 @@ export default function TasksClient({
 
   const [allTasks, setAllTasks]                 = useState<Task[]>((initialTasks as Task[] | undefined) || []);
   const [loading, setLoading]                   = useState<boolean>(!initialTasks);
+  const skipInitialFetchRef                     = useRef<boolean>(Boolean(initialTasks));
   const filter: TaskFilter = {
     status: ((searchParams?.get('status') as TaskStatus | null) ?? initialStatus) || '',
     priority: ((searchParams?.get('priority') as TaskPriority | null) ?? initialPriority) || '',
@@ -99,6 +101,10 @@ export default function TasksClient({
   useEffect(() => {
     let active = true;
     if (!user) return;
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false;
+      return;
+    }
 
     tasksApi
       .myTasks()
@@ -228,7 +234,7 @@ export default function TasksClient({
 
         <div className="animate-fade-in">
           {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 40 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 24 }}>
             <div>
               <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 13, fontWeight: 500, color: 'var(--accent-secondary)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
                 Personal
@@ -241,32 +247,75 @@ export default function TasksClient({
               <Filter size={16} color="var(--text-secondary)" />
               <div style={{ width: 1, height: 24, background: 'rgba(255,255,255,0.1)' }} />
               <select
-                value={filter.status}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                  updateTaskFilter({ status: e.target.value as TaskStatus | '' })
-                }
-                style={{ width: 'auto', padding: '6px 12px', fontSize: 13, fontFamily: 'Outfit, sans-serif', background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none' }}
-              >
-                <option value="" style={{ background: '#0a0a0f', color: '#fff' }}>All Statuses</option>
-                <option value="backlog" style={{ background: '#0a0a0f', color: '#fff' }}>Backlog</option>
-                <option value="todo" style={{ background: '#0a0a0f', color: '#fff' }}>To Do</option>
-                <option value="in_progress" style={{ background: '#0a0a0f', color: '#fff' }}>In Progress</option>
-                <option value="in_review" style={{ background: '#0a0a0f', color: '#fff' }}>In Review</option>
-                <option value="done" style={{ background: '#0a0a0f', color: '#fff' }}>Done</option>
-                <option value="canceled" style={{ background: '#0a0a0f', color: '#fff' }}>Canceled</option>
-              </select>
-              <div style={{ width: 1, height: 24, background: 'rgba(255,255,255,0.1)' }} />
-              <select
                 value={filter.priority}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                   updateTaskFilter({ priority: e.target.value as TaskPriority | '' })
                 }
+                aria-label="Filter by priority"
                 style={{ width: 'auto', padding: '6px 12px', fontSize: 13, fontFamily: 'Outfit, sans-serif', background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none' }}
               >
                 <option value="" style={{ background: '#0a0a0f', color: '#fff' }}>All Priorities</option>
-                {PRIORITIES.map((p) => <option key={p} value={p} style={{ background: '#0a0a0f', color: '#fff' }}>{p}</option>)}
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p} style={{ background: '#0a0a0f', color: '#fff' }}>
+                    {p.charAt(0).toUpperCase() + p.slice(1)} Priority
+                  </option>
+                ))}
               </select>
             </div>
+          </div>
+
+          {/* ── Next.js Link Status Filter Tabs ── */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid rgba(255,255,255,0.05)', marginBottom: 28, paddingBottom: 12 }}>
+            {(
+              [
+                { key: '', label: 'All Tasks', count: allTasks.length },
+                { key: 'backlog', label: 'Backlog', count: allTasks.filter((t) => t.status === 'backlog').length },
+                { key: 'todo', label: 'To Do', count: allTasks.filter((t) => t.status === 'todo').length },
+                { key: 'in_progress', label: 'In Progress', count: allTasks.filter((t) => t.status === 'in_progress').length },
+                { key: 'in_review', label: 'In Review', count: allTasks.filter((t) => t.status === 'in_review').length },
+                { key: 'done', label: 'Done', count: allTasks.filter((t) => t.status === 'done').length },
+                { key: 'canceled', label: 'Canceled', count: allTasks.filter((t) => t.status === 'canceled').length },
+              ] as const
+            ).map((tabItem) => {
+              const active = filter.status === tabItem.key;
+              return (
+                <Link
+                  key={tabItem.key || 'all'}
+                  href={buildUrlWithParams('/tasks', searchParams?.toString() || '', {
+                    status: tabItem.key || null,
+                  })}
+                  style={{
+                    textDecoration: 'none',
+                    padding: '7px 14px',
+                    borderRadius: 9,
+                    fontFamily: 'Outfit, sans-serif',
+                    fontSize: 12.5,
+                    fontWeight: 500,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 7,
+                    background: active ? 'rgba(129, 140, 248, 0.16)' : 'rgba(255,255,255,0.025)',
+                    border: active ? '1px solid rgba(129, 140, 248, 0.45)' : '1px solid rgba(255,255,255,0.06)',
+                    color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                    transition: 'all 0.2s',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <span>{tabItem.label}</span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      padding: '1px 7px',
+                      borderRadius: 10,
+                      background: active ? 'rgba(129, 140, 248, 0.25)' : 'rgba(255,255,255,0.05)',
+                      color: active ? '#fff' : 'var(--text-muted)',
+                    }}
+                  >
+                    {tabItem.count}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
 
           <SmoothFilterContainer filterKey={`${filter.status}|${filter.priority}`}>

@@ -6,7 +6,6 @@ import { Crown, Eye, EyeOff, Lock, LogOut, ArrowLeft, ShieldAlert } from 'lucide
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/Toast';
 import {
-  SUPER_ADMIN_EMAIL,
   isAuthorizedSuperAdminEmail,
   isAuthorizedSuperAdminAccount,
 } from '@/lib/adminConfig';
@@ -32,7 +31,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
 
     const normalizedEmail = email.trim().toLowerCase();
     if (!isAuthorizedSuperAdminEmail(normalizedEmail)) {
-      const msg = `Access denied: Only login using ${SUPER_ADMIN_EMAIL} can open the Super Admin panel.`;
+      const msg = 'Access denied: This account is not authorized to open the Super Admin panel.';
       setErrorMsg(msg);
       toast(msg, 'error');
       return;
@@ -118,7 +117,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
             Restricted Super Admin Portal
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 24px' }}>
-            You are signed in as <strong style={{ color: 'var(--text-primary)' }}>{user.email}</strong>. Only the authorized Super Admin account (<strong style={{ color: '#fbbf24' }}>{SUPER_ADMIN_EMAIL}</strong>) may open this admin panel.
+            You are signed in as <strong style={{ color: 'var(--text-primary)' }}>{user.email}</strong>. This account does not have permission to open the Super Admin panel.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link

@@ -693,7 +693,7 @@ exports.expireTrial = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Subscription marked as Expired. Option A Hard Paywall is now active!',
+      message: 'Subscription marked as Expired. Workspace access lock is now active!',
       subscription: updatedSub,
     });
   } catch (err) {

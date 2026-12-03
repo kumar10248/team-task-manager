@@ -11,7 +11,7 @@ const VALID_SCOPES: MeetingScope[] = ['upcoming', 'past', 'all'];
 export default async function MeetingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ scope?: string; projectId?: string }>;
+  searchParams: Promise<{ scope?: string; projectId?: string; search?: string }>;
 }) {
   const sp = await searchParams;
   const initialScope: MeetingScope =
@@ -19,6 +19,7 @@ export default async function MeetingsPage({
       ? (sp.scope as MeetingScope)
       : 'upcoming';
   const initialProjectId = sp.projectId || 'all';
+  const initialSearch = sp.search || '';
 
   const [meetRes, projRes] = await Promise.all([
     serverFetch<{ success: boolean; meetings: Meeting[] }>(`/meetings?scope=${initialScope}`),
@@ -32,6 +33,7 @@ export default async function MeetingsPage({
         initialProjects={projRes?.projects || null}
         initialScope={initialScope}
         initialProjectId={initialProjectId}
+        initialSearch={initialSearch}
       />
     </Suspense>
   );

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { Task, TaskStatus } from '@/lib/api';
 import { formatMinutes, getTaskAssignees } from './projectShared';
 import { CheckSquare, Plus, Clock, MessageSquare, Pencil, Trash2 } from 'lucide-react';
@@ -9,6 +10,7 @@ interface ListTabProps {
   isLocked: boolean;
   myRole: 'admin' | 'member';
   currentUserId?: string;
+  resetFiltersHref?: string;
   onResetFilters: () => void;
   onOpenComments: (task: Task) => void;
   onStatusChange: (taskId: string, status: TaskStatus) => void;
@@ -22,6 +24,7 @@ export default function ListTab({
   isLocked,
   myRole,
   currentUserId,
+  resetFiltersHref,
   onResetFilters,
   onOpenComments,
   onStatusChange,
@@ -48,13 +51,23 @@ export default function ListTab({
                 {isFiltering ? (
                   <span>
                     No tasks match your filters.{' '}
-                    <button
-                      type="button"
-                      onClick={onResetFilters}
-                      style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', textDecoration: 'underline' }}
-                    >
-                      Clear filters
-                    </button>
+                    {resetFiltersHref ? (
+                      <Link
+                        href={resetFiltersHref}
+                        onClick={() => onResetFilters()}
+                        style={{ color: 'var(--accent-primary)', cursor: 'pointer', textDecoration: 'underline' }}
+                      >
+                        Clear filters
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={onResetFilters}
+                        style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', textDecoration: 'underline' }}
+                      >
+                        Clear filters
+                      </button>
+                    )}
                   </span>
                 ) : (
                   'No tasks yet. Create one to get started.'

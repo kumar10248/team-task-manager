@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { Module, ModuleStatus } from '@/lib/api';
 import { Plus, ArrowRight, Pencil, Flag, Package, Trash2 } from 'lucide-react';
 
@@ -6,6 +7,7 @@ interface ModulesTabProps {
   modules: Module[];
   myRole: 'admin' | 'member';
   isLocked: boolean;
+  buildModuleTasksHref?: (moduleId: string) => string;
   onCreateModule: () => void;
   onEditModule: (module: Module) => void;
   onDeleteModule: (module: Module) => void;
@@ -16,6 +18,7 @@ export default function ModulesTab({
   modules,
   myRole,
   isLocked,
+  buildModuleTasksHref,
   onCreateModule,
   onEditModule,
   onDeleteModule,
@@ -156,13 +159,22 @@ export default function ModulesTab({
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
-                    <button
-                      type="button"
-                      onClick={() => onViewModuleTasks(m._id)}
-                      style={{ background: 'none', border: 'none', color: '#c084fc', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}
-                    >
-                      View tasks <ArrowRight size={12} />
-                    </button>
+                    {buildModuleTasksHref ? (
+                      <Link
+                        href={buildModuleTasksHref(m._id)}
+                        style={{ textDecoration: 'none', color: '#c084fc', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}
+                      >
+                        View tasks <ArrowRight size={12} />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onViewModuleTasks(m._id)}
+                        style={{ background: 'none', border: 'none', color: '#c084fc', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}
+                      >
+                        View tasks <ArrowRight size={12} />
+                      </button>
+                    )}
                     {myRole === 'admin' && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <button

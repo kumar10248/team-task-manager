@@ -1,6 +1,8 @@
 'use client';
 import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { Task, Meeting, getPersonalizedMeetLink } from '@/lib/api';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { PRIORITY_COLORS } from './projectShared';
 import { ArrowLeft, ArrowRight, Video, Plus, Clock } from 'lucide-react';
 
@@ -9,12 +11,28 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+function formatMonthParam(year: number, monthIndex: number): string {
+  return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+}
+
+function parseMonthParam(monthKey?: string): { year: number; month: number } | null {
+  if (!monthKey) return null;
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const monthIdx = Number(match[2]) - 1;
+  if (monthIdx < 0 || monthIdx > 11 || year < 1970 || year > 2100) return null;
+  return { year, month: monthIdx };
+}
+
 interface CalendarTabProps {
   filteredTasks: Task[];
   projectMeetings: Meeting[];
   isLocked: boolean;
   myRole: 'admin' | 'member';
   currentUserName?: string;
+  monthKey?: string;
+  buildMonthHref?: (monthKey: string | null) => string;
   onCreateTask: (presetDate?: string) => void;
   onOpenComments: (task: Task) => void;
 }
@@ -25,17 +43,36 @@ export default function CalendarTab({
   isLocked,
   myRole,
   currentUserName,
+  monthKey,
+  buildMonthHref,
   onCreateTask,
   onOpenComments,
 }: CalendarTabProps) {
-  const [calendarDate, setCalendarDate] = useState<Date>(() => new Date());
+  const [localYm, setLocalYm] = useState<{ year: number; month: number }>(() => {
+    const parsed = parseMonthParam(monthKey);
+    if (parsed) return parsed;
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+  const parsedPropYm = parseMonthParam(monthKey);
+  const calYear = parsedPropYm ? parsedPropYm.year : localYm.year;
+  const calMonth = parsedPropYm ? parsedPropYm.month : localYm.month;
 
-  const calYear = calendarDate.getFullYear();
-  const calMonth = calendarDate.getMonth();
+  const prevYear = calMonth === 0 ? calYear - 1 : calYear;
+  const prevMonthIdx = calMonth === 0 ? 11 : calMonth - 1;
+  const nextYear = calMonth === 11 ? calYear + 1 : calYear;
+  const nextMonthIdx = calMonth === 11 ? 0 : calMonth + 1;
 
-  const prevMonth = () => setCalendarDate(new Date(calYear, calMonth - 1, 1));
-  const nextMonth = () => setCalendarDate(new Date(calYear, calMonth + 1, 1));
-  const gotoToday = () => setCalendarDate(new Date());
+  const prevMonthKey = formatMonthParam(prevYear, prevMonthIdx);
+  const nextMonthKey = formatMonthParam(nextYear, nextMonthIdx);
+  const currentMonthKey = formatMonthParam(calYear, calMonth);
+
+  const prevMonth = () => setLocalYm({ year: prevYear, month: prevMonthIdx });
+  const nextMonth = () => setLocalYm({ year: nextYear, month: nextMonthIdx });
+  const gotoToday = () => {
+    const now = new Date();
+    setLocalYm({ year: now.getFullYear(), month: now.getMonth() });
+  };
 
   const tasksByDate = useMemo(() => {
     const map: Record<string, Task[]> = {};
@@ -135,29 +172,56 @@ export default function CalendarTab({
             {MONTH_NAMES[calMonth]} {calYear}
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: 4 }}>
-            <button
-              type="button"
-              onClick={prevMonth}
-              style={{ background: 'none', border: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-              title="Previous Month"
-            >
-              <ArrowLeft size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={gotoToday}
-              style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={nextMonth}
-              style={{ background: 'none', border: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-              title="Next Month"
-            >
-              <ArrowRight size={14} />
-            </button>
+            {buildMonthHref ? (
+              <>
+                <Link
+                  href={buildMonthHref(prevMonthKey)}
+                  style={{ textDecoration: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  title="Previous Month"
+                >
+                  <ArrowLeft size={14} />
+                </Link>
+                <Link
+                  href={buildMonthHref(null)}
+                  style={{ textDecoration: 'none', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}
+                >
+                  Today
+                </Link>
+                <Link
+                  href={buildMonthHref(nextMonthKey)}
+                  style={{ textDecoration: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  title="Next Month"
+                >
+                  <ArrowRight size={14} />
+                </Link>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={prevMonth}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  title="Previous Month"
+                >
+                  <ArrowLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={gotoToday}
+                  style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={nextMonth}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  title="Next Month"
+                >
+                  <ArrowRight size={14} />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -186,7 +250,8 @@ export default function CalendarTab({
       </div>
 
       {/* Scrollable Calendar Grid on smaller screens */}
-      <div className="tf-scroll-x">
+      <SmoothFilterContainer filterKey={currentMonthKey}>
+        <div className="tf-scroll-x">
         <div style={{ minWidth: 720 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, marginBottom: 8 }}>
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
@@ -390,7 +455,8 @@ export default function CalendarTab({
             })}
           </div>
         </div>
-      </div>
+        </div>
+      </SmoothFilterContainer>
     </div>
   );
 }

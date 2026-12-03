@@ -41,11 +41,13 @@ export default function MeetingsClient({
   initialProjects,
   initialScope = 'upcoming',
   initialProjectId = 'all',
+  initialSearch = '',
 }: {
   initialMeetings?: Meeting[] | null;
   initialProjects?: Project[] | null;
   initialScope?: MeetingScope;
   initialProjectId?: string;
+  initialSearch?: string;
 }) {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -67,8 +69,23 @@ export default function MeetingsClient({
   const rawScope = searchParams?.get('scope') as MeetingScope | null;
   const scope: MeetingScope = rawScope && VALID_MEETING_SCOPES.includes(rawScope) ? rawScope : initialScope;
   const selectedProjectId = searchParams?.get('projectId') || initialProjectId || 'all';
-  const [searchQuery, setSearchQuery] = useState('');
+  const urlSearch = searchParams?.get('search') ?? initialSearch;
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const initialHydratedScopeRef = useRef<string | null>(initialMeetings ? initialScope : null);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed === urlSearch.trim()) return;
+    const timer = setTimeout(() => {
+      pushWithLoader(
+        router,
+        buildUrlWithParams('/meetings', searchParams?.toString() || '', {
+          search: trimmed || null,
+        })
+      );
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery, urlSearch, router, searchParams]);
 
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [viewingMeeting, setViewingMeeting] = useState<Meeting | null>(null);
@@ -656,7 +673,7 @@ export default function MeetingsClient({
         </div>
 
         {/* ── Meeting Cards Grid ── */}
-        <SmoothFilterContainer filterKey={`${scope}|${selectedProjectId}|${searchQuery}`} loading={filtering}>
+        <SmoothFilterContainer filterKey={`${scope}|${selectedProjectId}|${urlSearch}`} loading={filtering}>
           {loading ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 20 }}>
               {[1, 2, 3].map((i) => (

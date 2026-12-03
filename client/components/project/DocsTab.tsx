@@ -1,8 +1,10 @@
 'use client';
 import { useEffect, useMemo, useState, ReactNode, isValidElement } from 'react';
+import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import { Doc } from '@/lib/api';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import {
   BookOpen, Plus, Search, Pin, PinOff, Download, Code, Trash2, List, ListOrdered,
   Quote, Eye, Columns2, Pencil, Maximize2, Minimize2, Copy, Check, Files,
@@ -25,6 +27,9 @@ export interface DocsTabProps {
   myRole: 'admin' | 'member';
   currentUserId?: string;
   isLocked: boolean;
+  buildDocTagHref?: (tag: string) => string;
+  buildDocHref?: (docId: string) => string;
+  resetDocFiltersHref?: string;
   onCreateDoc: () => void;
   onSelectDoc: (doc: Doc) => void;
   onDocSearchChange: (val: string) => void;
@@ -145,6 +150,9 @@ export default function DocsTab({
   myRole,
   currentUserId,
   isLocked,
+  buildDocTagHref,
+  buildDocHref,
+  resetDocFiltersHref,
   onCreateDoc,
   onSelectDoc,
   onDocSearchChange,
@@ -343,56 +351,96 @@ export default function DocsTab({
       {/* Tag filter pills */}
       {allDocTags.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingBottom: 8, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-          <button
-            type="button"
-            onClick={() => onDocTagFilterChange('')}
-            style={{
-              padding: '2px 8px',
-              borderRadius: 10,
-              fontSize: 11,
-              fontFamily: 'Outfit, sans-serif',
-              background: !docTagFilter ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
-              color: !docTagFilter ? '#38bdf8' : 'var(--text-secondary)',
-              border: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            All
-          </button>
-          {allDocTags.map((t) => (
+          {buildDocTagHref ? (
+            <Link
+              href={buildDocTagHref('')}
+              style={{
+                textDecoration: 'none',
+                padding: '2px 8px',
+                borderRadius: 10,
+                fontSize: 11,
+                fontFamily: 'Outfit, sans-serif',
+                background: !docTagFilter ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
+                color: !docTagFilter ? '#38bdf8' : 'var(--text-secondary)',
+                cursor: 'pointer',
+              }}
+            >
+              All
+            </Link>
+          ) : (
             <button
-              key={t}
               type="button"
-              onClick={() => onDocTagFilterChange(t === docTagFilter ? '' : t)}
+              onClick={() => onDocTagFilterChange('')}
               style={{
                 padding: '2px 8px',
                 borderRadius: 10,
                 fontSize: 11,
                 fontFamily: 'Outfit, sans-serif',
-                background: docTagFilter === t ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.04)',
-                color: docTagFilter === t ? '#38bdf8' : 'var(--text-secondary)',
+                background: !docTagFilter ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
+                color: !docTagFilter ? '#38bdf8' : 'var(--text-secondary)',
                 border: 'none',
                 cursor: 'pointer',
               }}
             >
-              #{t}
+              All
             </button>
-          ))}
+          )}
+          {allDocTags.map((t) =>
+            buildDocTagHref ? (
+              <Link
+                key={t}
+                href={buildDocTagHref(t === docTagFilter ? '' : t)}
+                style={{
+                  textDecoration: 'none',
+                  padding: '2px 8px',
+                  borderRadius: 10,
+                  fontSize: 11,
+                  fontFamily: 'Outfit, sans-serif',
+                  background: docTagFilter === t ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.04)',
+                  color: docTagFilter === t ? '#38bdf8' : 'var(--text-secondary)',
+                  cursor: 'pointer',
+                }}
+              >
+                #{t}
+              </Link>
+            ) : (
+              <button
+                key={t}
+                type="button"
+                onClick={() => onDocTagFilterChange(t === docTagFilter ? '' : t)}
+                style={{
+                  padding: '2px 8px',
+                  borderRadius: 10,
+                  fontSize: 11,
+                  fontFamily: 'Outfit, sans-serif',
+                  background: docTagFilter === t ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.04)',
+                  color: docTagFilter === t ? '#38bdf8' : 'var(--text-secondary)',
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+              >
+                #{t}
+              </button>
+            )
+          )}
         </div>
       )}
 
       {/* Doc cards */}
-      <div
-        className="tf-docs-list-scroll"
-        style={isFullscreen ? { maxHeight: 'none', flex: 1, minHeight: 0 } : undefined}
+      <SmoothFilterContainer
+        filterKey={`${docTagFilter}|${docSearch}|${sortMode}`}
+        style={isFullscreen ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : undefined}
       >
+        <div
+          className="tf-docs-list-scroll"
+          style={isFullscreen ? { maxHeight: 'none', flex: 1, minHeight: 0 } : undefined}
+        >
         {sortedDocs.map((d) => {
           const isSelected = activeDoc?._id === d._id;
           const docWords = getDocStats(d.content || '').words;
-          return (
+          const cardContent = (
             <div
-              key={d._id}
-              onClick={() => onSelectDoc(d)}
+              onClick={buildDocHref ? undefined : () => onSelectDoc(d)}
               style={{
                 padding: '12px 14px',
                 borderRadius: 10,
@@ -447,26 +495,54 @@ export default function DocsTab({
               )}
             </div>
           );
+          if (buildDocHref) {
+            return (
+              <Link
+                key={d._id}
+                href={buildDocHref(d._id)}
+                onClick={() => onSelectDoc(d)}
+                style={{ textDecoration: 'none', display: 'block' }}
+              >
+                {cardContent}
+              </Link>
+            );
+          }
+          return <div key={d._id}>{cardContent}</div>;
         })}
         {sortedDocs.length === 0 && (
           <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--text-muted)', fontSize: 12 }}>
             <p style={{ marginBottom: 10 }}>No docs matching filter</p>
             {(docSearch || docTagFilter) && (
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => {
-                  onDocSearchChange('');
-                  onDocTagFilterChange('');
-                }}
-                style={{ padding: '5px 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
-              >
-                <RotateCcw size={11} /> Reset Filters
-              </button>
+              resetDocFiltersHref ? (
+                <Link
+                  href={resetDocFiltersHref}
+                  className="btn-ghost"
+                  onClick={() => {
+                    onDocSearchChange('');
+                    onDocTagFilterChange('');
+                  }}
+                  style={{ textDecoration: 'none', padding: '5px 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                >
+                  <RotateCcw size={11} /> Reset Filters
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => {
+                    onDocSearchChange('');
+                    onDocTagFilterChange('');
+                  }}
+                  style={{ padding: '5px 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                >
+                  <RotateCcw size={11} /> Reset Filters
+                </button>
+              )
             )}
           </div>
         )}
-      </div>
+        </div>
+      </SmoothFilterContainer>
     </div>
   );
 

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { Cycle } from '@/lib/api';
 import { Plus, ArrowRight, Pencil, CheckCircle2, Calendar, Zap, Trash2 } from 'lucide-react';
 
@@ -7,6 +8,7 @@ interface CyclesTabProps {
   myRole: 'admin' | 'member';
   isLocked: boolean;
   nowMs: number;
+  buildCycleTasksHref?: (cycleId: string) => string;
   onCreateCycle: () => void;
   onEditCycle: (cycle: Cycle) => void;
   onStartSprintNow: (cycleId: string) => void;
@@ -20,6 +22,7 @@ export default function CyclesTab({
   myRole,
   isLocked,
   nowMs,
+  buildCycleTasksHref,
   onCreateCycle,
   onEditCycle,
   onStartSprintNow,
@@ -128,14 +131,24 @@ export default function CyclesTab({
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => onViewCycleTasks(activeCycle._id)}
-                  className="btn-ghost"
-                  style={{ fontSize: 12, padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  View on Board <ArrowRight size={13} />
-                </button>
+                {buildCycleTasksHref ? (
+                  <Link
+                    href={buildCycleTasksHref(activeCycle._id)}
+                    className="btn-ghost"
+                    style={{ textDecoration: 'none', fontSize: 12, padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 6 }}
+                  >
+                    View on Board <ArrowRight size={13} />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onViewCycleTasks(activeCycle._id)}
+                    className="btn-ghost"
+                    style={{ fontSize: 12, padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 6 }}
+                  >
+                    View on Board <ArrowRight size={13} />
+                  </button>
+                )}
                 {myRole === 'admin' && (
                   <>
                     <button
@@ -289,13 +302,22 @@ export default function CyclesTab({
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
-                        <button
-                          type="button"
-                          onClick={() => onViewCycleTasks(c._id)}
-                          style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
-                        >
-                          View tasks <ArrowRight size={12} />
-                        </button>
+                        {buildCycleTasksHref ? (
+                          <Link
+                            href={buildCycleTasksHref(c._id)}
+                            style={{ textDecoration: 'none', color: 'var(--accent-primary)', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                          >
+                            View tasks <ArrowRight size={12} />
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onViewCycleTasks(c._id)}
+                            style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                          >
+                            View tasks <ArrowRight size={12} />
+                          </button>
+                        )}
                         {myRole === 'admin' && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <button
@@ -392,14 +414,24 @@ export default function CyclesTab({
                       <div style={{ width: 100, height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
                         <div style={{ width: `${pct}%`, height: '100%', background: '#4ade80' }} />
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onViewCycleTasks(c._id)}
-                        className="btn-ghost"
-                        style={{ fontSize: 12, padding: '5px 10px' }}
-                      >
-                        View tasks
-                      </button>
+                      {buildCycleTasksHref ? (
+                        <Link
+                          href={buildCycleTasksHref(c._id)}
+                          className="btn-ghost"
+                          style={{ textDecoration: 'none', fontSize: 12, padding: '5px 10px' }}
+                        >
+                          View tasks
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onViewCycleTasks(c._id)}
+                          className="btn-ghost"
+                          style={{ fontSize: 12, padding: '5px 10px' }}
+                        >
+                          View tasks
+                        </button>
+                      )}
                       {myRole === 'admin' && (
                         <button
                           type="button"

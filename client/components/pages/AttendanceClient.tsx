@@ -767,7 +767,7 @@ export default function AttendanceClient({
               </div>
             </div>
 
-            <div className="glass-panel" style={{ padding: 20 }}>
+            <div className={`glass-panel tf-filter-stage ${filtering ? 'is-loading' : ''}`} style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>Matching Shifts</span>
                 <Calendar size={16} color="#38bdf8" />
@@ -777,7 +777,7 @@ export default function AttendanceClient({
               </div>
             </div>
 
-            <div className="glass-panel" style={{ padding: 20 }}>
+            <div className={`glass-panel tf-filter-stage ${filtering ? 'is-loading' : ''}`} style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>Filtered Hours</span>
                 <ShieldCheck size={16} color="var(--accent-secondary)" />

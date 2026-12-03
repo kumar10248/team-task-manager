@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
@@ -51,6 +51,7 @@ export default function BillingClient({
   const toast = useToast();
 
   const [loading, setLoading] = useState(!initialSubscription);
+  const skipInitialFetchRef = useRef(Boolean(initialSubscription));
   const [subscribingPlan, setSubscribingPlan] = useState<'standard' | 'pro' | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(initialSubscription);
   const [isConfigured, setIsConfigured] = useState(initialIsConfigured);
@@ -75,6 +76,10 @@ export default function BillingClient({
   useEffect(() => {
     let active = true;
     if (!user) return;
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false;
+      return;
+    }
 
     subscriptionApi.get()
       .then((res) => {
@@ -346,7 +351,7 @@ export default function BillingClient({
           }}>
             <Lock size={20} color="#f87171" style={{ flexShrink: 0 }} />
             <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
-              <strong style={{ color: '#f87171' }}>Free Trial Has Ended:</strong> Workspace access is currently locked under Option A. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) to unlock your workspace.
+              <strong style={{ color: '#f87171' }}>Free Trial Has Ended:</strong> Workspace access is currently locked. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) to unlock your workspace.
             </div>
           </div>
         )}
