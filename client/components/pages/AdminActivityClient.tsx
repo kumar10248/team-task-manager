@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { adminApi, ApiActivityItem, AdminActivityResponse } from '@/lib/api';
 import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
@@ -41,6 +41,7 @@ export default function AdminActivityClient({
   const activityPage = Math.max(1, Number(searchParams?.get('page') || initialPage || 1));
 
   const activityUserFilter = urlUserId ? { id: urlUserId, label: urlUserLabel || urlUserId } : null;
+  const filterKey = `${urlUserId}|${urlSearch}|${activityMethod}|${activityStatus}|${activityRange}|${activityPage}`;
 
   const [activityLogs, setActivityLogs] = useState<ApiActivityItem[]>(initialData?.logs || []);
   const [activityStats, setActivityStats] = useState<AdminActivityResponse['stats'] | null>(initialData?.stats || null);
@@ -48,6 +49,7 @@ export default function AdminActivityClient({
   const [activityTotalCount, setActivityTotalCount] = useState<number>(initialData?.totalCount || 0);
   const [loadingActivity, setLoadingActivity] = useState(!initialData);
   const [activitySearch, setActivitySearch] = useState(urlSearch);
+  const initialHydratedKeyRef = useRef<string | null>(initialData ? filterKey : null);
 
   const updateActivityUrl = useCallback(
     (updates: Record<string, string | number | null | undefined>) => {
@@ -95,11 +97,15 @@ export default function AdminActivityClient({
   );
 
   useEffect(() => {
+    if (initialHydratedKeyRef.current === filterKey) {
+      return;
+    }
+    initialHydratedKeyRef.current = null;
     const timer = setTimeout(() => {
       void loadActivity(activityPage);
     }, 0);
     return () => clearTimeout(timer);
-  }, [activityPage, loadActivity]);
+  }, [filterKey, activityPage, loadActivity]);
 
   const exportActivityCSV = () => {
     if (activityLogs.length === 0) return;
@@ -149,6 +155,7 @@ export default function AdminActivityClient({
         activityTotalPages={activityTotalPages}
         activityTotalCount={activityTotalCount}
         loadingActivity={loadingActivity}
+        filterKey={filterKey}
         activitySearch={activitySearch}
         activityMethod={activityMethod}
         activityStatus={activityStatus}

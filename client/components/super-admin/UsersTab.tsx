@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { isAuthorizedSuperAdminEmail } from '@/lib/adminConfig';
 import { AdminUser } from '@/lib/api';
 import { ALL_APP_PAGES, ALL_PAGE_KEYS, getUserAllowedPages } from '@/lib/pageAccess';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { getSubBadge } from './adminShared';
 import {
   Search,
@@ -23,6 +24,8 @@ interface UsersTabProps {
   currentUserId?: string;
   search: string;
   statusFilter: string;
+  loading?: boolean;
+  filterKey?: string;
   actionLoading: string | null;
   onSearchChange: (val: string) => void;
   onStatusFilterChange?: (val: string) => void;
@@ -42,6 +45,8 @@ export default function UsersTab({
   currentUserId,
   search,
   statusFilter,
+  loading = false,
+  filterKey = `${search}|${statusFilter}`,
   actionLoading,
   onSearchChange,
   onStatusFilterChange,
@@ -142,8 +147,14 @@ export default function UsersTab({
         </div>
       </div>
 
-      <div className="tf-scroll-x">
-        <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
+      <SmoothFilterContainer filterKey={filterKey} loading={loading}>
+        {users.length === 0 ? (
+          <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+            {loading ? 'Loading users…' : 'No user accounts match your current filter.'}
+          </div>
+        ) : (
+          <div className="tf-scroll-x">
+            <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
               <th style={{ padding: '12px 14px' }}>User Details</th>
@@ -442,6 +453,8 @@ export default function UsersTab({
           </tbody>
         </table>
       </div>
+        )}
+      </SmoothFilterContainer>
     </div>
   );
 }

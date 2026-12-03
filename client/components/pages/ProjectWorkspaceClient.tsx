@@ -19,6 +19,7 @@ import Sidebar from '@/components/Sidebar';
 import Modal from '@/components/Model';
 import ConfirmModal from '@/components/ConfirmModal';
 import { BoardSkeleton } from '@/components/Skeletons';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { triggerConfetti } from '@/lib/confetti';
 import {
   STATUS_COLS,
@@ -2086,185 +2087,189 @@ export default function ProjectWorkspaceClient({
             </div>
           )}
 
-          {/* ══ Board view ══ */}
-          {tab === 'board' && (
-            <BoardTab
-              tasksByStatus={tasksByStatus as Record<TaskStatus, Task[]>}
-              isLocked={project?.hasActiveSubscription === false}
-              myRole={myRole}
-              currentUserId={user?._id}
-              onDropTask={handleStatusChange}
-              onStatusChange={handleStatusChange}
-              onEdit={openEditTask}
-              onDelete={setDeleteTaskTarget}
-              onOpenComments={setCommentTask}
-              onUpdateChecklist={handleChecklistUpdate}
-            />
-          )}
+          <SmoothFilterContainer
+            filterKey={`${tab}|${filterPriority}|${filterAssignee}|${filterCycle}|${filterModule}|${onlyMyTasks ? '1' : '0'}|${searchQuery}`}
+          >
+            {/* ══ Board view ══ */}
+            {tab === 'board' && (
+              <BoardTab
+                tasksByStatus={tasksByStatus as Record<TaskStatus, Task[]>}
+                isLocked={project?.hasActiveSubscription === false}
+                myRole={myRole}
+                currentUserId={user?._id}
+                onDropTask={handleStatusChange}
+                onStatusChange={handleStatusChange}
+                onEdit={openEditTask}
+                onDelete={setDeleteTaskTarget}
+                onOpenComments={setCommentTask}
+                onUpdateChecklist={handleChecklistUpdate}
+              />
+            )}
 
-          {/* ══ List view ══ */}
-          {tab === 'list' && (
-            <ListTab
-              filteredTasks={filteredTasks}
-              isFiltering={isFiltering}
-              isLocked={project?.hasActiveSubscription === false}
-              myRole={myRole}
-              currentUserId={user?._id}
-              onResetFilters={resetFilters}
-              onOpenComments={setCommentTask}
-              onStatusChange={handleStatusChange}
-              onEdit={openEditTask}
-              onDelete={setDeleteTaskTarget}
-            />
-          )}
+            {/* ══ List view ══ */}
+            {tab === 'list' && (
+              <ListTab
+                filteredTasks={filteredTasks}
+                isFiltering={isFiltering}
+                isLocked={project?.hasActiveSubscription === false}
+                myRole={myRole}
+                currentUserId={user?._id}
+                onResetFilters={resetFilters}
+                onOpenComments={setCommentTask}
+                onStatusChange={handleStatusChange}
+                onEdit={openEditTask}
+                onDelete={setDeleteTaskTarget}
+              />
+            )}
 
-          {/* ══ Calendar view ══ */}
-          {tab === 'calendar' && (
-            <CalendarTab
-              filteredTasks={filteredTasks}
-              projectMeetings={projectMeetings}
-              isLocked={project?.hasActiveSubscription === false}
-              myRole={myRole}
-              currentUserName={user?.name}
-              onCreateTask={openCreateTask}
-              onOpenComments={setCommentTask}
-            />
-          )}
+            {/* ══ Calendar view ══ */}
+            {tab === 'calendar' && (
+              <CalendarTab
+                filteredTasks={filteredTasks}
+                projectMeetings={projectMeetings}
+                isLocked={project?.hasActiveSubscription === false}
+                myRole={myRole}
+                currentUserName={user?.name}
+                onCreateTask={openCreateTask}
+                onOpenComments={setCommentTask}
+              />
+            )}
 
-          {/* ══ Sprint Cycles view ══ */}
-          {tab === 'cycles' && (
-            <CyclesTab
-              cycles={cycles}
-              myRole={myRole}
-              isLocked={project?.hasActiveSubscription === false}
-              nowMs={nowMs}
-              onCreateCycle={openCreateCycle}
-              onEditCycle={openEditCycle}
-              onStartSprintNow={handleStartSprintNow}
-              onCompleteAndRollover={openCompleteAndRolloverModal}
-              onDeleteCycle={setDeleteCycleTarget}
-              onViewCycleTasks={(cycleId) => {
-                updateProjectUrl({ cycle: cycleId, tab: null });
-              }}
-            />
-          )}
+            {/* ══ Sprint Cycles view ══ */}
+            {tab === 'cycles' && (
+              <CyclesTab
+                cycles={cycles}
+                myRole={myRole}
+                isLocked={project?.hasActiveSubscription === false}
+                nowMs={nowMs}
+                onCreateCycle={openCreateCycle}
+                onEditCycle={openEditCycle}
+                onStartSprintNow={handleStartSprintNow}
+                onCompleteAndRollover={openCompleteAndRolloverModal}
+                onDeleteCycle={setDeleteCycleTarget}
+                onViewCycleTasks={(cycleId) => {
+                  updateProjectUrl({ cycle: cycleId, tab: null });
+                }}
+              />
+            )}
 
-          {/* ══ Feature Modules view ══ */}
-          {tab === 'modules' && (
-            <ModulesTab
-              modules={modules}
-              myRole={myRole}
-              isLocked={project?.hasActiveSubscription === false}
-              onCreateModule={openCreateModule}
-              onEditModule={openEditModule}
-              onDeleteModule={setDeleteModuleTarget}
-              onViewModuleTasks={(moduleId) => {
-                updateProjectUrl({ module: moduleId, tab: null });
-              }}
-            />
-          )}
+            {/* ══ Feature Modules view ══ */}
+            {tab === 'modules' && (
+              <ModulesTab
+                modules={modules}
+                myRole={myRole}
+                isLocked={project?.hasActiveSubscription === false}
+                onCreateModule={openCreateModule}
+                onEditModule={openEditModule}
+                onDeleteModule={setDeleteModuleTarget}
+                onViewModuleTasks={(moduleId) => {
+                  updateProjectUrl({ module: moduleId, tab: null });
+                }}
+              />
+            )}
 
-          {/* ══ Docs & Wiki view ══ */}
-          {tab === 'docs' && (
-            <DocsTab
-              docs={docs}
-              filteredDocs={filteredDocs}
-              allDocTags={allDocTags}
-              activeDoc={activeDoc}
-              isEditingDoc={isEditingDoc}
-              docTitle={docTitle}
-              docContent={docContent}
-              docTags={docTags}
-              docIsPinned={docIsPinned}
-              docSearch={docSearch}
-              docTagFilter={docTagFilter}
-              submittingDoc={submittingDoc}
-              myRole={myRole}
-              currentUserId={user?._id}
-              isLocked={project?.hasActiveSubscription === false}
-              onCreateDoc={openCreateDoc}
-              onSelectDoc={handleSelectDoc}
-              onDocSearchChange={setDocSearch}
-              onDocTagFilterChange={setDocTagFilter}
-              onDocTitleChange={setDocTitle}
-              onDocContentChange={setDocContent}
-              onDocTagsChange={setDocTags}
-              onDocIsPinnedChange={setDocIsPinned}
-              onTogglePinDoc={handleTogglePinDoc}
-              onDownloadMarkdown={downloadDocMarkdown}
-              onDuplicateDoc={handleDuplicateDoc}
-              onCancelEdit={() => {
-                if (!activeDoc) return;
-                setIsEditingDoc(false);
-                setDocTitle(activeDoc.title);
-                setDocContent(activeDoc.content);
-                setDocTags(activeDoc.tags || []);
-                setDocIsPinned(Boolean(activeDoc.isPinned));
-              }}
-              onSaveDoc={handleSaveActiveDoc}
-              onStartEdit={handleStartEditingDoc}
-              onDeleteDoc={setDeleteDocTarget}
-              onInsertMarkdownSyntax={insertMarkdownSyntax}
-            />
-          )}
+            {/* ══ Docs & Wiki view ══ */}
+            {tab === 'docs' && (
+              <DocsTab
+                docs={docs}
+                filteredDocs={filteredDocs}
+                allDocTags={allDocTags}
+                activeDoc={activeDoc}
+                isEditingDoc={isEditingDoc}
+                docTitle={docTitle}
+                docContent={docContent}
+                docTags={docTags}
+                docIsPinned={docIsPinned}
+                docSearch={docSearch}
+                docTagFilter={docTagFilter}
+                submittingDoc={submittingDoc}
+                myRole={myRole}
+                currentUserId={user?._id}
+                isLocked={project?.hasActiveSubscription === false}
+                onCreateDoc={openCreateDoc}
+                onSelectDoc={handleSelectDoc}
+                onDocSearchChange={setDocSearch}
+                onDocTagFilterChange={setDocTagFilter}
+                onDocTitleChange={setDocTitle}
+                onDocContentChange={setDocContent}
+                onDocTagsChange={setDocTags}
+                onDocIsPinnedChange={setDocIsPinned}
+                onTogglePinDoc={handleTogglePinDoc}
+                onDownloadMarkdown={downloadDocMarkdown}
+                onDuplicateDoc={handleDuplicateDoc}
+                onCancelEdit={() => {
+                  if (!activeDoc) return;
+                  setIsEditingDoc(false);
+                  setDocTitle(activeDoc.title);
+                  setDocContent(activeDoc.content);
+                  setDocTags(activeDoc.tags || []);
+                  setDocIsPinned(Boolean(activeDoc.isPinned));
+                }}
+                onSaveDoc={handleSaveActiveDoc}
+                onStartEdit={handleStartEditingDoc}
+                onDeleteDoc={setDeleteDocTarget}
+                onInsertMarkdownSyntax={insertMarkdownSyntax}
+              />
+            )}
 
-          {/* ══ Intake & Triage view ══ */}
-          {tab === 'triage' && (
-            <TriageTab
-              projectId={id}
-              intakeTickets={intakeTickets}
-              filteredTickets={filteredTickets}
-              pendingTicketsCount={pendingTicketsCount}
-              copiedIntakeLink={copiedIntakeLink}
-              ticketStatusFilter={ticketStatusFilter}
-              ticketCategoryFilter={ticketCategoryFilter}
-              ticketSearch={ticketSearch}
-              myRole={myRole}
-              isLocked={project?.hasActiveSubscription === false}
-              onCopyIntakeLink={copyPublicIntakeLink}
-              onStatusFilterChange={setTicketStatusFilter}
-              onCategoryFilterChange={setTicketCategoryFilter}
-              onSearchChange={setTicketSearch}
-              onViewBoard={() => updateProjectUrl({ tab: null })}
-              onDeclineTicket={openDeclineTicketModal}
-              onConvertTicket={openConvertTicketModal}
-              onDeleteTicket={setDeleteTicketTarget}
-            />
-          )}
+            {/* ══ Intake & Triage view ══ */}
+            {tab === 'triage' && (
+              <TriageTab
+                projectId={id}
+                intakeTickets={intakeTickets}
+                filteredTickets={filteredTickets}
+                pendingTicketsCount={pendingTicketsCount}
+                copiedIntakeLink={copiedIntakeLink}
+                ticketStatusFilter={ticketStatusFilter}
+                ticketCategoryFilter={ticketCategoryFilter}
+                ticketSearch={ticketSearch}
+                myRole={myRole}
+                isLocked={project?.hasActiveSubscription === false}
+                onCopyIntakeLink={copyPublicIntakeLink}
+                onStatusFilterChange={setTicketStatusFilter}
+                onCategoryFilterChange={setTicketCategoryFilter}
+                onSearchChange={setTicketSearch}
+                onViewBoard={() => updateProjectUrl({ tab: null })}
+                onDeclineTicket={openDeclineTicketModal}
+                onConvertTicket={openConvertTicketModal}
+                onDeleteTicket={setDeleteTicketTarget}
+              />
+            )}
 
-          {/* ══ Members view ══ */}
-          {tab === 'members' && (
-            <MembersTab
-              project={project}
-              members={members}
-              projectInvitations={projectInvitations}
-              myRole={myRole}
-              currentUserId={user?._id}
-              respondingInviteId={respondingInviteId}
-              onOpenAddMember={openAddMemberModal}
-              onEditMember={(m) => setEditingMember({ ...m })}
-              onRemoveMember={setRemoveMemberTarget}
-              onResendInvite={handleResendProjectInvite}
-              onCancelInvite={setCancelInviteTarget}
-            />
-          )}
+            {/* ══ Members view ══ */}
+            {tab === 'members' && (
+              <MembersTab
+                project={project}
+                members={members}
+                projectInvitations={projectInvitations}
+                myRole={myRole}
+                currentUserId={user?._id}
+                respondingInviteId={respondingInviteId}
+                onOpenAddMember={openAddMemberModal}
+                onEditMember={(m) => setEditingMember({ ...m })}
+                onRemoveMember={setRemoveMemberTarget}
+                onResendInvite={handleResendProjectInvite}
+                onCancelInvite={setCancelInviteTarget}
+              />
+            )}
 
-          {/* ══ Meetings View (Project Syncs) ══ */}
-          {tab === 'meetings' && (
-            <MeetingsTab
-              projectMeetings={projectMeetings}
-              loadingMeetings={loadingMeetings}
-              isLocked={project?.hasActiveSubscription === false}
-              myRole={myRole}
-              currentUserId={user?._id}
-              currentUserName={user?.name}
-              currentUserAvatar={user?.avatar}
-              copiedMeetingId={copiedMeetingId}
-              onScheduleMeeting={openScheduleProjectMeeting}
-              onCopyLink={copyProjectMeetingLink}
-              onDeleteMeeting={handleDeleteProjectMeeting}
-            />
-          )}
+            {/* ══ Meetings View (Project Syncs) ══ */}
+            {tab === 'meetings' && (
+              <MeetingsTab
+                projectMeetings={projectMeetings}
+                loadingMeetings={loadingMeetings}
+                isLocked={project?.hasActiveSubscription === false}
+                myRole={myRole}
+                currentUserId={user?._id}
+                currentUserName={user?.name}
+                currentUserAvatar={user?.avatar}
+                copiedMeetingId={copiedMeetingId}
+                onScheduleMeeting={openScheduleProjectMeeting}
+                onCopyLink={copyProjectMeetingLink}
+                onDeleteMeeting={handleDeleteProjectMeeting}
+              />
+            )}
+          </SmoothFilterContainer>
         </div>
       </main>
 

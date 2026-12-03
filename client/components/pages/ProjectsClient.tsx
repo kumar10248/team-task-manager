@@ -10,6 +10,7 @@ import Sidebar from '@/components/Sidebar';
 import Modal from '@/components/Model';
 import ConfirmModal from '@/components/ConfirmModal';
 import { ProjectsSkeleton } from '@/components/Skeletons';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { Plus, FolderKanban, Trash2, ArrowRight, Archive, ArchiveRestore, CheckCircle2, UserPlus, Check, X, Lock, Send, RefreshCw } from 'lucide-react';
 
 interface TaskStats { total: number; done: number }
@@ -752,38 +753,40 @@ export default function ProjectsClient({
             ))}
           </div>
 
-          {filteredProjects.length === 0 ? (
-            <div className="glass-panel" style={{ textAlign:'center', padding:'80px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <div style={{ width: 64, height: 64, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
-                <FolderKanban size={32} color="var(--text-muted)" />
+          <SmoothFilterContainer filterKey={statusTab}>
+            {filteredProjects.length === 0 ? (
+              <div className="glass-panel" style={{ textAlign:'center', padding:'80px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <div style={{ width: 64, height: 64, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
+                  <FolderKanban size={32} color="var(--text-muted)" />
+                </div>
+                <p style={{ fontFamily:'Fraunces, serif', fontSize: 24, color:'var(--text-primary)', marginBottom: 12 }}>
+                  {statusTab === 'archived' ? 'No archived projects' : statusTab === 'completed' ? 'No completed projects' : 'No projects yet'}
+                </p>
+                <p style={{ fontFamily:'Outfit, sans-serif', fontSize: 14, color:'var(--text-secondary)', marginBottom: 24 }}>
+                  {statusTab === 'archived' ? 'Archived projects will appear here for review or restoration.' : 'Create your first project to get started.'}
+                </p>
+                {statusTab !== 'archived' && (
+                  <button className="btn-primary" onClick={() => setShowModal(true)} style={{ padding: '10px 24px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Plus size={16}/> New Project
+                  </button>
+                )}
               </div>
-              <p style={{ fontFamily:'Fraunces, serif', fontSize: 24, color:'var(--text-primary)', marginBottom: 12 }}>
-                {statusTab === 'archived' ? 'No archived projects' : statusTab === 'completed' ? 'No completed projects' : 'No projects yet'}
-              </p>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize: 14, color:'var(--text-secondary)', marginBottom: 24 }}>
-                {statusTab === 'archived' ? 'Archived projects will appear here for review or restoration.' : 'Create your first project to get started.'}
-              </p>
-              {statusTab !== 'archived' && (
-                <button className="btn-primary" onClick={() => setShowModal(true)} style={{ padding: '10px 24px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Plus size={16}/> New Project
-                </button>
-              )}
-            </div>
-          ) : (
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 24, width: '100%' }}>
-              {filteredProjects.map((p) => (
-                <ProjectCard
-                  key={p._id}
-                  project={p}
-                  currentUserId={user?._id}
-                  onDelete={setDeleteTarget}
-                  onArchive={archiveProject}
-                  onRestore={restoreProject}
-                  onComplete={completeProject}
-                />
-              ))}
-            </div>
-          )}
+            ) : (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 24, width: '100%' }}>
+                {filteredProjects.map((p) => (
+                  <ProjectCard
+                    key={p._id}
+                    project={p}
+                    currentUserId={user?._id}
+                    onDelete={setDeleteTarget}
+                    onArchive={archiveProject}
+                    onRestore={restoreProject}
+                    onComplete={completeProject}
+                  />
+                ))}
+              </div>
+            )}
+          </SmoothFilterContainer>
         </div>
       </main>
 

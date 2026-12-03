@@ -18,6 +18,7 @@ import Sidebar from '@/components/Sidebar';
 import { DashboardSkeleton } from '@/components/Skeletons';
 import Modal from '@/components/Model';
 import { useToast } from '@/components/Toast';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import {
   Clock,
   LogIn,
@@ -150,6 +151,7 @@ export default function AttendanceClient({
   });
 
   const [loading, setLoading] = useState(!initialLogs);
+  const [filtering, setFiltering] = useState(false);
   const [clockBusy, setClockBusy] = useState(false);
   const [detectedIp, setDetectedIp] = useState<string | null>(null);
   const scope: 'all' | 'mine' = (searchParams?.get('scope') === 'mine' ? 'mine' : initialScope === 'mine' && !searchParams?.get('scope') ? 'mine' : 'all');
@@ -159,6 +161,8 @@ export default function AttendanceClient({
   const [search, setSearch] = useState(debouncedSearch);
   const page = Math.max(1, Number(searchParams?.get('page') || initialPage || 1));
   const limit = Math.max(10, Number(searchParams?.get('limit') || initialLimit || 25));
+  const filterKey = `${scope}|${startDate}|${endDate}|${debouncedSearch}|${page}|${limit}`;
+  const initialHydratedKeyRef = useRef<string | null>(initialLogs ? filterKey : null);
   const [now, setNow] = useState<number>(() => Date.now());
 
   // Office IP Policy modal state
@@ -218,37 +222,49 @@ export default function AttendanceClient({
 
   useEffect(() => {
     if (!user) return;
+    if (initialHydratedKeyRef.current === filterKey) {
+      return;
+    }
+    initialHydratedKeyRef.current = null;
     let active = true;
-    dashboardApi
-      .getAttendanceLogs({
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
-        scope,
-        search: debouncedSearch || undefined,
-        page,
-        limit,
-      })
-      .then((res) => {
-        if (!active) return;
-        setLogs(res.logs || []);
-        setTeamAttendance(res.teamAttendance || []);
-        if (res.pagination) setPagination(res.pagination);
-        if (res.summary) setSummary(res.summary);
-        if (res.policy) setPolicy(res.policy);
-      })
-      .catch((err) => {
-        if (active) {
-          toast(err instanceof Error ? err.message : 'Failed to load attendance data', 'error');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const timer = setTimeout(() => {
+      if (!active) return;
+      setFiltering(true);
+      dashboardApi
+        .getAttendanceLogs({
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
+          scope,
+          search: debouncedSearch || undefined,
+          page,
+          limit,
+        })
+        .then((res) => {
+          if (!active) return;
+          setLogs(res.logs || []);
+          setTeamAttendance(res.teamAttendance || []);
+          if (res.pagination) setPagination(res.pagination);
+          if (res.summary) setSummary(res.summary);
+          if (res.policy) setPolicy(res.policy);
+        })
+        .catch((err) => {
+          if (active) {
+            toast(err instanceof Error ? err.message : 'Failed to load attendance data', 'error');
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setLoading(false);
+            setFiltering(false);
+          }
+        });
+    }, 0);
 
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [user, startDate, endDate, scope, debouncedSearch, page, limit, toast]);
+  }, [user, filterKey, startDate, endDate, scope, debouncedSearch, page, limit, toast]);
 
   useEffect(() => {
     if (!user) return;
@@ -978,14 +994,15 @@ export default function AttendanceClient({
               </div>
             </div>
 
-            {logs.length === 0 ? (
-              <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
-                <CheckCircle2 size={32} style={{ margin: '0 auto 10px', opacity: 0.35 }} />
-                <div>No completed shift records match your current filters.</div>
-              </div>
-            ) : (
-              <>
-                <div className="tf-scroll-x">
+            <SmoothFilterContainer filterKey={filterKey} loading={filtering}>
+              {logs.length === 0 ? (
+                <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
+                  <CheckCircle2 size={32} style={{ margin: '0 auto 10px', opacity: 0.35 }} />
+                  <div>{filtering ? 'Loading matching shift records…' : 'No completed shift records match your current filters.'}</div>
+                </div>
+              ) : (
+                <>
+                  <div className="tf-scroll-x">
                   <table style={{ width: '100%', minWidth: 880, borderCollapse: 'collapse', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', color: 'var(--text-secondary)', textAlign: 'left' }}>
@@ -1138,8 +1155,9 @@ export default function AttendanceClient({
                     )}
                   </div>
                 </div>
-              </>
-            )}
+                </>
+              )}
+            </SmoothFilterContainer>
           </div>
         </div>
       </main>

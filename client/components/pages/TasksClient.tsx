@@ -7,6 +7,7 @@ import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import { TasksTableSkeleton } from '@/components/Skeletons';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { CheckSquare, Filter, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
 
 /* ================= TYPES ================= */
@@ -268,27 +269,28 @@ export default function TasksClient({
             </div>
           </div>
 
-          {/* Overdue banner */}
-          {overdue.length > 0 && (
-            <div style={{ background: 'rgba(248, 113, 113, 0.08)', border: '1px solid rgba(248, 113, 113, 0.2)', borderRadius: 12, padding: '16px 20px', marginBottom: 24, fontFamily: 'Outfit, sans-serif', fontSize: 14, fontWeight: 500, color: '#f87171', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#f87171', boxShadow: '0 0 10px #f87171' }} />
-              You have {overdue.length} task{overdue.length > 1 ? 's that are' : ' that is'} overdue!
-            </div>
-          )}
-
-          {/* Body */}
-          {filtered.length === 0 ? (
-            <div className="glass-panel" style={{ textAlign: 'center', padding: '80px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <div style={{ width: 64, height: 64, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
-                <CheckSquare size={32} color="var(--text-muted)" />
+          <SmoothFilterContainer filterKey={`${filter.status}|${filter.priority}`}>
+            {/* Overdue banner */}
+            {overdue.length > 0 && (
+              <div style={{ background: 'rgba(248, 113, 113, 0.08)', border: '1px solid rgba(248, 113, 113, 0.2)', borderRadius: 12, padding: '16px 20px', marginBottom: 24, fontFamily: 'Outfit, sans-serif', fontSize: 14, fontWeight: 500, color: '#f87171', display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#f87171', boxShadow: '0 0 10px #f87171' }} />
+                You have {overdue.length} task{overdue.length > 1 ? 's that are' : ' that is'} overdue!
               </div>
-              <p style={{ fontFamily: 'Fraunces, serif', fontSize: 24, color: 'var(--text-primary)', marginBottom: 12 }}>No tasks found</p>
-              <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 14, color: 'var(--text-secondary)' }}>
-                {allTasks.length > 0 ? 'Try adjusting your filters.' : "You're all caught up! No tasks assigned to you yet."}
-              </p>
-            </div>
-          ) : (
-            <div className="glass-panel tf-scroll-x">
+            )}
+
+            {/* Body */}
+            {filtered.length === 0 ? (
+              <div className="glass-panel" style={{ textAlign: 'center', padding: '80px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <div style={{ width: 64, height: 64, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
+                  <CheckSquare size={32} color="var(--text-muted)" />
+                </div>
+                <p style={{ fontFamily: 'Fraunces, serif', fontSize: 24, color: 'var(--text-primary)', marginBottom: 12 }}>No tasks found</p>
+                <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 14, color: 'var(--text-secondary)' }}>
+                  {allTasks.length > 0 ? 'Try adjusting your filters.' : "You're all caught up! No tasks assigned to you yet."}
+                </p>
+              </div>
+            ) : (
+              <div className="glass-panel tf-scroll-x">
               <table style={{ width: '100%', minWidth: 820, borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -524,6 +526,7 @@ export default function TasksClient({
               </table>
             </div>
           )}
+          </SmoothFilterContainer>
         </div>
       </main>
     </div>

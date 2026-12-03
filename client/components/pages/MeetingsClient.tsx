@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -18,6 +18,7 @@ import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import ConfirmModal from '@/components/ConfirmModal';
 import MeetingCard from '@/components/meetings/MeetingCard';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import {
   Video,
   Plus,
@@ -54,6 +55,7 @@ export default function MeetingsClient({
   const [meetings, setMeetings] = useState<Meeting[]>(initialMeetings || []);
   const [projects, setProjects] = useState<Project[]>(initialProjects || []);
   const [loading, setLoading] = useState(!initialMeetings);
+  const [filtering, setFiltering] = useState(false);
   const [now, setNow] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -66,6 +68,7 @@ export default function MeetingsClient({
   const scope: MeetingScope = rawScope && VALID_MEETING_SCOPES.includes(rawScope) ? rawScope : initialScope;
   const selectedProjectId = searchParams?.get('projectId') || initialProjectId || 'all';
   const [searchQuery, setSearchQuery] = useState('');
+  const initialHydratedScopeRef = useRef<string | null>(initialMeetings ? initialScope : null);
 
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [viewingMeeting, setViewingMeeting] = useState<Meeting | null>(null);
@@ -80,27 +83,39 @@ export default function MeetingsClient({
 
   useEffect(() => {
     if (!user) return;
+    if (initialHydratedScopeRef.current === scope) {
+      return;
+    }
+    initialHydratedScopeRef.current = null;
     let active = true;
-    meetingsApi
-      .list({ scope })
-      .then((res) => {
-        if (active) setMeetings(res.meetings || []);
-      })
-      .catch((err: unknown) => {
-        console.error(err);
-        toast('Failed to load meetings', 'error');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const timer = setTimeout(() => {
+      if (!active) return;
+      setFiltering(true);
+      meetingsApi
+        .list({ scope })
+        .then((res) => {
+          if (active) setMeetings(res.meetings || []);
+        })
+        .catch((err: unknown) => {
+          console.error(err);
+          toast('Failed to load meetings', 'error');
+        })
+        .finally(() => {
+          if (active) {
+            setLoading(false);
+            setFiltering(false);
+          }
+        });
+    }, 0);
 
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [user, scope, toast]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || initialProjects) return;
     let active = true;
     projectsApi
       .list()
@@ -112,7 +127,7 @@ export default function MeetingsClient({
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, initialProjects]);
 
   useEffect(() => {
     if (searchParams?.get('action') === 'new') {
@@ -641,93 +656,95 @@ export default function MeetingsClient({
         </div>
 
         {/* ── Meeting Cards Grid ── */}
-        {loading ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 20 }}>
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="glass-panel"
-                style={{ height: 210, opacity: 0.5, animation: 'pulse 1.5s infinite' }}
-              />
-            ))}
-          </div>
-        ) : filteredMeetings.length === 0 ? (
-          <div
-            style={{
-              padding: '64px 20px',
-              textAlign: 'center',
-              background: 'rgba(255, 255, 255, 0.01)',
-              border: '1px dashed rgba(255, 255, 255, 0.08)',
-              borderRadius: 16,
-            }}
-          >
+        <SmoothFilterContainer filterKey={`${scope}|${selectedProjectId}|${searchQuery}`} loading={filtering}>
+          {loading ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 20 }}>
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="glass-panel"
+                  style={{ height: 210, opacity: 0.5, animation: 'pulse 1.5s infinite' }}
+                />
+              ))}
+            </div>
+          ) : filteredMeetings.length === 0 ? (
             <div
               style={{
-                width: 52,
-                height: 52,
-                borderRadius: '50%',
-                background: 'rgba(129, 140, 248, 0.1)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 16px',
+                padding: '64px 20px',
+                textAlign: 'center',
+                background: 'rgba(255, 255, 255, 0.01)',
+                border: '1px dashed rgba(255, 255, 255, 0.08)',
+                borderRadius: 16,
               }}
             >
-              <Video size={24} color="var(--accent-primary)" />
+              <div
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: '50%',
+                  background: 'rgba(129, 140, 248, 0.1)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  margin: '0 auto 16px',
+                }}
+              >
+                <Video size={24} color="var(--accent-primary)" />
+              </div>
+              <h3
+                style={{
+                  fontFamily: 'Fraunces, serif',
+                  fontSize: 20,
+                  fontWeight: 500,
+                  color: 'var(--text-primary)',
+                  marginBottom: 8,
+                }}
+              >
+                No {scope === 'upcoming' ? 'upcoming' : ''} meetings found
+              </h3>
+              <p
+                style={{
+                  color: 'var(--text-secondary)',
+                  fontSize: 14,
+                  fontFamily: 'Outfit, sans-serif',
+                  maxWidth: 400,
+                  margin: '0 auto 24px',
+                }}
+              >
+                Get your team together for a sprint review, daily standup, or design discussion.
+              </p>
+              <button
+                onClick={() => setShowScheduleModal(true)}
+                className="btn-primary"
+                style={{ padding: '10px 22px', fontSize: 13 }}
+              >
+                Schedule First Meeting
+              </button>
             </div>
-            <h3
+          ) : (
+            <div
               style={{
-                fontFamily: 'Fraunces, serif',
-                fontSize: 20,
-                fontWeight: 500,
-                color: 'var(--text-primary)',
-                marginBottom: 8,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
+                gap: 20,
               }}
             >
-              No {scope === 'upcoming' ? 'upcoming' : ''} meetings found
-            </h3>
-            <p
-              style={{
-                color: 'var(--text-secondary)',
-                fontSize: 14,
-                fontFamily: 'Outfit, sans-serif',
-                maxWidth: 400,
-                margin: '0 auto 24px',
-              }}
-            >
-              Get your team together for a sprint review, daily standup, or design discussion.
-            </p>
-            <button
-              onClick={() => setShowScheduleModal(true)}
-              className="btn-primary"
-              style={{ padding: '10px 22px', fontSize: 13 }}
-            >
-              Schedule First Meeting
-            </button>
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
-              gap: 20,
-            }}
-          >
-            {filteredMeetings.map((m) => (
-              <MeetingCard
-                key={m._id}
-                meeting={m}
-                currentUserId={user?._id}
-                currentUserName={user?.name}
-                currentUserAvatar={user?.avatar}
-                copiedId={copiedId}
-                onView={setViewingMeeting}
-                onCopyLink={copyMeetingLink}
-                onDelete={handleDeleteMeeting}
-              />
-            ))}
-          </div>
-        )}
+              {filteredMeetings.map((m) => (
+                <MeetingCard
+                  key={m._id}
+                  meeting={m}
+                  currentUserId={user?._id}
+                  currentUserName={user?.name}
+                  currentUserAvatar={user?.avatar}
+                  copiedId={copiedId}
+                  onView={setViewingMeeting}
+                  onCopyLink={copyMeetingLink}
+                  onDelete={handleDeleteMeeting}
+                />
+              ))}
+            </div>
+          )}
+        </SmoothFilterContainer>
       </main>
 
       {showScheduleModal && (

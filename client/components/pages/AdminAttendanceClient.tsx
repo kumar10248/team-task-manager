@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import {
   adminApi,
   AdminAttendanceResponse,
@@ -63,10 +64,12 @@ export default function AdminAttendanceClient({
   const shiftType: 'all' | 'standard' | 'auto' =
     rawType && ['all', 'standard', 'auto'].includes(rawType) ? rawType : initialType;
   const page = Math.max(1, Number(searchParams?.get('page') || initialPage || 1));
+  const filterKey = `${selectedUserId}|${urlSearch}|${startDate}|${endDate}|${shiftType}|${page}`;
 
   const [data, setData] = useState<AdminAttendanceResponse | null>(initialData);
   const [loading, setLoading] = useState(!initialData);
   const [search, setSearch] = useState(urlSearch);
+  const initialHydratedKeyRef = useRef<string | null>(initialData ? filterKey : null);
 
   // Force clock-out confirm state
   const [clockOutTarget, setClockOutTarget] = useState<TeamAttendanceMember | null>(null);
@@ -122,11 +125,15 @@ export default function AdminAttendanceClient({
   );
 
   useEffect(() => {
+    if (initialHydratedKeyRef.current === filterKey) {
+      return;
+    }
+    initialHydratedKeyRef.current = null;
     const timer = setTimeout(() => {
       void loadAttendance(page);
     }, 0);
     return () => clearTimeout(timer);
-  }, [page, loadAttendance]);
+  }, [filterKey, page, loadAttendance]);
 
   const openPolicyModal = () => {
     const pol: AttendancePolicy | undefined = data?.policy;
@@ -588,14 +595,15 @@ export default function AdminAttendanceClient({
           </div>
         </div>
 
-        {logs.length === 0 ? (
-          <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
-            <Clock size={30} style={{ margin: '0 auto 10px', opacity: 0.35 }} />
-            <div>{loading ? 'Loading attendance logs…' : 'No attendance records match your filters.'}</div>
-          </div>
-        ) : (
-          <>
-            <div className="tf-scroll-x">
+        <SmoothFilterContainer filterKey={filterKey} loading={loading}>
+          {logs.length === 0 ? (
+            <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
+              <Clock size={30} style={{ margin: '0 auto 10px', opacity: 0.35 }} />
+              <div>{loading ? 'Loading attendance logs…' : 'No attendance records match your filters.'}</div>
+            </div>
+          ) : (
+            <>
+              <div className="tf-scroll-x">
               <table style={{ width: '100%', minWidth: 960, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)' }}>
@@ -746,8 +754,9 @@ export default function AdminAttendanceClient({
                 </div>
               </div>
             )}
-          </>
-        )}
+            </>
+          )}
+        </SmoothFilterContainer>
       </div>
 
       {/* Global Office IP & Subnet Policy Modal */}

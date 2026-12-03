@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
@@ -32,11 +32,13 @@ export default function AdminUsersClient({
 
   const urlSearch = searchParams?.get('search') ?? initialSearch;
   const statusFilter = searchParams?.get('status') ?? initialStatus;
+  const filterKey = `${urlSearch}|${statusFilter}`;
   const [users, setUsers] = useState<AdminUser[]>(
     (initialUsers || []).filter((u) => !u.isSuperAdmin && !isAuthorizedSuperAdminEmail(u.email))
   );
   const [search, setSearch] = useState(urlSearch);
   const [loading, setLoading] = useState(!initialUsers);
+  const initialHydratedKeyRef = useRef<string | null>(initialUsers ? filterKey : null);
 
   useEffect(() => {
     const trimmed = search.trim();
@@ -91,11 +93,15 @@ export default function AdminUsersClient({
   }, [urlSearch, statusFilter, toast]);
 
   useEffect(() => {
+    if (initialHydratedKeyRef.current === filterKey) {
+      return;
+    }
+    initialHydratedKeyRef.current = null;
     const timer = setTimeout(() => {
       void loadUsers();
     }, 0);
     return () => clearTimeout(timer);
-  }, [loadUsers]);
+  }, [filterKey, loadUsers]);
 
   const handleImpersonateUser = async (userId: string, userName: string) => {
     setActionLoading(userId);
@@ -327,6 +333,8 @@ export default function AdminUsersClient({
         currentUserId={user?._id}
         search={search}
         statusFilter={statusFilter}
+        loading={loading}
+        filterKey={filterKey}
         actionLoading={actionLoading}
         onSearchChange={setSearch}
         buildStatusHref={(statusId) =>

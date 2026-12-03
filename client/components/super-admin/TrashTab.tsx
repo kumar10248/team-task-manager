@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { TrashItem, TrashSummary, TrashItemType } from '@/lib/api';
+import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { TRASH_TYPE_LABELS } from './adminShared';
 import { Search, ArchiveRestore, RotateCcw, Trash2 } from 'lucide-react';
 
@@ -150,13 +151,14 @@ export default function TrashTab({
         })}
       </div>
 
-      {filteredTrash.length === 0 ? (
-        <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
-          <ArchiveRestore size={34} style={{ margin: '0 auto 10px', opacity: 0.4 }} />
-          <div>Trash is currently empty.</div>
-        </div>
-      ) : (
-        <div className="tf-scroll-x">
+      <SmoothFilterContainer filterKey={`${trashTypeFilter}|${trashSearch}`}>
+        {filteredTrash.length === 0 ? (
+          <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
+            <ArchiveRestore size={34} style={{ margin: '0 auto 10px', opacity: 0.4 }} />
+            <div>Trash is currently empty.</div>
+          </div>
+        ) : (
+          <div className="tf-scroll-x">
           <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
@@ -260,7 +262,8 @@ export default function TrashTab({
             </tbody>
           </table>
         </div>
-      )}
+        )}
+      </SmoothFilterContainer>
     </div>
   );
 }
