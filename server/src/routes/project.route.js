@@ -6,7 +6,7 @@ const cycle = require('../controllers/cycle.controller');
 const moduleController = require('../controllers/module.controller');
 const docController = require('../controllers/doc.controller');
 const intakeController = require('../controllers/intake.controller');
-const { protect } = require('../middleware/auth.middleware');
+const { protect, requirePageAccess } = require('../middleware/auth.middleware');
 
 // All project routes require authentication
 router.use(protect);
@@ -14,10 +14,10 @@ router.use(protect);
 // Project CRUD
 router.route('/')
   .get(project.getProjects)
-  .post(project.createProject);
+  .post(requirePageAccess('projects'), project.createProject);
 
 // Fast single-query user tasks
-router.get('/my-tasks', task.getMyTasks);
+router.get('/my-tasks', requirePageAccess('tasks'), task.getMyTasks);
 
 // Invitations (incoming & sent)
 router.get('/invitations', project.getMyInvitations);

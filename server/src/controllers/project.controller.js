@@ -6,6 +6,7 @@ const Task = require('../models/Task');
 const User = require('../models/User');
 const { verifyProjectSubscription, getProjectsSubscriptionMap } = require('./subscription.controller');
 const { getProjectAccess, permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
+const { hasPageAccess, hasManualPageGrant } = require('../utils/pageAccess');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -38,7 +39,8 @@ exports.createProject = async (req, res) => {
       (userSub.status === 'trialing' && userSub.currentPeriodEnd && new Date(userSub.currentPeriodEnd) > new Date())
     );
 
-    if (userSub && !isSubActive && !req.user.isSuperAdmin) {
+    const hasGrantedProjectsPage = hasManualPageGrant(req.user) && hasPageAccess(req.user, 'projects');
+    if (userSub && !isSubActive && !req.user.isSuperAdmin && !hasGrantedProjectsPage) {
       return res.status(403).json({
         success: false,
         message: 'Your trial or subscription has expired. Please upgrade your plan to create new projects.',

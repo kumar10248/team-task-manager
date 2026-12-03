@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { JWT_SECRET } = require('../config/jwt');
 const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
+const { hasPageAccess } = require('../utils/pageAccess');
 
 /**
  * protect — verifies JWT and attaches req.user.
@@ -110,4 +111,25 @@ exports.optionalAuth = async (req, res, next) => {
     }
   } catch {}
   next();
+};
+
+/**
+ * requirePageAccess — ensures req.user has access to at least one of the specified page keys.
+ */
+exports.requirePageAccess = (...pageKeys) => (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Not authenticated' });
+  }
+  if (req.user.isSuperAdmin || isAuthorizedSuperAdmin(req.user)) {
+    return next();
+  }
+  const allowed = pageKeys.some((key) => hasPageAccess(req.user, key));
+  if (!allowed) {
+    return res.status(403).json({
+      success: false,
+      code: 'PAGE_ACCESS_DENIED',
+      message: 'You do not have permission to access this module. Contact your administrator.',
+    });
+  }
+  return next();
 };

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const softDeletePlugin = require('./plugins/softDelete');
+const { ALL_PAGE_KEYS, getUserAllowedPages } = require('../utils/pageAccess');
 
 const userSchema = new mongoose.Schema(
   {
@@ -89,6 +90,20 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    accessScope: {
+      type: String,
+      enum: ['all', 'custom'],
+      default: 'all',
+    },
+    allowedPages: {
+      type: [String],
+      enum: ALL_PAGE_KEYS,
+      default: () => [...ALL_PAGE_KEYS],
+    },
+    pageAccessOverride: {
+      type: Boolean,
+      default: false,
+    },
     resetPasswordCode: {
       type: String,
       select: false,
@@ -145,6 +160,9 @@ userSchema.methods.toPublicJSON = function () {
     lastClockOutReportedIp: this.lastClockOutReportedIp || null,
     projectAddPrivacy: this.projectAddPrivacy || 'anyone',
     isSuperAdmin: Boolean(this.isSuperAdmin),
+    accessScope: this.isSuperAdmin || this.accessScope !== 'custom' ? 'all' : 'custom',
+    allowedPages: getUserAllowedPages(this),
+    pageAccessOverride: Boolean(this.pageAccessOverride),
     isActive: this.isActive !== false,
     createdAt: this.createdAt,
   };

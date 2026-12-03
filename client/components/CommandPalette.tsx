@@ -3,7 +3,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useFocusTrap } from '@/lib/useFocusTrap';
-import { projectsApi, authApi, Project } from '@/lib/api';
+import { projectsApi, authApi, Project, AppPageKey } from '@/lib/api';
+import { hasPageAccess } from '@/lib/pageAccess';
+import { pushWithLoader } from '@/lib/urlNav';
 import {
   Search,
   LayoutDashboard,
@@ -23,6 +25,7 @@ interface CommandItem {
   icon: React.ComponentType<{ size: number; color?: string }>;
   action: () => void;
   category: 'Navigation' | 'Projects' | 'Actions';
+  pageKey?: AppPageKey;
 }
 
 export default function CommandPalette() {
@@ -76,7 +79,7 @@ export default function CommandPalette() {
   const navigateTo = useCallback(
     (href: string) => {
       close();
-      router.push(href);
+      pushWithLoader(router, href);
     },
     [close, router]
   );
@@ -94,13 +97,14 @@ export default function CommandPalette() {
   }, [close, user, setUser]);
 
   // Build items list
-  const defaultItems: CommandItem[] = [
+  const rawDefaultItems: CommandItem[] = [
     {
       id: 'nav-dashboard',
       title: 'Dashboard',
       subtitle: 'Overview & metrics',
       icon: LayoutDashboard,
       category: 'Navigation',
+      pageKey: 'dashboard',
       action: () => navigateTo('/dashboard'),
     },
     {
@@ -109,6 +113,7 @@ export default function CommandPalette() {
       subtitle: 'View all projects and boards',
       icon: FolderKanban,
       category: 'Navigation',
+      pageKey: 'projects',
       action: () => navigateTo('/projects'),
     },
     {
@@ -117,6 +122,7 @@ export default function CommandPalette() {
       subtitle: 'Assigned to me',
       icon: CheckSquare,
       category: 'Navigation',
+      pageKey: 'tasks',
       action: () => navigateTo('/tasks'),
     },
     {
@@ -125,6 +131,7 @@ export default function CommandPalette() {
       subtitle: 'Check in/out & view team shift logs',
       icon: Clock,
       category: 'Navigation',
+      pageKey: 'attendance',
       action: () => navigateTo('/attendance'),
     },
     {
@@ -133,6 +140,7 @@ export default function CommandPalette() {
       subtitle: 'Schedule video calls & view agendas',
       icon: Video,
       category: 'Navigation',
+      pageKey: 'meetings',
       action: () => navigateTo('/meetings'),
     },
     {
@@ -141,6 +149,7 @@ export default function CommandPalette() {
       subtitle: 'Profile and preferences',
       icon: Settings,
       category: 'Navigation',
+      pageKey: 'settings',
       action: () => navigateTo('/settings'),
     },
     {
@@ -149,6 +158,7 @@ export default function CommandPalette() {
       subtitle: user?.isClockedIn ? 'End your shift' : 'Begin your shift',
       icon: Clock,
       category: 'Actions',
+      pageKey: 'attendance',
       action: toggleClock,
     },
     {
@@ -157,6 +167,7 @@ export default function CommandPalette() {
       subtitle: 'Instant video room & project sync',
       icon: Video,
       category: 'Actions',
+      pageKey: 'meetings',
       action: () => navigateTo('/meetings?action=new'),
     },
     {
@@ -165,18 +176,24 @@ export default function CommandPalette() {
       subtitle: 'Set up a new team workspace',
       icon: Plus,
       category: 'Actions',
+      pageKey: 'projects',
       action: () => navigateTo('/projects'),
     },
   ];
 
-  const projectItems: CommandItem[] = projects.map((p) => ({
-    id: `project-${p._id}`,
-    title: p.name,
-    subtitle: `${p.taskStats?.done ?? 0}/${p.taskStats?.total ?? 0} tasks completed`,
-    icon: FolderKanban,
-    category: 'Projects',
-    action: () => navigateTo(`/projects/${p._id}`),
-  }));
+  const defaultItems = rawDefaultItems.filter((item) => hasPageAccess(user, item.pageKey));
+
+  const projectItems: CommandItem[] = hasPageAccess(user, 'projects')
+    ? projects.map((p) => ({
+        id: `project-${p._id}`,
+        title: p.name,
+        subtitle: `${p.taskStats?.done ?? 0}/${p.taskStats?.total ?? 0} tasks completed`,
+        icon: FolderKanban,
+        category: 'Projects',
+        pageKey: 'projects',
+        action: () => navigateTo(`/projects/${p._id}`),
+      }))
+    : [];
 
   const allItems = [...defaultItems, ...projectItems];
 

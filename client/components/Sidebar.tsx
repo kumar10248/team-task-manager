@@ -3,7 +3,9 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../lib/auth-context';
-import { authApi, notificationsApi } from '../lib/api';
+import { authApi, notificationsApi, AppPageKey } from '../lib/api';
+import { hasPageAccess } from '../lib/pageAccess';
+import { getSubscriptionDisplayMeta } from '../lib/subscriptionMeta';
 import { useRealtimeEvent } from '../lib/realtime-context';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import {
@@ -14,16 +16,16 @@ import {
 import NotificationsPanel from './NotificationsPanel';
 import CommandPalette from './CommandPalette';
 
-interface NavItem { label: string; href: string; icon: LucideIcon }
+interface NavItem { key: AppPageKey; label: string; href: string; icon: LucideIcon }
 
 const nav: NavItem[] = [
-  { label: 'Dashboard',  href: '/dashboard',  icon: LayoutDashboard },
-  { label: 'Projects',   href: '/projects',   icon: FolderKanban },
-  { label: 'My Tasks',   href: '/tasks',      icon: CheckSquare },
-  { label: 'Attendance', href: '/attendance', icon: Clock },
-  { label: 'Meetings',   href: '/meetings',   icon: Video },
-  { label: 'Billing',    href: '/billing',    icon: CreditCard },
-  { label: 'Settings',   href: '/settings',   icon: Settings },
+  { key: 'dashboard',  label: 'Dashboard',  href: '/dashboard',  icon: LayoutDashboard },
+  { key: 'projects',   label: 'Projects',   href: '/projects',   icon: FolderKanban },
+  { key: 'tasks',      label: 'My Tasks',   href: '/tasks',      icon: CheckSquare },
+  { key: 'attendance', label: 'Attendance', href: '/attendance', icon: Clock },
+  { key: 'meetings',   label: 'Meetings',   href: '/meetings',   icon: Video },
+  { key: 'billing',    label: 'Billing',    href: '/billing',    icon: CreditCard },
+  { key: 'settings',   label: 'Settings',   href: '/settings',   icon: Settings },
 ];
 
 export default function Sidebar() {
@@ -60,8 +62,11 @@ export default function Sidebar() {
     setUnreadCount((prev) => prev + 1);
   });
 
+  const subMeta = getSubscriptionDisplayMeta(subscription);
   const isTrialing = Boolean(
     subscription?.status === 'trialing' &&
+    !subMeta.isCustomGrant &&
+    !subMeta.isManualGrant &&
     ownedProjectsCount > 0 &&
     !isCoveredByAdmin &&
     !user?.isSuperAdmin
@@ -195,7 +200,7 @@ export default function Sidebar() {
 
       {/* Nav */}
       <nav style={{ flex:1, padding:'6px 12px', display:'flex', flexDirection:'column', gap:2, overflowY: 'auto' }}>
-        {nav.map(({ label, href, icon: Icon }) => {
+        {nav.filter((item) => hasPageAccess(user, item.key)).map(({ label, href, icon: Icon }) => {
           const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
           return (
             <Link key={href} href={href} onClick={() => isDrawer && setMobileOpen(false)} style={{ textDecoration:'none' }}>

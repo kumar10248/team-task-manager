@@ -1,128 +1,26 @@
-'use client';
-import { useEffect, useState, useCallback, useMemo } from 'react';
-import { adminApi, TrashItem, TrashSummary } from '@/lib/api';
-import { useToast } from '@/components/Toast';
-import ConfirmModal from '@/components/ConfirmModal';
-import AdminPageHeader from '@/components/super-admin/AdminPageHeader';
-import TrashTab from '@/components/super-admin/TrashTab';
-import { TRASH_TYPE_LABELS } from '@/components/super-admin/adminShared';
+import { Suspense } from 'react';
+import AdminTrashClient from '@/components/pages/AdminTrashClient';
+import { serverFetch } from '@/lib/serverApi';
+import type { TrashItem, TrashSummary } from '@/lib/api';
 
-export default function AdminTrashPage() {
-  const toast = useToast();
-  const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
-  const [trashSummary, setTrashSummary] = useState<TrashSummary | null>(null);
-  const [trashTypeFilter, setTrashTypeFilter] = useState<string>('all');
-  const [trashSearch, setTrashSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [permanentTarget, setPermanentTarget] = useState<TrashItem | null>(null);
+export const dynamic = 'force-dynamic';
 
-  const loadTrash = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminApi.getTrash('all');
-      if (res.success) {
-        setTrashItems(res.items || []);
-        setTrashSummary(res.summary || null);
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to load trash records', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void loadTrash();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [loadTrash]);
-
-  const handleRestore = async (item: TrashItem) => {
-    setActionLoading(item._id);
-    try {
-      const res = await adminApi.restoreTrashItem(item.type, item._id);
-      if (res.success) {
-        toast(res.message || 'Item restored successfully!', 'success');
-        await loadTrash();
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to restore item', 'error');
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const confirmPermanentDelete = async () => {
-    if (!permanentTarget) return;
-    setActionLoading(permanentTarget._id);
-    try {
-      const res = await adminApi.permanentDeleteTrashItem(permanentTarget.type, permanentTarget._id);
-      if (res.success) {
-        toast(res.message, 'success');
-        setPermanentTarget(null);
-        await loadTrash();
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to permanently delete item', 'error');
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const filteredTrash = useMemo(() => {
-    return trashItems.filter((item) => {
-      if (trashTypeFilter !== 'all' && item.type !== trashTypeFilter) return false;
-      if (trashSearch.trim()) {
-        const q = trashSearch.trim().toLowerCase();
-        const hay = `${item.title} ${item.subtitle} ${item.projectName} ${item.deletedBy?.name || ''} ${item.deletedBy?.email || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [trashItems, trashTypeFilter, trashSearch]);
+export default async function AdminTrashPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
+  const sp = await searchParams;
+  const type = sp.type || 'all';
+  const res = await serverFetch<{ success: boolean; items: TrashItem[]; summary: TrashSummary }>('/admin/trash?type=all');
 
   return (
-    <div style={{ maxWidth: 1360, margin: '0 auto' }}>
-      <AdminPageHeader
-        section="Trash & Recovery"
-        title={`Trash & Recovery (${trashSummary?.total ?? trashItems.length})`}
-        description="Restore soft-deleted workspaces, tasks, comments, docs, and accounts — or permanently purge them."
-        onRefresh={() => void loadTrash()}
-        refreshing={loading}
+    <Suspense fallback={<div className="glass-panel" style={{ height: 280, opacity: 0.5 }} />}>
+      <AdminTrashClient
+        initialItems={res?.items || null}
+        initialSummary={res?.summary || null}
+        initialTypeFilter={type}
       />
-
-      <TrashTab
-        trashItems={trashItems}
-        filteredTrash={filteredTrash}
-        trashSummary={trashSummary}
-        trashTypeFilter={trashTypeFilter}
-        trashSearch={trashSearch}
-        actionLoading={actionLoading}
-        onTrashTypeFilterChange={setTrashTypeFilter}
-        onTrashSearchChange={setTrashSearch}
-        onRestoreItem={handleRestore}
-        onPermanentDeleteItem={setPermanentTarget}
-      />
-
-      <ConfirmModal
-        isOpen={Boolean(permanentTarget)}
-        title="Permanently Delete Item"
-        confirmText="Delete Forever"
-        variant="danger"
-        iconType="trash"
-        isLoading={Boolean(actionLoading)}
-        onClose={() => setPermanentTarget(null)}
-        onConfirm={confirmPermanentDelete}
-        message={
-          <>
-            Permanently delete <strong style={{ color: 'var(--text-primary)' }}>{permanentTarget?.title}</strong> (
-            {permanentTarget ? TRASH_TYPE_LABELS[permanentTarget.type]?.label || permanentTarget.type : ''})?
-            This action is irreversible and removes it from the database forever.
-          </>
-        }
-      />
-    </div>
+    </Suspense>
   );
 }

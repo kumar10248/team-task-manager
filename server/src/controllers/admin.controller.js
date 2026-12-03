@@ -21,6 +21,8 @@ const { getAllowedSuperAdminEmail, isAllowedSuperAdminEmail, isAuthorizedSuperAd
 const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/ip');
 const { emitAttendanceToTeam } = require('../utils/realtime');
 const { autoClockOutIfExceeded } = require('./auth.controller');
+const { ALL_PAGE_KEYS, normalizePageAccess, getUserAllowedPages } = require('../utils/pageAccess');
+const { isManualSubscriptionGrant, normalizeSubscriptionOutput } = require('../utils/subscriptionMeta');
 
 /**
  * Helper: Permanently delete a user and clean up or reassign their references.
@@ -128,7 +130,7 @@ exports.getMetrics = async (req, res) => {
       Meeting.countDocuments(),
       Subscription.find().lean(),
       countTrashItems(),
-      User.find().select('name email isSuperAdmin').setOptions({ includeDeleted: true }).lean(),
+      User.find().select('name email isSuperAdmin accessScope allowedPages').setOptions({ includeDeleted: true }).lean(),
     ]);
 
     const userLookup = {};
@@ -142,6 +144,8 @@ exports.getMetrics = async (req, res) => {
 
     let activeStandard = 0;
     let activePro = 0;
+    let paidStandard = 0;
+    let paidPro = 0;
     let activeTotal = 0;
     let trialing = 0;
     let expired = 0;
@@ -154,6 +158,7 @@ exports.getMetrics = async (req, res) => {
     );
 
     regularSubscriptions.forEach((sub) => {
+      const manualGrant = isManualSubscriptionGrant(sub);
       if (sub.isLifetime) {
         lifetime++;
         activeTotal++;
@@ -163,8 +168,13 @@ exports.getMetrics = async (req, res) => {
         const isNotExpired = !sub.currentPeriodEnd || new Date(sub.currentPeriodEnd) > new Date();
         if (isNotExpired) {
           activeTotal++;
-          if (sub.plan === 'standard') activeStandard++;
-          else if (sub.plan === 'pro') activePro++;
+          if (sub.plan === 'standard') {
+            activeStandard++;
+            if (!manualGrant) paidStandard++;
+          } else if (sub.plan === 'pro') {
+            activePro++;
+            if (!manualGrant) paidPro++;
+          }
         } else {
           expired++;
         }
@@ -190,12 +200,14 @@ exports.getMetrics = async (req, res) => {
             userId: sub.user,
             userName: u?.name || 'Unknown User',
             userEmail: u?.email || '',
+            userAccessScope: u ? (u.accessScope === 'custom' ? 'custom' : 'all') : 'all',
+            userAllowedPages: u ? getUserAllowedPages(u) : [...ALL_PAGE_KEYS],
           });
         });
       }
     });
 
-    const estimatedMRR = (activeStandard * 2000) + (activePro * 3000);
+    const estimatedMRR = (paidStandard * 2000) + (paidPro * 3000);
 
     allHistory.sort((a, b) => new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime());
     const recentPayments = allHistory.slice(0, 15);
@@ -269,7 +281,7 @@ exports.getUsers = async (req, res) => {
 
     const subMap = {};
     subs.forEach((s) => {
-      subMap[s.user.toString()] = s.toJSON();
+      subMap[s.user.toString()] = normalizeSubscriptionOutput(s);
     });
 
     const ownedMap = {};
@@ -300,6 +312,9 @@ exports.getUsers = async (req, res) => {
         avatar: u.avatar,
         isActive: u.isActive !== false,
         isSuperAdmin: Boolean(u.isSuperAdmin),
+        accessScope: u.accessScope === 'custom' ? 'custom' : 'all',
+        allowedPages: getUserAllowedPages(u),
+        pageAccessOverride: Boolean(u.pageAccessOverride),
         isClockedIn: Boolean(u.isClockedIn),
         lastLogin: u.lastLogin || null,
         lastClockIn: u.lastClockIn || null,
@@ -398,7 +413,7 @@ exports.getUserDetails = async (req, res) => {
     ]);
 
     const subscription = subscriptionDoc
-      ? subscriptionDoc.toJSON()
+      ? normalizeSubscriptionOutput(subscriptionDoc)
       : {
           plan: 'free',
           status: 'trialing',
@@ -433,6 +448,9 @@ exports.getUserDetails = async (req, res) => {
           avatar: user.avatar,
           isActive: user.isActive !== false,
           isSuperAdmin: Boolean(user.isSuperAdmin),
+          accessScope: user.accessScope === 'custom' ? 'custom' : 'all',
+          allowedPages: getUserAllowedPages(user),
+          pageAccessOverride: Boolean(user.pageAccessOverride),
           isDeleted: Boolean(user.isDeleted),
           deletedAt: user.deletedAt || null,
           deletedBy: user.deletedBy || null,
@@ -578,6 +596,8 @@ exports.updateUserSubscription = async (req, res) => {
       mode = 'set_from_now',
       isLifetime = false,
       note = '',
+      accessScope,
+      allowedPages,
     } = req.body;
 
     const user = await User.findById(id);
@@ -587,6 +607,7 @@ exports.updateUserSubscription = async (req, res) => {
     const now = new Date();
     let update = {};
     let notifyText = '';
+    const hasPageAccessPayload = accessScope !== undefined || allowedPages !== undefined;
 
     switch (action) {
       case 'custom_access': {
@@ -594,33 +615,39 @@ exports.updateUserSubscription = async (req, res) => {
         const targetStatus = ['active', 'trialing', 'expired', 'cancelled'].includes(status)
           ? status
           : (targetPlan === 'free' ? 'trialing' : 'active');
-        const price = targetPlan === 'pro' ? 3000 : targetPlan === 'standard' ? 2000 : 0;
 
         if (isLifetime) {
           update = {
             user: user._id,
             plan: targetPlan === 'free' ? 'pro' : targetPlan,
             status: 'active',
-            amount: price || 3000,
+            amount: 0,
             currency: 'INR',
+            billingCycle: 'custom',
             isLifetime: true,
+            isManualGrant: true,
+            isCustomGrant: true,
+            customDays: null,
             currentPeriodStart: now,
             currentPeriodEnd: null,
             cancelAtPeriodEnd: false,
+            razorpayOrderId: null,
+            razorpayPaymentId: null,
+            razorpaySignature: null,
             $push: {
               history: {
                 paymentId: `admin_lifetime_${Date.now()}`,
                 orderId: `admin_custom_${Date.now()}`,
                 amount: 0,
-                plan: `${(targetPlan === 'free' ? 'Pro' : targetPlan.toUpperCase())} (Lifetime VIP)`,
+                plan: 'Lifetime VIP Subscription — Granted by Super Admin',
                 paidAt: now,
                 gateway: 'Admin Panel',
-                method: 'custom_access',
+                method: 'custom_subscription',
                 paymentMethod: note ? note.trim().slice(0, 60) : 'Super Admin Lifetime',
               },
             },
           };
-          notifyText = `Super Admin granted you Lifetime ${targetPlan === 'free' ? 'Pro' : targetPlan.toUpperCase()} access!`;
+          notifyText = 'Super Admin granted you a Lifetime VIP subscription! All workspace pages are unlocked.';
           break;
         }
 
@@ -629,7 +656,11 @@ exports.updateUserSubscription = async (req, res) => {
             user: user._id,
             plan: targetPlan,
             status: targetStatus,
+            amount: 0,
             isLifetime: false,
+            isManualGrant: false,
+            isCustomGrant: false,
+            customDays: null,
             currentPeriodEnd: new Date(now.getTime() - 24 * 60 * 60 * 1000),
           };
           notifyText = `Your subscription status was updated to ${targetStatus} by Super Admin.`;
@@ -650,32 +681,42 @@ exports.updateUserSubscription = async (req, res) => {
             : now;
 
         const periodEnd = new Date(baseDate.getTime() + customDays * 24 * 60 * 60 * 1000);
-        const planLabel = targetPlan === 'pro' ? 'Pro Plan' : targetPlan === 'standard' ? 'Standard Plan' : 'Free Trial';
+        const totalCustomDays = Math.max(
+          customDays,
+          Math.ceil((periodEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+        );
 
         update = {
           user: user._id,
           plan: targetPlan,
           status: targetStatus,
-          amount: price,
+          amount: 0,
           currency: 'INR',
+          billingCycle: 'custom',
           isLifetime: false,
+          isManualGrant: true,
+          isCustomGrant: true,
+          customDays: totalCustomDays,
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,
           cancelAtPeriodEnd: false,
+          razorpayOrderId: null,
+          razorpayPaymentId: null,
+          razorpaySignature: null,
           $push: {
             history: {
               paymentId: `admin_days_${customDays}_${Date.now()}`,
               orderId: `admin_custom_${Date.now()}`,
               amount: 0,
-              plan: `${planLabel} (${customDays}d ${mode === 'add_days' ? 'added' : 'custom'})`,
+              plan: `Custom Subscription (${customDays} days${mode === 'add_days' ? ' added' : ''}) — Granted by Super Admin`,
               paidAt: now,
               gateway: 'Admin Panel',
-              method: 'custom_days',
-              paymentMethod: note ? note.trim().slice(0, 60) : `${customDays} Days Grant`,
+              method: 'custom_subscription',
+              paymentMethod: note ? note.trim().slice(0, 60) : `${customDays} Days (Super Admin)`,
             },
           },
         };
-        notifyText = `Super Admin granted you ${customDays} days of ${planLabel} access (valid until ${periodEnd.toLocaleDateString('en-IN')}).`;
+        notifyText = `Super Admin granted you a custom subscription of ${customDays} days (valid until ${periodEnd.toLocaleDateString('en-IN')}). All workspace pages are unlocked!`;
         break;
       }
 
@@ -684,9 +725,13 @@ exports.updateUserSubscription = async (req, res) => {
           user: user._id,
           plan: 'pro',
           status: 'active',
-          amount: 3000,
+          amount: 0,
           currency: 'INR',
+          billingCycle: 'custom',
           isLifetime: true,
+          isManualGrant: true,
+          isCustomGrant: true,
+          customDays: null,
           currentPeriodStart: now,
           currentPeriodEnd: null,
           cancelAtPeriodEnd: false,
@@ -695,7 +740,7 @@ exports.updateUserSubscription = async (req, res) => {
               paymentId: `vip_grant_${Date.now()}`,
               orderId: `admin_override_${Date.now()}`,
               amount: 0,
-              plan: 'Pro (Lifetime VIP)',
+              plan: 'Lifetime VIP Subscription — Granted by Super Admin',
               paidAt: now,
               gateway: 'Admin Panel',
               method: 'admin_override',
@@ -703,7 +748,7 @@ exports.updateUserSubscription = async (req, res) => {
             },
           },
         };
-        notifyText = 'Super Admin granted you Lifetime Pro VIP access!';
+        notifyText = 'Super Admin granted you Lifetime VIP access! All workspace pages are unlocked.';
         break;
 
       case 'extend_trial': {
@@ -712,21 +757,41 @@ exports.updateUserSubscription = async (req, res) => {
           ? new Date(existingSub.currentPeriodEnd)
           : now;
         const newEnd = new Date(baseDate.getTime() + customDays * 24 * 60 * 60 * 1000);
+        const totalCustomDays = Math.max(
+          customDays,
+          Math.ceil((newEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+        );
 
         update = {
           user: user._id,
           status: 'trialing',
+          amount: 0,
+          billingCycle: 'custom',
           isLifetime: false,
+          isManualGrant: true,
+          isCustomGrant: true,
+          customDays: totalCustomDays,
           currentPeriodEnd: newEnd,
+          $push: {
+            history: {
+              paymentId: `admin_trial_${customDays}_${Date.now()}`,
+              orderId: `admin_custom_${Date.now()}`,
+              amount: 0,
+              plan: `Custom Trial (${customDays} days) — Granted by Super Admin`,
+              paidAt: now,
+              gateway: 'Admin Panel',
+              method: 'custom_subscription',
+              paymentMethod: `${customDays} Days (Super Admin)`,
+            },
+          },
         };
-        notifyText = `Super Admin extended your trial by ${customDays} days.`;
+        notifyText = `Super Admin granted you a custom trial of ${customDays} days. All workspace pages are unlocked!`;
         break;
       }
 
       case 'set_plan': {
         const targetPlan = plan || 'pro';
         const customDays = Math.max(1, Number(days) || 30);
-        const price = targetPlan === 'pro' ? 3000 : (targetPlan === 'standard' ? 2000 : 0);
         const targetStatus = status && ['active', 'trialing'].includes(status) ? status : (targetPlan === 'free' ? 'trialing' : 'active');
         const periodEnd = new Date(now.getTime() + customDays * 24 * 60 * 60 * 1000);
 
@@ -734,26 +799,33 @@ exports.updateUserSubscription = async (req, res) => {
           user: user._id,
           plan: targetPlan,
           status: targetStatus,
-          amount: price,
+          amount: 0,
           currency: 'INR',
+          billingCycle: 'custom',
           isLifetime: false,
+          isManualGrant: true,
+          isCustomGrant: true,
+          customDays,
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,
           cancelAtPeriodEnd: false,
+          razorpayOrderId: null,
+          razorpayPaymentId: null,
+          razorpaySignature: null,
           $push: {
             history: {
               paymentId: `admin_plan_set_${Date.now()}`,
               orderId: `admin_set_${Date.now()}`,
-              amount: price,
-              plan: `${targetPlan === 'pro' ? 'Pro Plan' : targetPlan === 'standard' ? 'Standard Plan' : 'Free Trial'} (${customDays}d)`,
+              amount: 0,
+              plan: `Custom Subscription (${customDays} days) — Granted by Super Admin`,
               paidAt: now,
               gateway: 'Admin Panel',
               method: 'admin_override',
-              paymentMethod: note ? note.trim().slice(0, 60) : `${customDays}d Override`,
+              paymentMethod: note ? note.trim().slice(0, 60) : `${customDays} Days Override`,
             },
           },
         };
-        notifyText = `Super Admin set your plan to ${targetPlan.toUpperCase()} for ${customDays} days.`;
+        notifyText = `Super Admin granted you a custom subscription of ${customDays} days. All workspace pages are unlocked!`;
         break;
       }
 
@@ -761,7 +833,11 @@ exports.updateUserSubscription = async (req, res) => {
         update = {
           user: user._id,
           status: 'expired',
+          amount: 0,
           isLifetime: false,
+          isManualGrant: false,
+          isCustomGrant: false,
+          customDays: null,
           currentPeriodEnd: new Date(now.getTime() - 24 * 60 * 60 * 1000),
         };
         break;
@@ -773,15 +849,82 @@ exports.updateUserSubscription = async (req, res) => {
           plan: 'free',
           status: 'trialing',
           amount: 0,
+          billingCycle: 'custom',
           isLifetime: false,
+          isManualGrant: true,
+          isCustomGrant: true,
+          customDays,
           currentPeriodStart: now,
           currentPeriodEnd: new Date(now.getTime() + customDays * 24 * 60 * 60 * 1000),
         };
         break;
       }
 
+      case 'page_access': {
+        const normalized = normalizePageAccess(accessScope, allowedPages);
+        user.accessScope = normalized.accessScope;
+        user.allowedPages = normalized.allowedPages;
+        user.pageAccessOverride = true;
+        await user.save({ validateBeforeSave: false });
+
+        const accessDesc =
+          normalized.accessScope === 'all'
+            ? 'Everything (All Pages)'
+            : normalized.allowedPages.length > 0
+              ? normalized.allowedPages.join(', ')
+              : 'No workspace pages';
+
+        if (req.user._id.toString() !== user._id.toString()) {
+          try {
+            await require('./notification.controller').createNotification({
+              recipient: user._id,
+              sender: req.user._id,
+              type: 'system',
+              text: `Super Admin updated your page access to: ${accessDesc}.`,
+            });
+          } catch {}
+        }
+
+        return res.json({
+          success: true,
+          message: `Updated page access for ${user.name} (${accessDesc})`,
+          subscription: existingSub || null,
+          user: user.toPublicJSON(),
+        });
+      }
+
       default:
         return res.status(400).json({ success: false, message: 'Invalid action provided' });
+    }
+
+    const grantsAccessAutomatically =
+      action === 'grant_lifetime' ||
+      action === 'set_plan' ||
+      action === 'extend_trial' ||
+      action === 'reset_trial' ||
+      (action === 'custom_access' && (Boolean(isLifetime) || !['expired', 'cancelled'].includes(status)));
+
+    if (hasPageAccessPayload) {
+      const normalized = normalizePageAccess(accessScope, allowedPages);
+      user.accessScope = normalized.accessScope;
+      user.allowedPages = normalized.allowedPages;
+      user.pageAccessOverride = true;
+      await user.save({ validateBeforeSave: false });
+      const accessLabel =
+        normalized.accessScope === 'all'
+          ? 'Everything (All Pages)'
+          : normalized.allowedPages.length > 0
+            ? normalized.allowedPages.join(', ')
+            : 'Restricted (0 pages)';
+      notifyText = notifyText
+        ? `${notifyText} Page access: ${accessLabel}.`
+        : `Super Admin updated your page access: ${accessLabel}.`;
+    } else if (grantsAccessAutomatically) {
+      // Automatically unlock all workspace pages when Admin grants a subscription
+      user.accessScope = 'all';
+      user.allowedPages = [...ALL_PAGE_KEYS];
+      user.pageAccessOverride = false;
+      await user.save({ validateBeforeSave: false });
     }
 
     const updated = await Subscription.findOneAndUpdate(
@@ -804,11 +947,60 @@ exports.updateUserSubscription = async (req, res) => {
     res.json({
       success: true,
       message: `Successfully updated subscription for ${user.name}!`,
-      subscription: updated,
+      subscription: normalizeSubscriptionOutput(updated),
+      user: user.toPublicJSON(),
     });
   } catch (err) {
     console.error('updateUserSubscription error:', err);
     res.status(500).json({ success: false, message: 'Failed to update user subscription' });
+  }
+};
+
+/**
+ * PATCH /api/admin/users/:id/page-access
+ * Dedicated endpoint to update page-wise access or grant "Everything" for a user.
+ * Never creates or activates a subscription.
+ */
+exports.updateUserPageAccess = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { accessScope, allowedPages } = req.body || {};
+
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const normalized = normalizePageAccess(accessScope, allowedPages);
+    user.accessScope = normalized.accessScope;
+    user.allowedPages = normalized.allowedPages;
+    user.pageAccessOverride = true;
+    await user.save({ validateBeforeSave: false });
+
+    const accessDesc =
+      normalized.accessScope === 'all'
+        ? 'Everything (All Pages)'
+        : normalized.allowedPages.length > 0
+          ? normalized.allowedPages.join(', ')
+          : 'Restricted (0 pages)';
+
+    if (req.user._id.toString() !== user._id.toString()) {
+      try {
+        await require('./notification.controller').createNotification({
+          recipient: user._id,
+          sender: req.user._id,
+          type: 'system',
+          text: `Super Admin updated your page access to: ${accessDesc}.`,
+        });
+      } catch {}
+    }
+
+    res.json({
+      success: true,
+      message: `Updated page access for ${user.name}: ${accessDesc}`,
+      user: user.toPublicJSON(),
+    });
+  } catch (err) {
+    console.error('updateUserPageAccess error:', err);
+    res.status(500).json({ success: false, message: 'Failed to update page access' });
   }
 };
 

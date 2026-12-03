@@ -19,6 +19,7 @@ router.get('/users', adminController.getUsers);
 router.get('/users/:id', adminController.getUserDetails);
 router.post('/users/:id/impersonate', adminController.impersonateUser);
 router.patch('/users/:id/subscription', adminController.updateUserSubscription);
+router.patch('/users/:id/page-access', adminController.updateUserPageAccess);
 router.patch('/users/:id/role', adminController.toggleSuperAdmin);
 router.patch('/users/:id/status', adminController.toggleUserStatus);
 router.delete('/users/:id', adminController.deleteUser);

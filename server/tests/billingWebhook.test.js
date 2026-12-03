@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 
 const Subscription = require('../src/models/Subscription');
+const User = require('../src/models/User');
 const subscriptionController = require('../src/controllers/subscription.controller');
 const { runHandler, createStubRegistry, makeQuery } = require('./helpers/httpMock');
 
@@ -135,11 +136,18 @@ describe('Billing & Razorpay Webhook Security', () => {
 
     let updatedFilter = null;
     let updatedDoc = null;
+    let unlockedUserId = null;
+    let unlockedUserPayload = null;
     stubs.stub(Subscription, 'findOne', () => makeQuery(null));
     stubs.stub(Subscription, 'findOneAndUpdate', async (filter, update) => {
       updatedFilter = filter;
       updatedDoc = update;
       return { user: 'u-sub-99', status: 'active' };
+    });
+    stubs.stub(User, 'findByIdAndUpdate', async (id, update) => {
+      unlockedUserId = id;
+      unlockedUserPayload = update;
+      return { _id: id, ...update };
     });
 
     const { statusCode, body } = await runHandler(subscriptionController.handleWebhook, {
@@ -155,5 +163,7 @@ describe('Billing & Razorpay Webhook Security', () => {
     assert.equal(updatedDoc.status, 'active');
     assert.equal(updatedDoc.amount, 2000);
     assert.equal(updatedDoc.razorpayPaymentId, 'pay_valid_99');
+    assert.equal(unlockedUserId, 'u-sub-99');
+    assert.equal(unlockedUserPayload.accessScope, 'all');
   });
 });

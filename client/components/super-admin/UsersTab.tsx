@@ -1,6 +1,8 @@
 'use client';
+import Link from 'next/link';
 import { isAuthorizedSuperAdminEmail } from '@/lib/adminConfig';
 import { AdminUser } from '@/lib/api';
+import { ALL_APP_PAGES, ALL_PAGE_KEYS, getUserAllowedPages } from '@/lib/pageAccess';
 import { getSubBadge } from './adminShared';
 import {
   Search,
@@ -8,6 +10,7 @@ import {
   Eye,
   FileText,
   SlidersHorizontal,
+  Layers,
   Crown,
   Ban,
   UserCheck,
@@ -22,10 +25,12 @@ interface UsersTabProps {
   statusFilter: string;
   actionLoading: string | null;
   onSearchChange: (val: string) => void;
-  onStatusFilterChange: (val: string) => void;
+  onStatusFilterChange?: (val: string) => void;
+  buildStatusHref?: (statusId: string) => string;
   onOpenUserDetails: (userId: string) => void;
   onImpersonate: (userId: string, name: string) => void;
   onCustomizeAccess: (u: AdminUser) => void;
+  onEditPageAccess: (u: AdminUser) => void;
   onGrantLifetime: (u: AdminUser) => void;
   onToggleUserStatus: (u: AdminUser) => void;
   onToggleSuperAdmin: (u: AdminUser) => void;
@@ -40,9 +45,11 @@ export default function UsersTab({
   actionLoading,
   onSearchChange,
   onStatusFilterChange,
+  buildStatusHref,
   onOpenUserDetails,
   onImpersonate,
   onCustomizeAccess,
+  onEditPageAccess,
   onGrantLifetime,
   onToggleUserStatus,
   onToggleSuperAdmin,
@@ -81,26 +88,57 @@ export default function UsersTab({
             { id: 'lifetime', label: '👑 Lifetime VIP' },
             { id: 'expired', label: 'Expired' },
             { id: 'suspended', label: 'Suspended' },
-          ].map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => onStatusFilterChange(f.id)}
-              style={{
-                background: statusFilter === f.id ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-                border: statusFilter === f.id ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
-                color: statusFilter === f.id ? '#fbbf24' : 'var(--text-secondary)',
-                borderRadius: 8,
-                padding: '5px 12px',
-                fontSize: 12,
-                fontFamily: 'Outfit, sans-serif',
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
-            >
-              {f.label}
-            </button>
-          ))}
+          ].map((f) => {
+            const href = buildStatusHref
+              ? buildStatusHref(f.id)
+              : f.id === 'all'
+                ? '/admin/users'
+                : `/admin/users?status=${f.id}`;
+            if (buildStatusHref || !onStatusFilterChange) {
+              return (
+                <Link
+                  key={f.id}
+                  href={href}
+                  style={{
+                    textDecoration: 'none',
+                    background: statusFilter === f.id ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                    border: statusFilter === f.id ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
+                    color: statusFilter === f.id ? '#fbbf24' : 'var(--text-secondary)',
+                    borderRadius: 8,
+                    padding: '5px 12px',
+                    fontSize: 12,
+                    fontFamily: 'Outfit, sans-serif',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  {f.label}
+                </Link>
+              );
+            }
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => onStatusFilterChange(f.id)}
+                style={{
+                  background: statusFilter === f.id ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                  border: statusFilter === f.id ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
+                  color: statusFilter === f.id ? '#fbbf24' : 'var(--text-secondary)',
+                  borderRadius: 8,
+                  padding: '5px 12px',
+                  fontSize: 12,
+                  fontFamily: 'Outfit, sans-serif',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+              >
+                {f.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -176,7 +214,35 @@ export default function UsersTab({
                 </td>
 
                 <td style={{ padding: '14px 14px' }}>
-                  {getSubBadge(u.subscription)}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-start' }}>
+                    {getSubBadge(u.subscription)}
+                    {(() => {
+                      const isCustom = u.accessScope === 'custom';
+                      const allowed = getUserAllowedPages(u);
+                      const allowedLabels = ALL_APP_PAGES
+                        .filter((p) => allowed.includes(p.key))
+                        .map((p) => p.label)
+                        .join(', ');
+                      return (
+                        <span
+                          title={isCustom ? `Enabled pages: ${allowedLabels || 'None'}` : 'Full access to all pages'}
+                          style={{
+                            fontSize: 10,
+                            padding: '2px 8px',
+                            borderRadius: 12,
+                            fontWeight: 600,
+                            background: isCustom ? 'rgba(56, 189, 248, 0.12)' : 'rgba(129, 140, 248, 0.1)',
+                            color: isCustom ? '#38bdf8' : '#a5b4fc',
+                            border: isCustom ? '1px solid rgba(56, 189, 248, 0.28)' : '1px solid rgba(129, 140, 248, 0.22)',
+                          }}
+                        >
+                          {isCustom
+                            ? `Pages: ${allowed.length}/${ALL_PAGE_KEYS.length}`
+                            : 'Everything (All Pages)'}
+                        </span>
+                      );
+                    })()}
+                  </div>
                 </td>
 
                 <td style={{ padding: '14px 14px' }}>
@@ -245,8 +311,29 @@ export default function UsersTab({
 
                     <button
                       type="button"
+                      onClick={() => onEditPageAccess(u)}
+                      title="Page-Wise Access Control (Does Not Activate Subscription)"
+                      style={{
+                        background: 'rgba(56, 189, 248, 0.12)',
+                        border: '1px solid rgba(56, 189, 248, 0.3)',
+                        borderRadius: 8,
+                        padding: '6px 10px',
+                        color: '#38bdf8',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <Layers size={12} /> Page Access
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => onCustomizeAccess(u)}
-                      title="Customize Access & Custom Days"
+                      title="Customize Subscription Plan & Days"
                       style={{
                         background: 'rgba(129, 140, 248, 0.12)',
                         border: '1px solid rgba(129, 140, 248, 0.35)',

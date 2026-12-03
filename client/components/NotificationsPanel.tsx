@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { X, Bell, AtSign, CheckCircle2, MessageSquare, Plus, UserPlus, Check, UserMinus, UserCheck } from 'lucide-react';
 import { notificationsApi, projectsApi, Notification } from '../lib/api';
+import { pushWithLoader } from '../lib/urlNav';
 import { useRealtimeEvent } from '../lib/realtime-context';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { useToast } from './Toast';
@@ -85,7 +86,7 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
     const pid = typeof n.project === 'object' && n.project ? n.project._id : (typeof n.project === 'string' ? n.project : null);
     if (pid) {
       onClose();
-      router.push(`/projects/${pid}`);
+      pushWithLoader(router, `/projects/${pid}`);
     }
   };
 

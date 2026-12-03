@@ -32,6 +32,7 @@ export default function SubscriptionAccessModal({
   const [customStatus, setCustomStatus] = useState<'active' | 'trialing' | 'lifetime' | 'expired'>(() => {
     if (editingUser.subscription?.isLifetime) return 'lifetime';
     if (editingUser.subscription?.status === 'trialing') return 'trialing';
+    if (editingUser.subscription?.status === 'expired' || editingUser.subscription?.status === 'cancelled') return 'expired';
     return 'active';
   });
   const [customDays, setCustomDays] = useState<number>(30);
@@ -108,7 +109,7 @@ export default function SubscriptionAccessModal({
           </button>
         </div>
         <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', margin: '0 0 20px' }}>
-          Grant custom plan access & exact duration for <strong>{editingUser.name}</strong> ({editingUser.email}).
+          Grant a custom subscription of N days for <strong>{editingUser.name}</strong> ({editingUser.email}). Logged in history as a Super Admin custom grant (₹0 — does not increase Estimated MRR) and unlocks all pages automatically.
         </p>
 
         {/* Step 1: Plan Tier */}

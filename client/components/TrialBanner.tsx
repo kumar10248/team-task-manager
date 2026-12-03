@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Sparkles, AlertTriangle, ArrowRight, Clock, CreditCard } from 'lucide-react';
@@ -24,7 +25,8 @@ export default function TrialBanner() {
     return null;
   }
 
-  if (subscription.status !== 'trialing') {
+  const subMeta = getSubscriptionDisplayMeta(subscription);
+  if (subscription.status !== 'trialing' || subMeta.isCustomGrant || subMeta.isManualGrant) {
     return null;
   }
 

@@ -1,4 +1,5 @@
 import { AdminUser, TrashItemType } from '@/lib/api';
+import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
 
 export const TRASH_TYPE_LABELS: Record<TrashItemType, { label: string; color: string; bg: string }> = {
   project: { label: 'Project', color: '#818cf8', bg: 'rgba(129, 140, 248, 0.15)' },
@@ -15,21 +16,31 @@ export const TRASH_TYPE_LABELS: Record<TrashItemType, { label: string; color: st
 };
 
 export function getSubBadge(sub: AdminUser['subscription']) {
-  if (sub.isLifetime) {
+  const meta = getSubscriptionDisplayMeta(sub);
+  if (meta.isLifetime) {
     return (
       <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.4)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-        👑 Lifetime VIP
+        👑 Lifetime VIP (Admin)
       </span>
     );
   }
-  if (sub.status === 'active') {
+  const isNotExpired = !sub.currentPeriodEnd || new Date(sub.currentPeriodEnd) > new Date();
+  if ((meta.isCustomGrant || meta.isManualGrant) && sub.status !== 'expired' && sub.status !== 'cancelled' && isNotExpired) {
+    const daysLabel = meta.customDays || sub.daysRemaining || 0;
+    return (
+      <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(129, 140, 248, 0.16)', color: '#c7d2fe', border: '1px solid rgba(129, 140, 248, 0.35)' }}>
+        Custom ({daysLabel}d) • Super Admin
+      </span>
+    );
+  }
+  if (sub.status === 'active' && isNotExpired) {
     return (
       <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.3)' }}>
         Active • {sub.plan.toUpperCase()}
       </span>
     );
   }
-  if (sub.status === 'trialing') {
+  if (sub.status === 'trialing' && isNotExpired) {
     return (
       <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(251, 191, 36, 0.12)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.25)' }}>
         Trialing ({sub.daysRemaining}d left)

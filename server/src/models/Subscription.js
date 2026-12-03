@@ -43,7 +43,7 @@ const subscriptionSchema = new mongoose.Schema(
     },
     billingCycle: {
       type: String,
-      enum: ['monthly', 'yearly'],
+      enum: ['monthly', 'yearly', 'custom'],
       default: 'monthly',
     },
     currentPeriodStart: {
@@ -73,6 +73,18 @@ const subscriptionSchema = new mongoose.Schema(
     isLifetime: {
       type: Boolean,
       default: false,
+    },
+    isManualGrant: {
+      type: Boolean,
+      default: false,
+    },
+    isCustomGrant: {
+      type: Boolean,
+      default: false,
+    },
+    customDays: {
+      type: Number,
+      default: null,
     },
     history: [paymentHistorySchema],
   },

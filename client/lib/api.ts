@@ -12,6 +12,16 @@ export function getApiBaseUrl(): string {
 
 export type ProjectAddPrivacy = 'anyone' | 'nobody' | 'request';
 
+export type AccessScope = 'all' | 'custom';
+export type AppPageKey =
+  | 'dashboard'
+  | 'projects'
+  | 'tasks'
+  | 'attendance'
+  | 'meetings'
+  | 'billing'
+  | 'settings';
+
 export interface User {
   _id: string;
   name: string;
@@ -26,6 +36,9 @@ export interface User {
   lastClockOutReportedIp?: string | null;
   projectAddPrivacy?: ProjectAddPrivacy;
   isSuperAdmin?: boolean;
+  accessScope?: AccessScope;
+  allowedPages?: AppPageKey[];
+  pageAccessOverride?: boolean;
   isActive?: boolean;
   createdAt: string;
 }
@@ -803,13 +816,16 @@ export interface Subscription {
   status: 'active' | 'trialing' | 'expired' | 'cancelled' | 'pending';
   amount: number;
   currency: string;
-  billingCycle: 'monthly' | 'yearly';
+  billingCycle: 'monthly' | 'yearly' | 'custom';
   currentPeriodStart: string;
   currentPeriodEnd: string;
   daysRemaining: number;
   isActive: boolean;
   cancelAtPeriodEnd: boolean;
   isLifetime?: boolean;
+  isManualGrant?: boolean;
+  isCustomGrant?: boolean;
+  customDays?: number | null;
   razorpayOrderId?: string | null;
   razorpayPaymentId?: string | null;
   history: SubscriptionPaymentHistory[];
@@ -1023,6 +1039,8 @@ export interface AdminMetrics {
     userId: string;
     userName?: string;
     userEmail?: string;
+    userAccessScope?: AccessScope;
+    userAllowedPages?: AppPageKey[];
   }>;
 }
 
@@ -1033,6 +1051,9 @@ export interface AdminUser {
   avatar: string | null;
   isActive: boolean;
   isSuperAdmin: boolean;
+  accessScope?: AccessScope;
+  allowedPages?: AppPageKey[];
+  pageAccessOverride?: boolean;
   isClockedIn: boolean;
   lastLogin?: string | null;
   lastClockIn?: string | null;
@@ -1194,15 +1215,24 @@ export const adminApi = {
   updateSubscription: (
     userId: string,
     data: {
-      action: 'custom_access' | 'grant_lifetime' | 'extend_trial' | 'set_plan' | 'expire' | 'reset_trial';
+      action: 'custom_access' | 'grant_lifetime' | 'extend_trial' | 'set_plan' | 'expire' | 'reset_trial' | 'page_access';
       plan?: 'free' | 'standard' | 'pro';
       status?: 'active' | 'trialing' | 'expired' | 'cancelled';
       days?: number;
       mode?: 'set_from_now' | 'add_days';
       isLifetime?: boolean;
       note?: string;
+      accessScope?: AccessScope;
+      allowedPages?: AppPageKey[];
     }
-  ) => patch<{ success: boolean; message: string; subscription: Subscription }>(`/admin/users/${userId}/subscription`, data),
+  ) => patch<{ success: boolean; message: string; subscription: Subscription | null; user?: User }>(`/admin/users/${userId}/subscription`, data),
+  updatePageAccess: (
+    userId: string,
+    data: {
+      accessScope: AccessScope;
+      allowedPages: AppPageKey[];
+    }
+  ) => patch<{ success: boolean; message: string; user: User }>(`/admin/users/${userId}/page-access`, data),
   toggleSuperAdmin: (userId: string, isSuperAdmin: boolean) =>
     patch<{ success: boolean; message: string; user: User }>(`/admin/users/${userId}/role`, { isSuperAdmin }),
   toggleUserStatus: (userId: string, isActive: boolean) =>

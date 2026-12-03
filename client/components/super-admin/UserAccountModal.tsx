@@ -2,6 +2,8 @@
 import { useState, useRef, useId } from 'react';
 import Link from 'next/link';
 import { AdminUser, AdminUserFullDetails } from '@/lib/api';
+import { ALL_APP_PAGES, getUserAllowedPages } from '@/lib/pageAccess';
+import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 import { getSubBadge } from './adminShared';
 import {
@@ -30,6 +32,7 @@ interface UserAccountModalProps {
   onOpenApiActivity: (userId: string, name: string) => void;
   onOpenAttendance?: (userId: string) => void;
   onCustomizeAccess: (u: AdminUser) => void;
+  onEditPageAccess?: (u: AdminUser) => void;
   onGrantLifetime: (u: AdminUser) => void;
   onToggleUserStatus: (u: AdminUser) => void;
   onDeleteUser: (u: AdminUser) => void;
@@ -45,6 +48,7 @@ export default function UserAccountModal({
   onOpenApiActivity,
   onOpenAttendance,
   onCustomizeAccess,
+  onEditPageAccess,
   onGrantLifetime,
   onToggleUserStatus,
   onDeleteUser,
@@ -66,6 +70,9 @@ export default function UserAccountModal({
     avatar: details.user.avatar,
     isActive: details.user.isActive !== false,
     isSuperAdmin: Boolean(details.user.isSuperAdmin),
+    accessScope: details.user.accessScope === 'custom' ? 'custom' : 'all',
+    allowedPages: getUserAllowedPages(details.user),
+    pageAccessOverride: Boolean(details.user.pageAccessOverride),
     isClockedIn: Boolean(details.user.isClockedIn),
     createdAt: details.user.createdAt,
     subscription: details.subscription,
@@ -279,8 +286,15 @@ export default function UserAccountModal({
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 12, marginBottom: 20 }}>
                   <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Current Plan</div>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginTop: 4 }}>
-                      {viewingUserDetails.subscription.plan.toUpperCase()} {viewingUserDetails.subscription.isLifetime ? '(VIP)' : ''}
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginTop: 4 }}>
+                      {(() => {
+                        const meta = getSubscriptionDisplayMeta(viewingUserDetails.subscription);
+                        if (meta.isLifetime) return 'Lifetime VIP (Admin Grant)';
+                        if (meta.isCustomGrant || meta.isManualGrant) {
+                          return `Custom Subscription (${meta.customDays || viewingUserDetails.subscription.daysRemaining}d)`;
+                        }
+                        return viewingUserDetails.subscription.plan.toUpperCase();
+                      })()}
                     </div>
                   </div>
                   <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
@@ -302,6 +316,78 @@ export default function UserAccountModal({
                     <div style={{ fontSize: 16, fontWeight: 700, color: '#4ade80', marginTop: 4 }}>
                       {viewingUserDetails.subscription.isLifetime ? 'Unlimited' : `${viewingUserDetails.subscription.daysRemaining} days`}
                     </div>
+                  </div>
+                </div>
+
+                {/* Page-Wise Access Summary */}
+                <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', marginBottom: 20 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+                        Page-Wise Access:{' '}
+                        <span style={{ color: viewingUserDetails.user.accessScope === 'custom' ? '#38bdf8' : '#4ade80' }}>
+                          {viewingUserDetails.user.accessScope === 'custom'
+                            ? `Custom (${getUserAllowedPages(viewingUserDetails.user).length}/${ALL_APP_PAGES.length} pages)`
+                            : 'Everything (All Pages)'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                        Controls which workspace pages this user can open after payment or on custom plans.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const match = users.find((u) => u._id === viewingUserDetails.user._id);
+                        const summary = match || buildSummaryAdminUser(viewingUserDetails);
+                        if (onEditPageAccess) {
+                          onEditPageAccess(summary);
+                        } else {
+                          onCustomizeAccess(summary);
+                        }
+                      }}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: 8,
+                        border: '1px solid rgba(56,189,248,0.35)',
+                        background: 'rgba(56,189,248,0.12)',
+                        color: '#38bdf8',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}
+                    >
+                      <SlidersHorizontal size={12} /> Change Page Access
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {(() => {
+                      const allowed = getUserAllowedPages(viewingUserDetails.user);
+                      return ALL_APP_PAGES.map((page) => {
+                        const enabled = allowed.includes(page.key);
+                        return (
+                          <span
+                            key={page.key}
+                            style={{
+                              fontSize: 11,
+                              padding: '3px 9px',
+                              borderRadius: 8,
+                              fontWeight: 600,
+                              background: enabled ? 'rgba(74, 222, 128, 0.12)' : 'rgba(255, 255, 255, 0.03)',
+                              color: enabled ? '#4ade80' : 'var(--text-muted)',
+                              border: enabled ? '1px solid rgba(74, 222, 128, 0.28)' : '1px solid rgba(255, 255, 255, 0.07)',
+                              textDecoration: enabled ? 'none' : 'line-through',
+                              opacity: enabled ? 1 : 0.65,
+                            }}
+                          >
+                            {page.label}
+                          </span>
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
 

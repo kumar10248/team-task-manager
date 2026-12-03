@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { TrashItem, TrashSummary, TrashItemType } from '@/lib/api';
 import { TRASH_TYPE_LABELS } from './adminShared';
 import { Search, ArchiveRestore, RotateCcw, Trash2 } from 'lucide-react';
@@ -10,7 +11,8 @@ interface TrashTabProps {
   trashTypeFilter: string;
   trashSearch: string;
   actionLoading: string | null;
-  onTrashTypeFilterChange: (type: string) => void;
+  onTrashTypeFilterChange?: (type: string) => void;
+  buildTrashTypeHref?: (type: string) => string;
   onTrashSearchChange: (val: string) => void;
   onRestoreItem: (item: TrashItem) => void;
   onPermanentDeleteItem: (item: TrashItem) => void;
@@ -24,6 +26,7 @@ export default function TrashTab({
   trashSearch,
   actionLoading,
   onTrashTypeFilterChange,
+  buildTrashTypeHref,
   onTrashSearchChange,
   onRestoreItem,
   onPermanentDeleteItem,
@@ -62,25 +65,69 @@ export default function TrashTab({
 
       {/* Trash Type Filters */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-        <button
-          type="button"
-          onClick={() => onTrashTypeFilterChange('all')}
-          style={{
-            background: trashTypeFilter === 'all' ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-            border: trashTypeFilter === 'all' ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
-            color: trashTypeFilter === 'all' ? '#fbbf24' : 'var(--text-secondary)',
-            borderRadius: 8,
-            padding: '5px 12px',
-            fontSize: 12,
-            fontWeight: 500,
-            cursor: 'pointer',
-          }}
-        >
-          All ({trashSummary?.total ?? trashItems.length})
-        </button>
+        {buildTrashTypeHref || !onTrashTypeFilterChange ? (
+          <Link
+            href={buildTrashTypeHref ? buildTrashTypeHref('all') : '/admin/trash'}
+            style={{
+              textDecoration: 'none',
+              background: trashTypeFilter === 'all' ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+              border: trashTypeFilter === 'all' ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
+              color: trashTypeFilter === 'all' ? '#fbbf24' : 'var(--text-secondary)',
+              borderRadius: 8,
+              padding: '5px 12px',
+              fontSize: 12,
+              fontWeight: 500,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+            }}
+          >
+            All ({trashSummary?.total ?? trashItems.length})
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onTrashTypeFilterChange('all')}
+            style={{
+              background: trashTypeFilter === 'all' ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+              border: trashTypeFilter === 'all' ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
+              color: trashTypeFilter === 'all' ? '#fbbf24' : 'var(--text-secondary)',
+              borderRadius: 8,
+              padding: '5px 12px',
+              fontSize: 12,
+              fontWeight: 500,
+              cursor: 'pointer',
+            }}
+          >
+            All ({trashSummary?.total ?? trashItems.length})
+          </button>
+        )}
         {(Object.keys(TRASH_TYPE_LABELS) as TrashItemType[]).map((t) => {
           const count = trashSummary?.byType?.[t] || 0;
           if (count === 0 && trashTypeFilter !== t) return null;
+          if (buildTrashTypeHref || !onTrashTypeFilterChange) {
+            return (
+              <Link
+                key={t}
+                href={buildTrashTypeHref ? buildTrashTypeHref(t) : `/admin/trash?type=${t}`}
+                style={{
+                  textDecoration: 'none',
+                  background: trashTypeFilter === t ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                  border: trashTypeFilter === t ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.06)',
+                  color: trashTypeFilter === t ? '#fbbf24' : 'var(--text-secondary)',
+                  borderRadius: 8,
+                  padding: '5px 12px',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                {TRASH_TYPE_LABELS[t].label} ({count})
+              </Link>
+            );
+          }
           return (
             <button
               key={t}

@@ -1,7 +1,8 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatTimeAgo } from '../lib/format.ts';
-import { fetchClientIp, tokenHelpers, authApi, dashboardApi } from '../lib/api.ts';
+import { fetchClientIp, tokenHelpers, authApi, dashboardApi, adminApi } from '../lib/api.ts';
+import { buildUrlWithParams } from '../lib/urlNav.ts';
 
 const origWindow = globalThis.window;
 const origFetch = globalThis.fetch;
@@ -159,5 +160,55 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
       requests[1].init.body,
       JSON.stringify({ allowedOfficeIps: ['192.168.1.0/24'], strictEnforcement: true })
     );
+  });
+
+  it('adminApi sends page-wise and Everything access payloads properly', async () => {
+    const requests = [];
+    globalThis.fetch = async (url, init = {}) => {
+      requests.push({ url: String(url), init });
+      return {
+        ok: true,
+        async json() {
+          return { success: true, user: { _id: 'u-1', accessScope: 'custom', allowedPages: ['projects'] } };
+        },
+      };
+    };
+
+    await adminApi.updatePageAccess('u-1', {
+      accessScope: 'custom',
+      allowedPages: ['projects', 'tasks'],
+    });
+    assert.ok(requests[0].url.endsWith('/api/admin/users/u-1/page-access'));
+    assert.equal(requests[0].init.method, 'PATCH');
+    assert.equal(
+      requests[0].init.body,
+      JSON.stringify({ accessScope: 'custom', allowedPages: ['projects', 'tasks'] })
+    );
+
+    await adminApi.updateSubscription('u-1', {
+      action: 'custom_access',
+      plan: 'pro',
+      status: 'active',
+      days: 30,
+      accessScope: 'all',
+      allowedPages: ['dashboard', 'projects', 'tasks', 'attendance', 'meetings', 'billing', 'settings'],
+    });
+    assert.ok(requests[1].url.endsWith('/api/admin/users/u-1/subscription'));
+    assert.equal(requests[1].init.method, 'PATCH');
+    assert.ok(requests[1].init.body.includes('"accessScope":"all"'));
+  });
+
+  it('buildUrlWithParams updates URL query params for tabs, filters, and pagination cleanly', () => {
+    const tabUrl = buildUrlWithParams('/projects/p1', 'priority=high&tab=board', { tab: 'cycles' });
+    assert.equal(tabUrl, '/projects/p1?priority=high&tab=cycles');
+
+    const clearedUrl = buildUrlWithParams('/projects/p1', 'priority=high&tab=cycles', {
+      priority: null,
+      tab: null,
+    });
+    assert.equal(clearedUrl, '/projects/p1');
+
+    const pageUrl = buildUrlWithParams('/admin/attendance', 'userId=u1&page=1', { page: 2 });
+    assert.equal(pageUrl, '/admin/attendance?userId=u1&page=2');
   });
 });

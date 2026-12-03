@@ -3,6 +3,8 @@ const path = require('path');
 const Razorpay = require('razorpay');
 const Subscription = require('../models/Subscription');
 const User = require('../models/User');
+const { ALL_PAGE_KEYS, hasPageAccess, hasManualPageGrant } = require('../utils/pageAccess');
+const { normalizeSubscriptionOutput } = require('../utils/subscriptionMeta');
 
 const PLANS = {
   free: {
@@ -114,6 +116,22 @@ const verifyProjectSubscription = async (projectId) => {
     };
   }
 
+  // Also allow workspace access if Super Admin granted page-wise project access without subscription
+  const grantedLeader = await User.findOne({
+    _id: { $in: leaderUserIds },
+    $or: [{ accessScope: 'custom' }, { pageAccessOverride: true }],
+  })
+    .select('name accessScope allowedPages pageAccessOverride')
+    .lean();
+
+  if (grantedLeader && hasManualPageGrant(grantedLeader) && hasPageAccess(grantedLeader, 'projects')) {
+    return {
+      hasActiveSubscription: true,
+      subscriberName: grantedLeader.name || 'Admin Page Access',
+      plan: 'page_access',
+    };
+  }
+
   return {
     hasActiveSubscription: false,
   };
@@ -165,6 +183,20 @@ const getProjectsSubscriptionMap = async (projectIds) => {
   }).select('user plan').lean();
 
   const activeUserSet = new Set(activeSubs.map((s) => s.user.toString()));
+
+  // Include leaders with explicit Super Admin page-wise access for projects
+  const grantedLeaders = await User.find({
+    _id: { $in: Array.from(allLeaderIds) },
+    $or: [{ accessScope: 'custom' }, { pageAccessOverride: true }],
+  })
+    .select('_id accessScope allowedPages pageAccessOverride')
+    .lean();
+
+  grantedLeaders.forEach((leader) => {
+    if (hasManualPageGrant(leader) && hasPageAccess(leader, 'projects')) {
+      activeUserSet.add(leader._id.toString());
+    }
+  });
 
   const resultMap = {};
   for (const pid of projectIds) {
@@ -248,7 +280,7 @@ const checkUserSubscriptionCoverage = async (userId) => {
   }
 
   return {
-    subscription: sub,
+    subscription: normalizeSubscriptionOutput(sub),
     isCoveredByAdmin,
     coveringAdminName,
     ownedProjectsCount,
@@ -505,6 +537,10 @@ exports.verifyPayment = async (req, res) => {
         amount: selectedPlan.price,
         currency: 'INR',
         billingCycle: 'monthly',
+        isLifetime: false,
+        isManualGrant: false,
+        isCustomGrant: false,
+        customDays: null,
         currentPeriodStart: now,
         currentPeriodEnd: periodEnd,
         razorpayOrderId: resolvedOrderId,
@@ -526,6 +562,15 @@ exports.verifyPayment = async (req, res) => {
       { upsert: true, new: true }
     );
 
+    // Unlock all pages automatically when user completes subscription payment
+    try {
+      await User.findByIdAndUpdate(req.user._id, {
+        accessScope: 'all',
+        allowedPages: [...ALL_PAGE_KEYS],
+        pageAccessOverride: false,
+      });
+    } catch {}
+
     // Send in-app notification
     try {
       require('./notification.controller').createNotification({
@@ -539,7 +584,7 @@ exports.verifyPayment = async (req, res) => {
     res.json({
       success: true,
       message: `🎉 Success! Your ${selectedPlan.name} is now active.`,
-      subscription: updatedSub,
+      subscription: normalizeSubscriptionOutput(updatedSub),
     });
   } catch (err) {
     console.error('Verify payment error:', err);
@@ -736,6 +781,11 @@ exports.handleWebhook = async (req, res) => {
             plan: selectedPlan.id,
             status: 'active',
             amount: selectedPlan.price,
+            billingCycle: 'monthly',
+            isLifetime: false,
+            isManualGrant: false,
+            isCustomGrant: false,
+            customDays: null,
             currentPeriodStart: now,
             currentPeriodEnd: periodEnd,
             razorpayPaymentId: payment.id,
@@ -752,6 +802,15 @@ exports.handleWebhook = async (req, res) => {
           },
           { upsert: true }
         );
+
+        // Unlock all pages automatically after verified webhook payment
+        try {
+          await User.findByIdAndUpdate(userId, {
+            accessScope: 'all',
+            allowedPages: [...ALL_PAGE_KEYS],
+            pageAccessOverride: false,
+          });
+        } catch {}
       }
     }
 

@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { authApi, subscriptionApi, tokenHelpers, fetchClientIp, User, Subscription } from './api';
+import type { ServerSessionPayload } from './serverApi';
 
 interface AuthContextValue {
   user: User | null;
@@ -18,19 +19,61 @@ interface AuthContextValue {
   setUser: (user: User) => void;
   setSubscription: (sub: Subscription | null) => void;
   refreshSubscription: () => Promise<Subscription | null>;
+  refreshUser: () => Promise<User | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser]                             = useState<User | null>(null);
-  const [subscription, setSubscription]             = useState<Subscription | null>(null);
-  const [isCoveredByAdmin, setIsCoveredByAdmin]     = useState<boolean>(false);
-  const [coveringAdminName, setCoveringAdminName]   = useState<string | null>(null);
-  const [ownedProjectsCount, setOwnedProjectsCount] = useState<number>(0);
-  const [isImpersonating, setIsImpersonating]       = useState<boolean>(false);
-  const [impersonator, setImpersonator]             = useState<{ _id: string; name: string; email: string } | null>(null);
-  const [loading, setLoading]                       = useState<boolean>(true);
+export function AuthProvider({
+  children,
+  initialSession = null,
+}: {
+  children: ReactNode;
+  initialSession?: ServerSessionPayload | null;
+}) {
+  const [user, setUser]                             = useState<User | null>(initialSession?.user || null);
+  const [subscription, setSubscription]             = useState<Subscription | null>(initialSession?.subscription || null);
+  const [isCoveredByAdmin, setIsCoveredByAdmin]     = useState<boolean>(Boolean(initialSession?.isCoveredByAdmin));
+  const [coveringAdminName, setCoveringAdminName]   = useState<string | null>(initialSession?.coveringAdminName || null);
+  const [ownedProjectsCount, setOwnedProjectsCount] = useState<number>(initialSession?.ownedProjectsCount || 0);
+  const [isImpersonating, setIsImpersonating]       = useState<boolean>(Boolean(initialSession?.isImpersonating));
+  const [impersonator, setImpersonator]             = useState<{ _id: string; name: string; email: string } | null>(initialSession?.impersonator || null);
+  const [loading, setLoading]                       = useState<boolean>(!initialSession);
+
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    try {
+      const d = await authApi.getMe();
+      if (d.success && d.user) {
+        setUser((prev) => {
+          if (
+            prev &&
+            prev._id === d.user._id &&
+            prev.accessScope === d.user.accessScope &&
+            prev.pageAccessOverride === d.user.pageAccessOverride &&
+            JSON.stringify(prev.allowedPages || []) === JSON.stringify(d.user.allowedPages || []) &&
+            prev.isActive === d.user.isActive &&
+            prev.isSuperAdmin === d.user.isSuperAdmin &&
+            prev.isClockedIn === d.user.isClockedIn
+          ) {
+            return prev;
+          }
+          return d.user;
+        });
+        setIsImpersonating(Boolean(d.isImpersonating));
+        setImpersonator(d.impersonator || null);
+        if (d.subscription) {
+          setSubscription(d.subscription);
+          setIsCoveredByAdmin(Boolean(d.isCoveredByAdmin));
+          setCoveringAdminName(d.coveringAdminName || null);
+          setOwnedProjectsCount(d.ownedProjectsCount || 0);
+        }
+        return d.user;
+      }
+    } catch {
+      // ignore transient network errors
+    }
+    return null;
+  }, []);
 
   const refreshSubscription = useCallback(async (): Promise<Subscription | null> => {
     try {
@@ -150,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser,
       setSubscription,
       refreshSubscription,
+      refreshUser,
     }}>
       {children}
     </AuthContext.Provider>

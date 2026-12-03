@@ -1,9 +1,12 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '../lib/auth-context';
 import { ToastProvider } from '../components/Toast';
 import { TimerProvider } from '../lib/timer-context';
 import { RealtimeProvider } from '../lib/realtime-context';
+import TopLoader from '../components/TopLoader';
+import { getServerSession } from '../lib/serverApi';
 
 export const metadata: Metadata = {
   title: 'TaskForge — Team Task Manager',
@@ -18,11 +21,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const initialSession = await getServerSession();
+
   return (
     <html lang="en">
       <body>
-        <AuthProvider>
+        <Suspense fallback={null}>
+          <TopLoader />
+        </Suspense>
+        <AuthProvider initialSession={initialSession}>
           <RealtimeProvider>
             <ToastProvider>
               <TimerProvider>
