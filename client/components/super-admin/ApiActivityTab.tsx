@@ -12,12 +12,14 @@ interface ApiActivityTabProps {
   activitySearch: string;
   activityMethod: string;
   activityStatus: string;
+  activityRange: '24h' | '7d' | 'all';
   activityUserFilter: { id: string; label: string } | null;
   onRefresh: () => void;
   onExportCSV: () => void;
   onSearchChange: (val: string) => void;
   onMethodChange: (val: string) => void;
   onStatusChange: (val: string) => void;
+  onRangeChange: (val: '24h' | '7d' | 'all') => void;
   onClearUserFilter: () => void;
   onPageChange: (nextPage: number) => void;
 }
@@ -32,15 +34,21 @@ export default function ApiActivityTab({
   activitySearch,
   activityMethod,
   activityStatus,
+  activityRange,
   activityUserFilter,
   onRefresh,
   onExportCSV,
   onSearchChange,
   onMethodChange,
   onStatusChange,
+  onRangeChange,
   onClearUserFilter,
   onPageChange,
 }: ApiActivityTabProps) {
+  const rangeLabel = activityRange === '24h' ? '24h' : activityRange === '7d' ? '7d' : 'All';
+  const matchingRequestsCount = activityStats?.totalMatching ?? activityTotalCount;
+  const uniqueIpsCount = activityStats?.uniqueIpsCount ?? activityStats?.uniqueIpsLast24h ?? 0;
+  const errorsCount = activityStats?.errorsCount ?? activityStats?.errorsLast24h ?? 0;
   return (
     <div
       className="tf-card-pad"
@@ -84,20 +92,37 @@ export default function ApiActivityTab({
         </div>
       </div>
 
-      {/* 24h KPI Summary Pills */}
+      {/* KPI Summary Pills (synchronized with active range & filters) */}
       {activityStats && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 12, marginBottom: 18 }}>
           <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Requests (24h)</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>{activityStats.totalLast24h.toLocaleString('en-IN')}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Matching Requests ({rangeLabel})
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
+              {matchingRequestsCount.toLocaleString('en-IN')}
+            </div>
+            {activityRange !== '24h' && (
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                {activityStats.totalLast24h.toLocaleString('en-IN')} in last 24h
+              </div>
+            )}
           </div>
           <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.2)' }}>
-            <div style={{ fontSize: 11, color: '#7dd3fc', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Unique IPs (24h)</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#38bdf8', marginTop: 2 }}>{activityStats.uniqueIpsLast24h}</div>
+            <div style={{ fontSize: 11, color: '#7dd3fc', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Unique IPs ({rangeLabel})
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#38bdf8', marginTop: 2 }}>
+              {uniqueIpsCount.toLocaleString('en-IN')}
+            </div>
           </div>
           <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.2)' }}>
-            <div style={{ fontSize: 11, color: '#fca5a5', textTransform: 'uppercase', letterSpacing: '0.05em' }}>4xx / 5xx Errors (24h)</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#f87171', marginTop: 2 }}>{activityStats.errorsLast24h}</div>
+            <div style={{ fontSize: 11, color: '#fca5a5', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              4xx / 5xx Errors ({rangeLabel})
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#f87171', marginTop: 2 }}>
+              {errorsCount.toLocaleString('en-IN')}
+            </div>
           </div>
           <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.2)' }}>
             <div style={{ fontSize: 11, color: '#86efac', textTransform: 'uppercase', letterSpacing: '0.05em' }}>TTL Auto-Retention</div>
@@ -140,6 +165,17 @@ export default function ApiActivityTab({
               User: {activityUserFilter.label} <X size={12} />
             </button>
           )}
+
+          <select
+            value={activityRange}
+            onChange={(e) => onRangeChange(e.target.value as '24h' | '7d' | 'all')}
+            aria-label="Time window"
+            style={{ width: 'auto', padding: '6px 10px', fontSize: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
+          >
+            <option value="all">All Retention ({activityStats?.retentionDays ?? 60}d)</option>
+            <option value="24h">Last 24 Hours</option>
+            <option value="7d">Last 7 Days</option>
+          </select>
 
           <select
             value={activityMethod}

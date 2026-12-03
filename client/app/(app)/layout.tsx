@@ -1,7 +1,8 @@
 'use client';
 import { useEffect } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
 import Sidebar from '@/components/Sidebar';
 import TrialExpiredPaywall from '@/components/TrialExpiredPaywall';
 import TrialBanner from '@/components/TrialBanner';
@@ -10,10 +11,22 @@ import ImpersonationBanner from '@/components/ImpersonationBanner';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, subscription, isCoveredByAdmin, loading, refreshSubscription } = useAuth();
+  const router = useRouter();
+  const { user, subscription, isCoveredByAdmin, isImpersonating, loading, refreshSubscription } = useAuth();
+
+  const isExclusiveAdmin = Boolean(user && !isImpersonating && isAuthorizedSuperAdminAccount(user));
+  const isAdminInspectingProject = Boolean(isExclusiveAdmin && /^\/projects\/[^/]+/.test(pathname || ''));
+  const shouldRedirectAdmin = Boolean(isExclusiveAdmin && !isAdminInspectingProject);
 
   // Pages & roles that are exempt from the paywall lock screen
-  const isExempt = pathname === '/billing' || pathname === '/settings' || pathname === '/super-admin' || Boolean(user?.isSuperAdmin);
+  const isExempt = pathname === '/billing' || pathname === '/settings' || Boolean(user?.isSuperAdmin);
+
+  // Route the Super Admin account straight to the dedicated standalone Admin Panel unless impersonating or inspecting a workspace
+  useEffect(() => {
+    if (!loading && shouldRedirectAdmin) {
+      router.replace('/admin');
+    }
+  }, [loading, shouldRedirectAdmin, router]);
 
   // Always refresh subscription on navigation to prevent stale cache
   useEffect(() => {
@@ -21,6 +34,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       refreshSubscription();
     }
   }, [pathname, user, refreshSubscription]);
+
+  if (!loading && shouldRedirectAdmin) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#050507', color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
+        Opening Super Admin Panel…
+      </div>
+    );
+  }
 
   // If user is an invited member covered by an active admin's subscription, they are NEVER blocked!
   if (isCoveredByAdmin) {

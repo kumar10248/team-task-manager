@@ -3,6 +3,7 @@ import { useState, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
 import { tokenHelpers } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { Zap, Eye, EyeOff } from 'lucide-react';
@@ -35,10 +36,10 @@ export default function SignupPage() {
   const [showPass, setShowPass]           = useState(false);
   const [showConfirm, setShowConfirm]     = useState(false);
 
-  // Force redirect to /dashboard if user has a valid token / is already authenticated
+  // Force redirect authenticated users to their appropriate destination
   useEffect(() => {
     if (!authLoading && user) {
-      router.replace('/dashboard');
+      router.replace(isAuthorizedSuperAdminAccount(user) ? '/admin' : '/dashboard');
     }
   }, [user, authLoading, router]);
 

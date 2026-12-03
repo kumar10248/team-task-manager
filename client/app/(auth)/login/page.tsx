@@ -3,6 +3,7 @@ import { useState, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
 import { tokenHelpers } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { Zap, Eye, EyeOff } from 'lucide-react';
@@ -17,10 +18,10 @@ export default function LoginPage() {
   const [loading, setLoading]   = useState(false);
   const [showPass, setShowPass] = useState(false);
 
-  // Force redirect to /dashboard if user has a valid token / is already authenticated
+  // Force redirect authenticated users to their appropriate destination
   useEffect(() => {
     if (!authLoading && user) {
-      router.replace('/dashboard');
+      router.replace(isAuthorizedSuperAdminAccount(user) ? '/admin' : '/dashboard');
     }
   }, [user, authLoading, router]);
 
@@ -28,8 +29,8 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      await login(form.email, form.password);
-      router.push('/dashboard');
+      const loggedInUser = await login(form.email, form.password);
+      router.replace(isAuthorizedSuperAdminAccount(loggedInUser) ? '/admin' : '/dashboard');
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Login failed', 'error');
     } finally {
@@ -48,7 +49,9 @@ export default function LoginPage() {
             </div>
           </Link>
           <h2 style={{ fontFamily:'Fraunces, serif', fontSize:24, color:'var(--text-primary)', marginBottom:8 }}>
-            {user ? 'Redirecting to Dashboard…' : 'Validating session…'}
+            {user
+              ? (isAuthorizedSuperAdminAccount(user) ? 'Redirecting to Super Admin Panel…' : 'Redirecting to Dashboard…')
+              : 'Validating session…'}
           </h2>
           <p style={{ color:'var(--text-secondary)', fontSize:14, fontFamily:'Outfit, sans-serif' }}>
             You are already logged in. Taking you to your workspace.

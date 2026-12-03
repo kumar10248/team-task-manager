@@ -329,7 +329,7 @@ exports.getMemberCandidates = async (req, res) => {
     }
 
     const { search } = req.query;
-    const filter = { isActive: true };
+    const filter = { isActive: true, isSuperAdmin: { $ne: true } };
 
     if (search && search.trim()) {
       const q = search.trim();

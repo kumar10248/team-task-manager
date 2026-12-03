@@ -28,6 +28,7 @@ interface UserAccountModalProps {
   onClose: () => void;
   onImpersonate: (userId: string, name: string) => void;
   onOpenApiActivity: (userId: string, name: string) => void;
+  onOpenAttendance?: (userId: string) => void;
   onCustomizeAccess: (u: AdminUser) => void;
   onGrantLifetime: (u: AdminUser) => void;
   onToggleUserStatus: (u: AdminUser) => void;
@@ -42,6 +43,7 @@ export default function UserAccountModal({
   onClose,
   onImpersonate,
   onOpenApiActivity,
+  onOpenAttendance,
   onCustomizeAccess,
   onGrantLifetime,
   onToggleUserStatus,
@@ -411,16 +413,28 @@ export default function UserAccountModal({
             {/* SUB-TAB 4: Attendance & Meetings */}
             {userDetailTab === 'attendance' && (
               <div>
-                <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-                  <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
-                    Current Shift: <strong style={{ color: viewingUserDetails.user.isClockedIn ? '#4ade80' : 'var(--text-muted)' }}>{viewingUserDetails.user.isClockedIn ? 'Clocked In' : 'Clocked Out'}</strong>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
+                      Current Shift: <strong style={{ color: viewingUserDetails.user.isClockedIn ? '#4ade80' : 'var(--text-muted)' }}>{viewingUserDetails.user.isClockedIn ? 'Clocked In' : 'Clocked Out'}</strong>
+                    </div>
+                    <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
+                      Recent Shifts: <strong style={{ color: 'var(--text-primary)' }}>{viewingUserDetails.attendance.totalLogs}</strong>
+                    </div>
+                    <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
+                      Logged Time: <strong style={{ color: '#38bdf8' }}>{Math.round(viewingUserDetails.attendance.totalWorkedMinutes / 60)}h {viewingUserDetails.attendance.totalWorkedMinutes % 60}m</strong>
+                    </div>
                   </div>
-                  <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
-                    Recent Shifts: <strong style={{ color: 'var(--text-primary)' }}>{viewingUserDetails.attendance.totalLogs}</strong>
-                  </div>
-                  <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 12 }}>
-                    Logged Time: <strong style={{ color: '#38bdf8' }}>{Math.round(viewingUserDetails.attendance.totalWorkedMinutes / 60)}h {viewingUserDetails.attendance.totalWorkedMinutes % 60}m</strong>
-                  </div>
+                  {onOpenAttendance && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAttendance(viewingUserDetails.user._id)}
+                      className="btn-ghost"
+                      style={{ padding: '7px 12px', fontSize: 12, color: '#2dd4bf', borderColor: 'rgba(45, 212, 191, 0.3)' }}
+                    >
+                      Open Full Attendance History →
+                    </button>
+                  )}
                 </div>
 
                 <h4 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px' }}>Recent Attendance Logs</h4>

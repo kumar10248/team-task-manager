@@ -11,9 +11,9 @@ interface AuthContextValue {
   isImpersonating: boolean;
   impersonator: { _id: string; name: string; email: string } | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   signup: (name: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: (redirectTo?: string) => void;
   exitImpersonation: () => Promise<void>;
   setUser: (user: User) => void;
   setSubscription: (sub: Subscription | null) => void;
@@ -89,11 +89,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshSubscription]);
 
-  const login = async (email: string, password: string): Promise<void> => {
+  const login = async (email: string, password: string): Promise<User> => {
     const d = await authApi.login({ email, password });
     tokenHelpers.set(d.token);
     setUser(d.user);
     refreshSubscription();
+    return d.user;
   };
 
   const signup = async (name: string, email: string, password: string): Promise<void> => {
@@ -103,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshSubscription();
   };
 
-  const logout = async (): Promise<void> => {
+  const logout = async (redirectTo = '/login'): Promise<void> => {
     try {
       await authApi.logout();
     } catch {
@@ -116,7 +117,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setCoveringAdminName(null);
       setIsImpersonating(false);
       setImpersonator(null);
-      window.location.href = '/login';
+      const target = typeof redirectTo === 'string' ? redirectTo : '/login';
+      window.location.href = target;
     }
   };
 
@@ -127,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(res.user);
       setIsImpersonating(false);
       setImpersonator(null);
-      window.location.href = '/super-admin';
+      window.location.href = '/admin';
     }
   };
 

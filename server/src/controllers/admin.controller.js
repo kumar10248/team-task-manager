@@ -15,7 +15,12 @@ const AttendanceLog = require('../models/AttendanceLog');
 const ApiActivityLog = require('../models/ApiActivityLog');
 const Subscription = require('../models/Subscription');
 const Notification = require('../models/Notification');
+const WorkspaceSetting = require('../models/WorkspaceSetting');
 const { permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
+const { getAllowedSuperAdminEmail, isAllowedSuperAdminEmail, isAuthorizedSuperAdmin } = require('../utils/superAdmin');
+const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/ip');
+const { emitAttendanceToTeam } = require('../utils/realtime');
+const { autoClockOutIfExceeded } = require('./auth.controller');
 
 /**
  * Helper: Permanently delete a user and clean up or reassign their references.
@@ -117,18 +122,22 @@ exports.getMetrics = async (req, res) => {
       trashSummary,
       allUsers,
     ] = await Promise.all([
-      User.countDocuments(),
+      User.countDocuments({ isSuperAdmin: { $ne: true }, email: { $ne: getAllowedSuperAdminEmail() } }),
       Project.countDocuments(),
       Task.countDocuments(),
       Meeting.countDocuments(),
       Subscription.find().lean(),
       countTrashItems(),
-      User.find().select('name email').setOptions({ includeDeleted: true }).lean(),
+      User.find().select('name email isSuperAdmin').setOptions({ includeDeleted: true }).lean(),
     ]);
 
     const userLookup = {};
+    const superAdminIds = new Set();
     allUsers.forEach((u) => {
       userLookup[u._id.toString()] = u;
+      if (u.isSuperAdmin || isAllowedSuperAdminEmail(u.email)) {
+        superAdminIds.add(u._id.toString());
+      }
     });
 
     let activeStandard = 0;
@@ -140,7 +149,11 @@ exports.getMetrics = async (req, res) => {
 
     const allHistory = [];
 
-    subscriptions.forEach((sub) => {
+    const regularSubscriptions = subscriptions.filter(
+      (sub) => !sub.user || !superAdminIds.has(sub.user.toString())
+    );
+
+    regularSubscriptions.forEach((sub) => {
       if (sub.isLifetime) {
         lifetime++;
         activeTotal++;
@@ -198,7 +211,7 @@ exports.getMetrics = async (req, res) => {
         trashCount: trashSummary.total,
         trashByType: trashSummary.byType,
         subscriptions: {
-          total: subscriptions.length,
+          total: regularSubscriptions.length,
           active: activeTotal,
           activeStandard,
           activePro,
@@ -223,7 +236,10 @@ exports.getUsers = async (req, res) => {
   try {
     const { search = '', status = 'all', plan = 'all', page = 1, limit = 50 } = req.query;
 
-    const query = {};
+    const query = {
+      isSuperAdmin: { $ne: true },
+      email: { $ne: getAllowedSuperAdminEmail() },
+    };
     if (search) {
       query.$or = [
         { name: { $regex: search, $options: 'i' } },
@@ -805,10 +821,17 @@ exports.toggleSuperAdmin = async (req, res) => {
     const { id } = req.params;
     const { isSuperAdmin } = req.body;
 
-    if (!isSuperAdmin) {
-      const targetUser = await User.findById(id);
-      if (!targetUser) return res.status(404).json({ success: false, message: 'User not found' });
+    const targetUser = await User.findById(id);
+    if (!targetUser) return res.status(404).json({ success: false, message: 'User not found' });
 
+    if (isSuperAdmin && !isAllowedSuperAdminEmail(targetUser.email)) {
+      return res.status(403).json({
+        success: false,
+        message: `Super Admin privileges are restricted exclusively to ${getAllowedSuperAdminEmail()}.`,
+      });
+    }
+
+    if (!isSuperAdmin) {
       if (targetUser.isSuperAdmin) {
         const superAdminCount = await User.countDocuments({ isSuperAdmin: true });
         if (superAdminCount <= 1) {
@@ -1339,7 +1362,7 @@ exports.impersonateUser = async (req, res) => {
     }
 
     const superAdmin = req.impersonator || req.user;
-    if (!superAdmin || !superAdmin.isSuperAdmin) {
+    if (!isAuthorizedSuperAdmin(superAdmin)) {
       return res.status(403).json({ success: false, message: 'Super Admin access required' });
     }
 
@@ -1381,8 +1404,8 @@ exports.impersonateUser = async (req, res) => {
 
 /**
  * GET /api/admin/activity
- * Lists every recorded API request with IP address, user, method, path, status, and duration.
- * Query: ?search=...&method=GET|POST|...&status=2xx|4xx|5xx&userId=...&page=1&limit=50
+ * Lists recorded API requests with IP address, user, method, path, status, and duration.
+ * Query: ?search=...&method=GET|POST|...&status=2xx|4xx|5xx&userId=...&range=24h|7d|all&page=1&limit=50
  */
 exports.getApiActivity = async (req, res) => {
   try {
@@ -1391,45 +1414,64 @@ exports.getApiActivity = async (req, res) => {
       method = 'ALL',
       status = 'all',
       userId = '',
+      range = 'all',
       page = 1,
       limit = 50,
     } = req.query;
 
-    const filter = {};
+    const baseFilter = {};
 
     if (method && method !== 'ALL') {
-      filter.method = String(method).toUpperCase();
+      baseFilter.method = String(method).toUpperCase();
     }
 
     if (status === '2xx') {
-      filter.statusCode = { $gte: 200, $lt: 300 };
+      baseFilter.statusCode = { $gte: 200, $lt: 300 };
     } else if (status === '4xx') {
-      filter.statusCode = { $gte: 400, $lt: 500 };
+      baseFilter.statusCode = { $gte: 400, $lt: 500 };
     } else if (status === '5xx') {
-      filter.statusCode = { $gte: 500 };
+      baseFilter.statusCode = { $gte: 500 };
     }
 
     if (userId && mongoose.Types.ObjectId.isValid(String(userId))) {
-      filter.user = userId;
+      baseFilter.user = new mongoose.Types.ObjectId(String(userId));
     }
 
     const q = String(search || '').trim();
     if (q) {
       const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$or = [
+      baseFilter.$or = [
         { path: regex },
         { ip: regex },
+        { serverIp: regex },
+        { clientReportedIp: regex },
         { userName: regex },
         { userEmail: regex },
         { outcomeMessage: regex },
       ];
     }
 
-    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-    const parsedLimit = Math.min(150, Math.max(10, parseInt(limit, 10) || 50));
-    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const nowMs = Date.now();
+    const since24h = new Date(nowMs - 24 * 60 * 60 * 1000);
+    const filter = { ...baseFilter };
+    if (range === '24h') {
+      filter.createdAt = { $gte: since24h };
+    } else if (range === '7d') {
+      filter.createdAt = { $gte: new Date(nowMs - 7 * 24 * 60 * 60 * 1000) };
+    }
 
-    const [logs, totalCount, totalLast24h, uniqueIps24h, errorsLast24h] = await Promise.all([
+    const parsedLimit = Math.min(150, Math.max(10, parseInt(limit, 10) || 50));
+    const totalCount = await ApiActivityLog.countDocuments(filter);
+    const totalPages = Math.max(1, Math.ceil(totalCount / parsedLimit));
+    const parsedPage = Math.min(totalPages, Math.max(1, parseInt(page, 10) || 1));
+
+    const errorFilter = filter.statusCode
+      ? status === '2xx'
+        ? null
+        : filter
+      : { ...filter, statusCode: { $gte: 400 } };
+
+    const [logs, totalLast24h, uniqueIpAgg, matchingErrors] = await Promise.all([
       ApiActivityLog.find(filter)
         .populate('user', 'name email avatar isSuperAdmin')
         .populate('impersonatedBy', 'name email')
@@ -1437,11 +1479,18 @@ exports.getApiActivity = async (req, res) => {
         .skip((parsedPage - 1) * parsedLimit)
         .limit(parsedLimit)
         .lean(),
-      ApiActivityLog.countDocuments(filter),
-      ApiActivityLog.countDocuments({ createdAt: { $gte: since24h } }),
-      ApiActivityLog.distinct('ip', { createdAt: { $gte: since24h }, ip: { $ne: null } }),
-      ApiActivityLog.countDocuments({ createdAt: { $gte: since24h }, statusCode: { $gte: 400 } }),
+      ApiActivityLog.countDocuments({ ...baseFilter, createdAt: { $gte: since24h } }),
+      ApiActivityLog.aggregate([
+        { $match: filter },
+        { $project: { effectiveIp: { $ifNull: ['$serverIp', '$ip'] } } },
+        { $match: { effectiveIp: { $nin: [null, ''] } } },
+        { $group: { _id: '$effectiveIp' } },
+        { $count: 'count' },
+      ]),
+      errorFilter ? ApiActivityLog.countDocuments(errorFilter) : Promise.resolve(0),
     ]);
+
+    const uniqueIpsCount = uniqueIpAgg[0]?.count || 0;
 
     res.json({
       success: true,
@@ -1449,16 +1498,341 @@ exports.getApiActivity = async (req, res) => {
       totalCount,
       page: parsedPage,
       limit: parsedLimit,
-      totalPages: Math.max(1, Math.ceil(totalCount / parsedLimit)),
+      totalPages,
       stats: {
+        range: range === '24h' || range === '7d' ? range : 'all',
+        totalMatching: totalCount,
         totalLast24h,
-        uniqueIpsLast24h: uniqueIps24h.length,
-        errorsLast24h,
+        uniqueIpsCount,
+        uniqueIpsLast24h: uniqueIpsCount,
+        errorsCount: matchingErrors,
+        errorsLast24h: matchingErrors,
         retentionDays: ApiActivityLog.API_ACTIVITY_TTL_DAYS || 60,
       },
     });
   } catch (err) {
     console.error('Admin getApiActivity error:', err);
     res.status(500).json({ success: false, message: 'Failed to load API activity logs' });
+  }
+};
+
+function escapeAttendanceRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * GET /api/admin/attendance
+ * Platform-wide user attendance shifts, live clocked-in status, and global IP policy evaluation.
+ */
+exports.getAttendance = async (req, res) => {
+  try {
+    const {
+      userId = '',
+      search = '',
+      startDate = '',
+      endDate = '',
+      type = 'all',
+      page: rawPage = 1,
+      limit: rawLimit = 25,
+    } = req.query;
+
+    const regularUserFilter = {
+      isSuperAdmin: { $ne: true },
+      email: { $ne: getAllowedSuperAdminEmail() },
+    };
+
+    const allRegularUsers = await User.find(regularUserFilter)
+      .select('name email avatar isActive isClockedIn lastClockIn lastClockOut lastClockInIp lastClockInReportedIp lastClockOutIp lastClockOutReportedIp')
+      .sort({ isClockedIn: -1, name: 1 })
+      .lean();
+
+    // Auto-close any stale open shifts (> 14h)
+    const staleThreshold = new Date(Date.now() - 14 * 60 * 60 * 1000);
+    const expiredIds = allRegularUsers
+      .filter((u) => u.isClockedIn && u.lastClockIn && new Date(u.lastClockIn) < staleThreshold)
+      .map((u) => u._id);
+
+    if (expiredIds.length > 0) {
+      const expiredDocs = await User.find({ _id: { $in: expiredIds } });
+      for (const doc of expiredDocs) {
+        await autoClockOutIfExceeded(doc);
+      }
+    }
+
+    const refreshedUsers =
+      expiredIds.length > 0
+        ? await User.find(regularUserFilter)
+            .select('name email avatar isActive isClockedIn lastClockIn lastClockOut lastClockInIp lastClockInReportedIp lastClockOutIp lastClockOutReportedIp')
+            .sort({ isClockedIn: -1, name: 1 })
+            .lean()
+        : allRegularUsers;
+
+    const regularUserIds = refreshedUsers.map((u) => u._id);
+
+    const logQuery = { user: { $in: regularUserIds } };
+    const selectedUserId = String(userId || '').trim();
+    if (selectedUserId && mongoose.Types.ObjectId.isValid(selectedUserId)) {
+      logQuery.user = new mongoose.Types.ObjectId(selectedUserId);
+    }
+
+    if (type === 'auto') {
+      logQuery.autoClockedOut = true;
+    } else if (type === 'standard') {
+      logQuery.autoClockedOut = { $ne: true };
+    }
+
+    const startStr = String(startDate || '').trim();
+    const endStr = String(endDate || '').trim();
+    if (startStr || endStr) {
+      const clockInFilter = {};
+      if (startStr) {
+        const parsedStart = new Date(startStr);
+        if (!Number.isNaN(parsedStart.getTime())) clockInFilter.$gte = parsedStart;
+      }
+      if (endStr) {
+        const parsedEnd = new Date(endStr);
+        if (!Number.isNaN(parsedEnd.getTime())) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
+            parsedEnd.setUTCHours(23, 59, 59, 999);
+          }
+          clockInFilter.$lte = parsedEnd;
+        }
+      }
+      if (Object.keys(clockInFilter).length > 0) {
+        logQuery.clockIn = clockInFilter;
+      }
+    }
+
+    const searchRaw = String(search || '').trim();
+    let liveUsersFiltered = refreshedUsers;
+    if (selectedUserId && mongoose.Types.ObjectId.isValid(selectedUserId)) {
+      liveUsersFiltered = liveUsersFiltered.filter((u) => u._id.toString() === selectedUserId);
+    }
+
+    if (searchRaw) {
+      const regex = new RegExp(escapeAttendanceRegex(searchRaw), 'i');
+      const matchingUsers = refreshedUsers.filter(
+        (u) =>
+          regex.test(u.name || '') ||
+          regex.test(u.email || '') ||
+          regex.test(u.lastClockInIp || '') ||
+          regex.test(u.lastClockOutIp || '') ||
+          regex.test(u.lastClockInReportedIp || '') ||
+          regex.test(u.lastClockOutReportedIp || '')
+      );
+      liveUsersFiltered = matchingUsers;
+      const matchingIds = matchingUsers.map((u) => u._id);
+
+      const orClauses = [
+        { clockInIp: regex },
+        { clockOutIp: regex },
+        { clockInReportedIp: regex },
+        { clockOutReportedIp: regex },
+      ];
+      if (matchingIds.length > 0) {
+        orClauses.push({ user: { $in: matchingIds } });
+      }
+      logQuery.$or = orClauses;
+    }
+
+    const limit = Math.min(100, Math.max(10, parseInt(String(rawLimit), 10) || 25));
+    const total = await AttendanceLog.countDocuments(logQuery);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(totalPages, Math.max(1, parseInt(String(rawPage), 10) || 1));
+
+    const [rawLogs, setting, summaryAgg, autoCount] = await Promise.all([
+      AttendanceLog.find(logQuery)
+        .populate('user', 'name email avatar isActive')
+        .sort({ clockIn: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      WorkspaceSetting.findOne({ key: 'global' }).lean(),
+      AttendanceLog.aggregate([
+        { $match: logQuery },
+        { $group: { _id: null, totalMinutes: { $sum: '$durationMinutes' } } },
+      ]),
+      AttendanceLog.countDocuments({ ...logQuery, autoClockedOut: true }),
+    ]);
+
+    const allowedOfficeIps = Array.isArray(setting?.allowedOfficeIps) ? setting.allowedOfficeIps : [];
+    const strictEnforcement = Boolean(setting?.strictEnforcement);
+
+    const logs = rawLogs.map((log) => {
+      const inEval = log.clockInIp ? evaluateIpPolicy(log.clockInIp, allowedOfficeIps) : { allowed: null };
+      const outEval = log.clockOutIp ? evaluateIpPolicy(log.clockOutIp, allowedOfficeIps) : { allowed: null };
+      return {
+        ...log,
+        clockInPolicyAllowed: inEval.allowed,
+        clockOutPolicyAllowed: outEval.allowed,
+      };
+    });
+
+    const liveUsers = liveUsersFiltered.map((u) => {
+      const activeIp = u.isClockedIn ? u.lastClockInIp : u.lastClockOutIp;
+      const evalRes = activeIp ? evaluateIpPolicy(activeIp, allowedOfficeIps) : { allowed: null };
+      return {
+        ...u,
+        policyAllowed: evalRes.allowed,
+      };
+    });
+
+    const currentlyClockedInCount = refreshedUsers.filter((u) => u.isClockedIn).length;
+
+    res.json({
+      success: true,
+      logs,
+      liveUsers,
+      usersDirectory: refreshedUsers.map((u) => ({
+        _id: u._id,
+        name: u.name,
+        email: u.email,
+        isClockedIn: Boolean(u.isClockedIn),
+      })),
+      summary: {
+        totalLogs: total,
+        totalMinutes: summaryAgg?.[0]?.totalMinutes || 0,
+        currentlyClockedInCount,
+        autoClockOutCount: autoCount,
+      },
+      policy: {
+        allowedOfficeIps,
+        strictEnforcement,
+        updatedAt: setting?.updatedAt || null,
+        canManage: true,
+      },
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+    });
+  } catch (err) {
+    console.error('Admin getAttendance error:', err);
+    res.status(500).json({ success: false, message: 'Failed to fetch platform attendance logs' });
+  }
+};
+
+/**
+ * PUT /api/admin/attendance/policy
+ * Updates global workspace office IP / CIDR rules from Admin Panel.
+ */
+exports.updateAttendancePolicy = async (req, res) => {
+  try {
+    const rawList = Array.isArray(req.body?.allowedOfficeIps) ? req.body.allowedOfficeIps : [];
+    const strictEnforcement = Boolean(req.body?.strictEnforcement);
+
+    const normalizedList = [];
+    const invalidEntries = [];
+    for (const entry of rawList) {
+      if (typeof entry !== 'string' || !entry.trim()) continue;
+      const normalized = normalizeIpRule(entry);
+      if (!normalized) {
+        invalidEntries.push(entry.trim());
+      } else if (!normalizedList.includes(normalized)) {
+        normalizedList.push(normalized);
+      }
+    }
+
+    if (invalidEntries.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid IP or CIDR entry: ${invalidEntries.join(', ')}`,
+      });
+    }
+
+    const updated = await WorkspaceSetting.findOneAndUpdate(
+      { key: 'global' },
+      {
+        key: 'global',
+        allowedOfficeIps: normalizedList,
+        strictEnforcement,
+        updatedBy: req.user._id,
+      },
+      { upsert: true, new: true }
+    ).lean();
+
+    res.json({
+      success: true,
+      policy: {
+        allowedOfficeIps: updated?.allowedOfficeIps || normalizedList,
+        strictEnforcement: Boolean(updated?.strictEnforcement ?? strictEnforcement),
+        updatedAt: updated?.updatedAt || new Date(),
+        canManage: true,
+      },
+    });
+  } catch (err) {
+    console.error('Admin updateAttendancePolicy error:', err);
+    res.status(500).json({ success: false, message: 'Failed to update attendance IP policy' });
+  }
+};
+
+/**
+ * POST /api/admin/attendance/users/:id/force-clockout
+ * Super Admin ends an active shift on behalf of a user and records the AttendanceLog entry.
+ */
+exports.forceClockOutUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid user ID' });
+    }
+
+    const targetUser = await User.findById(id);
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (!targetUser.isClockedIn) {
+      return res.status(400).json({ success: false, message: `${targetUser.name} is not currently clocked in` });
+    }
+
+    const MAX_SHIFT_MINUTES = 14 * 60;
+    const MAX_SHIFT_MS = MAX_SHIFT_MINUTES * 60 * 1000;
+    const { serverIp, clientReportedIp } = resolveIpPair(req);
+
+    const now = new Date();
+    let clockOutTime = now;
+
+    if (targetUser.lastClockIn) {
+      const clockInTime = new Date(targetUser.lastClockIn);
+      const rawMinutes = Math.floor((now.getTime() - clockInTime.getTime()) / 60000);
+      const isCapped = rawMinutes > MAX_SHIFT_MINUTES;
+      const durationMinutes = isCapped ? MAX_SHIFT_MINUTES : Math.max(0, rawMinutes);
+      clockOutTime = isCapped ? new Date(clockInTime.getTime() + MAX_SHIFT_MS) : now;
+
+      await AttendanceLog.create({
+        user: targetUser._id,
+        clockIn: clockInTime,
+        clockOut: clockOutTime,
+        durationMinutes,
+        clockInIp: targetUser.lastClockInIp || null,
+        clockInReportedIp: targetUser.lastClockInReportedIp || null,
+        clockOutIp: serverIp,
+        clockOutReportedIp: clientReportedIp,
+        autoClockedOut: isCapped,
+      });
+    }
+
+    targetUser.isClockedIn = false;
+    targetUser.lastClockOut = clockOutTime;
+    targetUser.lastClockOutIp = serverIp;
+    targetUser.lastClockOutReportedIp = clientReportedIp;
+    await targetUser.save({ validateBeforeSave: false });
+
+    void emitAttendanceToTeam(targetUser._id, 'attendance:updated', {
+      isClockedIn: false,
+      forcedByAdmin: true,
+    });
+
+    res.json({
+      success: true,
+      message: `Clocked out ${targetUser.name} successfully.`,
+      user: targetUser.toPublicJSON(),
+    });
+  } catch (err) {
+    console.error('Admin forceClockOutUser error:', err);
+    res.status(500).json({ success: false, message: 'Failed to clock out user' });
   }
 };

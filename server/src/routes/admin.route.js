@@ -10,6 +10,9 @@ router.use(requireSuperAdmin);
 
 router.get('/metrics', adminController.getMetrics);
 router.get('/activity', adminController.getApiActivity);
+router.get('/attendance', adminController.getAttendance);
+router.put('/attendance/policy', adminController.updateAttendancePolicy);
+router.post('/attendance/users/:id/force-clockout', adminController.forceClockOutUser);
 
 // User directory, full account inspection, custom subscription access, role & deletion
 router.get('/users', adminController.getUsers);

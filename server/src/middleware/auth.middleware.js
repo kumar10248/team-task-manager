@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { JWT_SECRET } = require('../config/jwt');
+const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 
 /**
  * protect — verifies JWT and attaches req.user.
@@ -34,7 +35,7 @@ exports.protect = async (req, res, next) => {
     let impersonator = null;
     if (decoded.impersonatedBy) {
       impersonator = await User.findById(decoded.impersonatedBy);
-      if (!impersonator || !impersonator.isActive || !impersonator.isSuperAdmin) {
+      if (!impersonator || !impersonator.isActive || !isAuthorizedSuperAdmin(impersonator)) {
         return res.status(401).json({
           success: false,
           message: 'Impersonation session expired or unauthorized.',

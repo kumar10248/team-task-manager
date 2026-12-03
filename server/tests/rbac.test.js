@@ -63,15 +63,21 @@ describe('RBAC & Authentication Middleware', () => {
     assert.equal(unauth.statusCode, 401);
 
     const regularUser = await runHandler(requireSuperAdmin, {
-      user: { _id: 'u-1', isSuperAdmin: false },
+      user: { _id: 'u-1', email: 'member@example.com', isSuperAdmin: false },
     });
     assert.equal(regularUser.statusCode, 403);
     assert.match(regularUser.body.message, /Super Admin privileges required/i);
 
+    const unauthorizedAdminFlag = await runHandler(requireSuperAdmin, {
+      user: { _id: 'u-2', email: 'harshay.131@gmail.com', isSuperAdmin: true },
+    });
+    assert.equal(unauthorizedAdminFlag.statusCode, 403);
+    assert.match(unauthorizedAdminFlag.body.message, /Super Admin privileges required/i);
+
     let passed = false;
     const superAdmin = await runHandler(
       [requireSuperAdmin, (req, res) => { passed = true; res.status(200).json({ ok: true }); }],
-      { user: { _id: 'sa-1', isSuperAdmin: true } }
+      { user: { _id: 'sa-1', email: 'kdevashish25@gmail.com', isSuperAdmin: true } }
     );
     assert.equal(superAdmin.statusCode, 200);
     assert.equal(passed, true);

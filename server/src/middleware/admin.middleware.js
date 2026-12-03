@@ -1,8 +1,8 @@
-const User = require('../models/User');
+const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 
 /**
  * requireSuperAdmin middleware
- * Verifies that the authenticated user has isSuperAdmin === true.
+ * Verifies that the authenticated user has isSuperAdmin === true and matches the designated Super Admin email.
  * Enforces strict authorization without dynamic runtime promotion side-effects.
  */
 exports.requireSuperAdmin = async (req, res, next) => {
@@ -11,7 +11,7 @@ exports.requireSuperAdmin = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Authentication required' });
     }
 
-    if (req.user.isSuperAdmin) {
+    if (isAuthorizedSuperAdmin(req.user)) {
       return next();
     }
 

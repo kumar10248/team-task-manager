@@ -8,7 +8,7 @@ import { useRealtimeEvent } from '../lib/realtime-context';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Settings, LogOut,
-  Zap, Bell, LucideIcon, Search, Video, CreditCard, Crown,
+  Zap, Bell, LucideIcon, Search, Video, CreditCard,
   Sparkles, ArrowRight, Menu, X, Clock
 } from 'lucide-react';
 import NotificationsPanel from './NotificationsPanel';
@@ -216,28 +216,6 @@ export default function Sidebar() {
           );
         })}
 
-        {/* Super Admin Panel link (Visible to Super Admins) */}
-        {user?.isSuperAdmin && (
-          <Link href="/super-admin" onClick={() => isDrawer && setMobileOpen(false)} style={{ textDecoration: 'none', marginTop: 10 }}>
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px',
-              borderRadius: 10, cursor: 'pointer', transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-              background: pathname === '/super-admin' ? 'rgba(251, 191, 36, 0.15)' : 'rgba(251, 191, 36, 0.05)',
-              color: pathname === '/super-admin' ? '#fbbf24' : 'var(--text-secondary)',
-              fontFamily: 'Outfit, sans-serif', fontSize: 14, fontWeight: 500,
-              border: pathname === '/super-admin' ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(251, 191, 36, 0.15)',
-              boxShadow: pathname === '/super-admin' ? '0 0 15px rgba(251, 191, 36, 0.2)' : 'none',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Crown size={18} color="#fbbf24" />
-                <span style={{ color: pathname === '/super-admin' ? '#fbbf24' : 'var(--text-primary)' }}>Super Admin</span>
-              </div>
-              <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 10, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', fontWeight: 700 }}>
-                VIP
-              </span>
-            </div>
-          </Link>
-        )}
       </nav>
 
       {/* Persistent Free Trial Card */}
@@ -390,7 +368,7 @@ export default function Sidebar() {
           </button>
         </div>
 
-        <button className="btn-ghost" style={{ width:'100%', justifyContent:'center', padding:'10px', fontSize:13 }} onClick={logout}>
+        <button className="btn-ghost" style={{ width:'100%', justifyContent:'center', padding:'10px', fontSize:13 }} onClick={() => logout()}>
           <LogOut size={16} /> Logout
         </button>
       </div>

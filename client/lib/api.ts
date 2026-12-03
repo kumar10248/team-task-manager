@@ -1122,16 +1122,52 @@ export interface AdminActivityResponse {
   limit: number;
   totalPages: number;
   stats: {
+    range?: '24h' | '7d' | 'all';
+    totalMatching?: number;
     totalLast24h: number;
+    uniqueIpsCount?: number;
     uniqueIpsLast24h: number;
+    errorsCount?: number;
     errorsLast24h: number;
     retentionDays?: number;
   };
 }
 
+export interface AdminAttendanceResponse {
+  success: boolean;
+  logs: AttendanceLog[];
+  liveUsers: Array<TeamAttendanceMember & { isActive?: boolean }>;
+  usersDirectory: Array<{ _id: string; name: string; email: string; isClockedIn: boolean }>;
+  summary: {
+    totalLogs: number;
+    totalMinutes: number;
+    currentlyClockedInCount: number;
+    autoClockOutCount: number;
+  };
+  policy: AttendancePolicy;
+  pagination: AttendancePagination;
+}
+
 export const adminApi = {
   getMetrics: () => get<{ success: boolean; metrics: AdminMetrics }>('/admin/metrics'),
-  getActivity: (params: { search?: string; method?: string; status?: string; userId?: string; page?: number; limit?: number } = {}) => {
+  getAttendance: (params: { userId?: string; search?: string; startDate?: string; endDate?: string; type?: 'all' | 'standard' | 'auto'; page?: number; limit?: number } = {}) => {
+    const cleanParams: Record<string, string> = {};
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v) !== '') {
+        cleanParams[k] = String(v);
+      }
+    });
+    const qs = new URLSearchParams(cleanParams).toString();
+    return get<AdminAttendanceResponse>(`/admin/attendance${qs ? `?${qs}` : ''}`);
+  },
+  updateAttendancePolicy: (data: { allowedOfficeIps: string[]; strictEnforcement: boolean }) =>
+    request<{ success: boolean; policy: AttendancePolicy }>('/admin/attendance/policy', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  forceClockOutUser: (userId: string) =>
+    post<{ success: boolean; message: string; user: User }>(`/admin/attendance/users/${userId}/force-clockout`, {}),
+  getActivity: (params: { search?: string; method?: string; status?: string; userId?: string; range?: '24h' | '7d' | 'all'; page?: number; limit?: number } = {}) => {
     const cleanParams: Record<string, string> = {};
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && String(v) !== '') {

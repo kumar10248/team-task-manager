@@ -15,6 +15,7 @@ const { checkUserSubscriptionCoverage } = require('./subscription.controller');
 const { sendPasswordResetEmail } = require('../utils/email');
 const { cloudinary, getCloudinary, isConfigured: isCloudinaryConfigured } = require('../config/cloudinary');
 const { JWT_SECRET } = require('../config/jwt');
+const { isAllowedSuperAdminEmail } = require('../utils/superAdmin');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -46,34 +47,24 @@ const sendTokenResponse = (user, statusCode, res) => {
 };
 
 /**
- * Safe Super Admin Bootstrapper
- * Prevents race conditions and unintended privilege escalation.
- * In production, strictly requires user.email to match INITIAL_SUPER_ADMIN_EMAIL.
- * In development, atomically designates the earliest created user if no admin exists.
+ * Safe Super Admin Enforcer
+ * Only permits Super Admin privileges for the configured SUPER_ADMIN_EMAIL.
+ * Never promotes arbitrary users, and revokes stale isSuperAdmin flags on unauthorized emails.
  */
 async function bootstrapSuperAdminIfNeeded(user) {
-  if (!user || user.isSuperAdmin) return user;
+  if (!user) return user;
 
-  const superAdminCount = await User.countDocuments({ isSuperAdmin: true });
-  if (superAdminCount > 0) return user;
-
-  const configuredAdminEmail = (process.env.INITIAL_SUPER_ADMIN_EMAIL || process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
-
-  if (configuredAdminEmail) {
-    if (user.email && user.email.toLowerCase() === configuredAdminEmail) {
+  if (isAllowedSuperAdminEmail(user.email)) {
+    if (!user.isSuperAdmin) {
       await User.findByIdAndUpdate(user._id, { isSuperAdmin: true });
       user.isSuperAdmin = true;
     }
     return user;
   }
 
-  // In local development/test only: promote first created account if no admin is configured
-  if (process.env.NODE_ENV !== 'production') {
-    const firstUser = await User.findOne().sort({ createdAt: 1 }).select('_id');
-    if (firstUser && firstUser._id.toString() === user._id.toString()) {
-      await User.findByIdAndUpdate(user._id, { isSuperAdmin: true });
-      user.isSuperAdmin = true;
-    }
+  if (user.isSuperAdmin) {
+    await User.findByIdAndUpdate(user._id, { isSuperAdmin: false });
+    user.isSuperAdmin = false;
   }
 
   return user;
@@ -289,8 +280,8 @@ exports.getMe = async (req, res) => {
       user = await autoClockOutIfExceeded(user);
     }
 
-    // Secure auto-bootstrap if eligible (skip when impersonating)
-    if (!req.impersonator && !user.isSuperAdmin) {
+    // Secure Super Admin enforcement on session check (skip when impersonating)
+    if (!req.impersonator) {
       await bootstrapSuperAdminIfNeeded(user);
     }
 

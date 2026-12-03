@@ -178,7 +178,7 @@ exports.createMeeting = async (req, res) => {
         });
       } else {
         const User = require('../models/User');
-        const allUsers = await User.find({ isActive: true }).select('_id').lean();
+        const allUsers = await User.find({ isActive: true, isSuperAdmin: { $ne: true } }).select('_id').lean();
         allUsers.forEach((u) => {
           if (!finalParticipants.some((p) => p && p.toString() === u._id.toString())) {
             finalParticipants.push(u._id);
@@ -254,7 +254,7 @@ exports.getTeammates = async (req, res) => {
 
     // If still just 1 user, include all active users in system
     if (userMap.size <= 1) {
-      const allUsers = await User.find({ isActive: true })
+      const allUsers = await User.find({ isActive: true, isSuperAdmin: { $ne: true } })
         .select('name email avatar isClockedIn')
         .lean();
       allUsers.forEach((u) => userMap.set(u._id.toString(), u));

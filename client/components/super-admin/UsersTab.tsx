@@ -1,4 +1,5 @@
 'use client';
+import { isAuthorizedSuperAdminEmail } from '@/lib/adminConfig';
 import { AdminUser } from '@/lib/api';
 import { getSubBadge } from './adminShared';
 import {
@@ -304,22 +305,31 @@ export default function UsersTab({
                       {u.isActive !== false ? <Ban size={12} /> : <UserCheck size={12} />}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => onToggleSuperAdmin(u)}
-                      disabled={actionLoading === u._id}
-                      title={u.isSuperAdmin ? 'Remove Super Admin role' : 'Grant Super Admin role'}
-                      style={{
-                        background: 'none',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        borderRadius: 8,
-                        padding: '6px 8px',
-                        color: u.isSuperAdmin ? '#fbbf24' : 'var(--text-muted)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <ShieldCheck size={12} />
-                    </button>
+                    {(u.isSuperAdmin || isAuthorizedSuperAdminEmail(u.email)) && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleSuperAdmin(u)}
+                        disabled={actionLoading === u._id || u._id === currentUserId}
+                        title={
+                          u._id === currentUserId
+                            ? 'Exclusive Super Admin account'
+                            : u.isSuperAdmin
+                            ? 'Remove Super Admin role'
+                            : 'Restore Super Admin role'
+                        }
+                        style={{
+                          background: 'none',
+                          border: '1px solid rgba(255, 255, 255, 0.08)',
+                          borderRadius: 8,
+                          padding: '6px 8px',
+                          color: u.isSuperAdmin ? '#fbbf24' : 'var(--text-muted)',
+                          cursor: actionLoading === u._id || u._id === currentUserId ? 'not-allowed' : 'pointer',
+                          opacity: u._id === currentUserId ? 0.5 : 1,
+                        }}
+                      >
+                        <ShieldCheck size={12} />
+                      </button>
+                    )}
 
                     <button
                       type="button"

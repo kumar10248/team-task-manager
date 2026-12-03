@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
+import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
 import { projectsApi, tasksApi, meetingsApi, generateTaskForgeRoomUrl, cyclesApi, modulesApi, docsApi, intakeApi } from '@/lib/api';
 import type {
   Project, ProjectMember, Task, TaskStatus, TaskPriority, ChecklistItem,
@@ -51,6 +52,7 @@ const MeetingsTab = dynamic(() => import('@/components/project/MeetingsTab'), { 
 const TaskFormModal = dynamic(() => import('@/components/project/TaskFormModal'), { ssr: false });
 const AddMemberModal = dynamic(() => import('@/components/project/AddMemberModal'), { ssr: false });
 const CreateDocModal = dynamic(() => import('@/components/project/CreateDocModal'), { ssr: false });
+const AdminSidebar = dynamic(() => import('@/components/super-admin/AdminSidebar'), { ssr: false });
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
@@ -1615,9 +1617,11 @@ export default function ProjectDetailPage() {
 
   // ── Loading state ───────────────────────────────────────────────────────────
 
+  const isSuperAdminView = isAuthorizedSuperAdminAccount(user);
+
   if (loading) return (
     <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)' }}>
-      <Sidebar />
+      {isSuperAdminView ? <AdminSidebar /> : <Sidebar />}
       <BoardSkeleton />
     </div>
   );
@@ -1626,7 +1630,7 @@ export default function ProjectDetailPage() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)', position: 'relative' }}>
-      <Sidebar />
+      {isSuperAdminView ? <AdminSidebar /> : <Sidebar />}
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflowX: 'clip', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
         
         {/* Subtle background glow */}
@@ -1636,10 +1640,10 @@ export default function ProjectDetailPage() {
 
           {/* ── Header ── */}
           <div style={{ marginBottom: 28 }}>
-            <Link href="/projects" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-muted)', textDecoration: 'none', marginBottom: 20, transition: 'color 0.2s' }}
+            <Link href={isSuperAdminView ? '/admin/projects' : '/projects'} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-muted)', textDecoration: 'none', marginBottom: 20, transition: 'color 0.2s' }}
               onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-primary)')}
               onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-muted)')}>
-              <ArrowLeft size={14} /> Back to Projects
+              <ArrowLeft size={14} /> {isSuperAdminView ? 'Back to Workspaces' : 'Back to Projects'}
             </Link>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
