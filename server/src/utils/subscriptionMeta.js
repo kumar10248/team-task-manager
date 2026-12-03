@@ -35,18 +35,24 @@ function isManualSubscriptionGrant(sub) {
 /**
  * Extracts normalized custom grant metadata for display & MRR calculation.
  */
-function normalizeSubscriptionOutput(subDoc) {
+function normalizeSubscriptionOutput(subDoc, userDoc = null) {
   if (!subDoc) return null;
   const raw = typeof subDoc.toJSON === 'function' ? subDoc.toJSON() : { ...subDoc };
   const hist = Array.isArray(raw.history) ? raw.history : [];
   const latestHist = hist.length > 0 ? hist[hist.length - 1] : null;
+  const hasPaidRazorpay = Boolean(raw.razorpayPaymentId);
+  const isPageWiseOnly = Boolean(
+    userDoc &&
+    userDoc.accessScope === 'custom' &&
+    !hasPaidRazorpay
+  );
   const isManual = isManualSubscriptionGrant(raw);
-  const isCustom = Boolean(
+  const isCustom = !isPageWiseOnly && Boolean(
     !raw.isLifetime &&
     (raw.isCustomGrant || raw.billingCycle === 'custom' || (isManual && raw.status !== 'expired' && raw.status !== 'cancelled'))
   );
 
-  let customDays = Number(raw.customDays) > 0 ? Number(raw.customDays) : null;
+  let customDays = !isPageWiseOnly && Number(raw.customDays) > 0 ? Number(raw.customDays) : null;
   if (isCustom && !customDays) {
     const match =
       String(latestHist?.plan || '').match(/(\d+)\s*d(?:ays?)?/i) ||
@@ -68,8 +74,10 @@ function normalizeSubscriptionOutput(subDoc) {
     ...raw,
     amount: isManual ? 0 : (raw.amount || 0),
     billingCycle: isManual ? 'custom' : (raw.billingCycle || 'monthly'),
-    isManualGrant: isManual,
+    isLifetime: isPageWiseOnly ? false : Boolean(raw.isLifetime),
+    isManualGrant: isPageWiseOnly ? false : isManual,
     isCustomGrant: isCustom,
+    isPageWiseOnly,
     customDays,
   };
 }

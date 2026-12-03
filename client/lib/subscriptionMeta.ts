@@ -1,9 +1,10 @@
-import type { Subscription } from './api';
+import type { AccessScope, Subscription } from './api';
 
 export interface SubscriptionDisplayMeta {
   isManualGrant: boolean;
   isCustomGrant: boolean;
   isLifetime: boolean;
+  isPageWiseOnly: boolean;
   customDays: number | null;
   isPaidActivePlan: (planKey: 'standard' | 'pro') => boolean;
 }
@@ -19,12 +20,29 @@ function isAdminHistoryEntry(entry?: Subscription['history'][number] | null): bo
   );
 }
 
-export function getSubscriptionDisplayMeta(sub?: Subscription | null): SubscriptionDisplayMeta {
+export function getSubscriptionDisplayMeta(
+  sub?: Subscription | null,
+  accessScope?: AccessScope | null
+): SubscriptionDisplayMeta {
+  const isPageWiseOnly = Boolean(accessScope === 'custom' && !sub?.razorpayPaymentId);
+
   if (!sub) {
     return {
       isManualGrant: false,
       isCustomGrant: false,
       isLifetime: false,
+      isPageWiseOnly,
+      customDays: null,
+      isPaidActivePlan: () => false,
+    };
+  }
+
+  if (isPageWiseOnly) {
+    return {
+      isManualGrant: false,
+      isCustomGrant: false,
+      isLifetime: false,
+      isPageWiseOnly: true,
       customDays: null,
       isPaidActivePlan: () => false,
     };
@@ -70,6 +88,7 @@ export function getSubscriptionDisplayMeta(sub?: Subscription | null): Subscript
     isManualGrant,
     isCustomGrant,
     isLifetime,
+    isPageWiseOnly: false,
     customDays,
     isPaidActivePlan: (planKey: 'standard' | 'pro') =>
       Boolean(

@@ -279,9 +279,15 @@ exports.getUsers = async (req, res) => {
       ]),
     ]);
 
+    const userLookupMap = {};
+    users.forEach((u) => {
+      userLookupMap[u._id.toString()] = u;
+    });
+
     const subMap = {};
     subs.forEach((s) => {
-      subMap[s.user.toString()] = normalizeSubscriptionOutput(s);
+      const uid = s.user.toString();
+      subMap[uid] = normalizeSubscriptionOutput(s, userLookupMap[uid]);
     });
 
     const ownedMap = {};
@@ -413,7 +419,7 @@ exports.getUserDetails = async (req, res) => {
     ]);
 
     const subscription = subscriptionDoc
-      ? normalizeSubscriptionOutput(subscriptionDoc)
+      ? normalizeSubscriptionOutput(subscriptionDoc, user)
       : {
           plan: 'free',
           status: 'trialing',

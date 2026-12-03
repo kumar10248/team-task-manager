@@ -242,7 +242,10 @@ const checkUserSubscriptionCoverage = async (userId) => {
     await sub.save();
   }
 
-  const ownedProjectsCount = await Project.countDocuments({ createdBy: userId });
+  const [targetUser, ownedProjectsCount] = await Promise.all([
+    User.findById(userId).select('accessScope allowedPages').lean(),
+    Project.countDocuments({ createdBy: userId }),
+  ]);
 
   // Only check other project leaders (exclude the user themselves)
   const memberships = await ProjectMember.find({ user: userId })
@@ -280,7 +283,7 @@ const checkUserSubscriptionCoverage = async (userId) => {
   }
 
   return {
-    subscription: normalizeSubscriptionOutput(sub),
+    subscription: normalizeSubscriptionOutput(sub, targetUser),
     isCoveredByAdmin,
     coveringAdminName,
     ownedProjectsCount,

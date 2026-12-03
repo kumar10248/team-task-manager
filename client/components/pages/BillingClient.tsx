@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { subscriptionApi, Subscription, RazorpayOptions, RazorpayResponse } from '@/lib/api';
 import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
+import { ALL_PAGE_KEYS, getUserAllowedPages } from '@/lib/pageAccess';
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -221,7 +222,8 @@ export default function BillingClient({
     }
   };
 
-  const subMeta = getSubscriptionDisplayMeta(subscription);
+  const subMeta = getSubscriptionDisplayMeta(subscription, user?.accessScope);
+  const allowedPagesCount = getUserAllowedPages(user).length;
 
   const isPaidPlanActive = (planKey: 'standard' | 'pro') => subMeta.isPaidActivePlan(planKey);
 
@@ -337,11 +339,11 @@ export default function BillingClient({
           </div>
         )}
 
-        {/* Trial Expired Alert Banner */}
+        {/* Trial Expired / Page-Wise Access Alert Banner */}
         {subscription?.status === 'expired' && (
           <div style={{
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
+            background: subMeta.isPageWiseOnly ? 'rgba(56, 189, 248, 0.08)' : 'rgba(239, 68, 68, 0.1)',
+            border: subMeta.isPageWiseOnly ? '1px solid rgba(56, 189, 248, 0.28)' : '1px solid rgba(239, 68, 68, 0.3)',
             borderRadius: 14,
             padding: '16px 20px',
             marginBottom: 28,
@@ -349,9 +351,17 @@ export default function BillingClient({
             alignItems: 'center',
             gap: 14,
           }}>
-            <Lock size={20} color="#f87171" style={{ flexShrink: 0 }} />
+            <Lock size={20} color={subMeta.isPageWiseOnly ? '#38bdf8' : '#f87171'} style={{ flexShrink: 0 }} />
             <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
-              <strong style={{ color: '#f87171' }}>Free Trial Has Ended:</strong> Workspace access is currently locked. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) to unlock your workspace.
+              {subMeta.isPageWiseOnly ? (
+                <>
+                  <strong style={{ color: '#38bdf8' }}>Page-Wise Access Enabled ({allowedPagesCount}/{ALL_PAGE_KEYS.length} Pages):</strong> Selected pages are unlocked without an active subscription. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) anytime to unlock all workspace pages.
+                </>
+              ) : (
+                <>
+                  <strong style={{ color: '#f87171' }}>Free Trial Has Ended:</strong> Workspace access is currently locked. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) to unlock your workspace.
+                </>
+              )}
             </div>
           </div>
         )}
@@ -376,7 +386,11 @@ export default function BillingClient({
                   <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
                     Current Subscription {user?.name ? `(${user.name})` : ''}
                   </span>
-                  {subMeta.isCustomGrant || subMeta.isLifetime ? (
+                  {subMeta.isPageWiseOnly ? (
+                    <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(56, 189, 248, 0.14)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.32)' }}>
+                      Page-Wise Access ({allowedPagesCount}/{ALL_PAGE_KEYS.length} Pages)
+                    </span>
+                  ) : subMeta.isCustomGrant || subMeta.isLifetime ? (
                     <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(129, 140, 248, 0.16)', color: '#c7d2fe', border: '1px solid rgba(129, 140, 248, 0.35)' }}>
                       {subMeta.isLifetime ? 'Lifetime VIP (Admin)' : `Custom Subscription (${subMeta.customDays || subscription.daysRemaining}d)`}
                     </span>
@@ -385,7 +399,11 @@ export default function BillingClient({
                   )}
                 </div>
                 <div style={{ fontSize: 24, fontWeight: 600, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  {subMeta.isLifetime
+                  {subMeta.isPageWiseOnly
+                    ? subscription.status === 'trialing'
+                      ? `Free Trial (Page-Wise Access: ${allowedPagesCount} of ${ALL_PAGE_KEYS.length} Pages)`
+                      : `No Active Subscription (Page-Wise Access: ${allowedPagesCount} of ${ALL_PAGE_KEYS.length} Pages)`
+                    : subMeta.isLifetime
                     ? 'Lifetime VIP — Granted by Super Admin'
                     : subMeta.isCustomGrant
                     ? `Custom Subscription (${subMeta.customDays || subscription.daysRemaining} Days) — Granted by Super Admin`
@@ -394,7 +412,7 @@ export default function BillingClient({
                     : subscription.plan === 'standard'
                     ? 'Standard Plan'
                     : 'Free Trial'}
-                  {subscription.amount > 0 && !subMeta.isManualGrant && !subMeta.isCustomGrant && !subMeta.isLifetime && (
+                  {subscription.amount > 0 && !subMeta.isPageWiseOnly && !subMeta.isManualGrant && !subMeta.isCustomGrant && !subMeta.isLifetime && (
                     <span style={{ fontSize: 16, fontWeight: 400, color: 'var(--text-secondary)' }}>
                       • ₹{subscription.amount.toLocaleString('en-IN')} / month
                     </span>
@@ -403,7 +421,7 @@ export default function BillingClient({
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                {subscription.currentPeriodEnd && (
+                {subscription.currentPeriodEnd && (!subMeta.isPageWiseOnly || subscription.status === 'trialing') && (
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
                       {subMeta.isCustomGrant || subMeta.isManualGrant
@@ -425,7 +443,7 @@ export default function BillingClient({
                 )}
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {subscription.status === 'active' && !subscription.cancelAtPeriodEnd && !subMeta.isManualGrant && !subMeta.isCustomGrant && !subMeta.isLifetime && (
+                  {subscription.status === 'active' && !subscription.cancelAtPeriodEnd && !subMeta.isPageWiseOnly && !subMeta.isManualGrant && !subMeta.isCustomGrant && !subMeta.isLifetime && (
                     <button
                       type="button"
                       onClick={handleCancelSubscription}
@@ -530,27 +548,27 @@ export default function BillingClient({
             <button
               type="button"
               onClick={() => handleSubscribe('standard')}
-              disabled={subscribingPlan !== null || (subscription?.plan === 'standard' && subscription?.status === 'active')}
+              disabled={subscribingPlan !== null || isPaidPlanActive('standard')}
               style={{
                 width: '100%',
                 padding: '13px 20px',
                 borderRadius: 10,
                 border: 'none',
-                background: subscription?.plan === 'standard' && subscription?.status === 'active'
+                background: isPaidPlanActive('standard')
                   ? 'rgba(255, 255, 255, 0.08)'
                   : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                color: subscription?.plan === 'standard' && subscription?.status === 'active'
+                color: isPaidPlanActive('standard')
                   ? 'var(--text-muted)'
                   : '#fff',
                 fontWeight: 600,
                 fontSize: 14,
                 fontFamily: 'Outfit, sans-serif',
-                cursor: (subscribingPlan !== null || (subscription?.plan === 'standard' && subscription?.status === 'active')) ? 'default' : 'pointer',
+                cursor: (subscribingPlan !== null || isPaidPlanActive('standard')) ? 'default' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                boxShadow: subscription?.plan === 'standard' && subscription?.status === 'active' ? 'none' : '0 4px 20px rgba(129, 140, 248, 0.4)',
+                boxShadow: isPaidPlanActive('standard') ? 'none' : '0 4px 20px rgba(129, 140, 248, 0.4)',
                 transition: 'all 0.2s',
               }}
             >

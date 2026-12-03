@@ -1,4 +1,4 @@
-import { AdminUser, TrashItemType } from '@/lib/api';
+import { AccessScope, AdminUser, TrashItemType } from '@/lib/api';
 import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
 
 export const TRASH_TYPE_LABELS: Record<TrashItemType, { label: string; color: string; bg: string }> = {
@@ -15,8 +15,30 @@ export const TRASH_TYPE_LABELS: Record<TrashItemType, { label: string; color: st
   invitation: { label: 'Invitation', color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.15)' },
 };
 
-export function getSubBadge(sub: AdminUser['subscription']) {
-  const meta = getSubscriptionDisplayMeta(sub);
+export function getSubBadge(sub: AdminUser['subscription'], accessScope?: AccessScope | null) {
+  const meta = getSubscriptionDisplayMeta(sub, accessScope);
+  if (meta.isPageWiseOnly) {
+    const isNotExpired = !sub.currentPeriodEnd || new Date(sub.currentPeriodEnd) > new Date();
+    if (sub.status === 'trialing' && isNotExpired) {
+      return (
+        <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(251, 191, 36, 0.12)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.25)' }}>
+          Trialing ({sub.daysRemaining}d left)
+        </span>
+      );
+    }
+    if (sub.status === 'expired' || sub.status === 'cancelled' || !isNotExpired) {
+      return (
+        <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(248, 113, 113, 0.15)', color: '#f87171', border: '1px solid rgba(248, 113, 113, 0.3)' }}>
+          Expired
+        </span>
+      );
+    }
+    return (
+      <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
+        Page-Wise Only
+      </span>
+    );
+  }
   if (meta.isLifetime) {
     return (
       <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.4)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>

@@ -226,7 +226,7 @@ export default function UsersTab({
 
                 <td style={{ padding: '14px 14px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-start' }}>
-                    {getSubBadge(u.subscription)}
+                    {getSubBadge(u.subscription, u.accessScope)}
                     {(() => {
                       const isCustom = u.accessScope === 'custom';
                       const allowed = getUserAllowedPages(u);
@@ -257,7 +257,9 @@ export default function UsersTab({
                 </td>
 
                 <td style={{ padding: '14px 14px' }}>
-                  {u.subscription.isLifetime ? (
+                  {u.accessScope === 'custom' && !u.subscription.razorpayPaymentId && u.subscription.status !== 'trialing' ? (
+                    <span style={{ color: 'var(--text-muted)' }}>—</span>
+                  ) : u.subscription.isLifetime ? (
                     <span style={{ color: '#fbbf24', fontWeight: 600 }}>Permanent Access</span>
                   ) : u.subscription.currentPeriodEnd ? (
                     <div style={{ fontSize: 12 }}>

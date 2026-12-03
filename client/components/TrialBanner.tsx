@@ -25,7 +25,7 @@ export default function TrialBanner() {
     return null;
   }
 
-  const subMeta = getSubscriptionDisplayMeta(subscription);
+  const subMeta = getSubscriptionDisplayMeta(subscription, user.accessScope);
   if (subscription.status !== 'trialing' || subMeta.isCustomGrant || subMeta.isManualGrant) {
     return null;
   }

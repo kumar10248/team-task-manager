@@ -120,7 +120,7 @@ export default function PageAccessModal({
             <ShieldCheck size={14} color="#38bdf8" />
             Unlocks selected pages only • Never activates a subscription
           </span>
-          {getSubBadge(editingUser.subscription)}
+          {getSubBadge(editingUser.subscription, editingUser.accessScope)}
         </div>
 
         {/* Mode Toggle: Everything vs Page-Wise */}

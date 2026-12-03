@@ -62,7 +62,7 @@ export default function Sidebar() {
     setUnreadCount((prev) => prev + 1);
   });
 
-  const subMeta = getSubscriptionDisplayMeta(subscription);
+  const subMeta = getSubscriptionDisplayMeta(subscription, user?.accessScope);
   const isTrialing = Boolean(
     subscription?.status === 'trialing' &&
     !subMeta.isCustomGrant &&

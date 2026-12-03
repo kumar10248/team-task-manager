@@ -288,7 +288,14 @@ export default function UserAccountModal({
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Current Plan</div>
                     <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginTop: 4 }}>
                       {(() => {
-                        const meta = getSubscriptionDisplayMeta(viewingUserDetails.subscription);
+                        const meta = getSubscriptionDisplayMeta(
+                          viewingUserDetails.subscription,
+                          viewingUserDetails.user.accessScope
+                        );
+                        if (meta.isPageWiseOnly) {
+                          const count = getUserAllowedPages(viewingUserDetails.user).length;
+                          return `Page-Wise Access (${count}/${ALL_APP_PAGES.length} pages)`;
+                        }
                         if (meta.isLifetime) return 'Lifetime VIP (Admin Grant)';
                         if (meta.isCustomGrant || meta.isManualGrant) {
                           return `Custom Subscription (${meta.customDays || viewingUserDetails.subscription.daysRemaining}d)`;
@@ -299,12 +306,18 @@ export default function UserAccountModal({
                   </div>
                   <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Status</div>
-                    <div style={{ marginTop: 4 }}>{getSubBadge(viewingUserDetails.subscription)}</div>
+                    <div style={{ marginTop: 4 }}>
+                      {getSubBadge(viewingUserDetails.subscription, viewingUserDetails.user.accessScope)}
+                    </div>
                   </div>
                   <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Access Ends</div>
                     <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginTop: 4 }}>
-                      {viewingUserDetails.subscription.isLifetime
+                      {viewingUserDetails.user.accessScope === 'custom' &&
+                      !viewingUserDetails.subscription.razorpayPaymentId &&
+                      viewingUserDetails.subscription.status !== 'trialing'
+                        ? '—'
+                        : viewingUserDetails.subscription.isLifetime
                         ? 'Never'
                         : viewingUserDetails.subscription.currentPeriodEnd
                         ? new Date(viewingUserDetails.subscription.currentPeriodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -314,7 +327,13 @@ export default function UserAccountModal({
                   <div style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Days Remaining</div>
                     <div style={{ fontSize: 16, fontWeight: 700, color: '#4ade80', marginTop: 4 }}>
-                      {viewingUserDetails.subscription.isLifetime ? 'Unlimited' : `${viewingUserDetails.subscription.daysRemaining} days`}
+                      {viewingUserDetails.user.accessScope === 'custom' &&
+                      !viewingUserDetails.subscription.razorpayPaymentId &&
+                      viewingUserDetails.subscription.status !== 'trialing'
+                        ? 'Page-Wise Only'
+                        : viewingUserDetails.subscription.isLifetime
+                        ? 'Unlimited'
+                        : `${viewingUserDetails.subscription.daysRemaining} days`}
                     </div>
                   </div>
                 </div>

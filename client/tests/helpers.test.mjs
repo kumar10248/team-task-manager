@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { formatTimeAgo } from '../lib/format.ts';
 import { fetchClientIp, tokenHelpers, authApi, dashboardApi, adminApi } from '../lib/api.ts';
 import { buildUrlWithParams } from '../lib/urlNav.ts';
+import { getSubscriptionDisplayMeta } from '../lib/subscriptionMeta.ts';
 
 const origWindow = globalThis.window;
 const origFetch = globalThis.fetch;
@@ -210,5 +211,31 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
 
     const pageUrl = buildUrlWithParams('/admin/attendance', 'userId=u1&page=1', { page: 2 });
     assert.equal(pageUrl, '/admin/attendance?userId=u1&page=2');
+  });
+
+  it('getSubscriptionDisplayMeta suppresses custom 30d grant badge when user has page-wise access without paid Razorpay sub', () => {
+    const sub = {
+      plan: 'pro',
+      status: 'active',
+      amount: 0,
+      isLifetime: false,
+      isManualGrant: true,
+      isCustomGrant: true,
+      customDays: 30,
+      daysRemaining: 30,
+      history: [],
+    };
+    const metaCustomPages = getSubscriptionDisplayMeta(sub, 'custom');
+    assert.equal(metaCustomPages.isPageWiseOnly, true);
+    assert.equal(metaCustomPages.isCustomGrant, false);
+    assert.equal(metaCustomPages.isManualGrant, false);
+    assert.equal(metaCustomPages.customDays, null);
+    assert.equal(metaCustomPages.isPaidActivePlan('pro'), false);
+
+    const metaAllPages = getSubscriptionDisplayMeta(sub, 'all');
+    assert.equal(metaAllPages.isPageWiseOnly, false);
+    assert.equal(metaAllPages.isCustomGrant, true);
+    assert.equal(metaAllPages.customDays, 30);
+    assert.equal(metaAllPages.isPaidActivePlan('pro'), false);
   });
 });

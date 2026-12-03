@@ -329,4 +329,28 @@ describe('Page-Wise Access Control & Everything Scope', () => {
     assert.equal(normalizedPaid.amount, 3000);
     assert.equal(normalizedPaid.billingCycle, 'monthly');
   });
+
+  it('suppresses custom subscription grant display when user only has page-wise access without paid Razorpay sub', () => {
+    const staleAdminGrant = {
+      plan: 'pro',
+      status: 'active',
+      amount: 0,
+      billingCycle: 'custom',
+      isLifetime: false,
+      isManualGrant: true,
+      isCustomGrant: true,
+      customDays: 30,
+      razorpayPaymentId: null,
+      history: [],
+    };
+    const pageWiseUser = { accessScope: 'custom', allowedPages: ['dashboard', 'tasks'] };
+
+    const normalized = normalizeSubscriptionOutput(staleAdminGrant, pageWiseUser);
+    assert.equal(normalized.isPageWiseOnly, true);
+    assert.equal(normalized.isCustomGrant, false);
+    assert.equal(normalized.isManualGrant, false);
+    assert.equal(normalized.isLifetime, false);
+    assert.equal(normalized.customDays, null);
+    assert.equal(normalized.amount, 0);
+  });
 });
