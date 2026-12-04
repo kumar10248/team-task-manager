@@ -49,8 +49,8 @@ const sendTokenResponse = (user, statusCode, res, message = 'Authenticated succe
 
 /**
  * Safe Super Admin Enforcer
- * Only permits Super Admin privileges for the configured SUPER_ADMIN_EMAIL.
- * Never promotes arbitrary users, and revokes stale isSuperAdmin flags on unauthorized emails.
+ * Only grants Super Admin privileges when the account email matches SUPER_ADMIN_EMAIL.
+ * Never demotes an existing Super Admin account into a regular workspace user.
  */
 async function bootstrapSuperAdminIfNeeded(user) {
   if (!user) return user;
@@ -61,11 +61,6 @@ async function bootstrapSuperAdminIfNeeded(user) {
       user.isSuperAdmin = true;
     }
     return user;
-  }
-
-  if (user.isSuperAdmin) {
-    await User.findByIdAndUpdate(user._id, { isSuperAdmin: false });
-    user.isSuperAdmin = false;
   }
 
   return user;
@@ -104,7 +99,11 @@ exports.signup = async (req, res) => {
       });
     }
 
-    const user = await User.create({ name, email, password });
+    const createPayload = { name, email, password };
+    if (isAllowedSuperAdminEmail(email)) {
+      createPayload.isSuperAdmin = true;
+    }
+    const user = await User.create(createPayload);
     req.user = user;
     res.locals.activityNote = 'Account registered successfully';
     sendTokenResponse(user, 201, res, 'Account registered successfully');
@@ -192,6 +191,16 @@ exports.login = async (req, res) => {
       await user.save({ validateBeforeSave: false });
       res.locals.activityNote = `Failed login: wrong password (attempt ${nextAttempts}/${LOGIN_LOCK_THRESHOLD})`;
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    // Do not downgrade an existing Super Admin account into a regular user if SUPER_ADMIN_EMAIL changed
+    if (user.isSuperAdmin && !isAllowedSuperAdminEmail(user.email)) {
+      res.locals.activityNote = 'Blocked login: unauthorized Super Admin email';
+      return res.status(403).json({
+        success: false,
+        message:
+          'Access denied: This Super Admin account is not authorized by the current SUPER_ADMIN_EMAIL setting and cannot sign in as a regular user.',
+      });
     }
 
     // Successful login: clear any prior failed-attempt counters/locks

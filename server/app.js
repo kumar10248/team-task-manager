@@ -33,20 +33,24 @@ app.use(compression());
 
 const allowedOrigins = [
   process.env.CLIENT_URL,
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-].filter(Boolean);
+  ...(process.env.CORS_ALLOWED_ORIGINS || '').split(','),
+]
+  .map((origin) => (origin || '').trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
+    const normalizedOrigin = origin ? origin.trim().replace(/\/+$/, '') : '';
     if (
       !origin ||
-      allowedOrigins.includes(origin) ||
-      (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
+      allowedOrigins.includes(normalizedOrigin) ||
+      (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalizedOrigin))
     ) {
       return callback(null, true);
     }
-    return callback(new Error('Not allowed by CORS'));
+    const corsError = new Error('Origin is not allowed by CORS configuration (check CLIENT_URL / CORS_ALLOWED_ORIGINS in .env).');
+    corsError.statusCode = 403;
+    return callback(corsError);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

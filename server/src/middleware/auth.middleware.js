@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { JWT_SECRET } = require('../config/jwt');
-const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
+const { isAuthorizedSuperAdmin, isAllowedSuperAdminEmail } = require('../utils/superAdmin');
 const { hasPageAccess } = require('../utils/pageAccess');
 
 /**
@@ -59,6 +59,13 @@ exports.protect = async (req, res, next) => {
       }
       if (!user.isActive) {
         return res.status(403).json({ success: false, message: 'Account is deactivated' });
+      }
+      if (user.isSuperAdmin && !isAllowedSuperAdminEmail(user.email)) {
+        return res.status(403).json({
+          success: false,
+          message:
+            'Access denied: This Super Admin account is not authorized by the current SUPER_ADMIN_EMAIL setting and cannot access workspace sessions as a regular user.',
+        });
       }
     }
 

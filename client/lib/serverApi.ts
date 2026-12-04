@@ -5,7 +5,7 @@ import type { Subscription, User } from './api';
 const RAW_BASE_URL = (
   process.env.INTERNAL_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  'https://team-task-manager-5ywl.onrender.com'
+  ''
 ).trim();
 const BASE_URL = RAW_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
 
@@ -31,6 +31,10 @@ export async function getServerAuthToken(): Promise<string | null> {
 }
 
 export async function serverFetch<T>(path: string, explicitToken?: string | null): Promise<T | null> {
+  if (!BASE_URL) {
+    console.error('[serverApi] API URL is not configured (set INTERNAL_API_URL or NEXT_PUBLIC_API_URL in .env).');
+    return null;
+  }
   const token = explicitToken !== undefined ? explicitToken : await getServerAuthToken();
   if (!token) return null;
 

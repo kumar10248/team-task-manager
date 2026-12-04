@@ -52,7 +52,7 @@ exports.getMeetings = async (req, res) => {
       .sort({ startTime: req.query.scope === 'past' ? -1 : 1 })
       .lean();
 
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
+    const clientUrl = (process.env.CLIENT_URL || '').trim().replace(/\/+$/, '');
 
     // Dynamically mark ongoing if within time window and normalize meetLink to internal TaskForge /room/ URL
     const updated = meetings.map((m) => {
@@ -78,7 +78,9 @@ exports.getMeetings = async (req, res) => {
             roomId = u.searchParams.get('room') || '';
           }
           if (roomId) {
-            meetLink = `${clientUrl}/room/${encodeURIComponent(roomId)}`;
+            meetLink = clientUrl
+              ? `${clientUrl}/room/${encodeURIComponent(roomId)}`
+              : `/room/${encodeURIComponent(roomId)}`;
           }
         } catch {}
       }
@@ -124,14 +126,15 @@ exports.createMeeting = async (req, res) => {
       }
     }
 
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
+    const clientUrl = (process.env.CLIENT_URL || '').trim().replace(/\/+$/, '');
+    const roomPrefix = clientUrl ? `${clientUrl}/room` : '/room';
     let finalLink = (meetLink || '').trim();
     if (!finalLink) {
       const slug = title
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '-')
         .slice(0, 16);
-      finalLink = `${clientUrl}/room/taskforge-${slug}-${Date.now().toString(36)}`;
+      finalLink = `${roomPrefix}/taskforge-${slug}-${Date.now().toString(36)}`;
     } else if (finalLink.includes('mirotalk.com')) {
       try {
         const u = new URL(finalLink);
@@ -142,7 +145,7 @@ exports.createMeeting = async (req, res) => {
           roomId = u.searchParams.get('room') || '';
         }
         if (roomId) {
-          finalLink = `${clientUrl}/room/${encodeURIComponent(roomId)}`;
+          finalLink = `${roomPrefix}/${encodeURIComponent(roomId)}`;
         }
       } catch {}
     }

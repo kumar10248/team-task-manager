@@ -365,4 +365,85 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     assert.equal(logged[0].responsePayload.message, 'Fetched successfully');
     assert.equal('allowedPages' in logged[0].responsePayload.user, false);
   });
+
+  it('sendPasswordResetEmail throws clear configuration error when no email provider is configured', async () => {
+    const { sendPasswordResetEmail } = require('../src/utils/email');
+    const prevEnv = {
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      BREVO_API_KEY: process.env.BREVO_API_KEY,
+      SMTP_HOST: process.env.SMTP_HOST,
+      SMTP_USER: process.env.SMTP_USER,
+      SMTP_PASS: process.env.SMTP_PASS,
+    };
+    delete process.env.RESEND_API_KEY;
+    delete process.env.BREVO_API_KEY;
+    delete process.env.SMTP_HOST;
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASS;
+
+    try {
+      await assert.rejects(
+        () => sendPasswordResetEmail({ to: 'user@example.com', name: 'User', code: '123456' }),
+        /Email service is not configured on the server/
+      );
+    } finally {
+      for (const [k, v] of Object.entries(prevEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+
+  it('blocks former Super Admin login and active JWT instead of demoting them into a normal user when SUPER_ADMIN_EMAIL changes', async () => {
+    const { protect } = require('../src/middleware/auth.middleware');
+    const prevEmail = process.env.SUPER_ADMIN_EMAIL;
+    process.env.SUPER_ADMIN_EMAIL = 'newadmin@example.com';
+
+    try {
+      let demotedCalled = false;
+      const oldAdminDoc = {
+        _id: 'sa-old-1',
+        name: 'Old Admin',
+        email: 'oldadmin@example.com',
+        isSuperAdmin: true,
+        isDeleted: false,
+        isActive: true,
+        async comparePassword() {
+          return true;
+        },
+        async save() {},
+        toPublicJSON() {
+          return { _id: this._id, email: this.email, isSuperAdmin: this.isSuperAdmin };
+        },
+      };
+
+      stubs.stub(User, 'findOne', () => makeQuery(oldAdminDoc));
+      stubs.stub(User, 'findByIdAndUpdate', async (_id, update) => {
+        if (update && update.isSuperAdmin === false) demotedCalled = true;
+        return oldAdminDoc;
+      });
+
+      const loginRes = await runHandler(authController.login, {
+        body: { email: 'oldadmin@example.com', password: 'ValidPassword!1' },
+      });
+
+      assert.equal(loginRes.statusCode, 403);
+      assert.equal(loginRes.body.success, false);
+      assert.equal(loginRes.body.token, undefined);
+      assert.equal(demotedCalled, false);
+      assert.equal(oldAdminDoc.isSuperAdmin, true);
+      assert.match(loginRes.body.message, /cannot sign in as a regular user/i);
+
+      const oldToken = jwt.sign({ id: 'sa-old-1' }, JWT_SECRET);
+      stubs.stub(User, 'findById', () => makeQuery(oldAdminDoc));
+      const protectRes = await runHandler(protect, {
+        headers: { authorization: `Bearer ${oldToken}` },
+      });
+      assert.equal(protectRes.statusCode, 403);
+      assert.match(protectRes.body.message, /cannot access workspace sessions as a regular user/i);
+    } finally {
+      if (prevEmail === undefined) delete process.env.SUPER_ADMIN_EMAIL;
+      else process.env.SUPER_ADMIN_EMAIL = prevEmail;
+    }
+  });
 });

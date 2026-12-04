@@ -66,7 +66,10 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return null;
 
-  const fromEmail = process.env.RESEND_FROM || 'TaskForge Security <onboarding@resend.dev>';
+  const fromEmail = (process.env.RESEND_FROM || process.env.EMAIL_FROM || '').trim();
+  if (!fromEmail) {
+    throw new Error('Resend sender email is not configured (set RESEND_FROM or EMAIL_FROM in .env).');
+  }
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -92,7 +95,7 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
       errorMsg.includes('resend.com/domains');
 
     if (isSandboxRestriction) {
-      // Extract the allowed owner email from the error message, e.g. "harshay.131@gmail.com"
+      // Extract the allowed owner email from the Resend sandbox error message
       const match = errorMsg.match(/\(([^)]+@[^)]+)\)/);
       const ownerEmail = match ? match[1] : (process.env.SMTP_USER || null);
 
@@ -172,7 +175,10 @@ async function sendViaBrevo({ to, name, code, htmlContent, textContent }) {
   const apiKey = process.env.BREVO_API_KEY;
   if (!apiKey) return null;
 
-  const senderEmail = process.env.BREVO_SENDER || 'no-reply@taskforge.com';
+  const senderEmail = (process.env.BREVO_SENDER || process.env.EMAIL_FROM || '').trim();
+  if (!senderEmail) {
+    throw new Error('Brevo sender email is not configured (set BREVO_SENDER or EMAIL_FROM in .env).');
+  }
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
@@ -211,10 +217,17 @@ async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
 
   const fromEnv = (process.env.EMAIL_FROM || '').trim();
   let fromAddress;
-  if (isGmail || !fromEnv || fromEnv.includes('no-reply@taskforge.com')) {
-    fromAddress = rawUser ? `"TaskForge Security" <${rawUser}>` : '"TaskForge Security" <no-reply@taskforge.com>';
-  } else {
+  if (isGmail) {
+    if (!rawUser) {
+      throw new Error('SMTP sender email is not configured (set SMTP_USER in .env).');
+    }
+    fromAddress = `"TaskForge Security" <${rawUser}>`;
+  } else if (fromEnv) {
     fromAddress = fromEnv;
+  } else if (rawUser) {
+    fromAddress = `"TaskForge Security" <${rawUser}>`;
+  } else {
+    throw new Error('SMTP sender email is not configured (set EMAIL_FROM or SMTP_USER in .env).');
   }
 
   const mailOptions = {
@@ -363,14 +376,9 @@ If you did not request this, you can safely ignore this email.
     throw smtpErr;
   }
 
-  // Fallback if no provider was configured
-  console.warn('\n⚠️ [Email Service] No email provider configured in server/.env.');
-  console.warn(`[DEV BACKUP] Verification code for ${to}: ${code}\n`);
-  return {
-    success: true,
-    renderBlocked: true,
-    message: 'No email service configured. Verification code logged to server console.',
-  };
+  // No email provider configured
+  console.error('⚠️ [Email Service] No email provider configured in server/.env.');
+  throw new Error('Email service is not configured on the server (set RESEND_API_KEY, BREVO_API_KEY, or SMTP credentials in .env).');
 }
 
 module.exports = {

@@ -52,8 +52,13 @@ export default function TrialExpiredPaywall() {
         throw new Error(orderRes.message || 'Could not initiate payment order with Razorpay');
       }
 
+      const razorpayKey = (orderRes.razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '').trim();
+      if (!razorpayKey) {
+        throw new Error('Payment gateway key is not configured (set RAZORPAY_KEY_ID / NEXT_PUBLIC_RAZORPAY_KEY_ID in .env).');
+      }
+
       const options: RazorpayOptions = {
-        key: orderRes.razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_U0Y6TMtnaOxcqC',
+        key: razorpayKey,
         amount: orderRes.amountInPaise,
         currency: orderRes.currency || 'INR',
         name: 'TaskForge CRM',

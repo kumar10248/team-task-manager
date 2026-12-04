@@ -9,8 +9,14 @@ const origWindow = globalThis.window;
 const origFetch = globalThis.fetch;
 const origLocalStorage = globalThis.localStorage;
 const origDocument = globalThis.document;
+const origApiUrl = process.env.NEXT_PUBLIC_API_URL;
 
 afterEach(() => {
+  if (origApiUrl === undefined) {
+    delete process.env.NEXT_PUBLIC_API_URL;
+  } else {
+    process.env.NEXT_PUBLIC_API_URL = origApiUrl;
+  }
   if (origWindow === undefined) {
     delete globalThis.window;
   } else {
@@ -91,6 +97,7 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
   });
 
   it('clockIn sends resolved IP payload and Authorization header without double /api prefix', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'http://localhost:8000';
     const store = new Map([['token', 'tok_abc']]);
     globalThis.window = { location: { pathname: '/attendance' } };
     globalThis.document = { cookie: '' };
@@ -125,6 +132,7 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
   });
 
   it('dashboardApi serializes attendance filters and updates office IP policy via PUT', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'http://localhost:8000';
     const requests = [];
     globalThis.fetch = async (url, init = {}) => {
       requests.push({ url: String(url), init });
@@ -164,6 +172,7 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
   });
 
   it('adminApi sends page-wise and Everything access payloads properly', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'http://localhost:8000';
     const requests = [];
     globalThis.fetch = async (url, init = {}) => {
       requests.push({ url: String(url), init });
@@ -237,5 +246,13 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
     assert.equal(metaAllPages.isCustomGrant, true);
     assert.equal(metaAllPages.customDays, 30);
     assert.equal(metaAllPages.isPaidActivePlan('pro'), false);
+  });
+
+  it('rejects cleanly when NEXT_PUBLIC_API_URL is missing', async () => {
+    delete process.env.NEXT_PUBLIC_API_URL;
+    await assert.rejects(
+      () => authApi.getMe(),
+      /API base URL is not configured/
+    );
   });
 });

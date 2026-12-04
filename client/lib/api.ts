@@ -1,11 +1,13 @@
 // lib/api.ts — All API interactions centralized here.
 
-const RAW_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'https://team-task-manager-5ywl.onrender.com').trim();
-// Strip trailing slash and trailing /api to prevent double /api/api
-const BASE_URL = RAW_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+const BUILD_TIME_API_URL = (process.env.NEXT_PUBLIC_API_URL || '').trim();
+
+function normalizeBaseUrl(raw: string): string {
+  return raw.trim().replace(/\/api\/?$/, '').replace(/\/+$/, '');
+}
 
 export function getApiBaseUrl(): string {
-  return BASE_URL;
+  return normalizeBaseUrl(BUILD_TIME_API_URL || process.env.NEXT_PUBLIC_API_URL || '');
 }
 
 // ─── Domain types ─────────────────────────────────────────────────────────────
@@ -199,6 +201,11 @@ interface ApiError extends Error {
 }
 
 async function request<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) {
+    throw new Error('API base URL is not configured (set NEXT_PUBLIC_API_URL in environment variables).');
+  }
+
   const token = getToken();
   if (typeof window !== 'undefined' && !cachedClientIp) {
     // Non-blocking warm-up so subsequent requests include client IP header
@@ -218,7 +225,7 @@ async function request<T = unknown>(path: string, options: RequestInit = {}): Pr
     ? path
     : `/${path}`;
 
-  const res = await fetch(`${BASE_URL}/api${cleanPath}`, {
+  const res = await fetch(`${baseUrl}/api${cleanPath}`, {
     ...options,
     headers,
     credentials: 'include', // Ensures HTTP-only cookies are sent and received
@@ -735,17 +742,20 @@ export function generateTaskForgeRoomUrl(title: string = 'sync'): string {
 export function getPersonalizedMeetLink(meetLink: string, userName?: string, userAvatar?: string | null): string {
   if (!meetLink) return meetLink;
   try {
-    const base = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_CLIENT_URL || 'http://localhost:3000');
+    const base =
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : (process.env.NEXT_PUBLIC_CLIENT_URL || '').trim().replace(/\/+$/, '');
 
-    // If it's a relative /room/ link, resolve against base
+    // If it's a relative /room/ link, resolve cleanly with query params
     if (meetLink.startsWith('/room/')) {
-      const url = new URL(meetLink, base);
+      const url = new URL(meetLink, base || 'https://placeholder.local');
       if (userName) url.searchParams.set('name', userName);
       if (userAvatar) url.searchParams.set('avatar', userAvatar);
-      return url.toString();
+      return base ? url.toString() : `${url.pathname}${url.search}${url.hash}`;
     }
 
-    const url = new URL(meetLink, base);
+    const url = new URL(meetLink, base || 'https://placeholder.local');
 
     // If it's a legacy or external MiroTalk link, convert it to our native /room/ link!
     if (url.hostname.includes('mirotalk')) {

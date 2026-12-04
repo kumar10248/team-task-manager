@@ -171,11 +171,11 @@ export default function MeetingRoomPage() {
     setMeetingEnded(true);
   };
 
-  // Construct MiroTalk P2P embedded URL
-  // Uses process.env.NEXT_PUBLIC_MIROTALK_URL or defaults to open-source p2p.mirotalk.com
+  // Construct MiroTalk P2P embedded URL strictly from NEXT_PUBLIC_MIROTALK_URL
   const mirotalkUrl = useMemo(() => {
     if (!id) return '';
-    const baseUrl = process.env.NEXT_PUBLIC_MIROTALK_URL || 'https://p2p.mirotalk.com';
+    const baseUrl = (process.env.NEXT_PUBLIC_MIROTALK_URL || '').trim().replace(/\/+$/, '');
+    if (!baseUrl) return '';
     const cleanRoom = encodeURIComponent(id);
     const participantName = encodeURIComponent(displayName || user?.name || 'TaskForge Member');
     const participantAvatar = encodeURIComponent(user?.avatar || searchParams?.get('avatar') || '');
@@ -843,7 +843,7 @@ export default function MeetingRoomPage() {
         )}
 
         {/* Embedded MiroTalk P2P WebRTC Canvas */}
-        {mirotalkUrl && (
+        {mirotalkUrl ? (
           <iframe
             src={mirotalkUrl}
             title="TaskForge P2P Video Meeting"
@@ -857,6 +857,10 @@ export default function MeetingRoomPage() {
               background: '#07080c',
             }}
           />
+        ) : (
+          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center', color: '#f87171', fontSize: 14 }}>
+            Video room service URL is not configured (set NEXT_PUBLIC_MIROTALK_URL in environment variables).
+          </div>
         )}
       </div>
 

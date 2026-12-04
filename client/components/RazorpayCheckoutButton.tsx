@@ -98,10 +98,15 @@ export default function RazorpayCheckoutButton({
         throw new Error(orderRes.message || 'Failed to create payment order with Razorpay');
       }
 
-      const keyId =
+      const keyId = (
         orderRes.key_id ||
         process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
-        'rzp_test_U0Y6TMtnaOxcqC';
+        ''
+      ).trim();
+
+      if (!keyId) {
+        throw new Error('Payment gateway key is not configured (set RAZORPAY_KEY_ID / NEXT_PUBLIC_RAZORPAY_KEY_ID in .env).');
+      }
 
       // Step 3: Configure Razorpay Standard Checkout modal options
       const options: RazorpayOptions = {
