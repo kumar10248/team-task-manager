@@ -30,8 +30,9 @@ const buildAuthCookieOptions = (req, maxAgeMs = 24 * 60 * 60 * 1000) => {
   const rawSameSite = (process.env.COOKIE_SAMESITE || (isProduction ? 'none' : 'lax')).trim().toLowerCase();
   const sameSite = ['lax', 'strict', 'none'].includes(rawSameSite) ? rawSameSite : 'lax';
   const secure = sameSite === 'none' ? true : isProduction || isHttps;
+  const domain = (process.env.COOKIE_DOMAIN || '').trim();
 
-  return {
+  const options = {
     expires: new Date(Date.now() + maxAgeMs),
     maxAge: maxAgeMs,
     httpOnly: true, // Prevents client-side script access (mitigates XSS)
@@ -39,6 +40,10 @@ const buildAuthCookieOptions = (req, maxAgeMs = 24 * 60 * 60 * 1000) => {
     sameSite,
     path: '/',
   };
+  if (domain) {
+    options.domain = domain;
+  }
+  return options;
 };
 
 const sendTokenResponse = (user, statusCode, res, message = 'Authenticated successfully') => {
@@ -199,12 +204,13 @@ exports.login = async (req, res) => {
  * Clears the secure httpOnly token cookie.
  */
 exports.logout = async (req, res) => {
-  const { httpOnly, secure, sameSite, path } = buildAuthCookieOptions(req);
+  const { httpOnly, secure, sameSite, path, domain } = buildAuthCookieOptions(req);
   res.clearCookie('token', {
     httpOnly,
     secure,
     sameSite,
     path,
+    ...(domain ? { domain } : {}),
   });
   res.json({ success: true, message: 'Logged out successfully' });
 };

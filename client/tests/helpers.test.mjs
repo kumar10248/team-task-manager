@@ -10,12 +10,18 @@ const origFetch = globalThis.fetch;
 const origLocalStorage = globalThis.localStorage;
 const origDocument = globalThis.document;
 const origApiUrl = process.env.NEXT_PUBLIC_API_URL;
+const origCookieDomain = process.env.NEXT_PUBLIC_COOKIE_DOMAIN;
 
 afterEach(() => {
   if (origApiUrl === undefined) {
     delete process.env.NEXT_PUBLIC_API_URL;
   } else {
     process.env.NEXT_PUBLIC_API_URL = origApiUrl;
+  }
+  if (origCookieDomain === undefined) {
+    delete process.env.NEXT_PUBLIC_COOKIE_DOMAIN;
+  } else {
+    process.env.NEXT_PUBLIC_COOKIE_DOMAIN = origCookieDomain;
   }
   if (origWindow === undefined) {
     delete globalThis.window;
@@ -83,6 +89,11 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
     assert.equal(tokenHelpers.get(), null);
     assert.equal(sessionCalls[1].url, '/api/auth/session');
     assert.equal(sessionCalls[1].method, 'DELETE');
+
+    process.env.NEXT_PUBLIC_COOKIE_DOMAIN = '.example.com';
+    await tokenHelpers.setSession('jwt-shared-456');
+    assert.equal(sessionCalls[2].url, '/api/auth/session');
+    assert.equal(sessionCalls[2].method, 'DELETE');
   });
 
   it('fetchClientIp falls back to IPv6-capable endpoint when IPv4 ipify fails', async () => {

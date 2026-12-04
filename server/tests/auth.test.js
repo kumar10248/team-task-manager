@@ -84,6 +84,23 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     assert.equal(decoded.id, 'u-new-1');
     assert.equal(cookies.token.options.httpOnly, true);
     assert.equal(res.locals.activityNote, 'Account registered successfully');
+
+    const prevDomain = process.env.COOKIE_DOMAIN;
+    const prevSameSite = process.env.COOKIE_SAMESITE;
+    process.env.COOKIE_DOMAIN = '.example.com';
+    process.env.COOKIE_SAMESITE = 'lax';
+    try {
+      const opts = authController.buildAuthCookieOptions({ headers: { 'x-forwarded-proto': 'https' } });
+      assert.equal(opts.domain, '.example.com');
+      assert.equal(opts.sameSite, 'lax');
+      assert.equal(opts.secure, true);
+      assert.equal(opts.httpOnly, true);
+    } finally {
+      if (prevDomain === undefined) delete process.env.COOKIE_DOMAIN;
+      else process.env.COOKIE_DOMAIN = prevDomain;
+      if (prevSameSite === undefined) delete process.env.COOKIE_SAMESITE;
+      else process.env.COOKIE_SAMESITE = prevSameSite;
+    }
   });
 
   it('login tracks failed password attempts, triggers 5m lock on 5th failure, and rejects locked accounts with 429', async () => {

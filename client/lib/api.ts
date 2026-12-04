@@ -1264,6 +1264,12 @@ export const adminApi = {
 
 // ─── Token helpers ────────────────────────────────────────────────────────────
 
+const BUILD_TIME_COOKIE_DOMAIN = (process.env.NEXT_PUBLIC_COOKIE_DOMAIN || '').trim();
+
+function hasSharedCookieDomain(): boolean {
+  return Boolean((BUILD_TIME_COOKIE_DOMAIN || process.env.NEXT_PUBLIC_COOKIE_DOMAIN || '').trim());
+}
+
 function clearLegacyJsCookie(): void {
   if (typeof document === 'undefined') return;
   const secureAttr = typeof window !== 'undefined' && window.location?.protocol === 'https:' ? '; Secure' : '';
@@ -1273,7 +1279,9 @@ function clearLegacyJsCookie(): void {
 async function syncHttpOnlySessionCookie(token: string | null): Promise<void> {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return;
   try {
-    if (token) {
+    // When backend sets a shared parent domain cookie (e.g. COOKIE_DOMAIN=.domain.com),
+    // clean up any host-only cookie instead of creating a second cookie entry.
+    if (token && !hasSharedCookieDomain()) {
       await fetch('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
