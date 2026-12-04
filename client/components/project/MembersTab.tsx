@@ -1,5 +1,10 @@
 'use client';
 import { Project, ProjectMember, ProjectInvitation } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { UserPlus, Pencil, Trash2, Send, RefreshCw } from 'lucide-react';
 
 interface MembersTabProps {
@@ -41,14 +46,9 @@ export default function MembersTab({
           </p>
         </div>
         {myRole === 'admin' && project?.hasActiveSubscription !== false && (
-          <button
-            type="button"
-            onClick={onOpenAddMember}
-            className="btn-primary"
-            style={{ padding: '8px 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8 }}
-          >
+          <Button type="button" onClick={onOpenAddMember} size="lg" className="gap-2 px-4 text-[13px]">
             <UserPlus size={15} /> Add Member
-          </button>
+          </Button>
         )}
       </div>
 
@@ -60,8 +60,9 @@ export default function MembersTab({
         const canManageMember = myRole === 'admin' && !isSelf && !isMemberOwner && (isCurrentUserOwner || m.role !== 'admin');
 
         return (
-          <div
+          <Card
             key={m._id}
+            className="flex-row items-center justify-between ring-0"
             style={{
               background: 'rgba(255,255,255,0.02)',
               border: '1px solid rgba(255,255,255,0.05)',
@@ -80,20 +81,22 @@ export default function MembersTab({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 220px', minWidth: 0 }}>
               <div style={{ position: 'relative', flexShrink: 0 }}>
-                <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontFamily: 'Outfit, sans-serif', color: '#fff', fontWeight: 600, flexShrink: 0, overflow: 'hidden' }}>
-                  {m.user?.avatar ? (
-                    <img src={m.user.avatar} alt={m.user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : (
-                    m.user?.name?.[0]?.toUpperCase()
-                  )}
-                </div>
+                <Avatar className="size-11 after:hidden">
+                  {m.user?.avatar && <AvatarImage src={m.user.avatar} alt={m.user.name} />}
+                  <AvatarFallback
+                    className="text-base font-semibold text-white"
+                    style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', fontFamily: 'Outfit, sans-serif' }}
+                  >
+                    {m.user?.name?.[0]?.toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
                 <span style={{ position: 'absolute', bottom: -2, right: -2, width: 12, height: 12, borderRadius: '50%', background: m.user?.isClockedIn ? '#4ade80' : 'var(--text-muted)', border: '2px solid #0a0a0f', boxShadow: m.user?.isClockedIn ? '0 0 8px #4ade80' : 'none' }} />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
                   <div style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)', fontWeight: 500 }}>{m.user?.name}</div>
                   {isMemberOwner && (
-                    <span style={{
+                    <Badge variant="outline" style={{
                       fontSize: 10,
                       fontWeight: 700,
                       textTransform: 'uppercase',
@@ -105,53 +108,54 @@ export default function MembersTab({
                       border: '1px solid rgba(251, 191, 36, 0.35)',
                     }}>
                       Owner
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{m.user?.email}</div>
                 <div style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)', marginTop: 4 }}>
                   {m.user?.isClockedIn
-                    ? `Clocked in at ${m.user?.lastClockIn ? new Date(m.user.lastClockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Unknown'}`
+                    ? `Clocked in at ${m.user?.lastClockIn ? new Date(m.user.lastClockIn).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Unknown'}`
                     : m.user?.lastClockOut
-                      ? `Clocked out at ${new Date(m.user.lastClockOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                      ? `Clocked out at ${new Date(m.user.lastClockOut).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
                       : 'Offline'}
                 </div>
               </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-              <span className={`badge badge-${m.role}`} style={{ fontSize: 13 }}>{m.role}</span>
+              <Badge variant="outline" className={`badge badge-${m.role}`} style={{ fontSize: 13 }}>{m.role}</Badge>
 
               {canManageMember && (
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={() => onEditMember({ ...m })}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 8, borderRadius: 8, transition: 'all 0.2s' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
+                    className="text-muted-foreground hover:text-foreground"
                     title="Change role"
                   >
                     <Pencil size={16} />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={() => onRemoveMember(m)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 8, borderRadius: 8, transition: 'all 0.2s' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(248, 113, 113, 0.1)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
+                    className="text-muted-foreground hover:bg-red-400/10 hover:text-red-400 dark:hover:bg-red-400/10"
                     title="Remove member"
                   >
                     <Trash2 size={16} />
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
-          </div>
+          </Card>
         );
       })}
 
       {/* Pending Sent Invitations */}
       {myRole === 'admin' && projectInvitations.length > 0 && (
-        <div style={{ marginTop: 36, paddingTop: 24, borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+        <div style={{ marginTop: 36 }}>
+          <Separator className="mb-6 bg-white/8" />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ width: 28, height: 28, borderRadius: 8, background: 'rgba(249, 115, 22, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fb923c' }}>
@@ -173,8 +177,9 @@ export default function MembersTab({
               const isActing = respondingInviteId === inv._id;
 
               return (
-                <div
+                <Card
                   key={inv._id}
+                  className="flex-row items-center justify-between ring-0"
                   style={{
                     background: 'rgba(249, 115, 22, 0.04)',
                     border: '1px dashed rgba(249, 115, 22, 0.25)',
@@ -188,85 +193,55 @@ export default function MembersTab({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 220px', minWidth: 0 }}>
-                    <div
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: '50%',
-                        background: 'rgba(249, 115, 22, 0.15)',
-                        color: '#fb923c',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 15,
-                        fontWeight: 600,
-                        overflow: 'hidden',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {typeof inv.user === 'object' && inv.user?.avatar ? (
-                        <img src={inv.user.avatar} alt={inviteeName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (
-                        inviteeName.charAt(0).toUpperCase()
-                      )}
-                    </div>
+                    <Avatar className="size-10 after:hidden">
+                      {typeof inv.user === 'object' && inv.user?.avatar && <AvatarImage src={inv.user.avatar} alt={inviteeName} />}
+                      <AvatarFallback className="bg-orange-500/15 text-[15px] font-semibold text-orange-400">
+                        {inviteeName.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                         <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>
                           {inviteeName}
                         </span>
-                        <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 10, background: 'rgba(255, 255, 255, 0.06)', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+                        <Badge variant="secondary" style={{ fontSize: 11, fontWeight: 400, padding: '2px 8px', borderRadius: 10, background: 'rgba(255, 255, 255, 0.06)', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
                           Role: {inv.role}
-                        </span>
+                        </Badge>
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', overflowWrap: 'anywhere' }}>
                         {inviteeEmail}
                       </div>
                       <div style={{ fontSize: 11, color: '#facc15', marginTop: 2, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
-                        <span>⏳ Awaiting acceptance</span> • Sent on {new Date(inv.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        <span>⏳ Awaiting acceptance</span> • Sent on {new Date(inv.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </div>
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => onResendInvite(inv._id)}
                       disabled={isActing}
-                      className="btn-ghost"
-                      style={{
-                        padding: '6px 12px',
-                        fontSize: 12,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        color: '#fb923c',
-                        border: '1px solid rgba(249, 115, 22, 0.3)',
-                      }}
+                      className="border-orange-500/30 text-xs text-orange-400 hover:text-orange-300 dark:border-orange-500/30"
                       title="Send reminder notification"
                     >
                       <RefreshCw size={12} className={isActing ? 'animate-spin' : ''} /> Resend Reminder
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => onCancelInvite(inv)}
                       disabled={isActing}
-                      className="btn-ghost"
-                      style={{
-                        padding: '6px 12px',
-                        fontSize: 12,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        color: '#f87171',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                      }}
+                      className="border-red-500/30 text-xs text-red-400 hover:text-red-300 dark:border-red-500/30"
                       title="Revoke / cancel this invitation"
                     >
                       <Trash2 size={12} /> Cancel Invite
-                    </button>
+                    </Button>
                   </div>
-                </div>
+                </Card>
               );
             })}
           </div>

@@ -1,12 +1,16 @@
 'use client';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { X, Bell, AtSign, CheckCircle2, MessageSquare, Plus, UserPlus, Check, UserMinus, UserCheck } from 'lucide-react';
 import { notificationsApi, projectsApi, Notification } from '../lib/api';
 import { pushWithLoader } from '../lib/urlNav';
 import { useRealtimeEvent } from '../lib/realtime-context';
-import { useFocusTrap } from '../lib/useFocusTrap';
 import { useToast } from './Toast';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 
 interface NotificationsPanelProps {
   isOpen: boolean;
@@ -20,13 +24,6 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
   const [handledInvites, setHandledInvites] = useState<Record<string, 'accepted' | 'declined'>>({});
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useFocusTrap({
-    containerRef: panelRef,
-    isOpen,
-    onClose,
-  });
 
   const refreshNotifications = useCallback(async () => {
     try {
@@ -130,64 +127,52 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <>
-      {/* Backdrop overlay */}
-      <div
-        className="tf-drawer-backdrop animate-fade-in"
-        onClick={onClose}
-      />
-
-      {/* Sliding Panel */}
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tf-notifs-title"
-        tabIndex={-1}
-        className="tf-drawer-panel"
-        style={{
-          animation: 'slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        }}
+    <Sheet open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className="gap-0 border-l-white/[0.06] bg-[rgba(10,10,15,0.9)] text-[var(--text-primary)] shadow-[-20px_0_40px_rgba(0,0,0,0.5)] backdrop-blur-[40px] outline-none data-[side=right]:w-[400px] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[400px]"
       >
-        <style>{`
-          @keyframes slideInRight {
-            from { transform: translateX(100%); }
-            to { transform: translateX(0); }
-          }
-        `}</style>
-
         {/* Header */}
-        <div style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <SheetHeader className="flex-row items-center justify-between gap-0 px-8 py-6">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(129, 140, 248, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Bell size={16} color="var(--accent-primary)" />
             </div>
-            <h2 id="tf-notifs-title" style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', fontWeight: 500 }}>Activity Feed</h2>
+            <SheetTitle style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', fontWeight: 500 }}>Activity Feed</SheetTitle>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close activity feed"
-            className="tf-modal-close"
+          <SheetClose
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Close activity feed"
+                className="text-[var(--text-muted)]"
+              />
+            }
           >
             <X size={20} />
-          </button>
-        </div>
+          </SheetClose>
+        </SheetHeader>
+        <Separator className="bg-white/[0.05]" />
 
         {/* Content */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, padding: '0 8px' }}>
             <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Recent</span>
             {notifications.some(n => !n.isRead) && (
-              <button 
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
                 onClick={handleMarkAllRead}
-                style={{ background: 'none', border: 'none', fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--accent-primary)', cursor: 'pointer' }}
+                className="h-auto px-0 text-xs font-normal text-[var(--accent-primary)]"
+                style={{ fontFamily: 'Outfit, sans-serif' }}
               >
                 Mark all as read
-              </button>
+              </Button>
             )}
           </div>
 
@@ -249,18 +234,16 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                   onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = !n.isRead ? 'rgba(255,255,255,0.03)' : 'transparent'; }}
                 >
-                  <div style={{ position: 'relative' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontFamily: 'Outfit, sans-serif', color: '#fff', fontWeight: 500, overflow: 'hidden' }}>
-                      {n.sender?.avatar ? (
-                        <img
-                          src={n.sender.avatar}
-                          alt={userName}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        n.sender?.name?.[0]?.toUpperCase() || 'S'
-                      )}
-                    </div>
+                  <div style={{ position: 'relative', flexShrink: 0, alignSelf: 'flex-start' }}>
+                    <Avatar size="lg" className="after:hidden">
+                      {n.sender?.avatar && <AvatarImage src={n.sender.avatar} alt={userName} />}
+                      <AvatarFallback
+                        className="bg-linear-135 from-white/10 to-white/[0.02] text-base font-medium text-white"
+                        style={{ fontFamily: 'Outfit, sans-serif' }}
+                      >
+                        {n.sender?.name?.[0]?.toUpperCase() || 'S'}
+                      </AvatarFallback>
+                    </Avatar>
                     <div style={{ position: 'absolute', bottom: -4, right: -4, width: 20, height: 20, borderRadius: '50%', background: '#0a0a0f', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #0a0a0f' }}>
                       <Icon size={10} color={color} />
                     </div>
@@ -275,110 +258,62 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                     {n.type === 'invitation' && (
                       <div style={{ marginTop: 10 }}>
                         {isJoined ? (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              padding: '4px 10px',
-                              borderRadius: 6,
-                              fontSize: 12,
-                              fontWeight: 600,
-                              fontFamily: 'Outfit, sans-serif',
-                              color: '#4ade80',
-                              background: 'rgba(74, 222, 128, 0.12)',
-                              border: '1px solid rgba(74, 222, 128, 0.3)',
-                            }}
+                          <Badge
+                            variant="outline"
+                            className="h-auto gap-1.5 rounded-md border-green-400/30 bg-green-400/12 px-2.5 py-1 text-xs font-semibold text-green-400"
+                            style={{ fontFamily: 'Outfit, sans-serif' }}
                           >
                             <Check size={13} strokeWidth={2.5} /> Joined
-                          </span>
+                          </Badge>
                         ) : isDeclined ? (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '4px 10px',
-                              borderRadius: 6,
-                              fontSize: 12,
-                              fontFamily: 'Outfit, sans-serif',
-                              color: 'var(--text-muted)',
-                              background: 'rgba(255, 255, 255, 0.04)',
-                              border: '1px solid rgba(255, 255, 255, 0.08)',
-                            }}
+                          <Badge
+                            variant="outline"
+                            className="h-auto gap-[5px] rounded-md border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs font-normal text-[var(--text-muted)]"
+                            style={{ fontFamily: 'Outfit, sans-serif' }}
                           >
                             <X size={12} /> Invitation declined
-                          </span>
+                          </Badge>
                         ) : isExpired ? (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              padding: '4px 10px',
-                              borderRadius: 6,
-                              fontSize: 12,
-                              fontFamily: 'Outfit, sans-serif',
-                              color: 'var(--text-muted)',
-                              background: 'rgba(255, 255, 255, 0.04)',
-                              border: '1px solid rgba(255, 255, 255, 0.08)',
-                            }}
+                          <Badge
+                            variant="outline"
+                            className="h-auto rounded-md border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs font-normal text-[var(--text-muted)]"
+                            style={{ fontFamily: 'Outfit, sans-serif' }}
                           >
                             Invitation no longer active
-                          </span>
+                          </Badge>
                         ) : invId ? (
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleAcceptInvite(invId, n._id);
                               }}
-                              style={{
-                                padding: '5px 14px',
-                                fontSize: 12,
-                                background: 'rgba(74, 222, 128, 0.15)',
-                                color: '#4ade80',
-                                border: '1px solid rgba(74, 222, 128, 0.3)',
-                                borderRadius: 6,
-                                cursor: 'pointer',
-                                fontWeight: 600,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                transition: 'all 0.2s',
-                              }}
+                              className="px-3.5 text-xs font-semibold border-green-400/30 bg-green-400/15 text-green-400 hover:bg-green-400/25 hover:text-green-300 dark:border-green-400/30 dark:bg-green-400/15 dark:hover:bg-green-400/25"
                             >
                               <Check size={13} strokeWidth={2.5} /> Accept &amp; Join
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleDeclineInvite(invId, n._id);
                               }}
-                              style={{
-                                padding: '5px 12px',
-                                fontSize: 12,
-                                background: 'rgba(255, 255, 255, 0.04)',
-                                color: 'var(--text-muted)',
-                                border: '1px solid rgba(255, 255, 255, 0.08)',
-                                borderRadius: 6,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                transition: 'all 0.2s',
-                              }}
+                              className="px-3 text-xs font-normal border-white/[0.08] bg-white/[0.04] text-[var(--text-muted)] dark:border-white/[0.08] dark:bg-white/[0.04]"
                             >
                               <X size={13} /> Decline
-                            </button>
+                            </Button>
                           </div>
                         ) : null}
                       </div>
                     )}
 
                     <div style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {new Date(n.createdAt).toLocaleDateString()}
+                      {new Date(n.createdAt).toLocaleDateString('en-IN')}
                       {!n.isRead && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-primary)', boxShadow: '0 0 10px var(--accent-primary)' }} />}
                     </div>
                   </div>
@@ -389,12 +324,18 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
         </div>
 
         {/* Footer */}
-        <div style={{ padding: 24, borderTop: '1px solid rgba(255,255,255,0.05)', textAlign: 'center' }}>
-          <button className="btn-ghost" style={{ width: '100%', justifyContent: 'center', padding: '12px 16px', fontSize: 14 }}>
+        <Separator className="bg-white/[0.05]" />
+        <div style={{ padding: 24, textAlign: 'center' }}>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-11 w-full border-white/10 bg-white/[0.03] text-sm text-[var(--text-secondary)] dark:border-white/10 dark:bg-white/[0.03]"
+          >
             View Notification Settings
-          </button>
+          </Button>
         </div>
-      </div>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }

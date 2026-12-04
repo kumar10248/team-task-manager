@@ -251,6 +251,8 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     );
 
     assert.equal(logged.length, 1);
+    assert.equal(logged[0].category, 'AUTH');
+    assert.equal(logged[0].actionLabel, 'User Login');
     assert.equal(logged[0].statusCode, 401);
     assert.equal(logged[0].ip, '203.0.113.8');
     assert.equal(logged[0].serverIp, '203.0.113.8');
@@ -453,5 +455,64 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     assert.equal(signupRes.statusCode, 201);
     assert.equal(createdSignupPayload.isSuperAdmin, undefined);
     assert.equal(signupRes.body.user.isSuperAdmin, undefined);
+  });
+
+  it('classifyApiActivity categorizes CRUD/Auth endpoints and getApiActivity filters & enriches legacy logs', async () => {
+    const { classifyApiActivity } = require('../src/utils/activityClassifier');
+    const adminController = require('../src/controllers/admin.controller');
+
+    assert.deepEqual(classifyApiActivity('POST', '/api/projects/p1/tasks'), {
+      category: 'CREATE',
+      actionLabel: 'Task Created',
+    });
+    assert.deepEqual(classifyApiActivity('POST', '/api/projects/p1/tasks/t1/comments'), {
+      category: 'CREATE',
+      actionLabel: 'Comment Added',
+    });
+    assert.deepEqual(classifyApiActivity('PATCH', '/api/projects/p1/tasks/t1'), {
+      category: 'UPDATE',
+      actionLabel: 'Task Updated',
+    });
+    assert.deepEqual(classifyApiActivity('DELETE', '/api/projects/p1/tasks/t1'), {
+      category: 'DELETE',
+      actionLabel: 'Task Deleted',
+    });
+    assert.deepEqual(classifyApiActivity('GET', '/api/projects/my-tasks'), {
+      category: 'READ',
+      actionLabel: 'My Tasks Viewed',
+    });
+    assert.deepEqual(classifyApiActivity('POST', '/api/auth/login'), {
+      category: 'AUTH',
+      actionLabel: 'User Login',
+    });
+
+    let capturedFilter = null;
+    stubs.stub(ApiActivityLog, 'countDocuments', async (filter) => {
+      if (!capturedFilter) capturedFilter = filter;
+      return 1;
+    });
+    stubs.stub(ApiActivityLog, 'find', () =>
+      makeQuery([
+        {
+          _id: 'log-legacy-1',
+          method: 'POST',
+          path: '/api/projects/p1/tasks',
+          statusCode: 201,
+        },
+      ])
+    );
+    stubs.stub(ApiActivityLog, 'aggregate', async () => [{ count: 0 }]);
+
+    const { statusCode, body } = await runHandler(adminController.getApiActivity, {
+      query: { category: 'CREATE', page: '1', limit: '20' },
+    });
+
+    assert.equal(statusCode, 200);
+    assert.equal(body.success, true);
+    assert.ok(capturedFilter && Array.isArray(capturedFilter.$or));
+    assert.ok(capturedFilter.$or.some((clause) => clause.category === 'CREATE'));
+    assert.equal(body.logs.length, 1);
+    assert.equal(body.logs[0].category, 'CREATE');
+    assert.equal(body.logs[0].actionLabel, 'Task Created');
   });
 });

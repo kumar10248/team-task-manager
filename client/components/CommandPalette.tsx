@@ -2,10 +2,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { useFocusTrap } from '@/lib/useFocusTrap';
 import { projectsApi, authApi, Project, AppPageKey } from '@/lib/api';
 import { hasPageAccess } from '@/lib/pageAccess';
 import { pushWithLoader } from '@/lib/urlNav';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
   Search,
   LayoutDashboard,
@@ -36,20 +37,12 @@ export default function CommandPalette() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => {
     setIsOpen(false);
     setQuery('');
     setSelectedIndex(0);
   }, []);
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isOpen,
-    onClose: close,
-    initialFocusRef: inputRef,
-  });
 
   // Load project list when palette opens
   useEffect(() => {
@@ -223,46 +216,16 @@ export default function CommandPalette() {
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        background: 'rgba(5, 5, 10, 0.75)',
-        backdropFilter: 'blur(12px)',
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        paddingTop: '15vh',
-        animation: 'fadeIn 0.15s ease-out',
-      }}
-      onClick={close}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) close(); }}>
+      <DialogContent
+        showCloseButton={false}
+        initialFocus={inputRef}
         aria-label="Command palette"
-        tabIndex={-1}
-        className="glass-panel"
-        style={{
-          width: '100%',
-          maxWidth: 580,
-          background: '#0d0f17',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          borderRadius: 16,
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(129, 140, 248, 0.15)',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-          outline: 'none',
-        }}
-        onClick={(e) => e.stopPropagation()}
+        className="glass-panel top-[15vh] flex max-w-[calc(100%-2rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-2xl border border-white/12 bg-[#0d0f17] p-0 shadow-[0_24px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(129,140,248,0.15)] ring-0 outline-none sm:max-w-[580px]"
         onKeyDown={onKeyDown}
       >
+        <DialogTitle className="sr-only">Command palette</DialogTitle>
         {/* Search Input Bar */}
         <div
           style={{
@@ -274,7 +237,7 @@ export default function CommandPalette() {
           }}
         >
           <Search size={18} color="var(--accent-primary)" />
-          <input
+          <Input
             ref={inputRef}
             type="text"
             placeholder="Type a command or jump to project… (Esc to exit)"
@@ -283,16 +246,9 @@ export default function CommandPalette() {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            style={{
-              flex: 1,
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              color: 'var(--text-primary)',
-              fontSize: 15,
-              fontFamily: 'Outfit, sans-serif',
-              padding: 0,
-            }}
+            aria-label="Search commands and projects"
+            className="h-auto flex-1 rounded-none border-0 bg-transparent p-0 text-[15px] text-[var(--text-primary)] shadow-none focus-visible:ring-0 md:text-[15px] dark:bg-transparent"
+            style={{ fontFamily: 'Outfit, sans-serif' }}
           />
           <kbd
             style={{
@@ -414,7 +370,7 @@ export default function CommandPalette() {
           </div>
           <span style={{ color: 'var(--accent-primary)', fontWeight: 500 }}>TaskForge ⌘K</span>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,6 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { Cycle } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { Plus, ArrowRight, Pencil, CheckCircle2, Calendar, Zap, Trash2 } from 'lucide-react';
 
 interface CyclesTabProps {
@@ -44,13 +48,14 @@ export default function CyclesTab({
           </p>
         </div>
         {myRole === 'admin' && !isLocked && (
-          <button
+          <Button
             onClick={onCreateCycle}
-            className="btn-primary"
-            style={{ padding: '9px 18px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
+            size="lg"
+            className="gap-2 px-4 text-[13px] text-white hover:opacity-90"
+            style={{ background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
           >
             <Plus size={16} /> New Sprint Cycle
-          </button>
+          </Button>
         )}
       </div>
 
@@ -64,13 +69,13 @@ export default function CyclesTab({
         const todo = activeCycle.todoTasks || 0;
         const pct = activeCycle.progressPct || 0;
 
-        const startDateStr = new Date(activeCycle.startDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-        const endDateStr = new Date(activeCycle.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        const startDateStr = new Date(activeCycle.startDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
+        const endDateStr = new Date(activeCycle.endDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
         const daysRemaining = Math.ceil((new Date(activeCycle.endDate).getTime() - nowMs) / (1000 * 60 * 60 * 24));
 
         return (
-          <div
-            className="glass-panel tf-card-pad"
+          <Card
+            className="tf-card-pad gap-0 py-0 ring-0 backdrop-blur-xl"
             style={{
               marginBottom: 32,
               borderRadius: 16,
@@ -82,7 +87,9 @@ export default function CyclesTab({
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 16 }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                  <span
+                  <Badge
+                    variant="outline"
+                    className="h-auto gap-[5px]"
                     style={{
                       fontSize: 10,
                       fontFamily: 'Outfit, sans-serif',
@@ -94,18 +101,17 @@ export default function CyclesTab({
                       background: 'rgba(234, 179, 8, 0.2)',
                       color: '#facc15',
                       border: '1px solid rgba(234, 179, 8, 0.4)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
                     }}
                   >
                     <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#facc15', boxShadow: '0 0 8px #facc15' }} />
                     Current Active Sprint
-                  </span>
+                  </Badge>
                   <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
                     {startDateStr} — {endDateStr}
                   </span>
-                  <span
+                  <Badge
+                    variant="outline"
+                    className="h-auto"
                     style={{
                       fontSize: 11,
                       fontFamily: 'Outfit, sans-serif',
@@ -118,7 +124,7 @@ export default function CyclesTab({
                     }}
                   >
                     {daysRemaining > 0 ? `${daysRemaining} days remaining` : daysRemaining === 0 ? 'Ends today' : `${Math.abs(daysRemaining)} days overdue`}
-                  </span>
+                  </Badge>
                 </div>
                 <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', margin: '0 0 6px' }}>
                   {activeCycle.name}
@@ -132,48 +138,41 @@ export default function CyclesTab({
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 {buildCycleTasksHref ? (
-                  <Link
-                    href={buildCycleTasksHref(activeCycle._id)}
-                    className="btn-ghost"
-                    style={{ textDecoration: 'none', fontSize: 12, padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 6 }}
+                  <Button
+                    variant="outline"
+                    className="px-3.5 text-xs"
+                    render={<Link href={buildCycleTasksHref(activeCycle._id)} />}
                   >
                     View on Board <ArrowRight size={13} />
-                  </Link>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
                     onClick={() => onViewCycleTasks(activeCycle._id)}
-                    className="btn-ghost"
-                    style={{ fontSize: 12, padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 6 }}
+                    className="px-3.5 text-xs"
                   >
                     View on Board <ArrowRight size={13} />
-                  </button>
+                  </Button>
                 )}
                 {myRole === 'admin' && (
                   <>
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
                       onClick={() => onEditCycle(activeCycle)}
-                      className="btn-ghost"
-                      style={{ fontSize: 12, padding: '7px 12px', display: 'flex', alignItems: 'center', gap: 6 }}
+                      className="px-3 text-xs"
                     >
                       <Pencil size={13} /> Edit
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={() => onCompleteAndRollover(activeCycle)}
-                      className="btn-primary"
-                      style={{
-                        fontSize: 12,
-                        padding: '7px 14px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        background: 'linear-gradient(135deg, #10b981, #059669)',
-                      }}
+                      className="px-3.5 text-xs text-white hover:opacity-90"
+                      style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
                     >
                       <CheckCircle2 size={13} /> Complete & Rollover
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -211,7 +210,7 @@ export default function CyclesTab({
                 </span>
               </div>
             </div>
-          </div>
+          </Card>
         );
       })()}
 
@@ -227,8 +226,8 @@ export default function CyclesTab({
             </div>
 
             {upcoming.length === 0 ? (
-              <div
-                className="glass-panel"
+              <Card
+                className="block gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
                 style={{
                   padding: 24,
                   textAlign: 'center',
@@ -240,24 +239,25 @@ export default function CyclesTab({
               >
                 No upcoming sprints planned.{' '}
                 {myRole === 'admin' && (
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
                     onClick={onCreateCycle}
-                    style={{ background: 'none', border: 'none', color: '#facc15', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
+                    className="h-auto p-0 text-[length:inherit] text-yellow-400 underline"
                   >
                     Plan next sprint
-                  </button>
+                  </Button>
                 )}
-              </div>
+              </Card>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
                 {upcoming.map((c) => {
-                  const start = new Date(c.startDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-                  const end = new Date(c.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                  const start = new Date(c.startDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+                  const end = new Date(c.endDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
                   return (
-                    <div
+                    <Card
                       key={c._id}
-                      className="glass-panel"
+                      className="gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
                       style={{
                         padding: 20,
                         borderRadius: 14,
@@ -269,7 +269,9 @@ export default function CyclesTab({
                     >
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <span
+                          <Badge
+                            variant="outline"
+                            className="h-auto"
                             style={{
                               fontSize: 10,
                               fontFamily: 'Outfit, sans-serif',
@@ -283,7 +285,7 @@ export default function CyclesTab({
                             }}
                           >
                             {c.status}
-                          </span>
+                          </Badge>
                           <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
                             {c.totalTasks || 0} tasks
                           </span>
@@ -310,58 +312,53 @@ export default function CyclesTab({
                             View tasks <ArrowRight size={12} />
                           </Link>
                         ) : (
-                          <button
+                          <Button
                             type="button"
+                            variant="link"
+                            size="xs"
                             onClick={() => onViewCycleTasks(c._id)}
-                            style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                            className="h-auto px-0"
+                            style={{ color: 'var(--accent-primary)' }}
                           >
                             View tasks <ArrowRight size={12} />
-                          </button>
+                          </Button>
                         )}
                         {myRole === 'admin' && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="xs"
                               onClick={() => onStartSprintNow(c._id)}
                               title="Start sprint now"
-                              style={{
-                                background: 'rgba(234, 179, 8, 0.15)',
-                                border: '1px solid rgba(234, 179, 8, 0.3)',
-                                color: '#facc15',
-                                borderRadius: 6,
-                                padding: '4px 8px',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 4,
-                              }}
+                              className="border-yellow-500/30 bg-yellow-500/15 text-[11px] font-semibold text-yellow-400 hover:bg-yellow-500/25 hover:text-yellow-300 dark:border-yellow-500/30 dark:bg-yellow-500/15 dark:hover:bg-yellow-500/25"
                             >
                               <Zap size={11} /> Start
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="icon-xs"
                               onClick={() => onEditCycle(c)}
-                              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 4 }}
+                              className="text-muted-foreground hover:text-foreground"
                               title="Edit sprint"
                             >
                               <Pencil size={13} />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="icon-xs"
                               onClick={() => onDeleteCycle(c)}
-                              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 4 }}
+                              className="text-muted-foreground hover:text-red-400"
                               title="Delete sprint"
-                              onMouseEnter={(e) => (e.currentTarget.style.color = '#f87171')}
-                              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
                             >
                               <Trash2 size={13} />
-                            </button>
+                            </Button>
                           </div>
                         )}
                       </div>
-                    </div>
+                    </Card>
                   );
                 })}
               </div>
@@ -381,16 +378,17 @@ export default function CyclesTab({
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {completedCycles.map((c) => {
-                const start = new Date(c.startDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-                const end = new Date(c.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                const start = new Date(c.startDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+                const end = new Date(c.endDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
                 const pct = c.progressPct || 0;
                 return (
-                  <div
+                  <Card
                     key={c._id}
-                    className="glass-panel"
+                    className="gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
                     style={{
                       padding: '14px 20px',
                       borderRadius: 12,
+                      flexDirection: 'row',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -411,41 +409,44 @@ export default function CyclesTab({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                      <div style={{ width: 100, height: 6, background: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
-                        <div style={{ width: `${pct}%`, height: '100%', background: '#4ade80' }} />
-                      </div>
+                      <Progress
+                        value={pct}
+                        className="w-[100px] gap-0 [&_[data-slot=progress-indicator]]:bg-[#4ade80] [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-white/[0.06]"
+                      />
                       {buildCycleTasksHref ? (
-                        <Link
-                          href={buildCycleTasksHref(c._id)}
-                          className="btn-ghost"
-                          style={{ textDecoration: 'none', fontSize: 12, padding: '5px 10px' }}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-xs"
+                          render={<Link href={buildCycleTasksHref(c._id)} />}
                         >
                           View tasks
-                        </Link>
+                        </Button>
                       ) : (
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={() => onViewCycleTasks(c._id)}
-                          className="btn-ghost"
-                          style={{ fontSize: 12, padding: '5px 10px' }}
+                          className="text-xs"
                         >
                           View tasks
-                        </button>
+                        </Button>
                       )}
                       {myRole === 'admin' && (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-xs"
                           onClick={() => onDeleteCycle(c)}
-                          style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 4 }}
+                          className="text-muted-foreground hover:text-red-400"
                           title="Delete cycle"
-                          onMouseEnter={(e) => (e.currentTarget.style.color = '#f87171')}
-                          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
                         >
                           <Trash2 size={13} />
-                        </button>
+                        </Button>
                       )}
                     </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
@@ -455,8 +456,8 @@ export default function CyclesTab({
 
       {/* No cycles at all empty state */}
       {cycles.length === 0 && (
-        <div
-          className="glass-panel tf-card-pad"
+        <Card
+          className="tf-card-pad block gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
           style={{
             textAlign: 'center',
             borderRadius: 16,
@@ -486,16 +487,17 @@ export default function CyclesTab({
             Organize your team work into timeboxed sprint cycles (1 week, 2 weeks, or custom) to track deliverables, calculate team velocity, and prevent sprint creep.
           </p>
           {myRole === 'admin' && !isLocked && (
-            <button
+            <Button
               type="button"
               onClick={onCreateCycle}
-              className="btn-primary"
-              style={{ padding: '10px 20px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
+              size="lg"
+              className="gap-2 px-5 text-[13px] text-white hover:opacity-90"
+              style={{ background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
             >
               <Plus size={15} /> Create First Sprint Cycle
-            </button>
+            </Button>
           )}
-        </div>
+        </Card>
       )}
     </div>
   );

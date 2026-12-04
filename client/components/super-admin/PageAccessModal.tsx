@@ -1,10 +1,21 @@
 'use client';
-import { useState, useRef, useId } from 'react';
+import { useState } from 'react';
 import { AdminUser, AccessScope, AppPageKey } from '@/lib/api';
 import { ALL_APP_PAGES, ALL_PAGE_KEYS, getUserAllowedPages } from '@/lib/pageAccess';
-import { useFocusTrap } from '@/lib/useFocusTrap';
 import { getSubBadge } from './adminShared';
-import { X, CheckSquare, Square, Sparkles, Layers, ShieldCheck } from 'lucide-react';
+import { Sparkles, Layers, ShieldCheck } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface PageAccessModalProps {
   user: AdminUser;
@@ -22,21 +33,12 @@ export default function PageAccessModal({
   onClose,
   onApply,
 }: PageAccessModalProps) {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
-
   const [accessScope, setAccessScope] = useState<AccessScope>(() =>
     editingUser.accessScope === 'custom' ? 'custom' : 'all'
   );
   const [allowedPages, setAllowedPages] = useState<AppPageKey[]>(() =>
     getUserAllowedPages(editingUser)
   );
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isOpen: true,
-    onClose,
-  });
 
   const togglePage = (key: AppPageKey) => {
     setAllowedPages((prev) =>
@@ -45,261 +47,152 @@ export default function PageAccessModal({
   };
 
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0, 0, 0, 0.78)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: 12,
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className="tf-card-pad"
-        style={{
-          background: 'var(--bg-surface)',
-          backgroundColor: '#0f1018',
-          border: '1px solid var(--bg-border)',
-          borderRadius: 20,
-          maxWidth: 520,
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
-          outline: 'none',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <h3 id={titleId} style={{ fontFamily: 'Fraunces, serif', fontSize: 21, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto border border-border/80 bg-[#0f1018]/95 p-6 shadow-2xl backdrop-blur-2xl sm:max-w-[520px]">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="flex items-center gap-2 font-display text-[21px] text-foreground">
             <Layers size={19} color="#38bdf8" />
             Page-Wise Access Control
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-          >
-            <X size={18} />
-          </button>
-        </div>
+          </DialogTitle>
+          <DialogDescription className="text-[13px] text-muted-foreground">
+            Choose which workspace pages <strong className="text-foreground">{editingUser.name}</strong> ({editingUser.email}) can access.
+          </DialogDescription>
+        </DialogHeader>
 
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', margin: '0 0 12px' }}>
-          Choose which workspace pages <strong>{editingUser.name}</strong> ({editingUser.email}) can access.
-        </p>
+        <Alert className="border-sky-400/25 bg-sky-400/10 py-2.5 text-sky-200">
+          <ShieldCheck className="size-4 text-sky-400" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-100">
+            <span>Unlocks selected pages only • Never activates a subscription</span>
+            {getSubBadge(editingUser.subscription, editingUser.accessScope)}
+          </AlertDescription>
+        </Alert>
 
-        {/* Subscription non-modification notice */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 8,
-            padding: '9px 12px',
-            borderRadius: 10,
-            background: 'rgba(56, 189, 248, 0.08)',
-            border: '1px solid rgba(56, 189, 248, 0.22)',
-            marginBottom: 18,
-            fontSize: 12,
-            color: '#bae6fd',
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <ShieldCheck size={14} color="#38bdf8" />
-            Unlocks selected pages only • Never activates a subscription
-          </span>
-          {getSubBadge(editingUser.subscription, editingUser.accessScope)}
-        </div>
-
-        {/* Mode Toggle: Everything vs Page-Wise */}
-        <div style={{ marginBottom: 18 }}>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div className="space-y-2">
+          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Access Mode
-          </label>
-          <div className="tf-grid-2" style={{ gap: 8 }}>
-            <button
+          </Label>
+          <div className="tf-grid-2 gap-2">
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => {
                 setAccessScope('all');
                 setAllowedPages([...ALL_PAGE_KEYS]);
               }}
-              style={{
-                padding: '11px 12px',
-                borderRadius: 10,
-                border: accessScope === 'all' ? '2px solid #4ade80' : '1px solid rgba(255,255,255,0.1)',
-                background: accessScope === 'all' ? 'rgba(74, 222, 128, 0.12)' : 'rgba(255,255,255,0.02)',
-                color: accessScope === 'all' ? '#4ade80' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
+              className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3 text-left font-normal transition-colors ${
+                accessScope === 'all'
+                  ? 'border-2 border-emerald-400 bg-emerald-400/15 text-emerald-400'
+                  : 'border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20'
+              }`}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
+              <div className="flex items-center gap-1.5 text-[13px] font-bold">
                 <Sparkles size={14} /> Everything (All Pages)
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
+              <div className="mt-1 text-[11px] text-muted-foreground">
                 Full access to all {ALL_PAGE_KEYS.length} workspace pages
               </div>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setAccessScope('custom')}
-              style={{
-                padding: '11px 12px',
-                borderRadius: 10,
-                border: accessScope === 'custom' ? '2px solid #38bdf8' : '1px solid rgba(255,255,255,0.1)',
-                background: accessScope === 'custom' ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255,255,255,0.02)',
-                color: accessScope === 'custom' ? '#38bdf8' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
+              className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3 text-left font-normal transition-colors ${
+                accessScope === 'custom'
+                  ? 'border-2 border-sky-400 bg-sky-400/15 text-sky-400'
+                  : 'border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20'
+              }`}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
+              <div className="flex items-center gap-1.5 text-[13px] font-bold">
                 <Layers size={14} /> Page-Wise Custom
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
+              <div className="mt-1 text-[11px] text-muted-foreground">
                 {accessScope === 'custom'
                   ? `${allowedPages.length} of ${ALL_PAGE_KEYS.length} pages enabled`
                   : 'Select specific pages individually'}
               </div>
-            </button>
+            </Button>
           </div>
         </div>
 
-        {/* Page Selector when Page-Wise Custom is chosen */}
         {accessScope === 'custom' && (
-          <div style={{ marginBottom: 20, padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                <Button
                   type="button"
+                  size="xs"
+                  variant="outline"
                   onClick={() => {
                     setAccessScope('all');
                     setAllowedPages([...ALL_PAGE_KEYS]);
                   }}
-                  style={{
-                    padding: '4px 9px',
-                    borderRadius: 6,
-                    border: '1px solid rgba(74, 222, 128, 0.3)',
-                    background: 'rgba(74, 222, 128, 0.1)',
-                    color: '#4ade80',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
+                  className="border-emerald-400/30 bg-emerald-400/10 text-emerald-400"
                 >
                   Grant Everything
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="xs"
+                  variant="outline"
                   onClick={() => setAllowedPages(['dashboard', 'projects', 'tasks'])}
-                  style={{
-                    padding: '4px 9px',
-                    borderRadius: 6,
-                    border: '1px solid rgba(129, 140, 248, 0.3)',
-                    background: 'rgba(129, 140, 248, 0.1)',
-                    color: '#a5b4fc',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
+                  className="border-indigo-400/30 bg-indigo-400/10 text-indigo-300"
                 >
                   Core Work Only
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="xs"
+                  variant="outline"
                   onClick={() => setAllowedPages([])}
-                  style={{
-                    padding: '4px 9px',
-                    borderRadius: 6,
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    background: 'rgba(255,255,255,0.03)',
-                    color: 'var(--text-muted)',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
                 >
                   Clear All
-                </button>
+                </Button>
               </div>
-              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              <span className="text-[11px] text-muted-foreground">
                 {allowedPages.length}/{ALL_PAGE_KEYS.length} selected
               </span>
             </div>
 
-            <div className="tf-grid-2" style={{ gap: 8 }}>
+            <div className="tf-grid-2 gap-2">
               {ALL_APP_PAGES.map((page) => {
                 const checked = allowedPages.includes(page.key);
                 return (
-                  <button
+                  <Label
                     key={page.key}
-                    type="button"
-                    onClick={() => togglePage(page.key)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 8,
-                      padding: '9px 10px',
-                      borderRadius: 8,
-                      border: checked ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid rgba(255,255,255,0.08)',
-                      background: checked ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255,255,255,0.02)',
-                      color: checked ? 'var(--text-primary)' : 'var(--text-muted)',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
+                    className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-left font-normal leading-normal transition-colors ${
+                      checked
+                        ? 'border-sky-400/40 bg-sky-400/10 text-foreground'
+                        : 'border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20'
+                    }`}
                   >
-                    <span style={{ marginTop: 1, color: checked ? '#38bdf8' : 'var(--text-muted)', flexShrink: 0 }}>
-                      {checked ? <CheckSquare size={15} /> : <Square size={15} />}
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={() => togglePage(page.key)}
+                      className="mt-0.5"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold">{page.label}</span>
+                      <span className="block text-[10px] leading-tight text-muted-foreground">{page.href}</span>
                     </span>
-                    <span style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600 }}>{page.label}</div>
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)', lineHeight: 1.3 }}>
-                        {page.href}
-                      </div>
-                    </span>
-                  </button>
+                  </Label>
                 );
               })}
             </div>
 
             {allowedPages.length === 0 && (
-              <div style={{ marginTop: 8, fontSize: 11, color: '#fbbf24' }}>
+              <div className="mt-2 text-[11px] text-amber-400">
                 0 pages selected — user will see the Page Access Restricted notice until you enable pages or select Everything.
               </div>
             )}
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10 }}>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: 8,
-              padding: '9px 16px',
-              color: 'var(--text-muted)',
-              fontSize: 13,
-              cursor: 'pointer',
-            }}
-          >
+        <DialogFooter className="mt-2 bg-transparent border-t-0 p-0 mx-0 mb-0">
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() =>
               void onApply({
@@ -308,21 +201,12 @@ export default function PageAccessModal({
               })
             }
             disabled={actionLoading !== null}
-            style={{
-              background: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
-              border: 'none',
-              borderRadius: 8,
-              padding: '9px 20px',
-              color: '#fff',
-              fontWeight: 600,
-              fontSize: 13,
-              cursor: 'pointer',
-            }}
+            style={{ background: 'linear-gradient(135deg, #0ea5e9, #6366f1)' }}
           >
             Save Page Access
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

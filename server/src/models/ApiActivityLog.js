@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { ACTIVITY_CATEGORIES } = require('../utils/activityClassifier');
 
 const rawTtlDays = parseInt(process.env.API_ACTIVITY_TTL_DAYS || '60', 10);
 const API_ACTIVITY_TTL_DAYS = Number.isFinite(rawTtlDays)
@@ -25,6 +26,15 @@ const apiActivityLogSchema = new mongoose.Schema(
       type: String,
       required: true,
       uppercase: true,
+    },
+    category: {
+      type: String,
+      enum: ACTIVITY_CATEGORIES,
+      default: 'READ',
+    },
+    actionLabel: {
+      type: String,
+      default: null,
     },
     path: {
       type: String,
@@ -84,6 +94,7 @@ apiActivityLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: TTL_SECONDS }
 apiActivityLogSchema.index({ ip: 1, createdAt: -1 });
 apiActivityLogSchema.index({ user: 1, createdAt: -1 });
 apiActivityLogSchema.index({ method: 1, statusCode: 1, createdAt: -1 });
+apiActivityLogSchema.index({ category: 1, createdAt: -1 });
 
 const ApiActivityLog = mongoose.model('ApiActivityLog', apiActivityLogSchema);
 ApiActivityLog.API_ACTIVITY_TTL_DAYS = API_ACTIVITY_TTL_DAYS;

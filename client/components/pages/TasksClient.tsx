@@ -9,7 +9,30 @@ import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import { TasksTableSkeleton } from '@/components/Skeletons';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
-import { CheckSquare, Filter, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { AlertCircle, CheckSquare, Filter, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
 
 /* ================= TYPES ================= */
 
@@ -234,38 +257,39 @@ export default function TasksClient({
 
         <div className="animate-fade-in">
           {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 24 }}>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
-              <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 13, fontWeight: 500, color: 'var(--accent-secondary)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
+              <p className="text-xs font-medium uppercase tracking-widest text-indigo-300 mb-2">
                 Personal
               </p>
-              <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 36, fontWeight: 400, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+              <h1 className="font-serif text-4xl font-normal text-foreground tracking-tight">
                 My Tasks
               </h1>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.05)', padding: '12px 16px', borderRadius: 12, backdropFilter: 'blur(20px)' }}>
-              <Filter size={16} color="var(--text-secondary)" />
-              <div style={{ width: 1, height: 24, background: 'rgba(255,255,255,0.1)' }} />
-              <select
+            <Card className="flex flex-row flex-wrap items-center gap-3 px-3.5 py-2 bg-card/60 border-border/70">
+              <Filter className="w-4 h-4 text-muted-foreground" />
+              <div className="w-px h-5 bg-border" />
+              <NativeSelect
+                size="sm"
                 value={filter.priority}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                   updateTaskFilter({ priority: e.target.value as TaskPriority | '' })
                 }
                 aria-label="Filter by priority"
-                style={{ width: 'auto', padding: '6px 12px', fontSize: 13, fontFamily: 'Outfit, sans-serif', background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', outline: 'none' }}
+                className="w-44 bg-transparent border-0 shadow-none"
               >
-                <option value="" style={{ background: '#0a0a0f', color: '#fff' }}>All Priorities</option>
+                <NativeSelectOption value="">All Priorities</NativeSelectOption>
                 {PRIORITIES.map((p) => (
-                  <option key={p} value={p} style={{ background: '#0a0a0f', color: '#fff' }}>
+                  <NativeSelectOption key={p} value={p}>
                     {p.charAt(0).toUpperCase() + p.slice(1)} Priority
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
-            </div>
+              </NativeSelect>
+            </Card>
           </div>
 
           {/* ── Next.js Link Status Filter Tabs ── */}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid rgba(255,255,255,0.05)', marginBottom: 28, paddingBottom: 12 }}>
+          <div className="flex flex-wrap gap-2 border-b border-border/60 mb-7 pb-3">
             {(
               [
                 { key: '', label: 'All Tasks', count: allTasks.length },
@@ -279,41 +303,35 @@ export default function TasksClient({
             ).map((tabItem) => {
               const active = filter.status === tabItem.key;
               return (
-                <Link
+                <Button
                   key={tabItem.key || 'all'}
-                  href={buildUrlWithParams('/tasks', searchParams?.toString() || '', {
-                    status: tabItem.key || null,
-                  })}
-                  style={{
-                    textDecoration: 'none',
-                    padding: '7px 14px',
-                    borderRadius: 9,
-                    fontFamily: 'Outfit, sans-serif',
-                    fontSize: 12.5,
-                    fontWeight: 500,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 7,
-                    background: active ? 'rgba(129, 140, 248, 0.16)' : 'rgba(255,255,255,0.025)',
-                    border: active ? '1px solid rgba(129, 140, 248, 0.45)' : '1px solid rgba(255,255,255,0.06)',
-                    color: active ? 'var(--text-primary)' : 'var(--text-muted)',
-                    transition: 'all 0.2s',
-                    whiteSpace: 'nowrap',
-                  }}
+                  variant={active ? 'secondary' : 'ghost'}
+                  size="sm"
+                  render={
+                    <Link
+                      href={buildUrlWithParams('/tasks', searchParams?.toString() || '', {
+                        status: tabItem.key || null,
+                      })}
+                    />
+                  }
+                  className={
+                    active
+                      ? 'border border-indigo-400/45 bg-indigo-500/15 text-foreground hover:bg-indigo-500/20'
+                      : 'border border-border/50 text-muted-foreground hover:text-foreground'
+                  }
                 >
                   <span>{tabItem.label}</span>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      padding: '1px 7px',
-                      borderRadius: 10,
-                      background: active ? 'rgba(129, 140, 248, 0.25)' : 'rgba(255,255,255,0.05)',
-                      color: active ? '#fff' : 'var(--text-muted)',
-                    }}
+                  <Badge
+                    variant={active ? 'default' : 'secondary'}
+                    className={
+                      active
+                        ? 'ml-1 h-4 px-1.5 text-[11px] bg-indigo-500/30 text-indigo-100 border-0'
+                        : 'ml-1 h-4 px-1.5 text-[11px]'
+                    }
                   >
                     {tabItem.count}
-                  </span>
-                </Link>
+                  </Badge>
+                </Button>
               );
             })}
           </div>
@@ -321,260 +339,250 @@ export default function TasksClient({
           <SmoothFilterContainer filterKey={`${filter.status}|${filter.priority}`}>
             {/* Overdue banner */}
             {overdue.length > 0 && (
-              <div style={{ background: 'rgba(248, 113, 113, 0.08)', border: '1px solid rgba(248, 113, 113, 0.2)', borderRadius: 12, padding: '16px 20px', marginBottom: 24, fontFamily: 'Outfit, sans-serif', fontSize: 14, fontWeight: 500, color: '#f87171', display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#f87171', boxShadow: '0 0 10px #f87171' }} />
-                You have {overdue.length} task{overdue.length > 1 ? 's that are' : ' that is'} overdue!
-              </div>
+              <Alert variant="destructive" className="mb-6 border-red-500/30 bg-red-500/10 text-red-300">
+                <AlertCircle className="h-4 w-4 text-red-400" />
+                <AlertDescription className="text-red-300 font-medium">
+                  You have {overdue.length} task{overdue.length > 1 ? 's that are' : ' that is'} overdue!
+                </AlertDescription>
+              </Alert>
             )}
 
             {/* Body */}
             {filtered.length === 0 ? (
-              <div className="glass-panel" style={{ textAlign: 'center', padding: '80px 0', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div style={{ width: 64, height: 64, borderRadius: 16, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
-                  <CheckSquare size={32} color="var(--text-muted)" />
-                </div>
-                <p style={{ fontFamily: 'Fraunces, serif', fontSize: 24, color: 'var(--text-primary)', marginBottom: 12 }}>No tasks found</p>
-                <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 14, color: 'var(--text-secondary)' }}>
-                  {allTasks.length > 0 ? 'Try adjusting your filters.' : "You're all caught up! No tasks assigned to you yet."}
-                </p>
-              </div>
+              <Card className="p-8 bg-card/60 border-border/70">
+                <Empty className="py-12 border-0">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <CheckSquare className="w-6 h-6 text-muted-foreground" />
+                    </EmptyMedia>
+                    <EmptyTitle className="font-serif text-2xl font-normal">No tasks found</EmptyTitle>
+                    <EmptyDescription>
+                      {allTasks.length > 0 ? 'Try adjusting your filters.' : "You're all caught up! No tasks assigned to you yet."}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </Card>
             ) : (
-              <div className="glass-panel tf-scroll-x">
-              <table style={{ width: '100%', minWidth: 820, borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    {['Task', 'Project', 'Subtasks', 'Status', 'Priority', 'Due Date', 'Update Status'].map((h) => (
-                      <th key={h} style={{ padding: '16px 20px', textAlign: 'left', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((t) => {
-                    const isOverdue = !!t.dueDate && t.status !== 'done' && t.status !== 'canceled' && new Date() > new Date(t.dueDate);
-                    const isExpanded = !!expandedTasks[t._id];
-                    const hasChecklist = t.checklist && t.checklist.length > 0;
-                    const totalChecklist = t.checklist ? t.checklist.length : 0;
-                    const doneChecklist = t.checklist ? t.checklist.filter((c) => c.completed).length : 0;
-                    const pctChecklist = totalChecklist > 0 ? Math.round((doneChecklist / totalChecklist) * 100) : 0;
+              <Card className="overflow-hidden bg-card/60 border-border/70">
+                <div className="tf-scroll-x">
+                  <Table className="min-w-[820px]">
+                    <TableHeader>
+                      <TableRow className="border-border/60 hover:bg-transparent">
+                        {['Task', 'Project', 'Subtasks', 'Status', 'Priority', 'Due Date', 'Update Status'].map((h) => (
+                          <TableHead
+                            key={h}
+                            className="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
+                          >
+                            {h}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filtered.map((t) => {
+                        const isOverdue = !!t.dueDate && t.status !== 'done' && t.status !== 'canceled' && new Date() > new Date(t.dueDate);
+                        const isExpanded = !!expandedTasks[t._id];
+                        const hasChecklist = t.checklist && t.checklist.length > 0;
+                        const totalChecklist = t.checklist ? t.checklist.length : 0;
+                        const doneChecklist = t.checklist ? t.checklist.filter((c) => c.completed).length : 0;
+                        const pctChecklist = totalChecklist > 0 ? Math.round((doneChecklist / totalChecklist) * 100) : 0;
 
-                    return (
-                      <React.Fragment key={t._id}>
-                        <tr
-                          style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(255,255,255,0.02)', transition: 'background 0.2s' }}
-                          onMouseEnter={(e: React.MouseEvent<HTMLTableRowElement>) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
-                          onMouseLeave={(e: React.MouseEvent<HTMLTableRowElement>) => e.currentTarget.style.background = 'transparent'}
-                        >
-                          <td style={{ padding: '16px 20px', maxWidth: 300 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <div style={{ fontSize: 14, color: 'var(--text-primary)', fontWeight: 500, fontFamily: 'Outfit, sans-serif' }}>{t.title}</div>
-                              {t.isProjectLocked && (
-                                <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)', fontWeight: 600 }}>
-                                  Locked
-                                </span>
-                              )}
-                            </div>
-                            {t.description && (
-                              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4, fontFamily: 'Outfit, sans-serif', lineHeight: 1.5 }}>
-                                {t.description.slice(0, 60)}{t.description.length > 60 ? '…' : ''}
-                              </div>
-                            )}
-                          </td>
-                          <td style={{ padding: '16px 20px', fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
-                            {t.projectName}
-                          </td>
-                          <td style={{ padding: '16px 20px', minWidth: 160 }}>
-                            {hasChecklist ? (
-                              <div>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleExpanded(t._id)}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 6,
-                                    background: doneChecklist === totalChecklist ? 'rgba(74, 222, 128, 0.1)' : 'rgba(255, 255, 255, 0.04)',
-                                    border: doneChecklist === totalChecklist ? '1px solid rgba(74, 222, 128, 0.25)' : '1px solid rgba(255, 255, 255, 0.08)',
-                                    color: doneChecklist === totalChecklist ? '#4ade80' : 'var(--text-secondary)',
-                                    padding: '4px 8px',
-                                    borderRadius: 8,
-                                    fontSize: 12,
-                                    fontFamily: 'Outfit, sans-serif',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s',
-                                  }}
-                                  title="Click to view and check off subtasks"
-                                >
-                                  <CheckSquare size={13} color={doneChecklist === totalChecklist ? '#4ade80' : 'var(--accent-primary)'} />
-                                  <span>{doneChecklist}/{totalChecklist} ({pctChecklist}%)</span>
-                                  {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                                </button>
-                                <div style={{ height: 3, width: 90, background: 'rgba(255, 255, 255, 0.06)', borderRadius: 2, overflow: 'hidden', marginTop: 4 }}>
-                                  <div style={{ height: '100%', width: `${pctChecklist}%`, background: doneChecklist === totalChecklist ? '#4ade80' : 'var(--accent-primary)', transition: 'width 0.3s' }} />
-                                </div>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => toggleExpanded(t._id)}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  background: 'none',
-                                  border: '1px dashed rgba(255, 255, 255, 0.1)',
-                                  color: 'var(--text-muted)',
-                                  padding: '4px 8px',
-                                  borderRadius: 6,
-                                  fontSize: 11,
-                                  fontFamily: 'Outfit, sans-serif',
-                                  cursor: 'pointer',
-                                }}
-                                title="Add subtask checklist"
-                              >
-                                <Plus size={12} /> Add subtask
-                              </button>
-                            )}
-                          </td>
-                          <td style={{ padding: '16px 20px' }}>
-                            <span className={`badge badge-${t.status === 'in_progress' ? 'progress' : t.status}`}>
-                              {STATUS_MAP[t.status]}
-                            </span>
-                          </td>
-                          <td style={{ padding: '16px 20px' }}>
-                            <span className={`badge badge-${t.priority}`}>{t.priority}</span>
-                          </td>
-                          <td style={{ padding: '16px 20px', fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: isOverdue ? '#f87171' : 'var(--text-muted)' }}>
-                            {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : '—'}
-                          </td>
-                          <td style={{ padding: '16px 20px' }}>
-                            {t.isProjectLocked ? (
-                              <span style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>Locked</span>
-                            ) : (
-                              <select
-                                value={t.status}
-                                onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                                  updateStatus(t, e.target.value as TaskStatus)
-                                }
-                                style={{ fontSize: 12, padding: '6px 12px', width: 'auto', fontFamily: 'Outfit, sans-serif', cursor: 'pointer', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 8, color: 'var(--text-primary)' }}
-                              >
-                                <option value="backlog" style={{ background: '#0a0a0f', color: '#fff' }}>Backlog</option>
-                                <option value="todo" style={{ background: '#0a0a0f', color: '#fff' }}>To Do</option>
-                                <option value="in_progress" style={{ background: '#0a0a0f', color: '#fff' }}>In Progress</option>
-                                <option value="in_review" style={{ background: '#0a0a0f', color: '#fff' }}>In Review</option>
-                                <option value="done" style={{ background: '#0a0a0f', color: '#fff' }}>Done</option>
-                                <option value="canceled" style={{ background: '#0a0a0f', color: '#fff' }}>Canceled</option>
-                              </select>
-                            )}
-                          </td>
-                        </tr>
-
-                        {/* Expandable subtasks checklist row */}
-                        {isExpanded && (
-                          <tr style={{ background: 'rgba(255, 255, 255, 0.015)', borderBottom: '1px solid rgba(255, 255, 255, 0.04)' }}>
-                            <td colSpan={7} style={{ padding: '12px 24px 18px' }}>
-                              <div style={{ padding: '14px 18px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.05)', maxWidth: 650 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                                  <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                                    <CheckSquare size={14} color="var(--accent-primary)" />
-                                    Subtask Checklist {hasChecklist && `(${doneChecklist}/${totalChecklist} • ${pctChecklist}% done)`}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleExpanded(t._id)}
-                                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12 }}
-                                  >
-                                    Hide checklist
-                                  </button>
-                                </div>
-
-                                {/* Checklist items */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
-                                  {hasChecklist ? (
-                                    t.checklist!.map((item, idx) => (
-                                      <div
-                                        key={item._id || idx}
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: 10,
-                                          padding: '7px 10px',
-                                          background: 'rgba(255, 255, 255, 0.02)',
-                                          borderRadius: 8,
-                                          border: '1px solid rgba(255, 255, 255, 0.03)',
-                                        }}
-                                      >
-                                        <input
-                                          type="checkbox"
-                                          checked={item.completed}
-                                          onChange={() => toggleChecklistItem(t, idx)}
-                                          style={{ width: 15, height: 15, cursor: 'pointer', accentColor: 'var(--accent-primary)' }}
-                                        />
-                                        <span
-                                          style={{
-                                            flex: 1,
-                                            fontSize: 13,
-                                            fontFamily: 'Outfit, sans-serif',
-                                            color: item.completed ? 'var(--text-muted)' : 'var(--text-primary)',
-                                            textDecoration: item.completed ? 'line-through' : 'none',
-                                            lineHeight: 1.4,
-                                          }}
-                                        >
-                                          {item.title}
-                                        </span>
-                                        <button
-                                          type="button"
-                                          onClick={() => removeSubtaskItem(t, idx)}
-                                          style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2, display: 'flex' }}
-                                          title="Remove subtask"
-                                        >
-                                          <X size={13} />
-                                        </button>
-                                      </div>
-                                    ))
-                                  ) : (
-                                    <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', margin: '4px 0' }}>
-                                      No subtasks added yet. Add one below to track your progress:
-                                    </p>
+                        return (
+                          <React.Fragment key={t._id}>
+                            <TableRow className={isExpanded ? 'border-b-0' : 'border-border/40'}>
+                              <TableCell className="px-5 py-4 max-w-[300px]">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-medium text-foreground">{t.title}</span>
+                                  {t.isProjectLocked && (
+                                    <Badge variant="destructive" className="text-[10px] h-4 px-1.5">
+                                      Locked
+                                    </Badge>
                                   )}
                                 </div>
-
-                                {/* Add subtask input */}
-                                <div style={{ display: 'flex', gap: 8 }}>
-                                  <input
-                                    type="text"
-                                    placeholder="Add subtask item… (Press Enter)"
-                                    value={newSubtaskInputs[t._id] || ''}
-                                    onChange={(e) => setNewSubtaskInputs((prev) => ({ ...prev, [t._id]: e.target.value }))}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter') {
-                                        e.preventDefault();
-                                        addSubtaskItem(t);
+                                {t.description && (
+                                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed whitespace-normal">
+                                    {t.description.slice(0, 60)}{t.description.length > 60 ? '…' : ''}
+                                  </p>
+                                )}
+                              </TableCell>
+                              <TableCell className="px-5 py-4 text-sm text-muted-foreground">
+                                {t.projectName}
+                              </TableCell>
+                              <TableCell className="px-5 py-4 min-w-[160px]">
+                                {hasChecklist ? (
+                                  <div className="space-y-1.5">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="xs"
+                                      onClick={() => toggleExpanded(t._id)}
+                                      className={
+                                        doneChecklist === totalChecklist
+                                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/15'
+                                          : 'border-border/70 bg-muted/40 text-muted-foreground'
                                       }
-                                    }}
-                                    style={{ flex: 1, fontSize: 12, padding: '7px 12px' }}
-                                  />
-                                  <button
+                                      title="Click to view and check off subtasks"
+                                    >
+                                      <CheckSquare className={doneChecklist === totalChecklist ? 'w-3.5 h-3.5 text-emerald-400' : 'w-3.5 h-3.5 text-indigo-400'} />
+                                      <span>{doneChecklist}/{totalChecklist} ({pctChecklist}%)</span>
+                                      {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                    </Button>
+                                    <Progress
+                                      value={pctChecklist}
+                                      trackClassName="bg-muted/60"
+                                      className={`w-24 ${
+                                        doneChecklist === totalChecklist
+                                          ? '[&_[data-slot=progress-indicator]]:bg-emerald-400'
+                                          : '[&_[data-slot=progress-indicator]]:bg-indigo-400'
+                                      }`}
+                                    />
+                                  </div>
+                                ) : (
+                                  <Button
                                     type="button"
-                                    className="btn-secondary"
-                                    onClick={() => addSubtaskItem(t)}
-                                    style={{ padding: '0 14px', fontSize: 12 }}
+                                    variant="ghost"
+                                    size="xs"
+                                    onClick={() => toggleExpanded(t._id)}
+                                    className="border border-dashed border-border/70 text-muted-foreground"
+                                    title="Add subtask checklist"
                                   >
-                                    + Add
-                                  </button>
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                                    <Plus className="w-3 h-3" /> Add subtask
+                                  </Button>
+                                )}
+                              </TableCell>
+                              <TableCell className="px-5 py-4">
+                                <Badge variant="secondary" className={`badge badge-${t.status === 'in_progress' ? 'progress' : t.status}`}>
+                                  {STATUS_MAP[t.status]}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="px-5 py-4">
+                                <Badge variant="secondary" className={`badge badge-${t.priority}`}>
+                                  {t.priority}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className={`px-5 py-4 text-sm font-medium ${isOverdue ? 'text-red-400' : 'text-muted-foreground'}`}>
+                                {t.dueDate ? new Date(t.dueDate).toLocaleDateString('en-IN') : '—'}
+                              </TableCell>
+                              <TableCell className="px-5 py-4">
+                                {t.isProjectLocked ? (
+                                  <span className="text-xs text-muted-foreground italic">Locked</span>
+                                ) : (
+                                  <NativeSelect
+                                    size="sm"
+                                    value={t.status}
+                                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                                      updateStatus(t, e.target.value as TaskStatus)
+                                    }
+                                    className="w-32 text-xs"
+                                  >
+                                    <NativeSelectOption value="backlog">Backlog</NativeSelectOption>
+                                    <NativeSelectOption value="todo">To Do</NativeSelectOption>
+                                    <NativeSelectOption value="in_progress">In Progress</NativeSelectOption>
+                                    <NativeSelectOption value="in_review">In Review</NativeSelectOption>
+                                    <NativeSelectOption value="done">Done</NativeSelectOption>
+                                    <NativeSelectOption value="canceled">Canceled</NativeSelectOption>
+                                  </NativeSelect>
+                                )}
+                              </TableCell>
+                            </TableRow>
+
+                            {/* Expandable subtasks checklist row */}
+                            {isExpanded && (
+                              <TableRow className="bg-muted/20 border-border/50 hover:bg-muted/20">
+                                <TableCell colSpan={7} className="px-6 py-4">
+                                  <Card className="max-w-[650px] p-4 bg-card/70 border-border/70">
+                                    <div className="flex items-center justify-between mb-3">
+                                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                        <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
+                                        Subtask Checklist {hasChecklist && `(${doneChecklist}/${totalChecklist} • ${pctChecklist}% done)`}
+                                      </span>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        onClick={() => toggleExpanded(t._id)}
+                                        className="text-muted-foreground"
+                                      >
+                                        Hide checklist
+                                      </Button>
+                                    </div>
+
+                                    {/* Checklist items */}
+                                    <div className="flex flex-col gap-1.5 mb-3">
+                                      {hasChecklist ? (
+                                        t.checklist!.map((item, idx) => (
+                                          <div
+                                            key={item._id || idx}
+                                            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-muted/30 border border-border/40"
+                                          >
+                                            <Checkbox
+                                              checked={item.completed}
+                                              onCheckedChange={() => toggleChecklistItem(t, idx)}
+                                              aria-label={`Toggle ${item.title}`}
+                                            />
+                                            <span
+                                              className={`flex-1 text-sm leading-snug ${
+                                                item.completed ? 'text-muted-foreground line-through' : 'text-foreground'
+                                              }`}
+                                            >
+                                              {item.title}
+                                            </span>
+                                            <Button
+                                              type="button"
+                                              variant="ghost"
+                                              size="icon-xs"
+                                              onClick={() => removeSubtaskItem(t, idx)}
+                                              className="text-muted-foreground hover:text-foreground"
+                                              title="Remove subtask"
+                                            >
+                                              <X className="w-3.5 h-3.5" />
+                                            </Button>
+                                          </div>
+                                        ))
+                                      ) : (
+                                        <p className="text-xs text-muted-foreground my-1">
+                                          No subtasks added yet. Add one below to track your progress:
+                                        </p>
+                                      )}
+                                    </div>
+
+                                    {/* Add subtask input */}
+                                    <div className="flex gap-2">
+                                      <Input
+                                        type="text"
+                                        placeholder="Add subtask item… (Press Enter)"
+                                        value={newSubtaskInputs[t._id] || ''}
+                                        onChange={(e) => setNewSubtaskInputs((prev) => ({ ...prev, [t._id]: e.target.value }))}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            addSubtaskItem(t);
+                                          }
+                                        }}
+                                        className="flex-1 h-8 text-xs"
+                                      />
+                                      <Button
+                                        type="button"
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => addSubtaskItem(t)}
+                                        className="h-8 text-xs"
+                                      >
+                                        + Add
+                                      </Button>
+                                    </div>
+                                  </Card>
+                                </TableCell>
+                              </TableRow>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              </Card>
+            )}
           </SmoothFilterContainer>
         </div>
       </main>

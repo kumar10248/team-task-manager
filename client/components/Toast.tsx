@@ -1,6 +1,7 @@
 'use client';
 import { useState, createContext, useContext, useCallback, ReactNode } from 'react';
 import { CheckCircle, XCircle, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 type ToastType = 'success' | 'error';
 type ToastFn   = (message: string, type?: ToastType) => void;
@@ -32,12 +33,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               ? <XCircle size={16} color="#f87171" />
               : <CheckCircle size={16} color="#4ade80" />}
             <span style={{ fontSize:13, color:'var(--text-primary)', fontFamily:'DM Mono, monospace' }}>{t.message}</span>
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Dismiss notification"
               onClick={() => setToasts((p) => p.filter((x) => x.id !== t.id))}
-              style={{ background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', marginLeft:'auto', display:'flex' }}
+              className="ml-auto text-[var(--text-muted)]"
             >
               <X size={14} />
-            </button>
+            </Button>
           </div>
         ))}
       </div>

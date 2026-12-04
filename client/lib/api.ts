@@ -1037,6 +1037,14 @@ export interface AdminMetrics {
     trialing: number;
     expired: number;
     lifetime: number;
+    customGrants?: number;
+    pageWiseOnly?: number;
+  };
+  paymentSummary?: {
+    totalTransactions: number;
+    totalRevenue: number;
+    razorpayCount: number;
+    adminGrantCount: number;
   };
   recentPayments: Array<{
     paymentId?: string;
@@ -1052,6 +1060,23 @@ export interface AdminMetrics {
     userAccessScope?: AccessScope;
     userAllowedPages?: AppPageKey[];
   }>;
+}
+
+export type AdminPaymentTransaction = AdminMetrics['recentPayments'][number];
+export type AdminPaymentGatewayFilter = 'all' | 'razorpay' | 'admin';
+
+export interface AdminPaymentsResponse {
+  success: boolean;
+  transactions: AdminPaymentTransaction[];
+  /** Matching rows for the current search + gateway filter. */
+  totalCount: number;
+  /** Razorpay revenue across all rows matching the current search + gateway filter. */
+  filteredRevenue: number;
+  /** Per-gateway counts for the current search (ignores the gateway filter). */
+  counts: { all: number; razorpay: number; admin: number };
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export interface AdminUser {
@@ -1127,12 +1152,16 @@ export interface AdminProject {
   taskStats: { total: number; done: number };
 }
 
+export type ActivityCategory = 'CREATE' | 'READ' | 'UPDATE' | 'DELETE' | 'AUTH';
+
 export interface ApiActivityItem {
   _id: string;
   user: { _id: string; name: string; email: string; avatar?: string | null; isSuperAdmin?: boolean } | null;
   userName?: string | null;
   userEmail?: string | null;
   method: string;
+  category?: ActivityCategory;
+  actionLabel?: string | null;
   path: string;
   statusCode: number;
   ip?: string | null;
@@ -1200,7 +1229,7 @@ export const adminApi = {
     }),
   forceClockOutUser: (userId: string) =>
     post<{ success: boolean; message: string; user: User }>(`/admin/attendance/users/${userId}/force-clockout`, {}),
-  getActivity: (params: { search?: string; method?: string; status?: string; userId?: string; range?: '24h' | '7d' | 'all'; page?: number; limit?: number } = {}) => {
+  getActivity: (params: { search?: string; method?: string; category?: string; status?: string; userId?: string; range?: '24h' | '7d' | 'all'; page?: number; limit?: number } = {}) => {
     const cleanParams: Record<string, string> = {};
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && String(v) !== '') {
@@ -1209,6 +1238,15 @@ export const adminApi = {
     });
     const qs = new URLSearchParams(cleanParams).toString();
     return get<AdminActivityResponse>(`/admin/activity${qs ? `?${qs}` : ''}`);
+  },
+  getPayments: (params: { search?: string; gateway?: AdminPaymentGatewayFilter; page?: number; limit?: number; export?: boolean } = {}) => {
+    const cleanParams: Record<string, string> = {};
+    Object.entries(params).forEach(([k, v]) => {
+      if (v === undefined || v === null || v === false || String(v) === '') return;
+      cleanParams[k] = v === true ? '1' : String(v);
+    });
+    const qs = new URLSearchParams(cleanParams).toString();
+    return get<AdminPaymentsResponse>(`/admin/payments${qs ? `?${qs}` : ''}`);
   },
   getUsers: (params: { search?: string; status?: string; plan?: string; page?: number; limit?: number } = {}) => {
     const qs = new URLSearchParams(params as Record<string, string>).toString();

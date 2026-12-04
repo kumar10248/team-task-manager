@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { razorpayApi, RazorpayOptions, RazorpayResponse } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { CreditCard, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /**
  * Loads Razorpay Standard Web Checkout script dynamically if not present
@@ -202,14 +204,10 @@ export default function RazorpayCheckoutButton({
   };
 
   return (
-    <button
+    <Button
       type="button"
-      className={className}
+      className={cn('gap-2', className)}
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
         cursor: loading ? 'not-allowed' : 'pointer',
         opacity: loading ? 0.75 : 1,
         ...style,
@@ -230,6 +228,6 @@ export default function RazorpayCheckoutButton({
           </>
         )
       )}
-    </button>
+    </Button>
   );
 }

@@ -2,7 +2,28 @@
 import { Fragment, useState } from 'react';
 import { ApiActivityItem, AdminActivityResponse } from '@/lib/api';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
-import { Activity, RefreshCw, Download, Search, X, Globe, Braces, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from '@/components/ui/empty';
+import {
+  Activity,
+  Search,
+  X,
+  Globe,
+  Braces,
+  Copy,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  AlertTriangle,
+  ShieldCheck,
+  RotateCcw,
+  UserCheck,
+} from 'lucide-react';
 
 function formatJsonBlock(value: unknown): string {
   if (value === undefined || value === null) {
@@ -23,6 +44,31 @@ const METHOD_COLORS: Record<string, { color: string; bg: string }> = {
   DELETE: { color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)' },
 };
 
+const CATEGORY_STYLES: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  CREATE: { label: 'Created', color: '#4ade80', bg: 'rgba(74, 222, 128, 0.14)', border: 'rgba(74, 222, 128, 0.3)' },
+  UPDATE: { label: 'Updated', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)', border: 'rgba(251, 191, 36, 0.3)' },
+  DELETE: { label: 'Deleted', color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)', border: 'rgba(248, 113, 113, 0.3)' },
+  READ: { label: 'Read', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)', border: 'rgba(56, 189, 248, 0.28)' },
+  AUTH: { label: 'Auth', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)', border: 'rgba(192, 132, 252, 0.3)' },
+};
+
+const CATEGORY_TABS = [
+  { id: 'ALL', label: 'All Activity', color: '#e2e8f0', bg: 'rgba(255,255,255,0.08)', border: 'rgba(255,255,255,0.22)' },
+  { id: 'CREATE', ...CATEGORY_STYLES.CREATE },
+  { id: 'UPDATE', ...CATEGORY_STYLES.UPDATE },
+  { id: 'DELETE', ...CATEGORY_STYLES.DELETE },
+  { id: 'READ', ...CATEGORY_STYLES.READ },
+  { id: 'AUTH', ...CATEGORY_STYLES.AUTH },
+] as const;
+
+function resolveFallbackCategory(method: string): string {
+  const m = String(method || '').toUpperCase();
+  if (m === 'POST') return 'CREATE';
+  if (m === 'PATCH' || m === 'PUT') return 'UPDATE';
+  if (m === 'DELETE') return 'DELETE';
+  return 'READ';
+}
+
 interface ApiActivityTabProps {
   activityLogs: ApiActivityItem[];
   activityStats: AdminActivityResponse['stats'] | null;
@@ -33,16 +79,18 @@ interface ApiActivityTabProps {
   filterKey?: string;
   activitySearch: string;
   activityMethod: string;
+  activityCategory?: string;
   activityStatus: string;
   activityRange: '24h' | '7d' | 'all';
   activityUserFilter: { id: string; label: string } | null;
-  onRefresh: () => void;
-  onExportCSV: () => void;
   onSearchChange: (val: string) => void;
   onMethodChange: (val: string) => void;
+  onCategoryChange?: (val: string) => void;
   onStatusChange: (val: string) => void;
   onRangeChange: (val: '24h' | '7d' | 'all') => void;
+  onSelectUserFilter?: (user: { id: string; label: string }) => void;
   onClearUserFilter: () => void;
+  onResetFilters?: () => void;
   onPageChange: (nextPage: number) => void;
 }
 
@@ -56,16 +104,18 @@ export default function ApiActivityTab({
   filterKey,
   activitySearch,
   activityMethod,
+  activityCategory = 'ALL',
   activityStatus,
   activityRange,
   activityUserFilter,
-  onRefresh,
-  onExportCSV,
   onSearchChange,
   onMethodChange,
+  onCategoryChange,
   onStatusChange,
   onRangeChange,
+  onSelectUserFilter,
   onClearUserFilter,
+  onResetFilters,
   onPageChange,
 }: ApiActivityTabProps) {
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
@@ -75,9 +125,9 @@ export default function ApiActivityTab({
     setExpandedLogId((prev) => (prev === id ? null : id));
   };
 
-  const handleCopyJson = async (key: string, value: unknown) => {
+  const handleCopyText = async (key: string, text: string) => {
     try {
-      await navigator.clipboard.writeText(formatJsonBlock(value));
+      await navigator.clipboard.writeText(text);
       setCopiedKey(key);
       setTimeout(() => {
         setCopiedKey((prev) => (prev === key ? null : prev));
@@ -87,481 +137,560 @@ export default function ApiActivityTab({
     }
   };
 
+  const handleCopyJson = async (key: string, value: unknown) => {
+    await handleCopyText(key, formatJsonBlock(value));
+  };
+
   const resolvedFilterKey =
-    filterKey ?? `${activityMethod}|${activityStatus}|${activityRange}|${activityPage}|${activityUserFilter?.id || ''}|${activitySearch}`;
+    filterKey ?? `${activityMethod}|${activityCategory}|${activityStatus}|${activityRange}|${activityPage}|${activityUserFilter?.id || ''}|${activitySearch}`;
   const rangeLabel = activityRange === '24h' ? '24h' : activityRange === '7d' ? '7d' : 'All';
   const matchingRequestsCount = activityStats?.totalMatching ?? activityTotalCount;
   const uniqueIpsCount = activityStats?.uniqueIpsCount ?? activityStats?.uniqueIpsLast24h ?? 0;
   const errorsCount = activityStats?.errorsCount ?? activityStats?.errorsLast24h ?? 0;
+  const hasActiveFilters =
+    Boolean(activitySearch.trim()) ||
+    activityMethod !== 'ALL' ||
+    activityCategory !== 'ALL' ||
+    activityStatus !== 'all' ||
+    activityRange !== 'all' ||
+    Boolean(activityUserFilter);
+
   return (
-    <div
-      className="tf-card-pad"
-      style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--bg-border)',
-        borderRadius: 18,
-        backdropFilter: 'blur(16px)',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 18 }}>
-        <div>
-          <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Activity size={18} color="#38bdf8" />
-            Every API Request & Client IP Activity
-          </h3>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 12, margin: '4px 0 0', fontFamily: 'Outfit, sans-serif' }}>
-            Live request trail across all platform endpoints with IP address, user attribution, HTTP status, and response latency. Click any row to expand &amp; view request payload and response JSON.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loadingActivity}
-            className="btn-ghost"
-            style={{ padding: '7px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid rgba(255,255,255,0.1)' }}
-          >
-            <RefreshCw size={13} className={loadingActivity ? 'animate-spin' : ''} /> Refresh Logs
-          </button>
-          <button
-            type="button"
-            onClick={onExportCSV}
-            disabled={activityLogs.length === 0}
-            className="btn-secondary"
-            style={{ padding: '7px 14px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6, opacity: activityLogs.length === 0 ? 0.5 : 1 }}
-          >
-            <Download size={13} /> Export CSV
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Summary Pills (synchronized with active range & filters) */}
+    <div className="flex flex-col gap-5">
       {activityStats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 12, marginBottom: 18 }}>
-          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Matching Requests ({rangeLabel})
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
-              {matchingRequestsCount.toLocaleString('en-IN')}
-            </div>
-            {activityRange !== '24h' && (
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+            <CardContent className="p-4.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Matching Requests ({rangeLabel})
+                </span>
+                <Activity size={15} color="#94a3b8" />
+              </div>
+              <div className="text-2xl font-bold tabular-nums text-foreground">
+                {matchingRequestsCount.toLocaleString('en-IN')}
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
                 {activityStats.totalLast24h.toLocaleString('en-IN')} in last 24h
               </div>
-            )}
-          </div>
-          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.2)' }}>
-            <div style={{ fontSize: 11, color: '#7dd3fc', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Unique IPs ({rangeLabel})
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#38bdf8', marginTop: 2 }}>
-              {uniqueIpsCount.toLocaleString('en-IN')}
-            </div>
-          </div>
-          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.2)' }}>
-            <div style={{ fontSize: 11, color: '#fca5a5', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              4xx / 5xx Errors ({rangeLabel})
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#f87171', marginTop: 2 }}>
-              {errorsCount.toLocaleString('en-IN')}
-            </div>
-          </div>
-          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.2)' }}>
-            <div style={{ fontSize: 11, color: '#86efac', textTransform: 'uppercase', letterSpacing: '0.05em' }}>TTL Auto-Retention</div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#4ade80', marginTop: 2 }}>{activityStats.retentionDays ?? 60} days</div>
-          </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-sky-400/20 bg-card/60 backdrop-blur-xl">
+            <CardContent className="p-4.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  Unique Client IPs ({rangeLabel})
+                </span>
+                <Globe size={15} color="#38bdf8" />
+              </div>
+              <div className="text-2xl font-bold tabular-nums text-sky-400">
+                {uniqueIpsCount.toLocaleString('en-IN')}
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">Server-verified sources</div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-red-400/20 bg-card/60 backdrop-blur-xl">
+            <CardContent className="p-4.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-red-300">
+                  4xx / 5xx Errors ({rangeLabel})
+                </span>
+                <AlertTriangle size={15} color="#f87171" />
+              </div>
+              <div className="text-2xl font-bold tabular-nums text-red-400">
+                {errorsCount.toLocaleString('en-IN')}
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {errorsCount === 0 ? 'Healthy response rate' : 'Click rows below to debug'}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-emerald-400/20 bg-card/60 backdrop-blur-xl">
+            <CardContent className="p-4.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                  TTL Auto-Retention
+                </span>
+                <ShieldCheck size={15} color="#4ade80" />
+              </div>
+              <div className="text-2xl font-bold tabular-nums text-emerald-400">
+                {activityStats.retentionDays ?? 60} days
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">Payload &amp; PII redaction active</div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
-      {/* Filters Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, padding: '8px 14px', width: '100%', maxWidth: 340, flex: '1 1 220px' }}>
-          <Search size={14} color="var(--text-muted)" />
-          <input
-            type="text"
-            placeholder="Search IP, path, user or email…"
-            value={activitySearch}
-            onChange={(e) => onSearchChange(e.target.value)}
-            style={{ background: 'none', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: 13, width: '100%' }}
-          />
-        </div>
+      <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+        <CardContent className="tf-card-pad">
+          {/* Tier 1: Quick Category Segmented Pills & User / Reset Chips */}
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+            {onCategoryChange ? (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="CRUD category">
+                {CATEGORY_TABS.map((tab) => {
+                  const active = activityCategory.toUpperCase() === tab.id;
+                  return (
+                    <Button
+                      key={tab.id}
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onCategoryChange(tab.id)}
+                      style={{
+                        background: active ? tab.bg : 'rgba(255, 255, 255, 0.03)',
+                        borderColor: active ? tab.border : 'rgba(255, 255, 255, 0.08)',
+                        color: active ? tab.color : 'var(--text-secondary)',
+                        fontWeight: active ? 600 : 500,
+                      }}
+                    >
+                      {tab.label}
+                    </Button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-[13px] font-semibold text-foreground">Request Audit Log</div>
+            )}
 
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          {activityUserFilter && (
-            <button
-              type="button"
-              onClick={onClearUserFilter}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                padding: '5px 10px',
-                borderRadius: 8,
-                background: 'rgba(129,140,248,0.16)',
-                border: '1px solid rgba(129,140,248,0.35)',
-                color: '#a5b4fc',
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
-            >
-              User: {activityUserFilter.label} <X size={12} />
-            </button>
-          )}
+            <div className="flex flex-wrap items-center gap-2">
+              {activityUserFilter && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={onClearUserFilter}
+                  className="border-indigo-400/35 bg-indigo-400/15 text-indigo-300 hover:bg-indigo-400/25"
+                >
+                  User: {activityUserFilter.label} <X className="size-3" />
+                </Button>
+              )}
 
-          <select
-            value={activityRange}
-            onChange={(e) => onRangeChange(e.target.value as '24h' | '7d' | 'all')}
-            aria-label="Time window"
-            style={{ width: 'auto', padding: '6px 10px', fontSize: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
-          >
-            <option value="all">All Retention ({activityStats?.retentionDays ?? 60}d)</option>
-            <option value="24h">Last 24 Hours</option>
-            <option value="7d">Last 7 Days</option>
-          </select>
-
-          <select
-            value={activityMethod}
-            onChange={(e) => onMethodChange(e.target.value)}
-            style={{ width: 'auto', padding: '6px 10px', fontSize: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
-          >
-            <option value="ALL">All Methods</option>
-            <option value="GET">GET</option>
-            <option value="POST">POST</option>
-            <option value="PATCH">PATCH</option>
-            <option value="PUT">PUT</option>
-            <option value="DELETE">DELETE</option>
-          </select>
-
-          <select
-            value={activityStatus}
-            onChange={(e) => onStatusChange(e.target.value)}
-            style={{ width: 'auto', padding: '6px 10px', fontSize: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
-          >
-            <option value="all">All Statuses</option>
-            <option value="2xx">2xx Success</option>
-            <option value="4xx">4xx Client Errors</option>
-            <option value="5xx">5xx Server Errors</option>
-          </select>
-        </div>
-      </div>
-
-      <SmoothFilterContainer filterKey={resolvedFilterKey} loading={loadingActivity}>
-        {activityLogs.length === 0 ? (
-          <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
-            <Activity size={32} style={{ margin: '0 auto 10px', opacity: 0.35 }} />
-            <div>{loadingActivity ? 'Loading API request logs…' : 'No API activity records match your filters.'}</div>
+              {hasActiveFilters && onResetFilters && (
+                <Button type="button" size="sm" variant="outline" onClick={onResetFilters}>
+                  <RotateCcw className="size-3" /> Reset
+                </Button>
+              )}
+            </div>
           </div>
-        ) : (
-          <>
-            <div className="tf-scroll-x">
-              <table style={{ width: '100%', minWidth: 960, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)' }}>
-                    <th style={{ padding: '11px 12px' }}>Timestamp</th>
-                    <th style={{ padding: '11px 12px' }}>Method</th>
-                    <th style={{ padding: '11px 12px' }}>API Endpoint</th>
-                    <th style={{ padding: '11px 12px' }}>Client IP</th>
-                    <th style={{ padding: '11px 12px' }}>User</th>
-                    <th style={{ padding: '11px 12px' }}>Status</th>
-                    <th style={{ padding: '11px 12px', textAlign: 'right' }}>Latency</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activityLogs.map((log) => {
-                    const mc = METHOD_COLORS[log.method] || { color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' };
-                    const isErr = log.statusCode >= 400;
-                    const displayUserName = log.user?.name || log.userName;
-                    const displayUserEmail = log.user?.email || log.userEmail;
-                    const authIp = log.serverIp || log.ip;
-                    const repIp = log.clientReportedIp;
-                    const differs = Boolean(authIp && repIp && authIp !== repIp);
-                    const isExpanded = expandedLogId === log._id;
-                    const requestCopyKey = `request:${log._id}`;
-                    const responseCopyKey = `response:${log._id}`;
-                    const hasResponsePayload = log.responsePayload !== undefined && log.responsePayload !== null;
-                    const resolvedResponseValue = hasResponsePayload
-                      ? log.responsePayload
-                      : log.outcomeMessage
-                      ? { message: log.outcomeMessage }
-                      : null;
 
-                    return (
-                      <Fragment key={log._id}>
-                        <tr
-                          role="button"
-                          tabIndex={0}
-                          aria-expanded={isExpanded}
-                          onClick={() => toggleRow(log._id)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              toggleRow(log._id);
-                            }
-                          }}
-                          title={isExpanded ? 'Click to collapse payload & response' : 'Click to expand payload & response JSON'}
-                          style={{
-                            borderBottom: isExpanded ? '1px solid rgba(56, 189, 248, 0.14)' : '1px solid rgba(255,255,255,0.03)',
-                            cursor: 'pointer',
-                            background: isExpanded ? 'rgba(56, 189, 248, 0.08)' : 'transparent',
-                            transition: 'background 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => {
-                            if (!isExpanded) e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
-                          }}
-                          onMouseLeave={(e) => {
-                            if (!isExpanded) e.currentTarget.style.background = 'transparent';
-                          }}
-                        >
-                        <td style={{ padding: '11px 12px', fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                          {new Date(log.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                        </td>
-                        <td style={{ padding: '11px 12px' }}>
-                          <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 6, color: mc.color, background: mc.bg }}>
-                            {log.method}
-                          </span>
-                        </td>
-                        <td style={{ padding: '11px 12px', maxWidth: 340 }} title={log.path}>
-                          <div style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {log.path}
-                          </div>
-                          {log.outcomeMessage && (
-                            <div style={{ fontSize: 11, color: isErr ? '#fca5a5' : 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2 }}>
-                              {log.outcomeMessage}
-                            </div>
-                          )}
-                        </td>
-                        <td style={{ padding: '11px 12px' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
-                            {authIp ? (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.25)', padding: '2px 8px', borderRadius: 6 }} title="Authoritative server-observed IP">
-                                <Globe size={11} /> {authIp}
-                              </span>
-                            ) : (
-                              <span style={{ color: 'var(--text-muted)' }}>—</span>
-                            )}
-                            {differs && (
-                              <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 10, color: '#fbbf24', background: 'rgba(251, 191, 36, 0.08)', border: '1px solid rgba(251, 191, 36, 0.2)', padding: '1px 6px', borderRadius: 5 }} title="Client-reported IP header differs from server-observed IP">
-                                Client: {repIp}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td style={{ padding: '11px 12px', fontSize: 12 }}>
-                          {(displayUserName || displayUserEmail) ? (
-                            <div>
-                              <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-                                {displayUserName || displayUserEmail}
-                                {log.impersonatedBy && (
-                                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 5px', borderRadius: 5, background: 'rgba(251,191,36,0.2)', color: '#fbbf24' }}>
-                                    via {log.impersonatedBy.name}
-                                  </span>
+          {/* Tier 2: Search & Attribute Selects */}
+          <div className="mb-4.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/5 pb-4">
+            <div className="relative w-full max-w-[360px] flex-1 basis-[240px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search IP, path, action, user or email…"
+                value={activitySearch}
+                onChange={(e) => onSearchChange(e.target.value)}
+                className="h-9 bg-white/[0.03] pl-9 pr-8 text-[13px]"
+              />
+              {activitySearch && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Clear search"
+                  onClick={() => onSearchChange('')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                >
+                  <X className="size-3" />
+                </Button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <NativeSelect
+                value={activityRange}
+                onChange={(e) => onRangeChange(e.target.value as '24h' | '7d' | 'all')}
+                aria-label="Time window"
+                size="sm"
+                className="w-auto text-xs"
+              >
+                <NativeSelectOption value="all">All Retention ({activityStats?.retentionDays ?? 60}d)</NativeSelectOption>
+                <NativeSelectOption value="24h">Last 24 Hours</NativeSelectOption>
+                <NativeSelectOption value="7d">Last 7 Days</NativeSelectOption>
+              </NativeSelect>
+
+              <NativeSelect
+                value={activityMethod}
+                onChange={(e) => onMethodChange(e.target.value)}
+                aria-label="HTTP method"
+                size="sm"
+                className="w-auto text-xs"
+              >
+                <NativeSelectOption value="ALL">All Methods</NativeSelectOption>
+                <NativeSelectOption value="GET">GET</NativeSelectOption>
+                <NativeSelectOption value="POST">POST</NativeSelectOption>
+                <NativeSelectOption value="PATCH">PATCH</NativeSelectOption>
+                <NativeSelectOption value="PUT">PUT</NativeSelectOption>
+                <NativeSelectOption value="DELETE">DELETE</NativeSelectOption>
+              </NativeSelect>
+
+              <NativeSelect
+                value={activityStatus}
+                onChange={(e) => onStatusChange(e.target.value)}
+                aria-label="HTTP status"
+                size="sm"
+                className="w-auto text-xs"
+              >
+                <NativeSelectOption value="all">All Statuses</NativeSelectOption>
+                <NativeSelectOption value="2xx">2xx Success</NativeSelectOption>
+                <NativeSelectOption value="4xx">4xx Client Errors</NativeSelectOption>
+                <NativeSelectOption value="5xx">5xx Server Errors</NativeSelectOption>
+              </NativeSelect>
+            </div>
+          </div>
+
+          <SmoothFilterContainer filterKey={resolvedFilterKey} loading={loadingActivity}>
+            {activityLogs.length === 0 ? (
+              <Empty className="py-12">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Activity className="size-6 text-muted-foreground" />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {loadingActivity ? 'Loading API request logs…' : 'No Matching Activity'}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {loadingActivity
+                      ? 'Fetching recent platform API traffic…'
+                      : 'No API activity records match your current filters.'}
+                  </EmptyDescription>
+                </EmptyHeader>
+                {!loadingActivity && hasActiveFilters && onResetFilters && (
+                  <EmptyContent>
+                    <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>
+                      Reset filters
+                    </Button>
+                  </EmptyContent>
+                )}
+              </Empty>
+            ) : (
+              <>
+                <Table className="min-w-[860px] text-[13px]">
+                  <TableHeader>
+                    <TableRow className="border-white/10 hover:bg-transparent">
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Time</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Activity</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Endpoint &amp; Outcome</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Actor</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Client IP</TableHead>
+                      <TableHead className="px-3 text-right text-xs font-semibold text-muted-foreground">Result</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {activityLogs.map((log) => {
+                      const mc = METHOD_COLORS[log.method] || { color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' };
+                      const catKey = (log.category || resolveFallbackCategory(log.method)).toUpperCase();
+                      const cs = CATEGORY_STYLES[catKey] || CATEGORY_STYLES.READ;
+                      const isErr = log.statusCode >= 400;
+                      const displayUserName = log.user?.name || log.userName;
+                      const displayUserEmail = log.user?.email || log.userEmail;
+                      const authIp = log.serverIp || log.ip;
+                      const repIp = log.clientReportedIp;
+                      const differs = Boolean(authIp && repIp && authIp !== repIp);
+                      const isExpanded = expandedLogId === log._id;
+                      const requestCopyKey = `request:${log._id}`;
+                      const responseCopyKey = `response:${log._id}`;
+                      const pathCopyKey = `path:${log._id}`;
+                      const hasResponsePayload = log.responsePayload !== undefined && log.responsePayload !== null;
+                      const resolvedResponseValue = hasResponsePayload
+                        ? log.responsePayload
+                        : log.outcomeMessage
+                        ? { message: log.outcomeMessage }
+                        : null;
+                      const createdDate = new Date(log.createdAt);
+
+                      return (
+                        <Fragment key={log._id}>
+                          <TableRow
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleRow(log._id)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                toggleRow(log._id);
+                              }
+                            }}
+                            title={isExpanded ? 'Click to collapse payload & response' : 'Click to inspect metadata, payload & response JSON'}
+                            className={`cursor-pointer border-white/5 ${
+                              isExpanded ? 'bg-sky-400/10 hover:bg-sky-400/10' : 'hover:bg-white/[0.03]'
+                            }`}
+                          >
+                            <TableCell className="whitespace-nowrap px-3">
+                              <div className="text-[12.5px] font-medium text-foreground">
+                                {createdDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                              </div>
+                              <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                {createdDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                              </div>
+                            </TableCell>
+
+                            <TableCell className="whitespace-nowrap px-3">
+                              <Badge
+                                variant="outline"
+                                className="rounded-md px-2 py-0 text-[10.5px] font-bold"
+                                style={{ color: cs.color, background: cs.bg, borderColor: cs.border }}
+                              >
+                                {cs.label}
+                              </Badge>
+                              {log.actionLabel && (
+                                <div className="mt-1 text-xs font-medium text-muted-foreground">{log.actionLabel}</div>
+                              )}
+                            </TableCell>
+
+                            <TableCell className="max-w-[360px] whitespace-normal px-3" title={log.path}>
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <Badge
+                                  variant="secondary"
+                                  className="shrink-0 rounded-md px-1.5 py-0 font-mono text-[10.5px] font-bold"
+                                  style={{ color: mc.color, background: mc.bg }}
+                                >
+                                  {log.method}
+                                </Badge>
+                                <span className="truncate font-mono text-xs text-foreground">{log.path}</span>
+                              </div>
+                              {log.outcomeMessage && (
+                                <div className={`mt-1 truncate text-[11.5px] ${isErr ? 'text-red-300' : 'text-muted-foreground'}`}>
+                                  {log.outcomeMessage}
+                                </div>
+                              )}
+                            </TableCell>
+
+                            <TableCell className="px-3 text-[12.5px]">
+                              {displayUserName || displayUserEmail ? (
+                                <div>
+                                  <div className="font-medium text-foreground">
+                                    {displayUserName || displayUserEmail}
+                                    {log.impersonatedBy && (
+                                      <Badge variant="outline" className="ml-1.5 border-amber-400/30 bg-amber-400/20 px-1.5 text-[10px] text-amber-400">
+                                        via {log.impersonatedBy.name}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  {displayUserName && displayUserEmail && (
+                                    <div className="mt-0.5 text-[11px] text-muted-foreground">{displayUserEmail}</div>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-xs italic text-muted-foreground">Public / Unauthenticated</span>
+                              )}
+                            </TableCell>
+
+                            <TableCell className="px-3">
+                              <div className="flex flex-col items-start gap-1">
+                                {authIp ? (
+                                  <Badge
+                                    variant="outline"
+                                    className="gap-1 rounded-md border-sky-400/25 bg-sky-400/10 font-mono text-[11.5px] text-sky-400"
+                                    title="Authoritative server-observed IP"
+                                  >
+                                    <Globe className="size-3" /> {authIp}
+                                  </Badge>
+                                ) : (
+                                  <span className="text-muted-foreground">—</span>
+                                )}
+                                {differs && (
+                                  <Badge
+                                    variant="outline"
+                                    className="rounded-md border-amber-400/25 bg-amber-400/10 font-mono text-[10px] text-amber-400"
+                                    title="Client-reported IP header differs from server-observed IP"
+                                  >
+                                    Client: {repIp}
+                                  </Badge>
                                 )}
                               </div>
-                              {displayUserName && displayUserEmail && (
-                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{displayUserEmail}</div>
-                              )}
-                            </div>
-                          ) : (
-                            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Public / Unauthenticated</span>
-                          )}
-                        </td>
-                        <td style={{ padding: '11px 12px' }}>
-                          <span style={{
-                            fontFamily: 'DM Mono, monospace',
-                            fontSize: 11,
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: 6,
-                            background: isErr ? 'rgba(248, 113, 113, 0.14)' : 'rgba(74, 222, 128, 0.14)',
-                            color: isErr ? '#f87171' : '#4ade80',
-                          }}>
-                            {log.statusCode}
-                          </span>
-                        </td>
-                          <td style={{ padding: '11px 12px', textAlign: 'right', fontFamily: 'DM Mono, monospace', fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                              <span>{log.durationMs}ms</span>
-                              {isExpanded ? (
-                                <ChevronUp size={13} color="#38bdf8" />
-                              ) : (
-                                <ChevronDown size={13} color="var(--text-muted)" />
-                              )}
-                            </span>
-                          </td>
-                        </tr>
-                        {isExpanded && (
-                          <tr
-                            style={{
-                              background: 'rgba(10, 14, 24, 0.72)',
-                              borderBottom: '1px solid rgba(56, 189, 248, 0.22)',
-                            }}
-                          >
-                            <td colSpan={7} style={{ padding: '14px 16px' }}>
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 14 }}>
-                                {/* Request Payload JSON */}
-                                <div
-                                  style={{
-                                    borderRadius: 12,
-                                    border: '1px solid rgba(56, 189, 248, 0.22)',
-                                    background: 'rgba(6, 10, 18, 0.88)',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    overflow: 'hidden',
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(56, 189, 248, 0.06)' }}>
-                                    <span style={{ fontSize: 12, fontWeight: 600, color: '#7dd3fc', fontFamily: 'Outfit, sans-serif', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                      <Braces size={13} /> Request Payload (JSON)
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleCopyJson(requestCopyKey, log.requestPayload ?? null)}
-                                      style={{
-                                        background: 'rgba(255,255,255,0.05)',
-                                        border: '1px solid rgba(255,255,255,0.1)',
-                                        borderRadius: 6,
-                                        padding: '3px 8px',
-                                        color: copiedKey === requestCopyKey ? '#4ade80' : 'var(--text-secondary)',
-                                        fontSize: 11,
-                                        cursor: 'pointer',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 4,
-                                      }}
-                                    >
-                                      {copiedKey === requestCopyKey ? <Check size={11} /> : <Copy size={11} />}
-                                      {copiedKey === requestCopyKey ? 'Copied' : 'Copy'}
-                                    </button>
-                                  </div>
-                                  <pre
-                                    style={{
-                                      margin: 0,
-                                      padding: 12,
-                                      fontFamily: 'DM Mono, monospace',
-                                      fontSize: 12,
-                                      lineHeight: 1.55,
-                                      color: log.requestPayload ? '#e2e8f0' : 'var(--text-muted)',
-                                      maxHeight: 320,
-                                      overflow: 'auto',
-                                      whiteSpace: 'pre-wrap',
-                                      wordBreak: 'break-word',
-                                    }}
-                                  >
-                                    <code>
-                                      {log.requestPayload
-                                        ? formatJsonBlock(log.requestPayload)
-                                        : '// No request body or query payload (or logged before payload capture)'}
-                                    </code>
-                                  </pre>
-                                </div>
+                            </TableCell>
 
-                                {/* Response JSON */}
-                                <div
-                                  style={{
-                                    borderRadius: 12,
-                                    border: isErr ? '1px solid rgba(248, 113, 113, 0.25)' : '1px solid rgba(74, 222, 128, 0.22)',
-                                    background: 'rgba(6, 10, 18, 0.88)',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    overflow: 'hidden',
-                                  }}
+                            <TableCell className="whitespace-nowrap px-3 text-right">
+                              <div className="inline-flex items-center gap-2">
+                                <Badge
+                                  variant="secondary"
+                                  className={`rounded-md px-2 font-mono text-[11px] font-bold ${
+                                    isErr ? 'bg-red-400/15 text-red-400' : 'bg-emerald-400/15 text-emerald-400'
+                                  }`}
                                 >
-                                  <div
-                                    style={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'space-between',
-                                      padding: '9px 12px',
-                                      borderBottom: '1px solid rgba(255,255,255,0.06)',
-                                      background: isErr ? 'rgba(248, 113, 113, 0.06)' : 'rgba(74, 222, 128, 0.06)',
-                                    }}
-                                  >
-                                    <span style={{ fontSize: 12, fontWeight: 600, color: isErr ? '#fca5a5' : '#86efac', fontFamily: 'Outfit, sans-serif', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                      <Braces size={13} /> Response (JSON)
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleCopyJson(responseCopyKey, resolvedResponseValue)}
-                                      style={{
-                                        background: 'rgba(255,255,255,0.05)',
-                                        border: '1px solid rgba(255,255,255,0.1)',
-                                        borderRadius: 6,
-                                        padding: '3px 8px',
-                                        color: copiedKey === responseCopyKey ? '#4ade80' : 'var(--text-secondary)',
-                                        fontSize: 11,
-                                        cursor: 'pointer',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 4,
-                                      }}
-                                    >
-                                      {copiedKey === responseCopyKey ? <Check size={11} /> : <Copy size={11} />}
-                                      {copiedKey === responseCopyKey ? 'Copied' : 'Copy'}
-                                    </button>
-                                  </div>
-                                  <pre
-                                    style={{
-                                      margin: 0,
-                                      padding: 12,
-                                      fontFamily: 'DM Mono, monospace',
-                                      fontSize: 12,
-                                      lineHeight: 1.55,
-                                      color: hasResponsePayload ? '#e2e8f0' : 'var(--text-muted)',
-                                      maxHeight: 320,
-                                      overflow: 'auto',
-                                      whiteSpace: 'pre-wrap',
-                                      wordBreak: 'break-word',
-                                    }}
-                                  >
-                                    <code>
-                                      {resolvedResponseValue
-                                        ? formatJsonBlock(resolvedResponseValue)
-                                        : '// No JSON response body recorded (or logged before payload capture)'}
-                                    </code>
-                                  </pre>
-                                </div>
+                                  {log.statusCode}
+                                </Badge>
+                                <span className="min-w-[38px] text-right font-mono text-[11.5px] text-muted-foreground">
+                                  {log.durationMs}ms
+                                </span>
+                                {isExpanded ? <ChevronUp size={14} color="#38bdf8" /> : <ChevronDown size={14} className="text-muted-foreground" />}
                               </div>
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            </TableCell>
+                          </TableRow>
 
-            {/* Pagination */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginTop: 18, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                Page {activityPage} of {activityTotalPages} • {activityTotalCount.toLocaleString('en-IN')} matching requests
-              </span>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  type="button"
-                  disabled={activityPage <= 1 || loadingActivity}
-                  onClick={() => onPageChange(Math.max(1, activityPage - 1))}
-                  className="btn-ghost"
-                  style={{ padding: '6px 12px', fontSize: 12, opacity: activityPage <= 1 ? 0.45 : 1 }}
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={activityPage >= activityTotalPages || loadingActivity}
-                  onClick={() => onPageChange(Math.min(activityTotalPages, activityPage + 1))}
-                  className="btn-ghost"
-                  style={{ padding: '6px 12px', fontSize: 12, opacity: activityPage >= activityTotalPages ? 0.45 : 1 }}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </SmoothFilterContainer>
+                          {isExpanded && (
+                            <TableRow className="border-b border-sky-400/20 bg-[#0a0e18]/75 hover:bg-[#0a0e18]/75">
+                              <TableCell colSpan={6} className="whitespace-normal p-4">
+                                <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/5 bg-white/[0.03] px-3.5 py-2.5 text-xs">
+                                  <div className="flex flex-wrap items-center gap-4">
+                                    <div>
+                                      <span className="text-muted-foreground">Timestamp: </span>
+                                      <span className="font-mono text-foreground">{createdDate.toLocaleString('en-IN')}</span>
+                                    </div>
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <span className="text-muted-foreground">Endpoint: </span>
+                                      <code className="font-mono text-sky-300">{log.path}</code>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleCopyText(pathCopyKey, log.path);
+                                        }}
+                                        title="Copy path"
+                                        className={copiedKey === pathCopyKey ? 'text-emerald-400' : 'text-muted-foreground'}
+                                      >
+                                        {copiedKey === pathCopyKey ? <Check className="size-3" /> : <Copy className="size-3" />}
+                                      </Button>
+                                    </div>
+                                    {log.userAgent && (
+                                      <div className="max-w-[320px] truncate" title={log.userAgent}>
+                                        <span className="text-muted-foreground">Agent: </span>
+                                        <span className="text-muted-foreground">{log.userAgent}</span>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {onSelectUserFilter && log.user?._id && activityUserFilter?.id !== log.user._id && (
+                                    <Button
+                                      type="button"
+                                      size="xs"
+                                      variant="outline"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onSelectUserFilter({
+                                          id: log.user!._id,
+                                          label: displayUserName || displayUserEmail || log.user!._id,
+                                        });
+                                      }}
+                                      className="border-indigo-400/30 bg-indigo-400/15 text-indigo-300 hover:bg-indigo-400/25"
+                                    >
+                                      <UserCheck className="size-3" /> Filter by User
+                                    </Button>
+                                  )}
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+                                  <div className="flex flex-col overflow-hidden rounded-xl border border-sky-400/20 bg-[#060a12]/90">
+                                    <div className="flex items-center justify-between border-b border-white/5 bg-sky-400/5 px-3 py-2">
+                                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                                        <Braces size={13} /> Request Payload (JSON)
+                                      </span>
+                                      <Button
+                                        type="button"
+                                        size="xs"
+                                        variant="outline"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleCopyJson(requestCopyKey, log.requestPayload ?? null);
+                                        }}
+                                        className={copiedKey === requestCopyKey ? 'text-emerald-400' : 'text-muted-foreground'}
+                                      >
+                                        {copiedKey === requestCopyKey ? <Check className="size-3" /> : <Copy className="size-3" />}
+                                        {copiedKey === requestCopyKey ? 'Copied' : 'Copy'}
+                                      </Button>
+                                    </div>
+                                    <pre
+                                      className={`m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed ${
+                                        log.requestPayload ? 'text-slate-200' : 'text-muted-foreground'
+                                      }`}
+                                    >
+                                      <code>
+                                        {log.requestPayload
+                                          ? formatJsonBlock(log.requestPayload)
+                                          : '// No request body or query payload (or logged before payload capture)'}
+                                      </code>
+                                    </pre>
+                                  </div>
+
+                                  <div
+                                    className={`flex flex-col overflow-hidden rounded-xl border bg-[#060a12]/90 ${
+                                      isErr ? 'border-red-400/25' : 'border-emerald-400/20'
+                                    }`}
+                                  >
+                                    <div
+                                      className={`flex items-center justify-between border-b border-white/5 px-3 py-2 ${
+                                        isErr ? 'bg-red-400/5' : 'bg-emerald-400/5'
+                                      }`}
+                                    >
+                                      <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${isErr ? 'text-red-300' : 'text-emerald-300'}`}>
+                                        <Braces size={13} /> Response (JSON)
+                                      </span>
+                                      <Button
+                                        type="button"
+                                        size="xs"
+                                        variant="outline"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleCopyJson(responseCopyKey, resolvedResponseValue);
+                                        }}
+                                        className={copiedKey === responseCopyKey ? 'text-emerald-400' : 'text-muted-foreground'}
+                                      >
+                                        {copiedKey === responseCopyKey ? <Check className="size-3" /> : <Copy className="size-3" />}
+                                        {copiedKey === responseCopyKey ? 'Copied' : 'Copy'}
+                                      </Button>
+                                    </div>
+                                    <pre
+                                      className={`m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed ${
+                                        hasResponsePayload ? 'text-slate-200' : 'text-muted-foreground'
+                                      }`}
+                                    >
+                                      <code>
+                                        {resolvedResponseValue
+                                          ? formatJsonBlock(resolvedResponseValue)
+                                          : '// No JSON response body recorded (or logged before payload capture)'}
+                                      </code>
+                                    </pre>
+                                  </div>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+
+                <div className="mt-4.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3.5">
+                  <span className="text-xs text-muted-foreground">
+                    Page {activityPage} of {activityTotalPages} • {activityTotalCount.toLocaleString('en-IN')} matching requests
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={activityPage <= 1 || loadingActivity}
+                      onClick={() => onPageChange(Math.max(1, activityPage - 1))}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={activityPage >= activityTotalPages || loadingActivity}
+                      onClick={() => onPageChange(Math.min(activityTotalPages, activityPage + 1))}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </SmoothFilterContainer>
+        </CardContent>
+      </Card>
     </div>
   );
 }

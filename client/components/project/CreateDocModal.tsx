@@ -3,6 +3,11 @@ import { useState, FormEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
 import Modal from '@/components/Model';
 import { FieldLabel } from './projectShared';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { X, Pencil, Columns2, Eye, Sparkles, Pin, List, Quote, Code } from 'lucide-react';
 
 interface CreateDocModalProps {
@@ -88,22 +93,22 @@ export default function CreateDocModal({
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {DOC_TEMPLATES.map((tpl) => (
-              <button
+              <Button
                 key={tpl.id}
                 type="button"
+                variant="outline"
+                size="xs"
                 onClick={() => applyTemplate(tpl)}
-                className="btn-ghost"
-                style={{ padding: '4px 10px', fontSize: 11 }}
               >
                 {tpl.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
         <div style={{ marginBottom: 16 }}>
           <FieldLabel>Document Title *</FieldLabel>
-          <input
+          <Input
             type="text"
             required
             placeholder="e.g. Product Requirements Document (PRD), Architecture Spec, Client Brief"
@@ -131,18 +136,21 @@ export default function CreateDocModal({
                   }}
                 >
                   #{tg}
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Remove tag ${tg}`}
                     onClick={() => setDocTags((prev) => prev.filter((t) => t !== tg))}
-                    style={{ background: 'none', border: 'none', color: '#38bdf8', cursor: 'pointer', padding: 0 }}
+                    className="size-4 text-[#38bdf8] hover:bg-transparent hover:text-[#38bdf8]"
                   >
                     <X size={10} />
-                  </button>
+                  </Button>
                 </span>
               ))}
             </div>
           )}
-          <input
+          <Input
             type="text"
             placeholder="Add tag and press Enter (e.g. prd, engineering, roadmap)"
             value={docTagInput}
@@ -161,16 +169,14 @@ export default function CreateDocModal({
         </div>
 
         <div style={{ marginBottom: 16 }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: 'var(--text-secondary)' }}>
-            <input
-              type="checkbox"
+          <Label className="inline-flex cursor-pointer font-normal" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+            <Checkbox
               checked={docIsPinned}
-              onChange={(e) => setDocIsPinned(e.target.checked)}
-              style={{ width: 15, height: 15, margin: 0, accentColor: '#facc15' }}
+              onCheckedChange={(checked) => setDocIsPinned(checked === true)}
             />
             <Pin size={13} color="#facc15" />
             <span>Pin this document to the top of the wiki list</span>
-          </label>
+          </Label>
         </div>
 
         <div style={{ marginBottom: 24 }}>
@@ -186,27 +192,23 @@ export default function CreateDocModal({
               ).map(({ id, label, Icon }) => {
                 const active = mode === id;
                 return (
-                  <button
+                  <Button
                     key={id}
                     type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={active}
                     onClick={() => setMode(id)}
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      padding: '4px 10px',
-                      borderRadius: 6,
-                      border: 'none',
                       fontSize: 11,
                       fontWeight: active ? 600 : 400,
-                      cursor: 'pointer',
-                      background: active ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
+                      background: active ? 'rgba(56, 189, 248, 0.2)' : undefined,
                       color: active ? '#38bdf8' : 'var(--text-secondary)',
                     }}
                   >
                     <Icon size={12} />
                     <span>{label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -214,18 +216,19 @@ export default function CreateDocModal({
 
           {mode !== 'preview' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginBottom: 8, padding: '5px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.03)' }}>
-              <button type="button" onClick={() => onInsertMarkdownSyntax('## ', '', 'new-doc-editor-textarea')} className="btn-ghost" style={{ padding: '3px 7px', fontSize: 11, fontWeight: 700 }}>H2</button>
-              <button type="button" onClick={() => onInsertMarkdownSyntax('**', '**', 'new-doc-editor-textarea')} className="btn-ghost" style={{ padding: '3px 7px', fontSize: 11, fontWeight: 700 }}>Bold</button>
-              <button type="button" onClick={() => onInsertMarkdownSyntax('- ', '', 'new-doc-editor-textarea')} className="btn-ghost" style={{ padding: '3px 7px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}><List size={11} /> List</button>
-              <button type="button" onClick={() => onInsertMarkdownSyntax('> ', '', 'new-doc-editor-textarea')} className="btn-ghost" style={{ padding: '3px 7px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Quote size={11} /> Quote</button>
-              <button type="button" onClick={() => onInsertMarkdownSyntax('```\n', '\n```', 'new-doc-editor-textarea')} className="btn-ghost" style={{ padding: '3px 7px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Code size={11} /> Block</button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('## ', '', 'new-doc-editor-textarea')} className="font-bold">H2</Button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('**', '**', 'new-doc-editor-textarea')} className="font-bold">Bold</Button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('- ', '', 'new-doc-editor-textarea')}><List size={11} /> List</Button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('> ', '', 'new-doc-editor-textarea')}><Quote size={11} /> Quote</Button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('```\n', '\n```', 'new-doc-editor-textarea')}><Code size={11} /> Block</Button>
             </div>
           )}
 
           <div className={mode === 'split' ? 'tf-doc-split' : undefined}>
             {mode !== 'preview' && (
-              <textarea
+              <Textarea
                 id="new-doc-editor-textarea"
+                className="field-sizing-fixed"
                 rows={10}
                 placeholder="Write your document overview, objectives, and details in Markdown..."
                 value={docContent}
@@ -272,22 +275,23 @@ export default function CreateDocModal({
         </div>
 
         <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-          <button
+          <Button
             type="button"
-            className="btn-ghost"
+            variant="ghost"
+            size="lg"
             onClick={onClose}
-            style={{ padding: '10px 20px' }}
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className="btn-primary"
+            size="lg"
             disabled={submittingDoc || !docTitle.trim()}
-            style={{ padding: '10px 24px', background: 'linear-gradient(135deg, #0284c7, #0369a1)' }}
+            className="px-6"
+            style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
           >
             {submittingDoc ? 'Creating…' : 'Create Document'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

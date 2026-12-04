@@ -1,8 +1,17 @@
 'use client';
-import { useState, useMemo, useRef, useId } from 'react';
+import { useState, useMemo } from 'react';
 import { AdminUser } from '@/lib/api';
-import { useFocusTrap } from '@/lib/useFocusTrap';
-import { X } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface SubscriptionAccessModalProps {
   user: AdminUser;
@@ -24,9 +33,6 @@ export default function SubscriptionAccessModal({
   onClose,
   onApply,
 }: SubscriptionAccessModalProps) {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
-
   const initialPlan = editingUser.subscription?.plan || 'pro';
   const [customPlan, setCustomPlan] = useState<'free' | 'standard' | 'pro'>(initialPlan === 'free' ? 'pro' : initialPlan);
   const [customStatus, setCustomStatus] = useState<'active' | 'trialing' | 'lifetime' | 'expired'>(() => {
@@ -39,12 +45,6 @@ export default function SubscriptionAccessModal({
   const [customMode, setCustomMode] = useState<'set_from_now' | 'add_days'>('set_from_now');
   const [customNote, setCustomNote] = useState<string>('');
   const [previewBaseMs] = useState<number>(() => Date.now());
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isOpen: true,
-    onClose,
-  });
 
   const customExpiryPreview = useMemo(() => {
     if (customStatus === 'lifetime') return 'Never expires (Lifetime VIP)';
@@ -60,252 +60,162 @@ export default function SubscriptionAccessModal({
   }, [editingUser, customStatus, customDays, customMode, previewBaseMs]);
 
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0, 0, 0, 0.78)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: 12,
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className="tf-card-pad"
-        style={{
-          background: 'var(--bg-surface)',
-          backgroundColor: '#0f1018',
-          border: '1px solid var(--bg-border)',
-          borderRadius: 20,
-          maxWidth: 520,
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
-          outline: 'none',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <h3 id={titleId} style={{ fontFamily: 'Fraunces, serif', fontSize: 21, color: 'var(--text-primary)', margin: 0 }}>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto border border-border/80 bg-[#0f1018]/95 p-6 shadow-2xl backdrop-blur-2xl sm:max-w-[520px]">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="font-display text-[21px] text-foreground">
             Customize User Access
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', margin: '0 0 20px' }}>
-          Grant a custom subscription of N days for <strong>{editingUser.name}</strong> ({editingUser.email}). Logged in history as a Super Admin custom grant (₹0 — does not increase Estimated MRR) and unlocks all pages automatically.
-        </p>
+          </DialogTitle>
+          <DialogDescription className="text-[13px] text-muted-foreground">
+            Grant a custom subscription of N days for <strong className="text-foreground">{editingUser.name}</strong> ({editingUser.email}). Logged in history as a Super Admin custom grant (₹0 — does not increase Estimated MRR) and unlocks all pages automatically.
+          </DialogDescription>
+        </DialogHeader>
 
-        {/* Step 1: Plan Tier */}
-        <div style={{ marginBottom: 18 }}>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div className="space-y-2">
+          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             1. Plan Tier
-          </label>
-          <div className="tf-grid-3" style={{ gap: 8 }}>
+          </Label>
+          <div className="tf-grid-3 gap-2">
             {[
               { id: 'free', name: 'Free Trial', price: '₹0' },
               { id: 'standard', name: 'Standard', price: '₹2,000/mo' },
               { id: 'pro', name: 'Pro Plan', price: '₹3,000/mo' },
             ].map((p) => (
-              <button
+              <Button
                 key={p.id}
                 type="button"
+                variant="ghost"
                 onClick={() => setCustomPlan(p.id as 'free' | 'standard' | 'pro')}
-                style={{
-                  padding: '10px 10px',
-                  borderRadius: 10,
-                  border: customPlan === p.id ? '2px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.1)',
-                  background: customPlan === p.id ? 'rgba(129, 140, 248, 0.14)' : 'rgba(255,255,255,0.02)',
-                  color: 'var(--text-primary)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
+                className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-2.5 text-left font-normal transition-colors ${
+                  customPlan === p.id
+                    ? 'border-2 border-primary bg-indigo-400/15'
+                    : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                }`}
               >
-                <div style={{ fontWeight: 600, fontSize: 13 }}>{p.name}</div>
-                <div style={{ fontSize: 11, color: 'var(--accent-primary)', marginTop: 2 }}>{p.price}</div>
-              </button>
+                <div className="text-[13px] font-semibold text-foreground">{p.name}</div>
+                <div className="mt-0.5 text-[11px] text-primary">{p.price}</div>
+              </Button>
             ))}
           </div>
         </div>
 
-        {/* Step 2: Access Mode / Status */}
-        <div style={{ marginBottom: 18 }}>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div className="space-y-2">
+          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             2. Access Status
-          </label>
-          <div className="tf-grid-2" style={{ gap: 8 }}>
+          </Label>
+          <div className="tf-grid-2 gap-2">
             {[
               { id: 'active', label: 'Active Subscription' },
               { id: 'trialing', label: 'Trialing Access' },
               { id: 'lifetime', label: '👑 Lifetime VIP (No Expiry)' },
               { id: 'expired', label: 'Force Expire Now' },
             ].map((s) => (
-              <button
+              <Button
                 key={s.id}
                 type="button"
+                variant="ghost"
                 onClick={() => setCustomStatus(s.id as typeof customStatus)}
-                style={{
-                  padding: '9px 12px',
-                  borderRadius: 10,
-                  border: customStatus === s.id ? '2px solid #fbbf24' : '1px solid rgba(255,255,255,0.1)',
-                  background: customStatus === s.id ? 'rgba(251, 191, 36, 0.12)' : 'rgba(255,255,255,0.02)',
-                  color: customStatus === s.id ? '#fbbf24' : 'var(--text-secondary)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
+                className={`h-auto cursor-pointer justify-start whitespace-normal rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                  customStatus === s.id
+                    ? 'border-2 border-amber-400 bg-amber-400/15 text-amber-400'
+                    : 'border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20'
+                }`}
               >
                 {s.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
-        {/* Step 3: Custom No. of Days */}
         {customStatus !== 'lifetime' && customStatus !== 'expired' && (
-          <div style={{ marginBottom: 18, padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
+            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               3. Custom Duration (Number of Days)
-            </label>
+            </Label>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-              <button
+            <div className="flex flex-wrap gap-2">
+              <Button
                 type="button"
+                size="sm"
+                variant="outline"
                 onClick={() => setCustomMode('set_from_now')}
-                style={{
-                  flex: '1 1 160px',
-                  padding: '7px 10px',
-                  borderRadius: 8,
-                  border: customMode === 'set_from_now' ? '1px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.1)',
-                  background: customMode === 'set_from_now' ? 'rgba(129,140,248,0.15)' : 'transparent',
-                  color: customMode === 'set_from_now' ? '#fff' : 'var(--text-muted)',
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
+                className={`flex-1 basis-[160px] ${
+                  customMode === 'set_from_now'
+                    ? 'border-primary bg-indigo-400/15 text-foreground'
+                    : 'text-muted-foreground'
+                }`}
               >
                 Set N days from today
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                size="sm"
+                variant="outline"
                 onClick={() => setCustomMode('add_days')}
-                style={{
-                  flex: '1 1 160px',
-                  padding: '7px 10px',
-                  borderRadius: 8,
-                  border: customMode === 'add_days' ? '1px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.1)',
-                  background: customMode === 'add_days' ? 'rgba(129,140,248,0.15)' : 'transparent',
-                  color: customMode === 'add_days' ? '#fff' : 'var(--text-muted)',
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
+                className={`flex-1 basis-[160px] ${
+                  customMode === 'add_days'
+                    ? 'border-primary bg-indigo-400/15 text-foreground'
+                    : 'text-muted-foreground'
+                }`}
               >
                 Add N days to current expiry
-              </button>
+              </Button>
             </div>
 
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div className="flex flex-wrap gap-1.5">
               {[7, 14, 30, 45, 60, 90, 180, 365].map((preset) => (
-                <button
+                <Button
                   key={preset}
                   type="button"
+                  size="xs"
+                  variant="outline"
                   onClick={() => setCustomDays(preset)}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 6,
-                    border: customDays === preset ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.1)',
-                    background: customDays === preset ? 'rgba(251,191,36,0.18)' : 'rgba(255,255,255,0.03)',
-                    color: customDays === preset ? '#fbbf24' : 'var(--text-secondary)',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
+                  className={
+                    customDays === preset
+                      ? 'border-amber-400 bg-amber-400/20 font-semibold text-amber-400'
+                      : 'border-white/10 bg-white/[0.03] text-muted-foreground'
+                  }
                 >
                   {preset}d
-                </button>
+                </Button>
               ))}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-              <input
+            <div className="flex flex-wrap items-center gap-3">
+              <Input
                 type="number"
                 min={1}
                 max={36500}
                 value={customDays}
                 onChange={(e) => setCustomDays(Math.max(1, parseInt(e.target.value || '1', 10)))}
-                style={{
-                  width: 110,
-                  padding: '9px 12px',
-                  borderRadius: 8,
-                  border: '1px solid rgba(255,255,255,0.15)',
-                  background: 'rgba(0,0,0,0.35)',
-                  color: 'var(--text-primary)',
-                  fontSize: 14,
-                  fontWeight: 600,
-                }}
+                className="h-9 w-28 bg-black/35 font-semibold"
               />
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                days → Expires on <strong style={{ color: '#4ade80' }}>{customExpiryPreview}</strong>
+              <span className="text-xs text-muted-foreground">
+                days → Expires on <strong className="text-emerald-400">{customExpiryPreview}</strong>
               </span>
             </div>
           </div>
         )}
 
-        {/* Optional Admin Note */}
-        <div style={{ marginBottom: 22 }}>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>
+        <div className="space-y-1.5">
+          <Label htmlFor="custom-sub-note" className="text-xs font-semibold text-muted-foreground">
             Admin Note (optional audit reason)
-          </label>
-          <input
+          </Label>
+          <Input
+            id="custom-sub-note"
             type="text"
             placeholder="e.g. Custom 45-day enterprise trial / Partner grant"
             value={customNote}
             onChange={(e) => setCustomNote(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '9px 12px',
-              borderRadius: 8,
-              border: '1px solid rgba(255,255,255,0.12)',
-              background: 'rgba(255,255,255,0.03)',
-              color: 'var(--text-primary)',
-              fontSize: 13,
-            }}
+            className="h-9 bg-white/[0.03] text-[13px]"
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10 }}>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: 8,
-              padding: '9px 16px',
-              color: 'var(--text-muted)',
-              fontSize: 13,
-              cursor: 'pointer',
-            }}
-          >
+        <DialogFooter className="mt-2 bg-transparent border-t-0 p-0 mx-0 mb-0">
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() =>
               void onApply({
@@ -318,21 +228,12 @@ export default function SubscriptionAccessModal({
               })
             }
             disabled={actionLoading !== null}
-            style={{
-              background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-              border: 'none',
-              borderRadius: 8,
-              padding: '9px 20px',
-              color: '#fff',
-              fontWeight: 600,
-              fontSize: 13,
-              cursor: 'pointer',
-            }}
+            style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
           >
             Apply Access Update
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { AccessScope, AdminUser, TrashItemType } from '@/lib/api';
 import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
+import { Badge } from '@/components/ui/badge';
 
 export const TRASH_TYPE_LABELS: Record<TrashItemType, { label: string; color: string; bg: string }> = {
   project: { label: 'Project', color: '#818cf8', bg: 'rgba(129, 140, 248, 0.15)' },
@@ -21,57 +22,57 @@ export function getSubBadge(sub: AdminUser['subscription'], accessScope?: Access
     const isNotExpired = !sub.currentPeriodEnd || new Date(sub.currentPeriodEnd) > new Date();
     if (sub.status === 'trialing' && isNotExpired) {
       return (
-        <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(251, 191, 36, 0.12)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.25)' }}>
+        <Badge variant="outline" className="border-amber-400/25 bg-amber-400/15 font-semibold text-amber-400">
           Trialing ({sub.daysRemaining}d left)
-        </span>
+        </Badge>
       );
     }
     if (sub.status === 'expired' || sub.status === 'cancelled' || !isNotExpired) {
       return (
-        <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(248, 113, 113, 0.15)', color: '#f87171', border: '1px solid rgba(248, 113, 113, 0.3)' }}>
+        <Badge variant="destructive" className="border border-red-400/30 bg-red-400/15 font-semibold text-red-400">
           Expired
-        </span>
+        </Badge>
       );
     }
     return (
-      <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
+      <Badge variant="outline" className="border-sky-400/30 bg-sky-400/15 font-semibold text-sky-400">
         Page-Wise Only
-      </span>
+      </Badge>
     );
   }
   if (meta.isLifetime) {
     return (
-      <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700, background: 'rgba(251, 191, 36, 0.2)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.4)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <Badge variant="outline" className="gap-1 border-amber-400/40 bg-amber-400/20 font-bold text-amber-400">
         👑 Lifetime VIP (Admin)
-      </span>
+      </Badge>
     );
   }
   const isNotExpired = !sub.currentPeriodEnd || new Date(sub.currentPeriodEnd) > new Date();
   if ((meta.isCustomGrant || meta.isManualGrant) && sub.status !== 'expired' && sub.status !== 'cancelled' && isNotExpired) {
     const daysLabel = meta.customDays || sub.daysRemaining || 0;
     return (
-      <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(129, 140, 248, 0.16)', color: '#c7d2fe', border: '1px solid rgba(129, 140, 248, 0.35)' }}>
+      <Badge variant="outline" className="border-indigo-400/35 bg-indigo-400/15 font-semibold text-indigo-200">
         Custom ({daysLabel}d) • Super Admin
-      </span>
+      </Badge>
     );
   }
   if (sub.status === 'active' && isNotExpired) {
     return (
-      <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.3)' }}>
+      <Badge variant="outline" className="border-emerald-400/30 bg-emerald-400/15 font-semibold text-emerald-400">
         Active • {sub.plan.toUpperCase()}
-      </span>
+      </Badge>
     );
   }
   if (sub.status === 'trialing' && isNotExpired) {
     return (
-      <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(251, 191, 36, 0.12)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.25)' }}>
+      <Badge variant="outline" className="border-amber-400/25 bg-amber-400/15 font-semibold text-amber-400">
         Trialing ({sub.daysRemaining}d left)
-      </span>
+      </Badge>
     );
   }
   return (
-    <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(248, 113, 113, 0.15)', color: '#f87171', border: '1px solid rgba(248, 113, 113, 0.3)' }}>
+    <Badge variant="destructive" className="border border-red-400/30 bg-red-400/15 font-semibold text-red-400">
       Expired
-    </span>
+    </Badge>
   );
 }

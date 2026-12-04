@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { subscriptionApi, Subscription, RazorpayOptions, RazorpayResponse } from '@/lib/api';
 import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
@@ -14,8 +13,13 @@ import {
   CreditCard, Check, Sparkles, Zap, ShieldCheck,
   Calendar, ArrowRight, RefreshCw, HelpCircle, FileText, Lock
 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 
-// Load Razorpay Checkout SDK Script
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window === 'undefined') return resolve(false);
@@ -60,16 +64,18 @@ export default function BillingClient({
   const [canceling, setCanceling] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
-  const syncSubscription = useCallback((sub: Subscription | null) => {
-    setSubscription(sub);
-    setGlobalSubscription(sub);
-  }, [setGlobalSubscription]);
+  const syncSubscription = useCallback(
+    (sub: Subscription | null) => {
+      setSubscription(sub);
+      setGlobalSubscription(sub);
+    },
+    [setGlobalSubscription]
+  );
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
   }, [user, authLoading, router]);
 
-  // Pre-load Razorpay checkout SDK
   useEffect(() => {
     loadRazorpayScript().catch(() => {});
   }, []);
@@ -82,7 +88,8 @@ export default function BillingClient({
       return;
     }
 
-    subscriptionApi.get()
+    subscriptionApi
+      .get()
       .then((res) => {
         if (active && res.success) {
           syncSubscription(res.subscription);
@@ -108,7 +115,6 @@ export default function BillingClient({
   const handleSubscribe = async (planKey: 'standard' | 'pro') => {
     setSubscribingPlan(planKey);
     try {
-      // 1. Ensure Razorpay SDK script is loaded
       const scriptReady = await loadRazorpayScript();
       if (!scriptReady || !window.Razorpay) {
         toast('Razorpay checkout SDK failed to load. Please disable ad blockers and refresh.', 'error');
@@ -116,7 +122,6 @@ export default function BillingClient({
         return;
       }
 
-      // 2. Create Razorpay order on backend
       const orderRes = await subscriptionApi.createOrder(planKey);
       if (!orderRes.success || !orderRes.orderId) {
         throw new Error(orderRes.message || 'Could not initiate payment order with Razorpay');
@@ -127,7 +132,6 @@ export default function BillingClient({
         throw new Error('Payment gateway key is not configured (set RAZORPAY_KEY_ID / NEXT_PUBLIC_RAZORPAY_KEY_ID in .env).');
       }
 
-      // 3. Configure Razorpay modal options
       const options: RazorpayOptions = {
         key: razorpayKey,
         amount: orderRes.amountInPaise,
@@ -191,7 +195,6 @@ export default function BillingClient({
         },
       };
 
-      // 4. Open Razorpay Checkout modal
       const rzp = new window.Razorpay(options);
       rzp.on('payment.failed', (failData: unknown) => {
         console.error('Payment failed:', failData);
@@ -229,19 +232,18 @@ export default function BillingClient({
 
   const subMeta = getSubscriptionDisplayMeta(subscription, user?.accessScope);
   const allowedPagesCount = getUserAllowedPages(user).length;
-
   const isPaidPlanActive = (planKey: 'standard' | 'pro') => subMeta.isPaidActivePlan(planKey);
 
   const getStatusBadge = (status?: string) => {
     switch (status) {
       case 'active':
-        return <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.3)' }}>Active</span>;
+        return <Badge variant="outline" className="border-emerald-400/30 bg-emerald-400/15 text-emerald-400">Active</Badge>;
       case 'trialing':
-        return <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(251, 191, 36, 0.15)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.3)' }}>Free Trial</span>;
+        return <Badge variant="outline" className="border-amber-400/30 bg-amber-400/15 text-amber-400">Free Trial</Badge>;
       case 'expired':
-        return <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(248, 113, 113, 0.15)', color: '#f87171', border: '1px solid rgba(248, 113, 113, 0.3)' }}>Expired</span>;
+        return <Badge variant="destructive">Expired</Badge>;
       default:
-        return <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-muted)' }}>Inactive</span>;
+        return <Badge variant="secondary">Inactive</Badge>;
     }
   };
 
@@ -250,160 +252,126 @@ export default function BillingClient({
       <Sidebar />
 
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflowY: 'auto' }}>
-        {/* Page Header */}
-        <div style={{ marginBottom: 32 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 15px var(--accent-glow)' }}>
+        <div className="mb-8">
+          <div className="mb-2 flex items-center gap-2.5">
+            <div
+              className="flex size-9 items-center justify-center rounded-xl shadow-[0_0_15px_var(--accent-glow)]"
+              style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+            >
               <CreditCard size={18} color="#fff" />
             </div>
-            <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 28, fontWeight: 500, color: 'var(--text-primary)', margin: 0 }}>
-              Subscription & Plans
+            <h1 className="font-display text-[28px] font-medium text-foreground">
+              Subscription &amp; Plans
             </h1>
           </div>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontFamily: 'Outfit, sans-serif', margin: 0 }}>
+          <p className="text-sm text-muted-foreground">
             Manage your TaskForge CRM subscription, automated monthly payments via Razorpay (UPI, Cards, Netbanking), and billing history.
           </p>
         </div>
 
-        {/* Razorpay Setup Warning Banner if unconfigured */}
         {!isConfigured && !loading && (
-          <div style={{
-            background: 'rgba(239, 68, 68, 0.08)',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
-            borderRadius: 12,
-            padding: '14px 18px',
-            marginBottom: 28,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-          }}>
-            <Sparkles size={18} color="#f87171" style={{ flexShrink: 0 }} />
-            <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
-              <strong style={{ color: '#f87171' }}>Razorpay API Keys Needed:</strong> Set your <code style={{ color: '#c084fc', background: 'rgba(255,255,255,0.06)', padding: '2px 5px', borderRadius: 4 }}>RAZORPAY_KEY_ID</code> and <code style={{ color: '#c084fc', background: 'rgba(255,255,255,0.06)', padding: '2px 5px', borderRadius: 4 }}>RAZORPAY_KEY_SECRET</code> in <code style={{ color: '#c084fc', background: 'rgba(255,255,255,0.06)', padding: '2px 5px', borderRadius: 4 }}>server/.env</code> to enable live Razorpay Checkout modal with UPI, Cards, and Netbanking.
-            </div>
-          </div>
+          <Alert variant="destructive" className="mb-7 border-red-500/25 bg-red-500/10">
+            <Sparkles className="size-4 text-red-400" />
+            <AlertDescription className="text-[13px] text-muted-foreground">
+              <strong className="text-red-400">Razorpay API Keys Needed:</strong> Set your{' '}
+              <code className="rounded bg-white/5 px-1.5 py-0.5 text-purple-300">RAZORPAY_KEY_ID</code> and{' '}
+              <code className="rounded bg-white/5 px-1.5 py-0.5 text-purple-300">RAZORPAY_KEY_SECRET</code> in{' '}
+              <code className="rounded bg-white/5 px-1.5 py-0.5 text-purple-300">server/.env</code> to enable live Razorpay Checkout modal with UPI, Cards, and Netbanking.
+            </AlertDescription>
+          </Alert>
         )}
 
-        {/* Razorpay Sandbox Test Mode Guide */}
         {isConfigured && razorpayKeyId?.startsWith('rzp_test_') && (
-          <div style={{
-            background: 'rgba(99, 102, 241, 0.08)',
-            border: '1px solid rgba(129, 140, 248, 0.3)',
-            borderRadius: 14,
-            padding: '16px 20px',
-            marginBottom: 28,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20, background: 'rgba(129, 140, 248, 0.25)', color: '#c7d2fe', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                🧪 Razorpay Test Mode Sandbox Active
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                Test Key: <code style={{ color: '#a5b4fc', background: 'rgba(255,255,255,0.06)', padding: '2px 6px', borderRadius: 4 }}>{razorpayKeyId}</code>
-              </span>
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, fontFamily: 'Outfit, sans-serif' }}>
-              <p style={{ margin: '0 0 6px 0' }}>
-                <strong style={{ color: '#e0e7ff' }}>Why scanning the QR code says &quot;Receiver UPI is invalid or inactive&quot;:</strong> Because this is Razorpay Test Mode. Real banking apps (PhonePe, Google Pay, Paytm) verify accounts against NPCI; since test accounts do not hold real bank funds, NPCI automatically marks the sandbox QR code as inactive.
-              </p>
-              <p style={{ margin: '0 0 4px 0', color: 'var(--text-primary)', fontWeight: 600 }}>
-                How to test simulated payments in Test Mode:
-              </p>
-              <ul style={{ margin: '0 0 8px 18px', padding: 0 }}>
-                <li><strong>Cards (Fastest &amp; Recommended):</strong> Click <em>Cards</em> in the checkout modal &rarr; Enter card <code style={{ color: '#fff', background: 'rgba(255,255,255,0.1)', padding: '1px 5px', borderRadius: 4 }}>4012 0000 0000 0002</code>, any future expiry (e.g., 12/28), CVV <code style={{ color: '#fff', background: 'rgba(255,255,255,0.1)', padding: '1px 5px', borderRadius: 4 }}>123</code> &rarr; Click <em>Success</em> on Razorpay&apos;s simulation screen.</li>
-                <li><strong>Netbanking:</strong> Click <em>Netbanking</em> &rarr; Select any bank &rarr; Click <em>Success</em>.</li>
-                <li><strong>UPI Simulation:</strong> Under UPI, enter test VPA <code style={{ color: '#fff', background: 'rgba(255,255,255,0.1)', padding: '1px 5px', borderRadius: 4 }}>success@razorpay</code> to test an instant success response.</li>
-              </ul>
-              <div style={{ fontSize: 12, color: '#34d399', display: 'flex', alignItems: 'center', gap: 6, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 8 }}>
-                <span>✨ <strong>Want real PhonePe/GPay QR code scanning?</strong> Switch to <strong>Live Mode keys</strong> (<code style={{ color: '#6ee7b7' }}>rzp_live_...</code>) from your Razorpay Dashboard. Live QR codes work with all real banking apps.</span>
+          <Card className="mb-7 border-indigo-400/30 bg-indigo-500/10">
+            <CardContent className="p-5">
+              <div className="mb-2 flex flex-wrap items-center gap-2.5">
+                <Badge variant="outline" className="border-indigo-400/35 bg-indigo-400/25 text-[11px] font-bold uppercase tracking-wider text-indigo-200">
+                  🧪 Razorpay Test Mode Sandbox Active
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  Test Key: <code className="rounded bg-white/5 px-1.5 py-0.5 text-indigo-300">{razorpayKeyId}</code>
+                </span>
               </div>
-            </div>
-          </div>
+              <div className="space-y-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                <p>
+                  <strong className="text-indigo-100">Why scanning the QR code says &quot;Receiver UPI is invalid or inactive&quot;:</strong> Because this is Razorpay Test Mode. Real banking apps (PhonePe, Google Pay, Paytm) verify accounts against NPCI; since test accounts do not hold real bank funds, NPCI automatically marks the sandbox QR code as inactive.
+                </p>
+                <p className="font-semibold text-foreground">How to test simulated payments in Test Mode:</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  <li><strong>Cards (Fastest &amp; Recommended):</strong> Click <em>Cards</em> in the checkout modal &rarr; Enter card <code className="rounded bg-white/10 px-1.5 py-0.5 text-white">4012 0000 0000 0002</code>, any future expiry (e.g., 12/28), CVV <code className="rounded bg-white/10 px-1.5 py-0.5 text-white">123</code> &rarr; Click <em>Success</em> on Razorpay&apos;s simulation screen.</li>
+                  <li><strong>Netbanking:</strong> Click <em>Netbanking</em> &rarr; Select any bank &rarr; Click <em>Success</em>.</li>
+                  <li><strong>UPI Simulation:</strong> Under UPI, enter test VPA <code className="rounded bg-white/10 px-1.5 py-0.5 text-white">success@razorpay</code> to test an instant success response.</li>
+                </ul>
+                <div className="border-t border-white/5 pt-2 text-xs text-emerald-400">
+                  ✨ <strong>Want real PhonePe/GPay QR code scanning?</strong> Switch to <strong>Live Mode keys</strong> (<code className="text-emerald-300">rzp_live_...</code>) from your Razorpay Dashboard. Live QR codes work with all real banking apps.
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         )}
 
-        {/* Team Member Covered Banner */}
         {isCoveredByAdmin && (
-          <div style={{
-            background: 'rgba(74, 222, 128, 0.08)',
-            border: '1px solid rgba(74, 222, 128, 0.25)',
-            borderRadius: 14,
-            padding: '18px 24px',
-            marginBottom: 28,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-          }}>
-            <ShieldCheck size={28} color="#4ade80" style={{ flexShrink: 0 }} />
-            <div>
-              <div style={{ color: '#4ade80', fontWeight: 600, fontSize: 15, marginBottom: 4, fontFamily: 'Outfit, sans-serif' }}>
-                Team Member Access — Covered by {coveringAdminName || 'Workspace Admin'}
-              </div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.5, fontFamily: 'Outfit, sans-serif' }}>
-                You are an invited team member. Your workspace access, task management, checklists, and video meeting privileges are fully covered by your workspace admin. You do not need to purchase a personal subscription.
-              </div>
-            </div>
-          </div>
+          <Alert className="mb-7 border-emerald-400/25 bg-emerald-400/10">
+            <ShieldCheck className="size-6 text-emerald-400" />
+            <AlertTitle className="text-[15px] font-semibold text-emerald-400">
+              Team Member Access — Covered by {coveringAdminName || 'Workspace Admin'}
+            </AlertTitle>
+            <AlertDescription className="text-[13px] text-muted-foreground">
+              You are an invited team member. Your workspace access, task management, checklists, and video meeting privileges are fully covered by your workspace admin. You do not need to purchase a personal subscription.
+            </AlertDescription>
+          </Alert>
         )}
 
-        {/* Trial Expired / Page-Wise Access Alert Banner */}
         {subscription?.status === 'expired' && (
-          <div style={{
-            background: subMeta.isPageWiseOnly ? 'rgba(56, 189, 248, 0.08)' : 'rgba(239, 68, 68, 0.1)',
-            border: subMeta.isPageWiseOnly ? '1px solid rgba(56, 189, 248, 0.28)' : '1px solid rgba(239, 68, 68, 0.3)',
-            borderRadius: 14,
-            padding: '16px 20px',
-            marginBottom: 28,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-          }}>
-            <Lock size={20} color={subMeta.isPageWiseOnly ? '#38bdf8' : '#f87171'} style={{ flexShrink: 0 }} />
-            <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
+          <Alert
+            className={`mb-7 ${
+              subMeta.isPageWiseOnly
+                ? 'border-sky-400/30 bg-sky-400/10'
+                : 'border-red-500/30 bg-red-500/10'
+            }`}
+          >
+            <Lock className={`size-5 ${subMeta.isPageWiseOnly ? 'text-sky-400' : 'text-red-400'}`} />
+            <AlertDescription className="text-[13px] text-muted-foreground">
               {subMeta.isPageWiseOnly ? (
                 <>
-                  <strong style={{ color: '#38bdf8' }}>Page-Wise Access Enabled ({allowedPagesCount}/{ALL_PAGE_KEYS.length} Pages):</strong> Selected pages are unlocked without an active subscription. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) anytime to unlock all workspace pages.
+                  <strong className="text-sky-400">Page-Wise Access Enabled ({allowedPagesCount}/{ALL_PAGE_KEYS.length} Pages):</strong> Selected pages are unlocked without an active subscription. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) anytime to unlock all workspace pages.
                 </>
               ) : (
                 <>
-                  <strong style={{ color: '#f87171' }}>Free Trial Has Ended:</strong> Workspace access is currently locked. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) to unlock your workspace.
+                  <strong className="text-red-400">Free Trial Has Ended:</strong> Workspace access is currently locked. Select a plan below (Standard ₹2,000/mo or Pro ₹3,000/mo) to unlock your workspace.
                 </>
               )}
-            </div>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
 
-        {/* Current Subscription Status Card */}
         {subscription && (
-          <div style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--bg-border)',
-            backdropFilter: 'blur(16px)',
-            borderRadius: 16,
-            padding: '24px 28px',
-            marginBottom: 36,
-            boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+          <Card className="mb-9 border-border/80 bg-card/60 shadow-xl backdrop-blur-xl">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6 sm:px-7">
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
                   {user?.avatar && (
-                    <img src={user.avatar} alt={user.name} style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover' }} />
+                    <Avatar size="sm" className="size-5.5">
+                      <AvatarImage src={user.avatar} alt={user.name} />
+                      <AvatarFallback>{user.name[0]?.toUpperCase()}</AvatarFallback>
+                    </Avatar>
                   )}
-                  <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+                  <span className="text-xs uppercase tracking-wider text-muted-foreground">
                     Current Subscription {user?.name ? `(${user.name})` : ''}
                   </span>
                   {subMeta.isPageWiseOnly ? (
-                    <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(56, 189, 248, 0.14)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.32)' }}>
+                    <Badge variant="outline" className="border-sky-400/30 bg-sky-400/15 text-sky-400">
                       Page-Wise Access ({allowedPagesCount}/{ALL_PAGE_KEYS.length} Pages)
-                    </span>
+                    </Badge>
                   ) : subMeta.isCustomGrant || subMeta.isLifetime ? (
-                    <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(129, 140, 248, 0.16)', color: '#c7d2fe', border: '1px solid rgba(129, 140, 248, 0.35)' }}>
+                    <Badge variant="outline" className="border-indigo-400/35 bg-indigo-400/15 text-indigo-200">
                       {subMeta.isLifetime ? 'Lifetime VIP (Admin)' : `Custom Subscription (${subMeta.customDays || subscription.daysRemaining}d)`}
-                    </span>
+                    </Badge>
                   ) : (
                     getStatusBadge(subscription.status)
                   )}
                 </div>
-                <div style={{ fontSize: 24, fontWeight: 600, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <div className="flex flex-wrap items-center gap-2.5 text-2xl font-semibold text-foreground">
                   {subMeta.isPageWiseOnly
                     ? subscription.status === 'trialing'
                       ? `Free Trial (Page-Wise Access: ${allowedPagesCount} of ${ALL_PAGE_KEYS.length} Pages)`
@@ -418,17 +386,17 @@ export default function BillingClient({
                     ? 'Standard Plan'
                     : 'Free Trial'}
                   {subscription.amount > 0 && !subMeta.isPageWiseOnly && !subMeta.isManualGrant && !subMeta.isCustomGrant && !subMeta.isLifetime && (
-                    <span style={{ fontSize: 16, fontWeight: 400, color: 'var(--text-secondary)' }}>
+                    <span className="text-base font-normal text-muted-foreground">
                       • ₹{subscription.amount.toLocaleString('en-IN')} / month
                     </span>
                   )}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+              <div className="flex items-center gap-5">
                 {subscription.currentPeriodEnd && (!subMeta.isPageWiseOnly || subscription.status === 'trialing') && (
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+                  <div className="text-right">
+                    <div className="text-xs text-muted-foreground">
                       {subMeta.isCustomGrant || subMeta.isManualGrant
                         ? 'Access Expires'
                         : subscription.status === 'trialing'
@@ -437,392 +405,312 @@ export default function BillingClient({
                         ? 'Access Expires'
                         : 'Renews On'}
                     </div>
-                    <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+                    <div className="flex items-center justify-end gap-1.5 text-sm font-medium text-foreground">
                       <Calendar size={13} color="var(--accent-primary)" />
                       {new Date(subscription.currentPeriodEnd).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      <span style={{ fontSize: 12, color: 'var(--accent-primary)', fontWeight: 600 }}>
+                      <span className="text-xs font-semibold text-primary">
                         ({subscription.daysRemaining} days left)
                       </span>
                     </div>
                   </div>
                 )}
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {subscription.status === 'active' && !subscription.cancelAtPeriodEnd && !subMeta.isPageWiseOnly && !subMeta.isManualGrant && !subMeta.isCustomGrant && !subMeta.isLifetime && (
-                    <button
+                {subscription.status === 'active' &&
+                  !subscription.cancelAtPeriodEnd &&
+                  !subMeta.isPageWiseOnly &&
+                  !subMeta.isManualGrant &&
+                  !subMeta.isCustomGrant &&
+                  !subMeta.isLifetime && (
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={handleCancelSubscription}
                       disabled={canceling}
-                      style={{
-                        background: 'none',
-                        border: '1px solid rgba(255, 255, 255, 0.12)',
-                        borderRadius: 8,
-                        padding: '8px 14px',
-                        fontSize: 12,
-                        fontFamily: 'Outfit, sans-serif',
-                        color: 'var(--text-muted)',
-                        cursor: canceling ? 'not-allowed' : 'pointer',
-                        transition: 'all 0.2s',
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.borderColor = 'rgba(248, 113, 113, 0.3)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.12)'; }}
+                      className="text-muted-foreground hover:border-red-400/40 hover:text-red-400"
                     >
                       {canceling ? 'Cancelling…' : 'Cancel Renewal'}
-                    </button>
+                    </Button>
                   )}
-                </div>
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         )}
 
-        {/* Pricing Tier Grid (Standard 2k / Pro 3k) */}
-        <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontWeight: 500, color: 'var(--text-primary)', marginBottom: 20 }}>
+        <h2 className="mb-5 font-display text-[22px] font-medium text-foreground">
           Select Your Monthly Plan
         </h2>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 24, marginBottom: 48 }}>
-          {/* Standard Plan: 2k/month */}
-          <div style={{
-            background: 'var(--bg-surface)',
-            backdropFilter: 'blur(20px)',
-            border: isPaidPlanActive('standard')
-              ? '2px solid var(--accent-primary)'
-              : '1px solid var(--bg-border)',
-            borderRadius: 20,
-            padding: '32px 28px',
-            position: 'relative',
-            display: 'flex',
-            flexDirection: 'column',
-            boxShadow: isPaidPlanActive('standard')
-              ? '0 0 30px var(--accent-glow)'
-              : '0 8px 32px rgba(0,0,0,0.3)',
-            transition: 'all 0.3s ease',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <span style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent-primary)', fontWeight: 600, fontFamily: 'Outfit, sans-serif' }}>
-                Standard Tier
-              </span>
-              <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, background: 'rgba(129, 140, 248, 0.12)', color: 'var(--accent-primary)', border: '1px solid rgba(129, 140, 248, 0.25)', fontWeight: 500 }}>
-                Most Popular
-              </span>
-            </div>
-
-            <div style={{ marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                <span style={{ fontSize: 38, fontWeight: 700, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}>
-                  ₹2,000
+        <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Card
+            className={`rounded-2xl bg-card/60 backdrop-blur-xl transition-all ${
+              isPaidPlanActive('standard')
+                ? 'border-2 border-primary shadow-[0_0_30px_var(--accent-glow)]'
+                : 'border border-border/80 shadow-lg'
+            }`}
+          >
+            <CardContent className="flex h-full flex-col p-7">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-[13px] font-semibold uppercase tracking-wider text-primary">
+                  Standard Tier
                 </span>
-                <span style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
-                  / month
+                <Badge variant="outline" className="border-indigo-400/25 bg-indigo-400/15 text-primary">
+                  Most Popular
+                </Badge>
+              </div>
+
+              <div className="mb-4">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-4xl font-bold text-foreground">₹2,000</span>
+                  <span className="text-sm text-muted-foreground">/ month</span>
+                </div>
+                <p className="mt-1.5 text-[13px] text-muted-foreground">
+                  Ideal for growing teams needing full project tracking, subtasks, custom taglines &amp; video meetings.
+                </p>
+              </div>
+
+              <div className="mb-7 flex-1 border-t border-white/5 pt-5">
+                <div className="mb-3.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Everything included:
+                </div>
+                <ul className="flex flex-col gap-3">
+                  {[
+                    'Up to 15 Active Projects',
+                    'Up to 25 Team Members',
+                    'Kanban Board with Drag & Drop',
+                    'Interactive Subtask Checklists',
+                    'Project-Specific Custom Taglines (with DB deletion)',
+                    'Schedule Video Meetings with Jitsi sync',
+                    'Attendance & Shift Clock-In/Clock-Out logs',
+                    'Export Tasks & Reports to CSV',
+                    'Standard Email Support',
+                  ].map((feat, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-[13px] text-muted-foreground">
+                      <div className="mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full bg-indigo-400/15">
+                        <Check size={11} color="var(--accent-primary)" />
+                      </div>
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => handleSubscribe('standard')}
+                disabled={subscribingPlan !== null || isPaidPlanActive('standard')}
+                className="h-11 w-full font-semibold"
+                style={
+                  isPaidPlanActive('standard')
+                    ? undefined
+                    : {
+                        background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
+                        boxShadow: '0 4px 20px rgba(129, 140, 248, 0.35)',
+                      }
+                }
+                variant={isPaidPlanActive('standard') ? 'secondary' : 'default'}
+              >
+                {subscribingPlan === 'standard' ? (
+                  <>
+                    <RefreshCw className="size-4 animate-spin" /> Processing…
+                  </>
+                ) : isPaidPlanActive('standard') ? (
+                  'Current Plan'
+                ) : (
+                  <>
+                    Subscribe for ₹2,000/mo <ArrowRight className="size-4" />
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card
+            className={`rounded-2xl bg-card/60 backdrop-blur-xl transition-all ${
+              isPaidPlanActive('pro')
+                ? 'border-2 border-purple-400 shadow-[0_0_35px_rgba(192,132,252,0.4)]'
+                : 'border border-purple-400/30 shadow-lg'
+            }`}
+          >
+            <CardContent className="flex h-full flex-col p-7">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-[13px] font-semibold uppercase tracking-wider text-purple-400">
+                  Pro / Enterprise
                 </span>
+                <Badge variant="outline" className="border-purple-400/40 bg-purple-400/20 font-semibold text-fuchsia-300">
+                  ★ Best Value
+                </Badge>
               </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', marginTop: 6 }}>
-                Ideal for growing teams needing full project tracking, subtasks, custom taglines & video meetings.
-              </p>
-            </div>
 
-            {/* Features */}
-            <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: 20, marginBottom: 28, flex: 1 }}>
-              <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: 14, fontWeight: 500 }}>
-                Everything included:
+              <div className="mb-4">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-4xl font-bold text-foreground">₹3,000</span>
+                  <span className="text-sm text-muted-foreground">/ month</span>
+                </div>
+                <p className="mt-1.5 text-[13px] text-muted-foreground">
+                  For high-velocity organizations requiring unlimited capacity, multi-member task assignment, and VIP support.
+                </p>
               </div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {[
-                  'Up to 15 Active Projects',
-                  'Up to 25 Team Members',
-                  'Kanban Board with Drag & Drop',
-                  'Interactive Subtask Checklists',
-                  'Project-Specific Custom Taglines (with DB deletion)',
-                  'Schedule Video Meetings with Jitsi sync',
-                  'Attendance & Shift Clock-In/Clock-Out logs',
-                  'Export Tasks & Reports to CSV',
-                  'Standard Email Support',
-                ].map((feat, i) => (
-                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif' }}>
-                    <div style={{ width: 18, height: 18, borderRadius: '50%', background: 'rgba(129, 140, 248, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
-                      <Check size={11} color="var(--accent-primary)" />
-                    </div>
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
 
-            {/* Subscribe Button */}
-            <button
-              type="button"
-              onClick={() => handleSubscribe('standard')}
-              disabled={subscribingPlan !== null || isPaidPlanActive('standard')}
-              style={{
-                width: '100%',
-                padding: '13px 20px',
-                borderRadius: 10,
-                border: 'none',
-                background: isPaidPlanActive('standard')
-                  ? 'rgba(255, 255, 255, 0.08)'
-                  : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                color: isPaidPlanActive('standard')
-                  ? 'var(--text-muted)'
-                  : '#fff',
-                fontWeight: 600,
-                fontSize: 14,
-                fontFamily: 'Outfit, sans-serif',
-                cursor: (subscribingPlan !== null || isPaidPlanActive('standard')) ? 'default' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                boxShadow: isPaidPlanActive('standard') ? 'none' : '0 4px 20px rgba(129, 140, 248, 0.4)',
-                transition: 'all 0.2s',
-              }}
-            >
-              {subscribingPlan === 'standard' ? (
-                <>
-                  <RefreshCw size={15} className="animate-spin" /> Processing…
-                </>
-              ) : isPaidPlanActive('standard') ? (
-                'Current Plan'
-              ) : (
-                <>
-                  Subscribe for ₹2,000/mo <ArrowRight size={15} />
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Pro Plan: 3k/month */}
-          <div style={{
-            background: 'var(--bg-surface)',
-            backdropFilter: 'blur(20px)',
-            border: isPaidPlanActive('pro')
-              ? '2px solid #c084fc'
-              : '1px solid rgba(192, 132, 252, 0.3)',
-            borderRadius: 20,
-            padding: '32px 28px',
-            position: 'relative',
-            display: 'flex',
-            flexDirection: 'column',
-            boxShadow: isPaidPlanActive('pro')
-              ? '0 0 35px rgba(192, 132, 252, 0.4)'
-              : '0 8px 32px rgba(0,0,0,0.3)',
-            transition: 'all 0.3s ease',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <span style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#c084fc', fontWeight: 600, fontFamily: 'Outfit, sans-serif' }}>
-                Pro / Enterprise
-              </span>
-              <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, background: 'linear-gradient(135deg, rgba(129, 140, 248, 0.2), rgba(192, 132, 252, 0.2))', color: '#e879f9', border: '1px solid rgba(192, 132, 252, 0.4)', fontWeight: 600 }}>
-                ★ Best Value
-              </span>
-            </div>
-
-            <div style={{ marginBottom: 18 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                <span style={{ fontSize: 38, fontWeight: 700, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}>
-                  ₹3,000
-                </span>
-                <span style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
-                  / month
-                </span>
+              <div className="mb-7 flex-1 border-t border-white/5 pt-5">
+                <div className="mb-3.5 text-xs font-medium uppercase tracking-wider text-purple-400">
+                  Everything in Standard, plus:
+                </div>
+                <ul className="flex flex-col gap-3">
+                  {[
+                    'Unlimited Active Projects (No limits)',
+                    'Unlimited Team Members & Collaborators',
+                    'Multi-Member Task Assignment & Co-owners',
+                    'Advanced Clock-In/Clock-Out & 14-Hour Cap Automation',
+                    'Meeting Agendas & Custom Jitsi Room Links',
+                    'Subtask Progress Tracking & Instant Analytics',
+                    'CSV Data Export with Assignee Breakdown',
+                    'Priority 24/7 VIP Customer Support',
+                    'Early Access to Upcoming Features & API integrations',
+                  ].map((feat, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-[13px] text-foreground">
+                      <div className="mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full bg-purple-400/20">
+                        <Check size={11} color="#c084fc" />
+                      </div>
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', marginTop: 6 }}>
-                For high-velocity organizations requiring unlimited capacity, multi-member task assignment, and VIP support.
-              </p>
-            </div>
 
-            {/* Features */}
-            <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: 20, marginBottom: 28, flex: 1 }}>
-              <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#c084fc', marginBottom: 14, fontWeight: 500 }}>
-                Everything in Standard, plus:
-              </div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {[
-                  'Unlimited Active Projects (No limits)',
-                  'Unlimited Team Members & Collaborators',
-                  'Multi-Member Task Assignment & Co-owners',
-                  'Advanced Clock-In/Clock-Out & 14-Hour Cap Automation',
-                  'Meeting Agendas & Custom Jitsi Room Links',
-                  'Subtask Progress Tracking & Instant Analytics',
-                  'CSV Data Export with Assignee Breakdown',
-                  'Priority 24/7 VIP Customer Support',
-                  'Early Access to Upcoming Features & API integrations',
-                ].map((feat, i) => (
-                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>
-                    <div style={{ width: 18, height: 18, borderRadius: '50%', background: 'rgba(192, 132, 252, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
-                      <Check size={11} color="#c084fc" />
-                    </div>
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Subscribe Button */}
-            <button
-              type="button"
-              onClick={() => handleSubscribe('pro')}
-              disabled={subscribingPlan !== null || isPaidPlanActive('pro')}
-              style={{
-                width: '100%',
-                padding: '13px 20px',
-                borderRadius: 10,
-                border: 'none',
-                background: isPaidPlanActive('pro')
-                  ? 'rgba(255, 255, 255, 0.08)'
-                  : 'linear-gradient(135deg, #818cf8, #c084fc)',
-                color: isPaidPlanActive('pro')
-                  ? 'var(--text-muted)'
-                  : '#fff',
-                fontWeight: 600,
-                fontSize: 14,
-                fontFamily: 'Outfit, sans-serif',
-                cursor: (subscribingPlan !== null || isPaidPlanActive('pro')) ? 'default' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                boxShadow: isPaidPlanActive('pro') ? 'none' : '0 4px 25px rgba(192, 132, 252, 0.4)',
-                transition: 'all 0.2s',
-              }}
-            >
-              {subscribingPlan === 'pro' ? (
-                <>
-                  <RefreshCw size={15} className="animate-spin" /> Processing…
-                </>
-              ) : isPaidPlanActive('pro') ? (
-                'Current Plan'
-              ) : (
-                <>
-                  Subscribe for ₹3,000/mo <ArrowRight size={15} />
-                </>
-              )}
-            </button>
-          </div>
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => handleSubscribe('pro')}
+                disabled={subscribingPlan !== null || isPaidPlanActive('pro')}
+                className="h-11 w-full font-semibold"
+                style={
+                  isPaidPlanActive('pro')
+                    ? undefined
+                    : {
+                        background: 'linear-gradient(135deg, #818cf8, #c084fc)',
+                        boxShadow: '0 4px 25px rgba(192, 132, 252, 0.35)',
+                      }
+                }
+                variant={isPaidPlanActive('pro') ? 'secondary' : 'default'}
+              >
+                {subscribingPlan === 'pro' ? (
+                  <>
+                    <RefreshCw className="size-4 animate-spin" /> Processing…
+                  </>
+                ) : isPaidPlanActive('pro') ? (
+                  'Current Plan'
+                ) : (
+                  <>
+                    Subscribe for ₹3,000/mo <ArrowRight className="size-4" />
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Payment History Table */}
         {subscription && subscription.history && subscription.history.length > 0 && (
-          <div style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--bg-border)',
-            borderRadius: 16,
-            padding: '24px 28px',
-            marginBottom: 40,
-          }}>
-            <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, fontWeight: 500, color: 'var(--text-primary)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <FileText size={16} color="var(--accent-primary)" /> Payment History & Receipts
-            </h3>
+          <Card className="mb-10 border-border/80 bg-card/60 backdrop-blur-xl">
+            <CardContent className="p-6 sm:p-7">
+              <h3 className="mb-4 flex items-center gap-2 font-display text-lg font-medium text-foreground">
+                <FileText size={16} color="var(--accent-primary)" /> Payment History &amp; Receipts
+              </h3>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: 'var(--text-muted)' }}>
-                    <th style={{ padding: '10px 14px' }}>Date</th>
-                    <th style={{ padding: '10px 14px' }}>Plan</th>
-                    <th style={{ padding: '10px 14px' }}>Amount</th>
-                    <th style={{ padding: '10px 14px' }}>Payment Gateway</th>
-                    <th style={{ padding: '10px 14px' }}>Payment Method</th>
-                    <th style={{ padding: '10px 14px' }}>Transaction ID</th>
-                    <th style={{ padding: '10px 14px' }}>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-white/10 text-muted-foreground hover:bg-transparent">
+                    <TableHead className="px-3.5 text-muted-foreground">Date</TableHead>
+                    <TableHead className="px-3.5 text-muted-foreground">Plan</TableHead>
+                    <TableHead className="px-3.5 text-muted-foreground">Amount</TableHead>
+                    <TableHead className="px-3.5 text-muted-foreground">Payment Gateway</TableHead>
+                    <TableHead className="px-3.5 text-muted-foreground">Payment Method</TableHead>
+                    <TableHead className="px-3.5 text-muted-foreground">Transaction ID</TableHead>
+                    <TableHead className="px-3.5 text-muted-foreground">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {subscription.history.map((tx, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.03)' }}>
-                      <td style={{ padding: '12px 14px', color: 'var(--text-primary)' }}>
+                    <TableRow key={idx} className="border-white/5">
+                      <TableCell className="px-3.5 text-[13px] text-foreground">
                         {new Date(tx.paidAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      </td>
-                      <td style={{ padding: '12px 14px', color: 'var(--text-secondary)' }}>
-                        {tx.plan}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      </TableCell>
+                      <TableCell className="px-3.5 text-[13px] text-muted-foreground">{tx.plan}</TableCell>
+                      <TableCell className="px-3.5 text-[13px] font-semibold text-foreground">
                         ₹{tx.amount.toLocaleString('en-IN')}
-                      </td>
-                      <td style={{ padding: '12px 14px' }}>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          fontSize: 11,
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          background: tx.gateway === 'Admin Panel' ? 'rgba(234, 179, 8, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                          color: tx.gateway === 'Admin Panel' ? '#fde047' : '#93c5fd',
-                          border: `1px solid ${tx.gateway === 'Admin Panel' ? 'rgba(234, 179, 8, 0.3)' : 'rgba(59, 130, 246, 0.3)'}`,
-                          fontWeight: 600,
-                          letterSpacing: '0.02em',
-                        }}>
+                      </TableCell>
+                      <TableCell className="px-3.5">
+                        <Badge
+                          variant="outline"
+                          className={
+                            tx.gateway === 'Admin Panel'
+                              ? 'border-amber-400/30 bg-amber-400/15 text-amber-300'
+                              : 'border-blue-400/30 bg-blue-400/15 text-blue-300'
+                          }
+                        >
                           {tx.gateway || 'Razorpay'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px 14px' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, padding: '3px 8px', borderRadius: 6, background: 'rgba(192, 132, 252, 0.12)', color: '#d8b4fe', border: '1px solid rgba(192, 132, 252, 0.25)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="px-3.5">
+                        <Badge variant="outline" className="border-purple-400/25 bg-purple-400/15 uppercase text-purple-300">
                           {tx.paymentMethod || tx.method || 'UPI'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px 14px', color: 'var(--text-muted)', fontFamily: 'DM Mono, monospace', fontSize: 12 }}>
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="px-3.5 font-mono text-xs text-muted-foreground">
                         {tx.paymentId || '—'}
-                      </td>
-                      <td style={{ padding: '12px 14px' }}>
+                      </TableCell>
+                      <TableCell className="px-3.5">
                         {tx.gateway === 'Admin Panel' ? (
-                          <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 12, background: 'rgba(129, 140, 248, 0.16)', color: '#c7d2fe', fontWeight: 600, border: '1px solid rgba(129, 140, 248, 0.35)' }}>
+                          <Badge variant="outline" className="border-indigo-400/35 bg-indigo-400/15 text-indigo-200">
                             Admin Grant
-                          </span>
+                          </Badge>
                         ) : (
-                          <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 12, background: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', fontWeight: 600, border: '1px solid rgba(74, 222, 128, 0.3)' }}>
+                          <Badge variant="outline" className="border-emerald-400/30 bg-emerald-400/15 text-emerald-400">
                             Paid
-                          </span>
+                          </Badge>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         )}
 
-        {/* Security & FAQ Footer */}
-        <div style={{
-          background: 'rgba(255, 255, 255, 0.02)',
-          border: '1px solid rgba(255, 255, 255, 0.05)',
-          borderRadius: 16,
-          padding: '24px 28px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
-          gap: 24,
-        }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 8, fontFamily: 'Outfit, sans-serif' }}>
-              <ShieldCheck size={16} color="#4ade80" /> 100% Bank-Grade Security
+        <Card className="border-white/5 bg-white/[0.02]">
+          <CardContent className="grid grid-cols-1 gap-6 p-7 md:grid-cols-3">
+            <div>
+              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <ShieldCheck size={16} color="#4ade80" /> 100% Bank-Grade Security
+              </div>
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                All transactions are encrypted and processed by Razorpay, an RBI-regulated Payment Aggregator. Your card &amp; bank details are never stored on our servers.
+              </p>
             </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, lineHeight: 1.5, fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-              All transactions are encrypted and processed by Razorpay, an RBI-regulated Payment Aggregator. Your card & bank details are never stored on our servers.
-            </p>
-          </div>
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 8, fontFamily: 'Outfit, sans-serif' }}>
-              <Zap size={16} color="var(--accent-primary)" /> Instant Plan Activation
+            <div>
+              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Zap size={16} color="var(--accent-primary)" /> Instant Plan Activation
+              </div>
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                Once your UPI, Card, or Netbanking payment completes, your account limits and features are instantly unlocked across all team workspaces.
+              </p>
             </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, lineHeight: 1.5, fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-              Once your UPI, Card, or Netbanking payment completes, your account limits and features are instantly unlocked across all team workspaces.
-            </p>
-          </div>
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 8, fontFamily: 'Outfit, sans-serif' }}>
-              <HelpCircle size={16} color="var(--accent-secondary)" /> Flexible Renewal & Support
+            <div>
+              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <HelpCircle size={16} color="var(--accent-secondary)" /> Flexible Renewal &amp; Support
+              </div>
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                Cancel renewal anytime with 1 click. You retain full access to all your projects and data until the end of your prepaid monthly cycle.
+              </p>
             </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, lineHeight: 1.5, fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-              Cancel renewal anytime with 1 click. You retain full access to all your projects and data until the end of your prepaid monthly cycle.
-            </p>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </main>
 
-      {/* ══ Cancel Subscription Renewal Confirmation Card ══ */}
       <ConfirmModal
         isOpen={showCancelConfirm}
         title="Cancel Automatic Renewal"

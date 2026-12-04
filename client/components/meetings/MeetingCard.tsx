@@ -1,6 +1,11 @@
 'use client';
 import { Calendar, Clock, Video, Trash2, Copy, Check, CheckSquare } from 'lucide-react';
 import { Meeting, getPersonalizedMeetLink } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
 
 interface MeetingCardProps {
   meeting: Meeting;
@@ -40,8 +45,8 @@ export default function MeetingCard({
       : '#818cf8';
 
   return (
-    <div
-      className="glass-panel"
+    <Card
+      className="glass-panel gap-0"
       style={{
         padding: 24,
         display: 'flex',
@@ -70,7 +75,8 @@ export default function MeetingCard({
           }}
         >
           {m.project ? (
-            <span
+            <Badge
+              className="h-auto"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -93,9 +99,10 @@ export default function MeetingCard({
                 }}
               />
               {m.project.name}
-            </span>
+            </Badge>
           ) : (
-            <span
+            <Badge
+              className="h-auto font-normal"
               style={{
                 fontSize: 12,
                 color: 'var(--text-muted)',
@@ -105,10 +112,11 @@ export default function MeetingCard({
               }}
             >
               Workspace Sync
-            </span>
+            </Badge>
           )}
 
-          <span
+          <Badge
+            className="h-auto"
             style={{
               fontSize: 11,
               fontWeight: 600,
@@ -122,7 +130,7 @@ export default function MeetingCard({
             }}
           >
             {m.status}
-          </span>
+          </Badge>
         </div>
 
         {/* Title */}
@@ -156,7 +164,7 @@ export default function MeetingCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <Calendar size={13} />
             <span>
-              {start.toLocaleDateString(undefined, {
+              {start.toLocaleDateString('en-IN', {
                 month: 'short',
                 day: 'numeric',
                 weekday: 'short',
@@ -166,7 +174,7 @@ export default function MeetingCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <Clock size={13} />
             <span>
-              {start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({durationMin}m)
+              {start.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} ({durationMin}m)
             </span>
           </div>
         </div>
@@ -216,44 +224,35 @@ export default function MeetingCard({
       </div>
 
       {/* Bottom Row: Attendees & Action buttons */}
+      <Separator className="bg-white/5" style={{ marginTop: 8 }} />
       <div
         style={{
           paddingTop: 14,
-          borderTop: '1px solid rgba(255, 255, 255, 0.05)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginTop: 8,
         }}
       >
         {/* Attendees avatars */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
           {(m.participants || []).slice(0, 4).map((p, idx) => (
-            <div
+            <Avatar
               key={p._id || idx}
               title={p.name}
+              className="size-[26px] overflow-hidden after:hidden"
               style={{
-                width: 26,
-                height: 26,
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 11,
-                fontWeight: 600,
                 marginLeft: idx > 0 ? -6 : 0,
                 border: '2px solid #0f111a',
-                overflow: 'hidden',
               }}
             >
-              {p.avatar ? (
-                <img src={p.avatar} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : (
-                p.name?.[0]?.toUpperCase()
-              )}
-            </div>
+              {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
+              <AvatarFallback
+                className="text-[11px] font-semibold text-white"
+                style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+              >
+                {p.name?.[0]?.toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
           ))}
           {(m.participants?.length || 0) > 4 && (
             <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 6 }}>
@@ -264,58 +263,45 @@ export default function MeetingCard({
 
         {/* Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={(e) => onCopyLink(m, e)}
             title="Copy meeting link"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: copiedId === m._id ? '#4ade80' : 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: 6,
-              borderRadius: 6,
-            }}
+            aria-label="Copy meeting link"
+            className={copiedId === m._id ? 'text-green-400' : 'text-[var(--text-muted)]'}
           >
             {copiedId === m._id ? <Check size={14} /> : <Copy size={14} />}
-          </button>
+          </Button>
 
           {isHost && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={(e) => onDelete(m._id, e)}
               title="Delete meeting"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                padding: 6,
-                borderRadius: 6,
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+              aria-label="Delete meeting"
+              className="text-[var(--text-muted)] hover:text-red-500"
             >
               <Trash2 size={14} />
-            </button>
+            </Button>
           )}
 
-          <a
-            href={getPersonalizedMeetLink(m.meetLink, currentUserName, currentUserAvatar)}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Button
+            size="sm"
+            render={
+              <a
+                href={getPersonalizedMeetLink(m.meetLink, currentUserName, currentUserAvatar)}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
+            className="gap-1.5 px-3.5 text-xs text-white"
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '6px 14px',
               background:
                 m.status === 'ongoing'
                   ? 'linear-gradient(135deg, #22c55e, #16a34a)'
                   : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-              borderRadius: 8,
-              color: '#fff',
-              fontSize: 12,
-              fontWeight: 500,
-              textDecoration: 'none',
               boxShadow:
                 m.status === 'ongoing'
                   ? '0 0 15px rgba(34, 197, 94, 0.4)'
@@ -324,9 +310,9 @@ export default function MeetingCard({
           >
             <Video size={13} />
             Join
-          </a>
+          </Button>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

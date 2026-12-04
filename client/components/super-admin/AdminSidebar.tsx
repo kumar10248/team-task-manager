@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useFocusTrap } from '@/lib/useFocusTrap';
+import { Button } from '@/components/ui/button';
 import {
   Crown,
   LayoutDashboard,
@@ -56,14 +57,11 @@ export default function AdminSidebar() {
 
   useEffect(() => {
     if (!mobileOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMobileOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
     };
   }, [mobileOpen]);
@@ -127,22 +125,16 @@ export default function AdminSidebar() {
         </Link>
 
         {isDrawer && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={() => setMobileOpen(false)}
             aria-label="Close admin menu"
-            style={{
-              background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 8,
-              padding: 6,
-              color: 'var(--text-secondary)',
-              cursor: 'pointer',
-              display: 'flex',
-            }}
+            className="border-white/10 bg-white/5 text-[var(--text-secondary)] dark:border-white/10 dark:bg-white/5"
           >
             <X size={17} />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -155,26 +147,18 @@ export default function AdminSidebar() {
           const Icon = item.icon;
           const active = isNavActive(item.href);
           return (
-            <Link
+            <Button
               key={item.href}
-              href={item.href}
+              variant="ghost"
+              render={<Link href={item.href} />}
               onClick={() => isDrawer && setMobileOpen(false)}
-              style={{ textDecoration: 'none' }}
+              aria-current={active ? 'page' : undefined}
+              className={`h-auto w-full justify-start gap-3 whitespace-normal rounded-[10px] border px-3 py-2.5 text-left font-normal no-underline ${
+                active
+                  ? 'border-amber-400/35 bg-amber-400/[0.14] shadow-[0_0_18px_rgba(251,191,36,0.12)] hover:bg-amber-400/[0.18] dark:hover:bg-amber-400/[0.18]'
+                  : 'border-transparent'
+              }`}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                  background: active ? 'rgba(251, 191, 36, 0.14)' : 'transparent',
-                  border: active ? '1px solid rgba(251, 191, 36, 0.35)' : '1px solid transparent',
-                  boxShadow: active ? '0 0 18px rgba(251, 191, 36, 0.12)' : 'none',
-                }}
-              >
                 <div
                   style={{
                     width: 30,
@@ -202,8 +186,7 @@ export default function AdminSidebar() {
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{item.description}</div>
                 </div>
-              </div>
-            </Link>
+            </Button>
           );
         })}
       </nav>
@@ -229,21 +212,15 @@ export default function AdminSidebar() {
           </div>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="lg"
           onClick={() => logout('/admin/login')}
-          className="btn-ghost"
-          style={{
-            width: '100%',
-            justifyContent: 'center',
-            padding: '10px',
-            fontSize: 13,
-            color: '#fca5a5',
-            borderColor: 'rgba(239, 68, 68, 0.25)',
-          }}
+          className="h-10 w-full text-[13px] text-red-300 border-red-500/25 hover:text-red-200 dark:border-red-500/25"
         >
           <LogOut size={15} /> Sign Out
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -253,24 +230,16 @@ export default function AdminSidebar() {
       {/* Mobile / Tablet Top Sticky Header (< 1024px) */}
       <header className="tf-mobile-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon-lg"
             onClick={() => setMobileOpen(true)}
             aria-label="Open admin menu"
-            style={{
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 9,
-              padding: '7px 9px',
-              color: 'var(--text-primary)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            className="rounded-[9px] border-white/10 bg-white/[0.04] text-[var(--text-primary)] dark:border-white/10 dark:bg-white/[0.04]"
           >
             <Menu size={19} />
-          </button>
+          </Button>
           <Link href="/admin" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
             <div
               style={{
@@ -292,25 +261,16 @@ export default function AdminSidebar() {
           </Link>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="destructive"
+          size="sm"
           onClick={() => logout('/admin/login')}
           aria-label="Sign out of Admin Panel"
-          style={{
-            background: 'rgba(239, 68, 68, 0.08)',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
-            borderRadius: 8,
-            padding: '6px 10px',
-            color: '#fca5a5',
-            fontSize: 12,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-          }}
+          className="border-red-500/25 bg-red-500/[0.08] text-xs text-red-300 dark:bg-red-500/[0.08]"
         >
           <LogOut size={14} /> Sign Out
-        </button>
+        </Button>
       </header>
 
       {/* Desktop Fixed Sidebar (>= 1024px) */}

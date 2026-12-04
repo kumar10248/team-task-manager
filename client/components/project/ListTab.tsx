@@ -1,6 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { Task, TaskStatus } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback, AvatarGroupCount } from '@/components/ui/avatar';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { formatMinutes, getTaskAssignees } from './projectShared';
 import { CheckSquare, Plus, Clock, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 
@@ -32,22 +38,22 @@ export default function ListTab({
   onDelete,
 }: ListTabProps) {
   return (
-    <div
-      className="glass-panel tf-scroll-x"
+    <Card
+      className="tf-scroll-x gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
       style={isLocked ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : undefined}
     >
-      <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse' }}>
-        <thead>
-          <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <Table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse' }}>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
             {['Task', 'Subtasks', 'Status', 'Priority', 'Assignee', 'Time Logged', 'Due Date', 'Discussion', ''].map((h, i) => (
-              <th key={h || `actions-${i}`} style={{ padding: '16px 20px', textAlign: 'left', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>{h}</th>
+              <TableHead key={h || `actions-${i}`} style={{ padding: '16px 20px', textAlign: 'left', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-secondary)', height: 'auto' }}>{h}</TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {filteredTasks.length === 0 ? (
-            <tr>
-              <td colSpan={9} style={{ padding: '60px', textAlign: 'center', fontSize: 14, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={9} className="whitespace-normal" style={{ padding: '60px', textAlign: 'center', fontSize: 14, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
                 {isFiltering ? (
                   <span>
                     No tasks match your filters.{' '}
@@ -60,30 +66,30 @@ export default function ListTab({
                         Clear filters
                       </Link>
                     ) : (
-                      <button
+                      <Button
                         type="button"
+                        variant="link"
                         onClick={onResetFilters}
-                        style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', textDecoration: 'underline' }}
+                        className="h-auto p-0 text-sm underline"
+                        style={{ color: 'var(--accent-primary)' }}
                       >
                         Clear filters
-                      </button>
+                      </Button>
                     )}
                   </span>
                 ) : (
                   'No tasks yet. Create one to get started.'
                 )}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ) : filteredTasks.map((t) => {
             const isOverdue = !!t.dueDate && t.status !== 'done' && t.status !== 'canceled' && new Date() > new Date(t.dueDate);
             const assignees = getTaskAssignees(t);
             const isAssignedToMe = currentUserId ? (assignees.length === 0 || assignees.some((u) => u._id === currentUserId)) : true;
             const canUpdateStatus = myRole === 'admin' || isAssignedToMe;
             return (
-              <tr key={t._id} style={{ borderBottom: '1px solid rgba(255,255,255,0.02)', transition: 'background 0.2s' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.02)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
-                <td style={{ padding: '16px 20px', fontSize: 14, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-primary)', maxWidth: 300 }}>
+              <TableRow key={t._id} className="hover:bg-white/[0.02]" style={{ borderBottom: '1px solid rgba(255,255,255,0.02)', transition: 'background 0.2s' }}>
+                <TableCell className="whitespace-normal" style={{ padding: '16px 20px', fontSize: 14, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-primary)', maxWidth: 300 }}>
                   <span
                     onClick={() => onOpenComments(t)}
                     style={{ cursor: 'pointer', transition: 'color 0.2s' }}
@@ -93,66 +99,57 @@ export default function ListTab({
                   >
                     {t.title}
                   </span>
-                </td>
-                <td style={{ padding: '16px 20px' }}>
+                </TableCell>
+                <TableCell style={{ padding: '16px 20px' }}>
                   {t.checklist && t.checklist.length > 0 ? (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="xs"
                       onClick={() => onOpenComments(t)}
                       style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
                         background: t.checklist.every((c) => c.completed) ? 'rgba(74, 222, 128, 0.1)' : 'rgba(255, 255, 255, 0.03)',
                         border: t.checklist.every((c) => c.completed) ? '1px solid rgba(74, 222, 128, 0.25)' : '1px solid rgba(255, 255, 255, 0.06)',
                         color: t.checklist.every((c) => c.completed) ? '#4ade80' : 'var(--text-secondary)',
-                        padding: '4px 8px',
-                        borderRadius: 8,
-                        fontSize: 12,
                         fontFamily: 'Outfit, sans-serif',
-                        cursor: 'pointer',
                       }}
                       title="View and check off subtasks"
                     >
                       <CheckSquare size={13} color={t.checklist.every((c) => c.completed) ? '#4ade80' : 'var(--accent-primary)'} />
                       <span>{t.checklist.filter((c) => c.completed).length}/{t.checklist.length}</span>
-                    </button>
+                    </Button>
                   ) : (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => onOpenComments(t)}
-                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                      className="text-[11px] text-muted-foreground"
                       title="Add subtask"
                     >
                       <Plus size={11} /> Add
-                    </button>
+                    </Button>
                   )}
-                </td>
-                <td style={{ padding: '16px 20px' }}>
-                  <select
+                </TableCell>
+                <TableCell style={{ padding: '16px 20px' }}>
+                  <NativeSelect
+                    size="sm"
                     value={t.status}
                     disabled={!canUpdateStatus}
                     onChange={(e) => onStatusChange(t._id, e.target.value as TaskStatus)}
-                    style={{
-                      fontSize: 12,
-                      padding: '6px 12px',
-                      width: 'auto',
-                      background: 'rgba(255,255,255,0.03)',
-                      cursor: canUpdateStatus ? 'pointer' : 'not-allowed',
-                      opacity: canUpdateStatus ? 1 : 0.6,
-                    }}
+                    className="w-auto text-xs"
                     title={!canUpdateStatus ? 'Only the assignee or an admin can update task status' : ''}
                   >
-                    <option value="backlog">Backlog</option>
-                    <option value="todo">To Do</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="in_review">In Review</option>
-                    <option value="done">Done</option>
-                    <option value="canceled">Canceled</option>
-                  </select>
-                </td>
-                <td style={{ padding: '16px 20px' }}><span className={`badge badge-${t.priority}`}>{t.priority}</span></td>
-                <td style={{ padding: '16px 20px', fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif' }}>
+                    <NativeSelectOption value="backlog">Backlog</NativeSelectOption>
+                    <NativeSelectOption value="todo">To Do</NativeSelectOption>
+                    <NativeSelectOption value="in_progress">In Progress</NativeSelectOption>
+                    <NativeSelectOption value="in_review">In Review</NativeSelectOption>
+                    <NativeSelectOption value="done">Done</NativeSelectOption>
+                    <NativeSelectOption value="canceled">Canceled</NativeSelectOption>
+                  </NativeSelect>
+                </TableCell>
+                <TableCell style={{ padding: '16px 20px' }}><Badge variant="outline" className={`badge badge-${t.priority} h-auto`}>{t.priority}</Badge></TableCell>
+                <TableCell style={{ padding: '16px 20px', fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif' }}>
                   {(() => {
                     if (assignees.length === 0) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
                     if (assignees.length === 1) return assignees[0].name;
@@ -160,92 +157,97 @@ export default function ListTab({
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} title={assignees.map((u) => u.name).join(', ')}>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           {assignees.slice(0, 3).map((u, i) => (
-                            <div
+                            <Avatar
                               key={u._id || i}
+                              className="size-5 overflow-hidden"
                               style={{
-                                width: 20, height: 20, borderRadius: '50%',
-                                background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: 9, color: '#fff', fontWeight: 600,
                                 marginLeft: i > 0 ? -6 : 0,
                                 border: '1.5px solid rgba(15, 23, 42, 0.9)',
-                                overflow: 'hidden',
                               }}
                             >
-                              {u.avatar ? (
-                                <img src={u.avatar} alt={u.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                              ) : (
-                                u.name?.[0]?.toUpperCase()
-                              )}
-                            </div>
+                              {u.avatar && <AvatarImage src={u.avatar} alt={u.name} />}
+                              <AvatarFallback
+                                className="text-[9px] font-semibold text-white"
+                                style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                              >
+                                {u.name?.[0]?.toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
                           ))}
                           {assignees.length > 3 && (
-                            <div
+                            <AvatarGroupCount
+                              className="size-5 ring-0"
                               style={{
-                                width: 20, height: 20, borderRadius: '50%',
                                 background: 'rgba(255, 255, 255, 0.1)',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 fontSize: 8, color: 'var(--text-secondary)', fontWeight: 600,
                                 marginLeft: -6,
                                 border: '1.5px solid rgba(15, 23, 42, 0.9)',
                               }}
                             >
                               +{assignees.length - 3}
-                            </div>
+                            </AvatarGroupCount>
                           )}
                         </div>
                         <span>{assignees.length} assigned</span>
                       </div>
                     );
                   })()}
-                </td>
-                <td style={{ padding: '16px 20px', fontSize: 12, fontFamily: 'Outfit, sans-serif' }}>
+                </TableCell>
+                <TableCell style={{ padding: '16px 20px', fontSize: 12, fontFamily: 'Outfit, sans-serif' }}>
                   {((t.loggedMinutes && t.loggedMinutes > 0) || (t.estimatedHours && t.estimatedHours > 0)) ? (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(56, 189, 248, 0.2)' }}>
+                    <Badge variant="outline" className="h-auto text-xs font-normal" style={{ color: '#38bdf8', background: 'rgba(56, 189, 248, 0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(56, 189, 248, 0.2)' }}>
                       <Clock size={11} />
                       {formatMinutes(t.loggedMinutes || 0)}{t.estimatedHours ? ` / ${t.estimatedHours}h` : ''}
-                    </span>
+                    </Badge>
                   ) : (
                     <span style={{ color: 'var(--text-muted)' }}>—</span>
                   )}
-                </td>
-                <td style={{ padding: '16px 20px', fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: isOverdue ? '#f87171' : 'var(--text-muted)' }}>
-                  {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : '—'}
-                </td>
-                <td style={{ padding: '16px 20px' }}>
-                  <button onClick={() => onOpenComments(t)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderRadius: 6, transition: 'all 0.2s' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}>
+                </TableCell>
+                <TableCell style={{ padding: '16px 20px', fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: isOverdue ? '#f87171' : 'var(--text-muted)' }}>
+                  {t.dueDate ? new Date(t.dueDate).toLocaleDateString('en-IN') : '—'}
+                </TableCell>
+                <TableCell style={{ padding: '16px 20px' }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onOpenComments(t)}
+                    className="gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+                  >
                     <MessageSquare size={16} />
                     {t.comments?.length > 0 && <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif' }}>{t.comments.length}</span>}
-                  </button>
-                </td>
-                <td style={{ padding: '16px 20px' }}>
+                  </Button>
+                </TableCell>
+                <TableCell style={{ padding: '16px 20px' }}>
                   <div style={{ display: 'flex', gap: 8 }}>
                     {myRole === 'admin' && (
                       <>
-                        <button onClick={() => onEdit(t)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 6, borderRadius: 6, transition: 'all 0.2s' }}
-                          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-primary)'; e.currentTarget.style.background = 'rgba(129, 140, 248, 0.1)'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => onEdit(t)}
+                          className="text-muted-foreground hover:bg-indigo-400/10 hover:text-indigo-400 dark:hover:bg-indigo-400/10"
+                          title="Edit task"
+                        >
                           <Pencil size={16} />
-                        </button>
-                        <button onClick={() => onDelete(t)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 6, borderRadius: 6, transition: 'all 0.2s' }}
-                          onMouseEnter={(e) => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(248, 113, 113, 0.1)'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => onDelete(t)}
+                          className="text-muted-foreground hover:bg-red-400/10 hover:text-red-400 dark:hover:bg-red-400/10"
+                          title="Delete task"
+                        >
                           <Trash2 size={16} />
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </Card>
   );
 }

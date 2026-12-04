@@ -1,8 +1,17 @@
 'use client';
-import { useId, useRef, ReactNode } from 'react';
-import { AlertTriangle, Trash2, UserMinus, X, Loader2, ShieldAlert, ArchiveRestore } from 'lucide-react';
+import { ReactNode } from 'react';
+import { AlertTriangle, Trash2, UserMinus, Loader2, ShieldAlert, ArchiveRestore } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
-import { useFocusTrap } from '@/lib/useFocusTrap';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from '@/components/ui/alert-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -34,240 +43,130 @@ export default function ConfirmModal({
   hideDeletePolicyHint = false,
 }: ConfirmModalProps) {
   const { user } = useAuth();
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isOpen,
-    onClose: isLoading ? undefined : onClose,
-  });
-
-  if (!isOpen) return null;
 
   const isDanger = variant === 'danger';
   const isWarning = variant === 'warning';
 
-  const accentColor = isDanger ? '#ef4444' : (isWarning ? '#f59e0b' : 'var(--accent-primary)');
-  const accentGlow = isDanger ? 'rgba(239, 68, 68, 0.25)' : (isWarning ? 'rgba(245, 158, 11, 0.25)' : 'var(--accent-glow)');
-  const buttonBg = isDanger
-    ? 'linear-gradient(135deg, #ef4444, #dc2626)'
-    : (isWarning
-        ? 'linear-gradient(135deg, #f59e0b, #d97706)'
-        : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))');
-
-  const IconComponent = iconType === 'user-minus'
-    ? UserMinus
-    : (iconType === 'alert' ? AlertTriangle : Trash2);
+  const accentColor = isDanger ? '#ef4444' : isWarning ? '#f59e0b' : 'var(--accent-primary)';
+  const IconComponent =
+    iconType === 'user-minus' ? UserMinus : iconType === 'alert' ? AlertTriangle : Trash2;
 
   return (
-    <div
-      onClick={() => { if (!isLoading) onClose(); }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0, 0, 0, 0.75)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1100,
-        padding: 16,
-        animation: 'fadeIn 0.15s ease-out forwards',
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !isLoading) onClose();
       }}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className="animate-slide-up"
+      <AlertDialogContent
+        className="w-[calc(100%-2rem)] overflow-hidden border border-border/80 bg-[#0f0f16]/95 p-0 shadow-2xl backdrop-blur-2xl sm:max-w-none"
         style={{
-          background: 'rgba(15, 15, 22, 0.96)',
-          border: `1px solid ${isDanger ? 'rgba(239, 68, 68, 0.3)' : (isWarning ? 'rgba(245, 158, 11, 0.3)' : 'var(--bg-border)')}`,
-          borderRadius: 16,
-          width: '100%',
           maxWidth: width,
-          boxShadow: `0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px ${accentGlow}`,
-          overflow: 'hidden',
-          position: 'relative',
-          outline: 'none',
+          borderColor: isDanger
+            ? 'rgba(239, 68, 68, 0.35)'
+            : isWarning
+            ? 'rgba(245, 158, 11, 0.35)'
+            : undefined,
         }}
       >
-        {/* Subtle top indicator line */}
         <div style={{ height: 3, background: accentColor, boxShadow: `0 0 10px ${accentColor}` }} />
 
-        <div style={{ padding: '24px 28px' }}>
-          {/* Header Row */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, marginBottom: 18 }}>
+        <div className="p-6">
+          <AlertDialogHeader className="flex-row items-start gap-4 text-left sm:place-items-start sm:text-left">
             <div
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl border"
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                background: isDanger ? 'rgba(239, 68, 68, 0.12)' : (isWarning ? 'rgba(245, 158, 11, 0.12)' : 'rgba(129, 140, 248, 0.12)'),
-                border: `1px solid ${isDanger ? 'rgba(239, 68, 68, 0.3)' : (isWarning ? 'rgba(245, 158, 11, 0.3)' : 'rgba(129, 140, 248, 0.3)')}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
+                background: isDanger
+                  ? 'rgba(239, 68, 68, 0.12)'
+                  : isWarning
+                  ? 'rgba(245, 158, 11, 0.12)'
+                  : 'rgba(129, 140, 248, 0.12)',
+                borderColor: isDanger
+                  ? 'rgba(239, 68, 68, 0.3)'
+                  : isWarning
+                  ? 'rgba(245, 158, 11, 0.3)'
+                  : 'rgba(129, 140, 248, 0.3)',
               }}
             >
-              <IconComponent size={22} color={accentColor} />
+              <IconComponent size={20} color={accentColor} />
             </div>
 
-            <div style={{ flex: 1, paddingTop: 2 }}>
-              <h3
-                id={titleId}
+            <div className="min-w-0 flex-1 space-y-2">
+              <AlertDialogTitle className="font-display text-lg font-semibold text-foreground">
+                {title}
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                {message}
+              </AlertDialogDescription>
+            </div>
+          </AlertDialogHeader>
+
+          {!hideDeletePolicyHint &&
+            variant === 'danger' &&
+            (iconType === 'trash' || iconType === 'user-minus') && (
+              <Alert
+                className="mt-4 border"
                 style={{
-                  fontFamily: 'Fraunces, serif',
-                  fontSize: 19,
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                  margin: 0,
-                  letterSpacing: '-0.01em',
+                  background: user?.isSuperAdmin
+                    ? 'rgba(239, 68, 68, 0.1)'
+                    : 'rgba(99, 102, 241, 0.1)',
+                  borderColor: user?.isSuperAdmin
+                    ? 'rgba(239, 68, 68, 0.25)'
+                    : 'rgba(99, 102, 241, 0.25)',
+                  color: user?.isSuperAdmin ? '#fca5a5' : '#c7d2fe',
                 }}
               >
-                {title}
-              </h3>
-            </div>
+                {user?.isSuperAdmin ? <ShieldAlert className="size-4" /> : <ArchiveRestore className="size-4" />}
+                <AlertDescription className="text-xs leading-relaxed text-current">
+                  {user?.isSuperAdmin ? (
+                    <span>
+                      <strong>Super Admin Action:</strong> Deleting as Super Admin will{' '}
+                      <strong>permanently delete</strong> this item and it cannot be restored.
+                    </span>
+                  ) : (
+                    <span>
+                      <strong>Soft Delete:</strong> This item will be moved to Trash. Only a{' '}
+                      <strong>Super Admin</strong> can restore it later.
+                    </span>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
 
-            <button
+          <AlertDialogFooter className="mt-6 -mx-6 -mb-6 bg-muted/40 px-6 py-4">
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
               disabled={isLoading}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: isLoading ? 'not-allowed' : 'pointer',
-                color: 'var(--text-muted)',
-                padding: 4,
-                display: 'flex',
-                borderRadius: 6,
-                transition: 'all 0.15s',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; }}
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          {/* Body message */}
-          <div
-            style={{
-              fontSize: 14,
-              fontFamily: 'Outfit, sans-serif',
-              color: 'var(--text-secondary)',
-              lineHeight: 1.6,
-              marginBottom: (!hideDeletePolicyHint && variant === 'danger' && (iconType === 'trash' || iconType === 'user-minus')) ? 14 : 26,
-            }}
-          >
-            {message}
-          </div>
-
-          {/* Role-aware Soft Delete / Permanent Delete notice */}
-          {!hideDeletePolicyHint && variant === 'danger' && (iconType === 'trash' || iconType === 'user-minus') && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 8,
-                padding: '10px 12px',
-                borderRadius: 10,
-                marginBottom: 22,
-                fontSize: 12,
-                lineHeight: 1.45,
-                fontFamily: 'Outfit, sans-serif',
-                background: user?.isSuperAdmin ? 'rgba(239, 68, 68, 0.1)' : 'rgba(99, 102, 241, 0.1)',
-                border: user?.isSuperAdmin ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid rgba(99, 102, 241, 0.25)',
-                color: user?.isSuperAdmin ? '#fca5a5' : '#c7d2fe',
-              }}
-            >
-              {user?.isSuperAdmin ? (
-                <>
-                  <ShieldAlert size={15} style={{ flexShrink: 0, marginTop: 1 }} />
-                  <span>
-                    <strong>Super Admin Action:</strong> Deleting as Super Admin will <strong>permanently delete</strong> this item and it cannot be restored.
-                  </span>
-                </>
-              ) : (
-                <>
-                  <ArchiveRestore size={15} style={{ flexShrink: 0, marginTop: 1 }} />
-                  <span>
-                    <strong>Soft Delete:</strong> This item will be moved to Trash. Only a <strong>Super Admin</strong> can restore it later.
-                  </span>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={onClose}
-              disabled={isLoading}
-              style={{
-                padding: '9px 18px',
-                fontSize: 13,
-                fontFamily: 'Outfit, sans-serif',
-                fontWeight: 500,
-                borderRadius: 8,
-                cursor: isLoading ? 'not-allowed' : 'pointer',
-              }}
             >
               {cancelText}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant={isDanger ? 'destructive' : 'default'}
               onClick={onConfirm}
               disabled={isLoading}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '9px 22px',
-                fontSize: 13,
-                fontWeight: 600,
-                fontFamily: 'Outfit, sans-serif',
-                color: '#fff',
-                background: buttonBg,
-                border: 'none',
-                borderRadius: 8,
-                cursor: isLoading ? 'not-allowed' : 'pointer',
-                boxShadow: `0 4px 14px ${accentGlow}`,
-                transition: 'all 0.2s',
-                opacity: isLoading ? 0.7 : 1,
-              }}
-              onMouseEnter={(e) => {
-                if (!isLoading) {
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                  e.currentTarget.style.boxShadow = `0 6px 20px ${accentGlow}`;
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isLoading) {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = `0 4px 14px ${accentGlow}`;
-                }
-              }}
+              className={
+                isDanger
+                  ? 'bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:hover:bg-red-500'
+                  : isWarning
+                  ? 'bg-amber-600 text-white hover:bg-amber-500'
+                  : ''
+              }
             >
               {isLoading ? (
                 <>
-                  <Loader2 size={15} className="animate-spin" />
-                  <span>Processing...</span>
+                  <Loader2 className="size-4 animate-spin" />
+                  <span>Processing…</span>
                 </>
               ) : (
                 confirmText
               )}
-            </button>
-          </div>
+            </Button>
+          </AlertDialogFooter>
         </div>
-      </div>
-    </div>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

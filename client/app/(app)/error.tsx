@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 import { AlertTriangle, RotateCcw, LayoutDashboard } from 'lucide-react';
 
 export default function AppRouteError({
@@ -78,29 +79,13 @@ export default function AppRouteError({
         </p>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => reset()}
-            className="btn-primary"
-            style={{ padding: '9px 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 7 }}
-          >
+          <Button type="button" size="lg" onClick={() => reset()} className="gap-2 px-4.5">
             <RotateCcw size={14} /> Try Again
-          </button>
+          </Button>
 
-          <Link
-            href="/dashboard"
-            className="btn-ghost"
-            style={{
-              padding: '9px 18px',
-              fontSize: 13,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              textDecoration: 'none',
-            }}
-          >
+          <Button variant="outline" size="lg" render={<Link href="/dashboard" />} className="gap-2 px-4.5">
             <LayoutDashboard size={14} /> Dashboard
-          </Link>
+          </Button>
         </div>
       </div>
     </div>

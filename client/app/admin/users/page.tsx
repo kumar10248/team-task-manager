@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 import AdminUsersClient from '@/components/pages/AdminUsersClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AdminUser } from '@/lib/api';
@@ -23,7 +24,7 @@ export default async function AdminUsersPage({
   );
 
   return (
-    <Suspense fallback={<div className="glass-panel" style={{ height: 280, opacity: 0.5 }} />}>
+    <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
       <AdminUsersClient
         initialUsers={res?.users || null}
         initialSearch={search}

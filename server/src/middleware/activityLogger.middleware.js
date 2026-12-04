@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const ApiActivityLog = require('../models/ApiActivityLog');
 const { resolveIpPair } = require('../utils/ip');
+const { classifyApiActivity } = require('../utils/activityClassifier');
 const { JWT_SECRET } = require('../config/jwt');
 
 const isSensitiveKey = (key) =>
@@ -208,12 +209,17 @@ function apiActivityLogger(req, res, next) {
       const impersonator = req.impersonator || null;
       const userAgentHeader = req.headers?.['user-agent'];
 
+      const sanitizedPath = sanitizeLoggedPath(rawPath);
+      const { category, actionLabel } = classifyApiActivity(req.method, sanitizedPath);
+
       ApiActivityLog.create({
         user: userId,
         userName,
         userEmail,
         method: req.method,
-        path: sanitizeLoggedPath(rawPath),
+        category,
+        actionLabel,
+        path: sanitizedPath,
         statusCode: res.statusCode,
         ip: serverIp,
         serverIp,

@@ -261,6 +261,7 @@ describe('Page-Wise Access Control & Everything Scope', () => {
         { _id: 'u-paid-1', name: 'Paid', email: 'paid@example.com', isSuperAdmin: false, accessScope: 'all' },
         { _id: 'u-custom-1', name: 'Custom', email: 'custom@example.com', isSuperAdmin: false, accessScope: 'custom', allowedPages: ['projects'] },
         { _id: 'u-vip-1', name: 'VIP', email: 'vip@example.com', isSuperAdmin: false, accessScope: 'all' },
+        { _id: 'u-deleted-1', name: 'Deleted Trial', email: 'deleted@example.com', isSuperAdmin: false, isDeleted: true, accessScope: 'all' },
       ])
     );
     stubs.stub(Subscription, 'find', () =>
@@ -287,6 +288,8 @@ describe('Page-Wise Access Control & Everything Scope', () => {
         },
         { user: 'u-custom-1', plan: 'pro', status: 'active', amount: 0, billingCycle: 'custom', isManualGrant: true, isCustomGrant: true, customDays: 45, currentPeriodEnd: future, history: [{ paymentId: 'admin_45', amount: 0, plan: 'Custom Subscription (45d)', paidAt: new Date(), gateway: 'Admin Panel', method: 'custom_days' }] },
         { user: 'u-vip-1', plan: 'pro', status: 'active', amount: 0, billingCycle: 'custom', isLifetime: true, isManualGrant: true, isCustomGrant: true, currentPeriodEnd: null, history: [] },
+        { user: 'u-deleted-1', plan: 'free', status: 'trialing', amount: 0, currentPeriodEnd: future, history: [] },
+        { user: 'u-orphan-1', plan: 'pro', status: 'active', amount: 3000, currentPeriodEnd: future, history: [] },
       ])
     );
 
@@ -294,6 +297,14 @@ describe('Page-Wise Access Control & Everything Scope', () => {
     assert.equal(metricsRes.statusCode, 200);
     // Only the real paid ₹2,000 Standard plan is counted toward estimatedMRR!
     assert.equal(metricsRes.body.metrics.estimatedMRR, 2000);
+    // Manual custom grants, lifetime VIPs, page-wise users, soft-deleted trials, and orphans never inflate Pro/Trial counts
+    assert.equal(metricsRes.body.metrics.subscriptions.total, 3);
+    assert.equal(metricsRes.body.metrics.subscriptions.active, 1);
+    assert.equal(metricsRes.body.metrics.subscriptions.activeStandard, 1);
+    assert.equal(metricsRes.body.metrics.subscriptions.activePro, 0);
+    assert.equal(metricsRes.body.metrics.subscriptions.trialing, 0);
+    assert.equal(metricsRes.body.metrics.subscriptions.lifetime, 1);
+    assert.equal(metricsRes.body.metrics.subscriptions.pageWiseOnly, 1);
     assert.equal(metricsRes.body.metrics.recentPayments.length, 2);
     const customTx = metricsRes.body.metrics.recentPayments.find((p) => p.userId === 'u-custom-1');
     const paidTx = metricsRes.body.metrics.recentPayments.find((p) => p.userId === 'u-paid-1');

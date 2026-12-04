@@ -1,4 +1,5 @@
 import React from 'react';
+import { Label } from '@/components/ui/label';
 import { Task, TaskStatus, TaskPriority, ChecklistItem, User as ApiUser } from '@/lib/api';
 
 export const STATUS_COLS: Array<{ key: TaskStatus; label: string; color: string }> = [
@@ -67,7 +68,8 @@ export const EMPTY_TASK_FORM: TaskFormState = {
 
 export function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <label
+    <Label
+      className="leading-normal"
       style={{
         display: 'block',
         fontSize: 12,
@@ -80,6 +82,6 @@ export function FieldLabel({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-    </label>
+    </Label>
   );
 }

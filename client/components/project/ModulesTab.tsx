@@ -1,6 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { Module, ModuleStatus } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Plus, ArrowRight, Pencil, Flag, Package, Trash2 } from 'lucide-react';
 
 interface ModulesTabProps {
@@ -38,13 +43,14 @@ export default function ModulesTab({
           </p>
         </div>
         {myRole === 'admin' && !isLocked && (
-          <button
+          <Button
             onClick={onCreateModule}
-            className="btn-primary"
-            style={{ padding: '9px 18px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, background: 'linear-gradient(135deg, #a855f7, #7c3aed)' }}
+            size="lg"
+            className="gap-2 px-4 text-[13px] text-white hover:opacity-90"
+            style={{ background: 'linear-gradient(135deg, #a855f7, #7c3aed)' }}
           >
             <Plus size={16} /> New Feature Module
-          </button>
+          </Button>
         )}
       </div>
 
@@ -67,9 +73,9 @@ export default function ModulesTab({
             const sc = statusColors[m.status] || statusColors.planned;
 
             return (
-              <div
+              <Card
                 key={m._id}
-                className="glass-panel"
+                className="gap-0 border-border/80 bg-card/60 py-0 ring-0 backdrop-blur-xl"
                 style={{
                   padding: 22,
                   borderRadius: 16,
@@ -82,7 +88,9 @@ export default function ModulesTab({
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-                    <span
+                    <Badge
+                      variant="outline"
+                      className="h-auto"
                       style={{
                         fontSize: 10,
                         fontFamily: 'Outfit, sans-serif',
@@ -97,7 +105,7 @@ export default function ModulesTab({
                       }}
                     >
                       {m.status.replace('_', ' ')}
-                    </span>
+                    </Badge>
                     <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
                       {total} {total === 1 ? 'task' : 'tasks'}
                     </span>
@@ -116,13 +124,12 @@ export default function ModulesTab({
                     <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Lead:</span>
                     {leadObj ? (
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        {leadObj.avatar ? (
-                          <img src={leadObj.avatar} alt={leadObj.name} style={{ width: 18, height: 18, borderRadius: '50%', objectFit: 'cover' }} />
-                        ) : (
-                          <span style={{ width: 18, height: 18, borderRadius: '50%', background: 'var(--accent-primary)', color: '#fff', fontSize: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>
+                        <Avatar className="size-[18px]">
+                          {leadObj.avatar && <AvatarImage src={leadObj.avatar} alt={leadObj.name} />}
+                          <AvatarFallback className="bg-[var(--accent-primary)] text-[10px] font-semibold text-white">
                             {leadObj.name?.[0]?.toUpperCase() || 'U'}
-                          </span>
-                        )}
+                          </AvatarFallback>
+                        </Avatar>
                         <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)', fontWeight: 500 }}>
                           {leadObj.name}
                         </span>
@@ -137,7 +144,7 @@ export default function ModulesTab({
                   {m.targetDate && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)', marginBottom: 16 }}>
                       <Flag size={12} color="#c084fc" />
-                      <span>Target: {new Date(m.targetDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                      <span>Target: {new Date(m.targetDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                     </div>
                   )}
                 </div>
@@ -147,16 +154,14 @@ export default function ModulesTab({
                     <span style={{ color: 'var(--text-secondary)' }}>{completed} of {total} done</span>
                     <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{pct}%</span>
                   </div>
-                  <div style={{ height: 6, background: 'rgba(255, 255, 255, 0.05)', borderRadius: 3, overflow: 'hidden', marginBottom: 14 }}>
-                    <div
-                      style={{
-                        width: `${pct}%`,
-                        height: '100%',
-                        background: pct === 100 ? '#4ade80' : 'linear-gradient(90deg, #c084fc, #a855f7)',
-                        transition: 'width 0.3s ease',
-                      }}
-                    />
-                  </div>
+                  <Progress
+                    value={pct}
+                    className={`mb-3.5 gap-0 [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-white/5 ${
+                      pct === 100
+                        ? '[&_[data-slot=progress-indicator]]:bg-[#4ade80]'
+                        : '[&_[data-slot=progress-indicator]]:bg-linear-to-r [&_[data-slot=progress-indicator]]:from-[#c084fc] [&_[data-slot=progress-indicator]]:to-[#a855f7]'
+                    }`}
+                  />
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
                     {buildModuleTasksHref ? (
@@ -167,45 +172,49 @@ export default function ModulesTab({
                         View tasks <ArrowRight size={12} />
                       </Link>
                     ) : (
-                      <button
+                      <Button
                         type="button"
+                        variant="link"
+                        size="xs"
                         onClick={() => onViewModuleTasks(m._id)}
-                        style={{ background: 'none', border: 'none', color: '#c084fc', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}
+                        className="h-auto px-0 text-purple-400"
                       >
                         View tasks <ArrowRight size={12} />
-                      </button>
+                      </Button>
                     )}
                     {myRole === 'admin' && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-xs"
                           onClick={() => onEditModule(m)}
-                          style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 4 }}
+                          className="text-muted-foreground hover:text-foreground"
                           title="Edit module"
                         >
                           <Pencil size={13} />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-xs"
                           onClick={() => onDeleteModule(m)}
-                          style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 4 }}
+                          className="text-muted-foreground hover:text-red-400"
                           title="Delete module"
-                          onMouseEnter={(e) => (e.currentTarget.style.color = '#f87171')}
-                          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
                         >
                           <Trash2 size={13} />
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>
       ) : (
-        <div
-          className="glass-panel tf-card-pad"
+        <Card
+          className="tf-card-pad block gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
           style={{
             textAlign: 'center',
             borderRadius: 16,
@@ -235,16 +244,17 @@ export default function ModulesTab({
             Break down your project into high-level feature modules (like &apos;User Auth&apos;, &apos;Payments&apos;, &apos;Analytics&apos;) to group tasks and track major milestone deliverables.
           </p>
           {myRole === 'admin' && !isLocked && (
-            <button
+            <Button
               type="button"
               onClick={onCreateModule}
-              className="btn-primary"
-              style={{ padding: '10px 20px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #a855f7, #7c3aed)' }}
+              size="lg"
+              className="gap-2 px-5 text-[13px] text-white hover:opacity-90"
+              style={{ background: 'linear-gradient(135deg, #a855f7, #7c3aed)' }}
             >
               <Plus size={15} /> Create First Feature Module
-            </button>
+            </Button>
           )}
-        </div>
+        </Card>
       )}
     </div>
   );

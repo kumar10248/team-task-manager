@@ -3,6 +3,11 @@
 import Modal from '@/components/Model';
 import { useToast } from '@/components/Toast';
 import { MemberCandidate } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Ban, Check, Clock, Mail, Search, Users, X } from 'lucide-react';
 import { FieldLabel, ROLES } from './projectShared';
 
@@ -68,7 +73,7 @@ export default function AddMemberModal({
                 pointerEvents: 'none',
               }}
             />
-            <input
+            <Input
               type="email"
               required
               autoComplete="off"
@@ -94,8 +99,11 @@ export default function AddMemberModal({
               }}
             />
             {memberSearchQuery && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Clear search"
                 onClick={() => {
                   setMemberSearchQuery('');
                   setDebouncedSearchQuery('');
@@ -104,20 +112,10 @@ export default function AddMemberModal({
                   setMemberCandidates([]);
                   setCandidateDropdownOpen(false);
                 }}
-                style={{
-                  position: 'absolute',
-                  right: 10,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
-                  padding: 2,
-                }}
+                className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
               >
                 <X size={14} />
-              </button>
+              </Button>
             )}
           </div>
 
@@ -223,30 +221,20 @@ export default function AddMemberModal({
                     >
                       {/* User Avatar & Info */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                        <div
-                          style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: '50%',
-                            background: isNobody
-                              ? 'rgba(239, 68, 68, 0.2)'
-                              : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: 13,
-                            fontWeight: 600,
-                            color: isNobody ? '#f87171' : '#fff',
-                            flexShrink: 0,
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {c.avatar ? (
-                            <img src={c.avatar} alt={c.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          ) : (
-                            c.name.charAt(0).toUpperCase()
-                          )}
-                        </div>
+                        <Avatar className="size-8 after:hidden">
+                          {c.avatar && <AvatarImage src={c.avatar} alt={c.name} />}
+                          <AvatarFallback
+                            className="text-[13px] font-semibold"
+                            style={{
+                              background: isNobody
+                                ? 'rgba(239, 68, 68, 0.2)'
+                                : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
+                              color: isNobody ? '#f87171' : '#fff',
+                            }}
+                          >
+                            {c.name.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                           <span
                             style={{
@@ -277,7 +265,9 @@ export default function AddMemberModal({
                       {/* Privacy / Membership Badge */}
                       <div style={{ flexShrink: 0 }}>
                         {isMember ? (
-                          <span
+                          <Badge
+                            variant="outline"
+                            className="border-transparent font-normal"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -291,9 +281,11 @@ export default function AddMemberModal({
                             }}
                           >
                             Already Member
-                          </span>
+                          </Badge>
                         ) : isPending ? (
-                          <span
+                          <Badge
+                            variant="outline"
+                            className="border-transparent font-normal"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -307,9 +299,10 @@ export default function AddMemberModal({
                             }}
                           >
                             Invite Pending
-                          </span>
+                          </Badge>
                         ) : isNobody ? (
-                          <span
+                          <Badge
+                            variant="outline"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -325,9 +318,10 @@ export default function AddMemberModal({
                             }}
                           >
                             <Ban size={11} color="#f87171" /> Blocked (Nobody)
-                          </span>
+                          </Badge>
                         ) : isRequest ? (
-                          <span
+                          <Badge
+                            variant="outline"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -342,9 +336,10 @@ export default function AddMemberModal({
                             }}
                           >
                             <Mail size={11} color="#fb923c" /> Requires Request
-                          </span>
+                          </Badge>
                         ) : (
-                          <span
+                          <Badge
+                            variant="outline"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -359,7 +354,7 @@ export default function AddMemberModal({
                             }}
                           >
                             <Check size={11} color="#34d399" /> Direct Add
-                          </span>
+                          </Badge>
                         )}
                       </div>
                     </div>
@@ -476,23 +471,25 @@ export default function AddMemberModal({
 
         <div style={{ marginBottom: 32 }}>
           <FieldLabel>Role</FieldLabel>
-          <select value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value as 'admin' | 'member' })}>
-            {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
+          <NativeSelect className="w-full" value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value as 'admin' | 'member' })}>
+            {ROLES.map((r) => <NativeSelectOption key={r} value={r}>{r}</NativeSelectOption>)}
+          </NativeSelect>
         </div>
 
         <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-          <button
+          <Button
             type="button"
-            className="btn-ghost"
+            variant="outline"
+            size="lg"
             onClick={onClose}
-            style={{ padding: '10px 20px' }}
+            className="px-5"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className="btn-primary"
+            size="lg"
+            className="px-6"
             disabled={
               saving ||
               !memberForm.email.trim() ||
@@ -501,7 +498,6 @@ export default function AddMemberModal({
               activeMatchedCandidate?.isPendingInvitation
             }
             style={{
-              padding: '10px 24px',
               cursor:
                 activeMatchedCandidate?.projectAddPrivacy === 'nobody' ||
                 activeMatchedCandidate?.isAlreadyMember ||
@@ -535,7 +531,7 @@ export default function AddMemberModal({
               : activeMatchedCandidate?.projectAddPrivacy === 'request'
               ? 'Send Invitation Request ✉️'
               : 'Add Member Directly'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

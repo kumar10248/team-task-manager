@@ -2,6 +2,8 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Task, Meeting, getPersonalizedMeetLink } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { PRIORITY_COLORS } from './projectShared';
 import { ArrowLeft, ArrowRight, Video, Plus, Clock } from 'lucide-react';
@@ -158,8 +160,8 @@ export default function CalendarTab({
   }, [calYear, calMonth]);
 
   return (
-    <div
-      className="glass-panel tf-card-pad"
+    <Card
+      className="tf-card-pad block gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
       style={{
         overflow: 'hidden',
         ...(isLocked ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : {}),
@@ -197,29 +199,35 @@ export default function CalendarTab({
               </>
             ) : (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={prevMonth}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  className="text-foreground"
                   title="Previous Month"
                 >
                   <ArrowLeft size={14} />
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="xs"
                   onClick={gotoToday}
-                  style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}
+                  className="text-foreground"
                 >
                   Today
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={nextMonth}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  className="text-foreground"
                   title="Next Month"
                 >
                   <ArrowRight size={14} />
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -238,13 +246,12 @@ export default function CalendarTab({
           </div>
 
           {myRole === 'admin' && !isLocked && (
-            <button
-              className="btn-primary"
+            <Button
               onClick={() => onCreateTask()}
-              style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}
+              className="px-4 text-xs"
             >
               <Plus size={14} /> Add Task
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -329,29 +336,20 @@ export default function CalendarTab({
                     </span>
 
                     {myRole === 'admin' && !isLocked && (
-                      <button
+                      <Button
                         type="button"
-                        className="cal-quick-add"
+                        variant="ghost"
+                        size="icon-xs"
+                        className="cal-quick-add size-[18px] rounded bg-white/[0.06] text-muted-foreground"
                         onClick={() => onCreateTask(cell.dateKey)}
                         title={`Add task due on ${cell.dateKey}`}
                         style={{
-                          background: 'rgba(255,255,255,0.06)',
-                          border: 'none',
-                          color: 'var(--text-secondary)',
-                          cursor: 'pointer',
-                          width: 18,
-                          height: 18,
-                          borderRadius: 4,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
                           opacity: 0,
                           transition: 'opacity 0.15s',
-                          padding: 0,
                         }}
                       >
                         <Plus size={11} />
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -380,12 +378,12 @@ export default function CalendarTab({
                         whiteSpace: 'nowrap',
                         textOverflow: 'ellipsis',
                       }}
-                      title={`Meeting: ${m.title} (${new Date(m.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}) - Click to Join`}
+                      title={`Meeting: ${m.title} (${new Date(m.startTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}) - Click to Join`}
                     >
                       <Video size={11} style={{ flexShrink: 0 }} />
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{m.title}</span>
                       <span style={{ fontSize: 9, opacity: 0.8, flexShrink: 0 }}>
-                        {new Date(m.startTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                        {new Date(m.startTime).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
                       </span>
                     </div>
                   ))}
@@ -457,6 +455,6 @@ export default function CalendarTab({
         </div>
         </div>
       </SmoothFilterContainer>
-    </div>
+    </Card>
   );
 }

@@ -1,6 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { IntakeTicket } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { Inbox, Check, Copy, ExternalLink, Search, User, Mail, Building, CheckCircle2, ArrowUpRight, Sparkles, Trash2 } from 'lucide-react';
 
@@ -57,9 +62,9 @@ export default function TriageTab({
           <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 24, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
             <Inbox size={22} color="#f97316" /> Client Intake & CRM Triage
             {pendingTicketsCount > 0 && (
-              <span style={{ background: 'rgba(249, 115, 22, 0.2)', color: '#fb923c', fontSize: 12, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }}>
+              <Badge variant="secondary" className="h-auto" style={{ background: 'rgba(249, 115, 22, 0.2)', color: '#fb923c', fontSize: 12, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }}>
                 {pendingTicketsCount} pending
-              </span>
+              </Badge>
             )}
           </h3>
           <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
@@ -67,30 +72,36 @@ export default function TriageTab({
           </p>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             onClick={onCopyIntakeLink}
-            className="btn-ghost"
-            style={{ padding: '8px 16px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 8, border: '1px solid rgba(255,255,255,0.1)' }}
+            className="gap-2 px-4 text-xs"
           >
             {copiedIntakeLink ? <Check size={14} color="#10b981" /> : <Copy size={14} />}
             <span>{copiedIntakeLink ? 'Link Copied!' : 'Copy Public Intake Link'}</span>
-          </button>
-          <a
-            href={`/intake/${projectId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-ghost"
-            style={{ padding: '8px 16px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="gap-2 px-4 text-xs"
+            render={
+              <a
+                href={`/intake/${projectId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
           >
             <ExternalLink size={14} />
             <span>Open Public Portal</span>
-          </a>
+          </Button>
         </div>
       </div>
 
       {/* Sub-bar: Status and Category Filters */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12, background: 'rgba(255,255,255,0.02)', padding: '12px 16px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
+      <Card className="overflow-visible py-0 ring-0" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12, background: 'rgba(255,255,255,0.02)', padding: '12px 16px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)' }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {[
             { key: 'all', label: `All (${intakeTickets.length})` },
@@ -120,78 +131,58 @@ export default function TriageTab({
                 {filter.label}
               </Link>
             ) : (
-              <button
+              <Button
                 key={filter.key}
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => onStatusFilterChange(filter.key)}
+                className="text-xs"
                 style={{
-                  padding: '6px 12px',
-                  borderRadius: 8,
-                  fontSize: 12,
                   fontFamily: 'Outfit, sans-serif',
-                  fontWeight: 500,
-                  border: 'none',
-                  cursor: 'pointer',
                   background: ticketStatusFilter === filter.key ? 'rgba(249, 115, 22, 0.2)' : 'rgba(255,255,255,0.04)',
                   color: ticketStatusFilter === filter.key ? '#fb923c' : 'var(--text-secondary)',
                   transition: 'all 0.15s ease',
                 }}
               >
                 {filter.label}
-              </button>
+              </Button>
             )
           )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 240px', justifyContent: 'flex-end' }}>
-          <select
+          <NativeSelect
+            size="sm"
             value={ticketCategoryFilter}
             onChange={(e) => onCategoryFilterChange(e.target.value)}
-            style={{
-              background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 8,
-              padding: '6px 10px',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              fontFamily: 'Outfit, sans-serif',
-              outline: 'none',
-              width: 'auto',
-            }}
+            aria-label="Filter by category"
+            className="w-auto text-xs"
           >
-            <option value="all">All Categories</option>
-            <option value="feature_request">Feature Requests</option>
-            <option value="bug_report">Bug Reports</option>
-            <option value="inquiry">Client Inquiries</option>
-            <option value="support">Support Tickets</option>
-          </select>
+            <NativeSelectOption value="all">All Categories</NativeSelectOption>
+            <NativeSelectOption value="feature_request">Feature Requests</NativeSelectOption>
+            <NativeSelectOption value="bug_report">Bug Reports</NativeSelectOption>
+            <NativeSelectOption value="inquiry">Client Inquiries</NativeSelectOption>
+            <NativeSelectOption value="support">Support Tickets</NativeSelectOption>
+          </NativeSelect>
 
           <div style={{ position: 'relative', flex: '1 1 160px', minWidth: 140, maxWidth: 220 }}>
-            <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input
+            <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', zIndex: 1, pointerEvents: 'none' }} />
+            <Input
               type="text"
               placeholder="Search tickets..."
               value={ticketSearch}
               onChange={(e) => onSearchChange(e.target.value)}
-              style={{
-                padding: '6px 12px 6px 28px',
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: 8,
-                color: 'var(--text-primary)',
-                fontSize: 12,
-                fontFamily: 'Outfit, sans-serif',
-                outline: 'none',
-                width: '100%',
-              }}
+              className="h-7 pl-7 text-xs md:text-xs"
             />
           </div>
         </div>
-      </div>
+      </Card>
 
       <SmoothFilterContainer filterKey={`${ticketStatusFilter}|${ticketCategoryFilter}|${ticketSearch}`}>
         {filteredTickets.length === 0 ? (
-          <div
+          <Card
+            className="block gap-0 py-0 ring-0"
             style={{
               background: 'rgba(255,255,255,0.02)',
               border: '1px dashed rgba(255,255,255,0.1)',
@@ -222,15 +213,16 @@ export default function TriageTab({
           <p style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', lineHeight: 1.5, margin: '0 0 20px' }}>
             Share your project&apos;s public intake form link with clients to receive feature requests, bug reports, and inquiries directly into this triage queue.
           </p>
-          <button
+          <Button
             type="button"
             onClick={onCopyIntakeLink}
-            className="btn-primary"
-            style={{ padding: '10px 20px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
+            size="lg"
+            className="gap-2 px-5 text-[13px] text-white hover:opacity-90"
+            style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
           >
             <Copy size={14} /> Copy Public Link
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {filteredTickets.map((t) => {
@@ -243,8 +235,9 @@ export default function TriageTab({
             const cat = categoryColors[t.category] || categoryColors.feature_request;
 
             return (
-              <div
+              <Card
                 key={t._id}
+                className="py-0 ring-0"
                 style={{
                   background: 'rgba(255, 255, 255, 0.02)',
                   border: '1px solid rgba(255, 255, 255, 0.06)',
@@ -258,10 +251,10 @@ export default function TriageTab({
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 6, background: cat.bg, color: cat.text }}>
+                    <Badge variant="secondary" className="h-auto" style={{ fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 6, background: cat.bg, color: cat.text }}>
                       {cat.label}
-                    </span>
-                    <span style={{
+                    </Badge>
+                    <Badge variant="secondary" className="h-auto" style={{
                       fontSize: 11,
                       fontWeight: 600,
                       padding: '3px 8px',
@@ -272,25 +265,25 @@ export default function TriageTab({
                       letterSpacing: '0.04em',
                     }}>
                       {t.priority}
-                    </span>
+                    </Badge>
                     {t.status === 'pending_review' && (
-                      <span style={{ fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 6, background: 'rgba(249, 115, 22, 0.15)', color: '#fb923c' }}>
+                      <Badge variant="secondary" className="h-auto" style={{ fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 6, background: 'rgba(249, 115, 22, 0.15)', color: '#fb923c' }}>
                         ⏳ Pending Review
-                      </span>
+                      </Badge>
                     )}
                     {t.status === 'accepted' && (
-                      <span style={{ fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 6, background: 'rgba(16, 185, 129, 0.15)', color: '#34d399' }}>
+                      <Badge variant="secondary" className="h-auto" style={{ fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 6, background: 'rgba(16, 185, 129, 0.15)', color: '#34d399' }}>
                         ✓ Converted to Task
-                      </span>
+                      </Badge>
                     )}
                     {t.status === 'declined' && (
-                      <span style={{ fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 6, background: 'rgba(107, 114, 128, 0.2)', color: 'var(--text-muted)' }}>
+                      <Badge variant="secondary" className="h-auto" style={{ fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 6, background: 'rgba(107, 114, 128, 0.2)', color: 'var(--text-muted)' }}>
                         ✕ Declined
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                    {new Date(t.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    {new Date(t.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
 
@@ -329,22 +322,24 @@ export default function TriageTab({
                       </span>
                     </div>
                     {boardHref ? (
-                      <Link
-                        href={boardHref}
-                        className="btn-ghost"
-                        style={{ textDecoration: 'none', padding: '4px 10px', fontSize: 11, color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="text-[11px] text-emerald-400 hover:text-emerald-300"
+                        render={<Link href={boardHref} />}
                       >
                         <span>View on Board</span> <ArrowUpRight size={12} />
-                      </Link>
+                      </Button>
                     ) : (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="xs"
                         onClick={onViewBoard}
-                        className="btn-ghost"
-                        style={{ padding: '4px 10px', fontSize: 11, color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        className="text-[11px] text-emerald-400 hover:text-emerald-300"
                       >
                         <span>View on Board</span> <ArrowUpRight size={12} />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
@@ -359,36 +354,36 @@ export default function TriageTab({
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10, paddingTop: 4 }}>
                     {t.status === 'pending_review' && (
                       <>
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
                           onClick={() => onDeclineTicket(t)}
-                          className="btn-ghost"
-                          style={{ padding: '6px 12px', fontSize: 12, color: 'var(--text-secondary)' }}
+                          className="px-3 text-xs text-muted-foreground"
                         >
                           Decline
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => onConvertTicket(t)}
-                          className="btn-primary"
-                          style={{ padding: '6px 16px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
+                          className="px-4 text-xs text-white hover:opacity-90"
+                          style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
                         >
                           <Sparkles size={13} /> Accept & Convert to Task
-                        </button>
+                        </Button>
                       </>
                     )}
-                    <button
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="icon"
                       onClick={() => onDeleteTicket(t)}
-                      className="btn-ghost"
-                      style={{ padding: '6px 10px', color: '#ef4444' }}
                       title="Delete ticket"
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </Button>
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>

@@ -8,6 +8,10 @@ import { getDefaultHomeRoute } from '@/lib/pageAccess';
 import { tokenHelpers } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { Zap, Eye, EyeOff } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 
 interface SignupForm {
   name: string;
@@ -24,20 +28,19 @@ interface FieldConfig {
 }
 
 const fields: FieldConfig[] = [
-  { key: 'name',  label: 'Full Name',     type: 'text',  placeholder: 'Jane Smith' },
+  { key: 'name', label: 'Full Name', type: 'text', placeholder: 'Jane Smith' },
   { key: 'email', label: 'Email Address', type: 'email', placeholder: 'you@company.com' },
 ];
 
 export default function SignupPage() {
   const { user, loading: authLoading, signup } = useAuth();
-  const toast        = useToast();
-  const router       = useRouter();
-  const [form, setForm]                   = useState<SignupForm>({ name: '', email: '', password: '', confirmPassword: '' });
-  const [loading, setLoading]             = useState(false);
-  const [showPass, setShowPass]           = useState(false);
-  const [showConfirm, setShowConfirm]     = useState(false);
+  const toast = useToast();
+  const router = useRouter();
+  const [form, setForm] = useState<SignupForm>({ name: '', email: '', password: '', confirmPassword: '' });
+  const [loading, setLoading] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
-  // Force redirect authenticated users to their appropriate destination
   useEffect(() => {
     if (!authLoading && user) {
       router.replace(isAuthorizedSuperAdminAccount(user) ? '/admin' : getDefaultHomeRoute(user));
@@ -68,18 +71,23 @@ export default function SignupPage() {
     }
   };
 
-  // If user is already authenticated or validating active token, show redirect state
   if (user || (authLoading && tokenHelpers.get())) {
     return (
-      <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#050505', padding:16 }}>
-        <div style={{ textAlign:'center' }}>
-          <div style={{ width:56, height:56, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:16, display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 20px', boxShadow:'0 0 30px rgba(129, 140, 248, 0.4)' }}>
+      <div className="flex min-h-screen items-center justify-center bg-[#050505] p-4">
+        <div className="text-center">
+          <div
+            className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl"
+            style={{
+              background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
+              boxShadow: '0 0 30px rgba(129, 140, 248, 0.4)',
+            }}
+          >
             <Zap size={28} color="#ffffff" fill="#ffffff" />
           </div>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:24, color:'var(--text-primary)', marginBottom:8 }}>
+          <h2 className="mb-2 font-display text-2xl text-foreground">
             {user ? 'Redirecting to Dashboard…' : 'Validating session…'}
           </h2>
-          <p style={{ color:'var(--text-secondary)', fontSize:14, fontFamily:'Outfit, sans-serif' }}>
+          <p className="text-sm text-muted-foreground">
             You are already logged in. Taking you to your workspace.
           </p>
         </div>
@@ -90,109 +98,128 @@ export default function SignupPage() {
   const isMismatch = form.confirmPassword.length > 0 && form.password !== form.confirmPassword;
 
   return (
-    <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#050505', padding:16, position:'relative', overflow:'hidden' }}>
-      
-      {/* Deep Space Gradient & Floating Orbs */}
-      <div style={{ position:'absolute', top:0, left:0, right:0, bottom:0, background:'radial-gradient(circle at 50% 10%, rgba(129, 140, 248, 0.08) 0%, transparent 60%)', zIndex: 0 }} />
-      <div className="animate-orb-1" style={{ position:'absolute', top:'10%', left:'20%', width:300, height:300, borderRadius:'50%', background:'rgba(129, 140, 248, 0.15)', filter:'blur(100px)', zIndex: 0 }} />
-      <div className="animate-orb-2" style={{ position:'absolute', top:'60%', right:'15%', width:400, height:400, borderRadius:'50%', background:'rgba(192, 132, 252, 0.1)', filter:'blur(120px)', zIndex: 0 }} />
-      <div className="animate-orb-3" style={{ position:'absolute', bottom:'20%', left:'30%', width:250, height:250, borderRadius:'50%', background:'rgba(245, 158, 11, 0.1)', filter:'blur(80px)', zIndex: 0 }} />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-4">
+      <div
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{ background: 'radial-gradient(circle at 50% 10%, rgba(129, 140, 248, 0.08) 0%, transparent 60%)' }}
+      />
+      <div className="animate-orb-1 pointer-events-none absolute left-[20%] top-[10%] z-0 size-[300px] rounded-full bg-indigo-400/15 blur-[100px]" />
+      <div className="animate-orb-2 pointer-events-none absolute right-[15%] top-[60%] z-0 size-[400px] rounded-full bg-purple-400/10 blur-[120px]" />
+      <div className="animate-orb-3 pointer-events-none absolute bottom-[20%] left-[30%] z-0 size-[250px] rounded-full bg-amber-500/10 blur-[80px]" />
 
-      <div className="animate-slide-up" style={{ width:'100%', maxWidth:440, position: 'relative', zIndex: 10 }}>
-        <div style={{ textAlign:'center', marginBottom:40 }}>
-          <Link href="/" style={{ textDecoration: 'none', display: 'inline-block' }} title="TaskForge Home">
-            <div style={{ width:56, height:56, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:16, display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 20px', boxShadow:'0 0 30px rgba(129, 140, 248, 0.4)', cursor: 'pointer' }}>
+      <div className="animate-slide-up relative z-10 w-full max-w-[440px]">
+        <div className="mb-10 text-center">
+          <Link href="/" className="inline-block" title="TaskForge Home">
+            <div
+              className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl"
+              style={{
+                background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
+                boxShadow: '0 0 30px rgba(129, 140, 248, 0.4)',
+              }}
+            >
               <Zap size={28} color="#ffffff" fill="#ffffff" />
             </div>
           </Link>
-          <h1 style={{ fontFamily:'Fraunces, serif', fontSize:36, fontWeight:400, color:'var(--text-primary)', marginBottom:8, letterSpacing:'-0.01em' }}>Create account</h1>
-          <p style={{ color:'var(--text-secondary)', fontSize:14, fontFamily:'Outfit, sans-serif' }}>Join TaskForge today and get started</p>
+          <h1 className="mb-2 font-display text-4xl font-normal tracking-tight text-foreground">Create account</h1>
+          <p className="text-sm text-muted-foreground">Join TaskForge today and get started</p>
         </div>
 
-        <div className="glass-panel auth-glass-card" style={{ padding:40, borderRadius:24, boxShadow:'0 20px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)' }}>
-          <form onSubmit={submit}>
-            {fields.map(({ key, label, type, placeholder }) => (
-              <div key={key} style={{ marginBottom:20 }}>
-                <label style={{ display:'block', fontSize:12, fontFamily:'Outfit, sans-serif', fontWeight:500, letterSpacing:'0.06em', color:'var(--text-secondary)', textTransform:'uppercase', marginBottom:8 }}>
-                  {label}
-                </label>
-                <input
-                  type={type} required
-                  placeholder={placeholder}
-                  value={form[key]}
-                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                  style={{ fontSize:15, padding:'14px 16px', background:'rgba(0,0,0,0.2)' }}
-                />
-              </div>
-            ))}
+        <Card className="auth-glass-card rounded-3xl border border-white/10 bg-card/70 shadow-2xl backdrop-blur-2xl">
+          <CardContent className="p-8 sm:p-10">
+            <form onSubmit={submit} className="space-y-5">
+              {fields.map(({ key, label, type, placeholder }) => (
+                <div key={key} className="space-y-2">
+                  <Label htmlFor={`signup-${key}`} className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    {label}
+                  </Label>
+                  <Input
+                    id={`signup-${key}`}
+                    type={type}
+                    required
+                    placeholder={placeholder}
+                    value={form[key]}
+                    onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                    className="h-12 bg-black/25 px-4 text-[15px]"
+                  />
+                </div>
+              ))}
 
-            {/* Password */}
-            <div style={{ marginBottom:20 }}>
-              <label style={{ display:'block', fontSize:12, fontFamily:'Outfit, sans-serif', fontWeight:500, letterSpacing:'0.06em', color:'var(--text-secondary)', textTransform:'uppercase', marginBottom:8 }}>
-                Password
-              </label>
-              <div style={{ position:'relative' }}>
-                <input
-                  type={showPass ? 'text' : 'password'} required
-                  placeholder="Min. 6 characters"
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  style={{ paddingRight:48, fontSize:15, padding:'14px 16px', background:'rgba(0,0,0,0.2)' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass(!showPass)}
-                  style={{ position:'absolute', right:16, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', display:'flex' }}
-                >
-                  {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+              <div className="space-y-2">
+                <Label htmlFor="signup-password" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="signup-password"
+                    type={showPass ? 'text' : 'password'}
+                    required
+                    placeholder="Min. 6 characters"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    className="h-12 bg-black/25 px-4 pr-12 text-[15px]"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setShowPass(!showPass)}
+                    aria-label={showPass ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </Button>
+                </div>
               </div>
+
+              <div className="space-y-2 pb-2">
+                <Label htmlFor="signup-confirm" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Confirm Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="signup-confirm"
+                    type={showConfirm ? 'text' : 'password'}
+                    required
+                    aria-invalid={isMismatch}
+                    placeholder="Re-enter password"
+                    value={form.confirmPassword}
+                    onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                    className="h-12 bg-black/25 px-4 pr-12 text-[15px]"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setShowConfirm(!showConfirm)}
+                    aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </Button>
+                </div>
+                {isMismatch && (
+                  <p className="text-xs text-destructive">Passwords do not match</p>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                disabled={loading}
+                className="h-12 w-full text-[15px] font-medium shadow-[0_0_20px_rgba(129,140,248,0.35)]"
+                style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+              >
+                {loading ? 'Creating account…' : 'Create Account'}
+              </Button>
+            </form>
+
+            <div className="mt-6 text-center text-sm text-muted-foreground">
+              Already have one?{' '}
+              <Link href="/login" className="font-medium text-primary hover:underline">
+                Sign in
+              </Link>
             </div>
-
-            {/* Confirm Password */}
-            <div style={{ marginBottom:32 }}>
-              <label style={{ display:'block', fontSize:12, fontFamily:'Outfit, sans-serif', fontWeight:500, letterSpacing:'0.06em', color:'var(--text-secondary)', textTransform:'uppercase', marginBottom:8 }}>
-                Confirm Password
-              </label>
-              <div style={{ position:'relative' }}>
-                <input
-                  type={showConfirm ? 'text' : 'password'} required
-                  placeholder="Re-enter password"
-                  value={form.confirmPassword}
-                  onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-                  style={{
-                    paddingRight:48,
-                    fontSize:15,
-                    padding:'14px 16px',
-                    background:'rgba(0,0,0,0.2)',
-                    borderColor: isMismatch ? '#ef4444' : undefined,
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                  style={{ position:'absolute', right:16, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', display:'flex' }}
-                >
-                  {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              {isMismatch && (
-                <p style={{ color:'#ef4444', fontSize:12, marginTop:6, fontFamily:'Outfit, sans-serif' }}>
-                  Passwords do not match
-                </p>
-              )}
-            </div>
-
-            <button type="submit" className="btn-primary" disabled={loading} style={{ width:'100%', justifyContent:'center', padding:'14px', fontSize:15, fontWeight:500, boxShadow:'0 0 20px rgba(129, 140, 248, 0.4)' }}>
-              {loading ? 'Creating account…' : 'Create Account'}
-            </button>
-          </form>
-
-          <div style={{ textAlign:'center', marginTop:24, fontSize:14, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-            Already have one?{' '}
-            <Link href="/login" style={{ color:'var(--accent-primary)', textDecoration:'none', fontWeight:500 }}>Sign in</Link>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

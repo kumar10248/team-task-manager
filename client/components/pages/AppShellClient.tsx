@@ -11,6 +11,8 @@ import TrialExpiredPaywall from '@/components/TrialExpiredPaywall';
 import TrialBanner from '@/components/TrialBanner';
 import ActiveTimerWidget from '@/components/ActiveTimerWidget';
 import ImpersonationBanner from '@/components/ImpersonationBanner';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ShieldAlert, ArrowRight, RefreshCw } from 'lucide-react';
 
 export default function AppShellClient({
@@ -82,8 +84,8 @@ export default function AppShellClient({
         <div style={{ display: 'flex', flex: 1, minWidth: 0, width: '100%' }}>
           <Sidebar />
           <main style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-            <div
-              className="tf-card-pad"
+            <Card
+              className="tf-card-pad block"
               style={{
                 maxWidth: 520,
                 width: '100%',
@@ -149,8 +151,10 @@ export default function AppShellClient({
                 </div>
               )}
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 disabled={checkingAccess}
                 onClick={async () => {
                   setCheckingAccess(true);
@@ -158,24 +162,12 @@ export default function AppShellClient({
                   await refreshSubscription();
                   setCheckingAccess(false);
                 }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '9px 18px',
-                  borderRadius: 10,
-                  border: '1px solid rgba(255,255,255,0.14)',
-                  background: 'rgba(255,255,255,0.04)',
-                  color: 'var(--text-primary)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className="gap-2 px-4.5 text-[13px] font-semibold"
               >
                 <RefreshCw size={14} className={checkingAccess ? 'animate-spin' : ''} />
                 {checkingAccess ? 'Checking Access…' : 'Refresh Access Permissions'}
-              </button>
-            </div>
+              </Button>
+            </Card>
           </main>
         </div>
       </div>

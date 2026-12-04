@@ -21,7 +21,7 @@ export function formatTimeAgo(dateInput: string | Date | null | undefined): stri
   if (diffDay === 1) return 'yesterday';
   if (diffDay < 7) return `${diffDay}d ago`;
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString('en-IN', {
     month: 'short',
     day: 'numeric',
     year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,

@@ -4,10 +4,19 @@ import { useParams } from 'next/navigation';
 import { intakeApi } from '@/lib/api';
 import type { TicketCategory, TicketPriority } from '@/lib/api';
 import {
-  Inbox, Send, CheckCircle2, AlertCircle, ArrowLeft,
-  LifeBuoy, Sparkles, Building, Mail, User, Flag, MessageSquare
+  Inbox, Send, CheckCircle2, AlertCircle,
+  Sparkles, Building, Mail, User
 } from 'lucide-react';
 import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Spinner } from '@/components/ui/spinner';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 
 export default function PublicIntakePage() {
   const { id } = useParams<{ id: string }>();
@@ -93,27 +102,10 @@ export default function PublicIntakePage() {
 
   if (loading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: 'var(--bg-base, #0a0a0f)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontFamily: 'Outfit, sans-serif',
-        color: 'var(--text-secondary, #94a3b8)',
-      }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{
-            width: 36,
-            height: 36,
-            border: '3px solid rgba(129, 140, 248, 0.2)',
-            borderTopColor: 'var(--accent-primary, #818cf8)',
-            borderRadius: '50%',
-            animation: 'spin 0.8s linear infinite',
-            margin: '0 auto 16px',
-          }} />
-          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-          <p style={{ fontSize: 14 }}>Connecting to client portal…</p>
+      <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">
+        <div className="text-center space-y-4">
+          <Spinner className="w-8 h-8 mx-auto text-indigo-400" />
+          <p className="text-sm">Connecting to client portal…</p>
         </div>
       </div>
     );
@@ -121,311 +113,229 @@ export default function PublicIntakePage() {
 
   if (loadError || !projectInfo) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: 'var(--bg-base, #0a0a0f)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        fontFamily: 'Outfit, sans-serif',
-      }}>
-        <div style={{
-          maxWidth: 440,
-          width: '100%',
-          textAlign: 'center',
-          background: 'rgba(255, 255, 255, 0.02)',
-          border: '1px solid rgba(255, 255, 255, 0.06)',
-          borderRadius: 20,
-          padding: '40px 28px',
-          backdropFilter: 'blur(20px)',
-        }}>
-          <div style={{
-            width: 52,
-            height: 52,
-            borderRadius: '50%',
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 16px',
-          }}>
-            <AlertCircle size={26} color="#f87171" />
-          </div>
-          <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: '#fff', margin: '0 0 8px' }}>
-            Portal Unavailable
-          </h3>
-          <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: 14, margin: '0 0 24px', lineHeight: 1.5 }}>
-            {loadError || 'This intake portal link is invalid or the project no longer exists.'}
-          </p>
-          <Link href="/" style={{ textDecoration: 'none' }}>
-            <button className="btn-ghost" style={{ padding: '10px 20px', fontSize: 13 }}>
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <Card className="max-w-[440px] w-full text-center bg-card/60 border-border/70 p-6">
+          <CardContent className="pt-4 space-y-4">
+            <div className="w-13 h-13 rounded-full bg-red-500/10 border border-red-500/25 flex items-center justify-center mx-auto">
+              <AlertCircle className="w-6 h-6 text-red-400" />
+            </div>
+            <h3 className="font-serif text-2xl text-foreground">Portal Unavailable</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {loadError || 'This intake portal link is invalid or the project no longer exists.'}
+            </p>
+            <Button variant="ghost" render={<Link href="/" />}>
               Return to TaskForge
-            </button>
-          </Link>
-        </div>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: 'radial-gradient(ellipse at 50% 0%, rgba(129, 140, 248, 0.08), transparent 70%), var(--bg-base, #0a0a0f)',
-      padding: '48px 20px',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      fontFamily: 'Outfit, sans-serif',
-    }}>
+    <div className="min-h-screen bg-background px-5 py-12 flex flex-col items-center">
       {/* Brand Header */}
-      <div style={{ maxWidth: 640, width: '100%', marginBottom: 32, textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 12px', borderRadius: 20, background: 'rgba(129, 140, 248, 0.1)', border: '1px solid rgba(129, 140, 248, 0.25)', color: '#a5b4fc', fontSize: 12, fontWeight: 600, marginBottom: 16 }}>
-          <Sparkles size={13} /> TaskForge Client Intake
-        </div>
-        <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 32, color: '#fff', margin: '0 0 10px', letterSpacing: '-0.02em' }}>
+      <div className="max-w-[640px] w-full mb-8 text-center">
+        <Badge variant="outline" className="mb-4 gap-1.5 border-indigo-400/30 bg-indigo-500/10 text-indigo-300 px-3 py-1">
+          <Sparkles className="w-3.5 h-3.5" /> TaskForge Client Intake
+        </Badge>
+        <h1 className="font-serif text-3xl text-foreground mb-2.5 tracking-tight">
           {projectInfo.name}
         </h1>
         {projectInfo.description && (
-          <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: 14, margin: '0 auto', maxWidth: 520, lineHeight: 1.5 }}>
+          <p className="text-sm text-muted-foreground mx-auto max-w-[520px] leading-relaxed">
             {projectInfo.description}
           </p>
         )}
       </div>
 
       {/* Main Container */}
-      <div style={{
-        maxWidth: 640,
-        width: '100%',
-        background: 'rgba(255, 255, 255, 0.02)',
-        border: '1px solid rgba(255, 255, 255, 0.07)',
-        borderRadius: 20,
-        padding: '36px 32px',
-        boxShadow: '0 20px 50px -15px rgba(0, 0, 0, 0.5)',
-        backdropFilter: 'blur(20px)',
-      }}>
-        {submittedTicket ? (
-          /* Success Screen */
-          <div style={{ textAlign: 'center', padding: '24px 0' }}>
-            <div style={{
-              width: 64,
-              height: 64,
-              borderRadius: '50%',
-              background: 'rgba(74, 222, 128, 0.12)',
-              border: '1px solid rgba(74, 222, 128, 0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 20px',
-            }}>
-              <CheckCircle2 size={34} color="#4ade80" />
-            </div>
-
-            <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 24, color: '#fff', margin: '0 0 10px' }}>
-              Request Received!
-            </h3>
-            <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: 14, lineHeight: 1.6, maxWidth: 460, margin: '0 auto 24px' }}>
-              Thank you, <strong>{clientName}</strong>. Your ticket has been logged into the project triage queue. Our team has been notified and will review it shortly.
-            </p>
-
-            <div style={{
-              padding: '12px 16px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
-              borderRadius: 12,
-              marginBottom: 32,
-              display: 'inline-block',
-              textAlign: 'left',
-            }}>
-              <div style={{ fontSize: 11, color: 'var(--text-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
-                Reference Ticket ID
+      <Card className="max-w-[640px] w-full bg-card/70 border-border/70 p-2 sm:p-4 shadow-2xl">
+        <CardContent className="pt-4">
+          {submittedTicket ? (
+            /* Success Screen */
+            <div className="text-center py-6 space-y-5">
+              <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8 text-emerald-400" />
               </div>
-              <div style={{ fontSize: 13, color: 'var(--accent-primary, #818cf8)', fontFamily: 'monospace', fontWeight: 600 }}>
-                #{submittedTicket._id}
-              </div>
-            </div>
 
-            <div>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="btn-primary"
-                style={{ padding: '10px 24px', fontSize: 13 }}
-              >
-                Submit Another Request
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* Intake Form */
-          <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: 24, borderBottom: '1px solid rgba(255, 255, 255, 0.05)', paddingBottom: 16 }}>
-              <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: '#fff', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Inbox size={20} color="var(--accent-primary, #818cf8)" />
-                Submit a Request or Bug Ticket
-              </h3>
-              <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: 13, margin: 0 }}>
-                Please provide detailed information so our team can prioritize and triage your request quickly.
-              </p>
-            </div>
-
-            {submitError && (
-              <div style={{
-                padding: '12px 16px',
-                borderRadius: 10,
-                background: 'rgba(239, 68, 68, 0.1)',
-                border: '1px solid rgba(239, 68, 68, 0.25)',
-                color: '#f87171',
-                fontSize: 13,
-                marginBottom: 20,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-              }}>
-                <AlertCircle size={16} />
-                <span>{submitError}</span>
-              </div>
-            )}
-
-            {/* Client Info Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, marginBottom: 18 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, fontWeight: 500 }}>
-                  Your Name *
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <User size={14} color="var(--text-muted, #64748b)" style={{ position: 'absolute', left: 12, top: 13 }} />
-                  <input
+                <h3 className="font-serif text-2xl text-foreground mb-2">Request Received!</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed max-w-[460px] mx-auto">
+                  Thank you, <strong className="text-foreground">{clientName}</strong>. Your ticket has been logged into the project triage queue. Our team has been notified and will review it shortly.
+                </p>
+              </div>
+
+              <Card className="inline-block px-4 py-3 bg-muted/40 border-border/60 text-left">
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">
+                  Reference Ticket ID
+                </div>
+                <div className="text-xs text-indigo-300 font-mono font-semibold">
+                  #{submittedTicket._id}
+                </div>
+              </Card>
+
+              <div>
+                <Button type="button" onClick={handleReset}>
+                  Submit Another Request
+                </Button>
+              </div>
+            </div>
+          ) : (
+            /* Intake Form */
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <CardHeader className="px-0 pt-0 pb-4 border-b border-border/60">
+                <CardTitle className="font-serif text-xl flex items-center gap-2">
+                  <Inbox className="w-5 h-5 text-indigo-400" />
+                  Submit a Request or Bug Ticket
+                </CardTitle>
+                <CardDescription>
+                  Please provide detailed information so our team can prioritize and triage your request quickly.
+                </CardDescription>
+              </CardHeader>
+
+              {submitError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{submitError}</AlertDescription>
+                </Alert>
+              )}
+
+              {/* Client Info Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                    Your Name *
+                  </Label>
+                  <div className="relative">
+                    <User className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-3" />
+                    <Input
+                      type="text"
+                      required
+                      placeholder="Alex Morgan"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                    Work Email *
+                  </Label>
+                  <div className="relative">
+                    <Mail className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-3" />
+                    <Input
+                      type="email"
+                      required
+                      placeholder="alex@company.com"
+                      value={clientEmail}
+                      onChange={(e) => setClientEmail(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                  Company / Organization (Optional)
+                </Label>
+                <div className="relative">
+                  <Building className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-3" />
+                  <Input
                     type="text"
-                    required
-                    placeholder="Alex Morgan"
-                    value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
-                    style={{ paddingLeft: 34 }}
+                    placeholder="e.g. Acme Corp"
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    className="pl-9"
                   />
                 </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, fontWeight: 500 }}>
-                  Work Email *
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <Mail size={14} color="var(--text-muted, #64748b)" style={{ position: 'absolute', left: 12, top: 13 }} />
-                  <input
-                    type="email"
-                    required
-                    placeholder="alex@company.com"
-                    value={clientEmail}
-                    onChange={(e) => setClientEmail(e.target.value)}
-                    style={{ paddingLeft: 34 }}
-                  />
+              {/* Category & Priority Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                    Request Category
+                  </Label>
+                  <NativeSelect
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as TicketCategory)}
+                    className="w-full"
+                  >
+                    <NativeSelectOption value="feature_request">Feature Request</NativeSelectOption>
+                    <NativeSelectOption value="bug_report">Bug Report</NativeSelectOption>
+                    <NativeSelectOption value="inquiry">Inquiry / Proposal</NativeSelectOption>
+                    <NativeSelectOption value="support">Technical Support</NativeSelectOption>
+                  </NativeSelect>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                    Urgency / Priority
+                  </Label>
+                  <NativeSelect
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value as TicketPriority)}
+                    className="w-full"
+                  >
+                    <NativeSelectOption value="low">Low - Nice to have</NativeSelectOption>
+                    <NativeSelectOption value="medium">Medium - Standard</NativeSelectOption>
+                    <NativeSelectOption value="high">High - Important</NativeSelectOption>
+                    <NativeSelectOption value="urgent">Urgent - Blocker</NativeSelectOption>
+                  </NativeSelect>
                 </div>
               </div>
-            </div>
 
-            <div style={{ marginBottom: 18 }}>
-              <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, fontWeight: 500 }}>
-                Company / Organization (Optional)
-              </label>
-              <div style={{ position: 'relative' }}>
-                <Building size={14} color="var(--text-muted, #64748b)" style={{ position: 'absolute', left: 12, top: 13 }} />
-                <input
+              {/* Subject */}
+              <div className="space-y-2">
+                <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                  Subject / Summary *
+                </Label>
+                <Input
                   type="text"
-                  placeholder="e.g. Acme Corp"
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                  style={{ paddingLeft: 34 }}
+                  required
+                  placeholder="e.g. Inability to export analytics CSV in Safari"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
                 />
               </div>
-            </div>
 
-            {/* Category & Priority Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, marginBottom: 18 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, fontWeight: 500 }}>
-                  Request Category
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as TicketCategory)}
-                >
-                  <option value="feature_request">💡 Feature Request</option>
-                  <option value="bug_report">🐛 Bug Report</option>
-                  <option value="inquiry">💬 Inquiry / Proposal</option>
-                  <option value="support">🛠️ Technical Support</option>
-                </select>
+              {/* Description */}
+              <div className="space-y-2">
+                <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                  Detailed Description & Expected Outcome *
+                </Label>
+                <Textarea
+                  required
+                  rows={5}
+                  placeholder="Please describe what happened, expected behavior, screenshots or steps to reproduce..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, fontWeight: 500 }}>
-                  Urgency / Priority
-                </label>
-                <select
-                  value={priority}
-                  onChange={(e) => setPriority(e.target.value as TicketPriority)}
-                >
-                  <option value="low">Low - Nice to have</option>
-                  <option value="medium">Medium - Standard</option>
-                  <option value="high">High - Important</option>
-                  <option value="urgent">🔥 Urgent - Blocker</option>
-                </select>
+              {/* Submit Button */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <span className="text-xs text-muted-foreground">
+                  Powered by <strong>TaskForge CRM</strong>
+                </span>
+                <Button type="submit" disabled={submitting} className="gap-2 px-6">
+                  {submitting ? (
+                    'Submitting…'
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" /> Submit Request
+                    </>
+                  )}
+                </Button>
               </div>
-            </div>
-
-            {/* Subject */}
-            <div style={{ marginBottom: 18 }}>
-              <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, fontWeight: 500 }}>
-                Subject / Summary *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Inability to export analytics CSV in Safari"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-
-            {/* Description */}
-            <div style={{ marginBottom: 28 }}>
-              <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, fontWeight: 500 }}>
-                Detailed Description & Expected Outcome *
-              </label>
-              <textarea
-                required
-                rows={5}
-                placeholder="Please describe what happened, expected behavior, screenshots or steps to reproduce..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                style={{ resize: 'vertical' }}
-              />
-            </div>
-
-            {/* Submit Button */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 12, color: 'var(--text-muted, #64748b)' }}>
-                Powered by <strong>TaskForge CRM</strong>
-              </span>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="btn-primary"
-                style={{ padding: '12px 28px', fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 8 }}
-              >
-                {submitting ? (
-                  'Submitting…'
-                ) : (
-                  <>
-                    <Send size={15} /> Submit Request
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+            </form>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

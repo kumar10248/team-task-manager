@@ -19,6 +19,16 @@ import { DashboardSkeleton } from '@/components/Skeletons';
 import Modal from '@/components/Model';
 import { useToast } from '@/components/Toast';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
 import {
   Clock,
   LogIn,
@@ -68,41 +78,29 @@ function renderPolicyPill(allowed?: boolean | null) {
   if (allowed === null || allowed === undefined) return null;
   if (allowed) {
     return (
-      <span
+      <Badge
+        className="h-auto gap-1 rounded-[5px] px-1.5 py-px text-[10px] font-semibold [&>svg]:size-2.5!"
         style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 4,
-          fontSize: 10,
-          fontWeight: 600,
-          padding: '1px 6px',
-          borderRadius: 5,
           background: 'rgba(74, 222, 128, 0.12)',
           color: '#4ade80',
           border: '1px solid rgba(74, 222, 128, 0.28)',
         }}
       >
         <ShieldCheck size={10} /> Office
-      </span>
+      </Badge>
     );
   }
   return (
-    <span
+    <Badge
+      className="h-auto gap-1 rounded-[5px] px-1.5 py-px text-[10px] font-semibold [&>svg]:size-2.5!"
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 4,
-        fontSize: 10,
-        fontWeight: 600,
-        padding: '1px 6px',
-        borderRadius: 5,
         background: 'rgba(251, 191, 36, 0.12)',
         color: '#fbbf24',
         border: '1px solid rgba(251, 191, 36, 0.28)',
       }}
     >
       <ShieldAlert size={10} /> Remote
-    </span>
+    </Badge>
   );
 }
 
@@ -441,11 +439,11 @@ export default function AttendanceClient({
       return [
         escapeCSV(log.user?.name || 'Team Member'),
         escapeCSV(log.user?.email || 'N/A'),
-        escapeCSV(new Date(log.clockIn).toLocaleString()),
+        escapeCSV(new Date(log.clockIn).toLocaleString('en-IN')),
         escapeCSV(log.clockInIp || '—'),
         escapeCSV(policyLabel(log.clockInPolicyAllowed)),
         escapeCSV(log.clockInReportedIp || '—'),
-        escapeCSV(new Date(log.clockOut).toLocaleString()),
+        escapeCSV(new Date(log.clockOut).toLocaleString('en-IN')),
         escapeCSV(log.clockOutIp || (log.autoClockedOut ? 'Auto' : '—')),
         escapeCSV(policyLabel(log.clockOutPolicyAllowed)),
         escapeCSV(log.clockOutReportedIp || '—'),
@@ -517,11 +515,12 @@ export default function AttendanceClient({
 
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               {policy.canManage && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="lg"
                   onClick={openPolicyModal}
-                  className="btn-ghost"
-                  style={{ padding: '9px 14px', display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13 }}
+                  className="gap-2"
                 >
                   <SlidersHorizontal size={14} />
                   Office IP Rules
@@ -530,46 +529,42 @@ export default function AttendanceClient({
                       {policy.allowedOfficeIps.length}
                     </span>
                   )}
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={() => loadAttendance(true)}
                 disabled={loading}
-                className="btn-ghost"
-                style={{ padding: '9px 14px', display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13 }}
+                className="gap-2"
               >
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                 Refresh
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
+                size="lg"
                 onClick={exportAttendanceCSV}
                 disabled={logs.length === 0}
-                className="btn-secondary"
-                style={{
-                  padding: '9px 16px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  opacity: logs.length === 0 ? 0.5 : 1,
-                }}
+                className="gap-2"
               >
                 <Download size={14} />
                 Export CSV
-              </button>
+              </Button>
             </div>
           </div>
 
           {/* Office Policy Summary Banner (when configured) */}
           {policy.allowedOfficeIps.length > 0 && (
-            <div
-              className="glass-panel"
+            <Card
+              className="glass-panel gap-0"
               style={{
                 padding: '12px 18px',
                 marginBottom: 20,
                 display: 'flex',
+                flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
@@ -584,7 +579,8 @@ export default function AttendanceClient({
                   <strong style={{ color: 'var(--text-primary)' }}>Office IP Policy:</strong>{' '}
                   {policy.allowedOfficeIps.join(', ')}
                 </span>
-                <span
+                <Badge
+                  className="h-auto rounded-md font-normal"
                   style={{
                     fontSize: 11,
                     padding: '2px 7px',
@@ -595,23 +591,25 @@ export default function AttendanceClient({
                   }}
                 >
                   {policy.strictEnforcement ? 'Strict Check-In Block' : 'Audit Mode (Tag Only)'}
-                </span>
+                </Badge>
               </div>
               {policy.canManage && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="xs"
                   onClick={openPolicyModal}
-                  style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}
+                  className="text-[var(--accent-primary)]"
                 >
                   Edit Rules
-                </button>
+                </Button>
               )}
-            </div>
+            </Card>
           )}
 
           {/* My Current Shift Control Card */}
-          <div
-            className="glass-panel tf-card-pad"
+          <Card
+            className="glass-panel tf-card-pad gap-0"
             style={{
               marginBottom: 28,
               borderColor: isClockedIn ? 'rgba(74, 222, 128, 0.35)' : 'var(--bg-border)',
@@ -623,7 +621,8 @@ export default function AttendanceClient({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 20 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '1 1 280px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                  <span
+                  <Badge
+                    className="h-auto"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -647,10 +646,11 @@ export default function AttendanceClient({
                       }}
                     />
                     {isClockedIn ? 'Currently Checked In' : 'Checked Out'}
-                  </span>
+                  </Badge>
 
                   {detectedIp && (
-                    <span
+                    <Badge
+                      className="h-auto font-normal"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -666,7 +666,7 @@ export default function AttendanceClient({
                     >
                       <Globe size={12} />
                       Your IP: {detectedIp}
-                    </span>
+                    </Badge>
                   )}
                 </div>
 
@@ -683,7 +683,7 @@ export default function AttendanceClient({
                   {user?.lastClockIn && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                       <LogIn size={13} color="#4ade80" />
-                      Last Check-In: <strong style={{ color: 'var(--text-primary)' }}>{new Date(user.lastClockIn).toLocaleString()}</strong>
+                      Last Check-In: <strong style={{ color: 'var(--text-primary)' }}>{new Date(user.lastClockIn).toLocaleString('en-IN')}</strong>
                       {user.lastClockInIp && (
                         <code style={{ fontFamily: 'DM Mono, monospace', color: '#38bdf8', background: 'rgba(56,189,248,0.1)', padding: '1px 6px', borderRadius: 5 }}>
                           {user.lastClockInIp}
@@ -694,7 +694,7 @@ export default function AttendanceClient({
                   {user?.lastClockOut && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                       <LogOut size={13} color="var(--text-muted)" />
-                      Last Check-Out: <strong style={{ color: 'var(--text-primary)' }}>{new Date(user.lastClockOut).toLocaleString()}</strong>
+                      Last Check-Out: <strong style={{ color: 'var(--text-primary)' }}>{new Date(user.lastClockOut).toLocaleString('en-IN')}</strong>
                       {user.lastClockOutIp && (
                         <code style={{ fontFamily: 'DM Mono, monospace', color: '#c084fc', background: 'rgba(192,132,252,0.1)', padding: '1px 6px', borderRadius: 5 }}>
                           {user.lastClockOutIp}
@@ -705,20 +705,13 @@ export default function AttendanceClient({
                 </div>
               </div>
 
-              <button
+              <Button
                 type="button"
+                variant={isClockedIn ? 'destructive' : 'default'}
                 onClick={handleClockToggle}
                 disabled={clockBusy}
-                className={isClockedIn ? 'btn-secondary' : 'btn-primary'}
+                className="h-auto gap-2.5 rounded-xl px-6 py-3 text-sm font-semibold"
                 style={{
-                  padding: '13px 26px',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  borderRadius: 12,
-                  cursor: clockBusy ? 'wait' : 'pointer',
                   background: isClockedIn
                     ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.12))'
                     : undefined,
@@ -740,13 +733,13 @@ export default function AttendanceClient({
                     ? 'Check Out Now'
                     : 'Check In Now'}
                 </span>
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
 
           {/* Metrics Row */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 18, marginBottom: 28 }}>
-            <div className="glass-panel" style={{ padding: 20 }}>
+            <Card className="glass-panel gap-0" style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>My Time Today</span>
                 <Timer size={16} color="#4ade80" />
@@ -754,9 +747,9 @@ export default function AttendanceClient({
               <div style={{ fontFamily: 'Fraunces, serif', fontSize: 30, color: 'var(--text-primary)' }}>
                 {formatDurationMinutes(stats.myTodayMins)}
               </div>
-            </div>
+            </Card>
 
-            <div className="glass-panel" style={{ padding: 20 }}>
+            <Card className="glass-panel gap-0" style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>Active Team Now</span>
                 <Users size={16} color="var(--accent-primary)" />
@@ -765,9 +758,9 @@ export default function AttendanceClient({
                 {stats.activeMembers}
                 <span style={{ fontSize: 15, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}> / {stats.totalTeam}</span>
               </div>
-            </div>
+            </Card>
 
-            <div className={`glass-panel tf-filter-stage ${filtering ? 'is-loading' : ''}`} style={{ padding: 20 }}>
+            <Card className={`glass-panel tf-filter-stage gap-0 ${filtering ? 'is-loading' : ''}`} style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>Matching Shifts</span>
                 <Calendar size={16} color="#38bdf8" />
@@ -775,9 +768,9 @@ export default function AttendanceClient({
               <div style={{ fontFamily: 'Fraunces, serif', fontSize: 30, color: 'var(--text-primary)' }}>
                 {stats.totalShifts}
               </div>
-            </div>
+            </Card>
 
-            <div className={`glass-panel tf-filter-stage ${filtering ? 'is-loading' : ''}`} style={{ padding: 20 }}>
+            <Card className={`glass-panel tf-filter-stage gap-0 ${filtering ? 'is-loading' : ''}`} style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>Filtered Hours</span>
                 <ShieldCheck size={16} color="var(--accent-secondary)" />
@@ -785,13 +778,13 @@ export default function AttendanceClient({
               <div style={{ fontFamily: 'Fraunces, serif', fontSize: 30, color: 'var(--text-primary)' }}>
                 {formatDurationMinutes(stats.totalMinutes)}
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* Live Team Presence Grid */}
           {teamAttendance.length > 0 && (
-            <div className="glass-panel tf-card-pad" style={{ marginBottom: 28 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
+            <Card className="glass-panel tf-card-pad gap-0" style={{ marginBottom: 28 }}>
+              <CardHeader className="flex items-center gap-2.5 px-0" style={{ marginBottom: 18 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Users size={16} color="var(--accent-primary)" />
                 </div>
@@ -803,14 +796,15 @@ export default function AttendanceClient({
                     Real-time check-in state and latest network IP across your workspaces
                   </p>
                 </div>
-              </div>
+              </CardHeader>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))', gap: 14 }}>
                 {teamAttendance.map((member) => {
                   const latestIp = member.isClockedIn ? member.lastClockInIp : (member.lastClockOutIp || member.lastClockInIp);
                   return (
-                    <div
+                    <Card
                       key={member._id}
+                      className="flex-row items-center ring-0"
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -822,13 +816,15 @@ export default function AttendanceClient({
                       }}
                     >
                       <div style={{ position: 'relative', flexShrink: 0 }}>
-                        <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, color: '#fff', fontWeight: 600, overflow: 'hidden' }}>
-                          {member.avatar ? (
-                            <img src={member.avatar} alt={member.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          ) : (
-                            member.name?.[0]?.toUpperCase() || 'U'
-                          )}
-                        </div>
+                        <Avatar className="size-10">
+                          {member.avatar && <AvatarImage src={member.avatar} alt={member.name} />}
+                          <AvatarFallback
+                            className="text-[15px] font-semibold text-white"
+                            style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                          >
+                            {member.name?.[0]?.toUpperCase() || 'U'}
+                          </AvatarFallback>
+                        </Avatar>
                         <span
                           style={{
                             position: 'absolute',
@@ -850,30 +846,30 @@ export default function AttendanceClient({
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                           {member.isClockedIn
-                            ? `In at ${member.lastClockIn ? new Date(member.lastClockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Unknown'}`
+                            ? `In at ${member.lastClockIn ? new Date(member.lastClockIn).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Unknown'}`
                             : member.lastClockOut
-                            ? `Out at ${new Date(member.lastClockOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                            ? `Out at ${new Date(member.lastClockOut).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
                             : 'Offline'}
                         </div>
                         {latestIp && (
                           <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontFamily: 'DM Mono, monospace', color: '#38bdf8', background: 'rgba(56, 189, 248, 0.08)', padding: '1px 6px', borderRadius: 5, border: '1px solid rgba(56, 189, 248, 0.2)' }}>
+                            <Badge className="h-auto font-normal [&>svg]:size-2.5!" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontFamily: 'DM Mono, monospace', color: '#38bdf8', background: 'rgba(56, 189, 248, 0.08)', padding: '1px 6px', borderRadius: 5, border: '1px solid rgba(56, 189, 248, 0.2)' }}>
                               <Globe size={10} /> {latestIp}
-                            </span>
+                            </Badge>
                             {renderPolicyPill(member.policyAllowed)}
                           </div>
                         )}
                       </div>
-                    </div>
+                    </Card>
                   );
                 })}
               </div>
-            </div>
+            </Card>
           )}
 
           {/* Attendance Logs History */}
-          <div className="glass-panel tf-card-pad">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 16 }}>
+          <Card className="glass-panel tf-card-pad gap-0">
+            <CardHeader className="flex flex-wrap items-center justify-between px-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Clock size={16} color="var(--accent-primary)" />
@@ -921,20 +917,20 @@ export default function AttendanceClient({
 
                 <div style={{ position: 'relative', flex: '1 1 180px', minWidth: 160, maxWidth: 260 }}>
                   <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-                  <input
+                  <Input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Filter by name or IP…"
                     aria-label="Filter attendance logs by name or IP"
-                    style={{ paddingLeft: 32, paddingTop: 7, paddingBottom: 7, fontSize: 12 }}
+                    className="pl-8 text-xs md:text-xs"
                   />
                 </div>
               </div>
-            </div>
+            </CardHeader>
 
             {/* Date-Range Filter Bar */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, padding: '10px 12px', marginBottom: 18, borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <Card className="flex-row ring-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, padding: '10px 12px', marginBottom: 18, borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Range:</span>
                 {([
@@ -943,57 +939,51 @@ export default function AttendanceClient({
                   { id: '7d', label: '7 Days' },
                   { id: '30d', label: '30 Days' },
                 ] as const).map((preset) => (
-                  <Link
+                  <Button
                     key={preset.id}
-                    href={getPresetHref(preset.id)}
-                    style={{
-                      textDecoration: 'none',
-                      padding: '4px 10px',
-                      borderRadius: 6,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      background: 'rgba(255,255,255,0.03)',
-                      color: 'var(--text-secondary)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                    }}
+                    variant="outline"
+                    size="xs"
+                    render={<Link href={getPresetHref(preset.id)} />}
+                    className="text-[var(--text-secondary)]"
                   >
                     {preset.label}
-                  </Link>
+                  </Button>
                 ))}
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+                <Label className="gap-1.5 text-xs font-normal text-[var(--text-secondary)]">
                   From
-                  <input
+                  <Input
                     type="date"
                     value={startDate}
                     onChange={(e) => updateAttendanceUrl({ startDate: e.target.value || null, page: null })}
-                    style={{ width: 'auto', padding: '5px 8px', fontSize: 12 }}
+                    className="h-7 w-auto px-2 text-xs md:text-xs"
                   />
-                </label>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+                </Label>
+                <Label className="gap-1.5 text-xs font-normal text-[var(--text-secondary)]">
                   To
-                  <input
+                  <Input
                     type="date"
                     value={endDate}
                     onChange={(e) => updateAttendanceUrl({ endDate: e.target.value || null, page: null })}
-                    style={{ width: 'auto', padding: '5px 8px', fontSize: 12 }}
+                    className="h-7 w-auto px-2 text-xs md:text-xs"
                   />
-                </label>
+                </Label>
                 {(startDate || endDate) && (
-                  <Link
-                    href={getPresetHref('all')}
-                    style={{ textDecoration: 'none', color: 'var(--accent-primary)', fontSize: 12, cursor: 'pointer', padding: '4px 6px' }}
+                  <Button
+                    variant="link"
+                    size="xs"
+                    render={<Link href={getPresetHref('all')} />}
+                    className="text-[var(--accent-primary)]"
                   >
                     Clear
-                  </Link>
+                  </Button>
                 )}
               </div>
-            </div>
+            </Card>
 
+            <CardContent className="px-0">
             <SmoothFilterContainer filterKey={filterKey} loading={filtering}>
               {logs.length === 0 ? (
                 <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
@@ -1003,49 +993,51 @@ export default function AttendanceClient({
               ) : (
                 <>
                   <div className="tf-scroll-x">
-                  <table style={{ width: '100%', minWidth: 880, borderCollapse: 'collapse', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', color: 'var(--text-secondary)', textAlign: 'left' }}>
-                        <th style={{ padding: '12px 14px', fontWeight: 500 }}>Team Member</th>
-                        <th style={{ padding: '12px 14px', fontWeight: 500 }}>Check In</th>
-                        <th style={{ padding: '12px 14px', fontWeight: 500 }}>Check-In IP</th>
-                        <th style={{ padding: '12px 14px', fontWeight: 500 }}>Check Out</th>
-                        <th style={{ padding: '12px 14px', fontWeight: 500 }}>Check-Out IP</th>
-                        <th style={{ padding: '12px 14px', fontWeight: 500 }}>Duration</th>
-                        <th style={{ padding: '12px 14px', fontWeight: 500, textAlign: 'right' }}>Type</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table className="min-w-[880px] text-[13px]" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                    <TableHeader>
+                      <TableRow className="border-white/[0.06] text-[var(--text-secondary)] hover:bg-transparent">
+                        <TableHead className="h-auto px-3.5 py-3 text-[var(--text-secondary)]">Team Member</TableHead>
+                        <TableHead className="h-auto px-3.5 py-3 text-[var(--text-secondary)]">Check In</TableHead>
+                        <TableHead className="h-auto px-3.5 py-3 text-[var(--text-secondary)]">Check-In IP</TableHead>
+                        <TableHead className="h-auto px-3.5 py-3 text-[var(--text-secondary)]">Check Out</TableHead>
+                        <TableHead className="h-auto px-3.5 py-3 text-[var(--text-secondary)]">Check-Out IP</TableHead>
+                        <TableHead className="h-auto px-3.5 py-3 text-[var(--text-secondary)]">Duration</TableHead>
+                        <TableHead className="h-auto px-3.5 py-3 text-[var(--text-secondary)]" style={{ textAlign: 'right' }}>Type</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {logs.map((log) => {
                         const userName = log.user?.name || 'Team Member';
                         const userInitial = userName[0]?.toUpperCase() || 'U';
                         return (
-                          <tr key={log._id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                            <td style={{ padding: '12px 14px' }}>
+                          <TableRow key={log._id} className="border-white/[0.03]">
+                            <TableCell className="px-3.5 py-3">
                               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600, flexShrink: 0, overflow: 'hidden' }}>
-                                  {log.user?.avatar ? (
-                                    <img src={log.user.avatar} alt={userName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                  ) : (
-                                    userInitial
-                                  )}
-                                </div>
+                                <Avatar className="size-8">
+                                  {log.user?.avatar && <AvatarImage src={log.user.avatar} alt={userName} />}
+                                  <AvatarFallback
+                                    className="text-xs font-semibold text-white"
+                                    style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                                  >
+                                    {userInitial}
+                                  </AvatarFallback>
+                                </Avatar>
                                 <div>
                                   <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{userName}</div>
                                   {log.user?.email && <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{log.user.email}</div>}
                                 </div>
                               </div>
-                            </td>
-                            <td style={{ padding: '12px 14px', color: 'var(--text-secondary)', fontSize: 12 }}>
-                              {new Date(log.clockIn).toLocaleString()}
-                            </td>
-                            <td style={{ padding: '12px 14px' }}>
+                            </TableCell>
+                            <TableCell className="px-3.5 py-3" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                              {new Date(log.clockIn).toLocaleString('en-IN')}
+                            </TableCell>
+                            <TableCell className="px-3.5 py-3">
                               {log.clockInIp ? (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                                    <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#38bdf8', background: 'rgba(56,189,248,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.2)' }}>
+                                    <Badge className="h-auto font-normal" style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#38bdf8', background: 'rgba(56,189,248,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.2)' }}>
                                       {log.clockInIp}
-                                    </span>
+                                    </Badge>
                                     {renderPolicyPill(log.clockInPolicyAllowed)}
                                   </div>
                                   {log.clockInReportedIp && log.clockInReportedIp !== log.clockInIp && (
@@ -1057,17 +1049,17 @@ export default function AttendanceClient({
                               ) : (
                                 <span style={{ color: 'var(--text-muted)' }}>—</span>
                               )}
-                            </td>
-                            <td style={{ padding: '12px 14px', color: 'var(--text-secondary)', fontSize: 12 }}>
-                              {new Date(log.clockOut).toLocaleString()}
-                            </td>
-                            <td style={{ padding: '12px 14px' }}>
+                            </TableCell>
+                            <TableCell className="px-3.5 py-3" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                              {new Date(log.clockOut).toLocaleString('en-IN')}
+                            </TableCell>
+                            <TableCell className="px-3.5 py-3">
                               {log.clockOutIp ? (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                                    <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#c084fc', background: 'rgba(192,132,252,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(192,132,252,0.2)' }}>
+                                    <Badge className="h-auto font-normal" style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: '#c084fc', background: 'rgba(192,132,252,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(192,132,252,0.2)' }}>
                                       {log.clockOutIp}
-                                    </span>
+                                    </Badge>
                                     {renderPolicyPill(log.clockOutPolicyAllowed)}
                                   </div>
                                   {log.clockOutReportedIp && log.clockOutReportedIp !== log.clockOutIp && (
@@ -1079,86 +1071,82 @@ export default function AttendanceClient({
                               ) : (
                                 <span style={{ color: 'var(--text-muted)' }}>—</span>
                               )}
-                            </td>
-                            <td style={{ padding: '12px 14px', color: 'var(--text-primary)', fontWeight: 600 }}>
+                            </TableCell>
+                            <TableCell className="px-3.5 py-3" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                               {formatDurationMinutes(log.durationMinutes ?? 0)}
-                            </td>
-                            <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                            </TableCell>
+                            <TableCell className="px-3.5 py-3" style={{ textAlign: 'right' }}>
                               {log.autoClockedOut ? (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 500, background: 'rgba(251, 191, 36, 0.1)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.2)' }}>
+                                <Badge className="h-auto" style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 500, background: 'rgba(251, 191, 36, 0.1)', color: '#fbbf24', border: '1px solid rgba(251, 191, 36, 0.2)' }}>
                                   Auto (14h cap)
-                                </span>
+                                </Badge>
                               ) : (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 500, background: 'rgba(74, 222, 128, 0.1)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.2)' }}>
+                                <Badge className="h-auto" style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 500, background: 'rgba(74, 222, 128, 0.1)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.2)' }}>
                                   Standard
-                                </span>
+                                </Badge>
                               )}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
 
                 {/* Pagination Bar */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginTop: 18, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <Separator className="bg-white/[0.06]" style={{ marginTop: 18 }} />
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, paddingTop: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: 'var(--text-muted)' }}>
                     <span>
                       Page <strong style={{ color: 'var(--text-primary)' }}>{pagination.page}</strong> of{' '}
                       <strong style={{ color: 'var(--text-primary)' }}>{pagination.totalPages}</strong> ({pagination.total} shifts)
                     </span>
-                    <select
+                    <NativeSelect
+                      size="sm"
                       aria-label="Rows per page"
                       value={limit}
                       onChange={(e) => updateAttendanceUrl({ limit: Number(e.target.value), page: null })}
-                      style={{ width: 'auto', padding: '4px 8px', fontSize: 12 }}
                     >
-                      <option value={10}>10 / page</option>
-                      <option value={25}>25 / page</option>
-                      <option value={50}>50 / page</option>
-                    </select>
+                      <NativeSelectOption value={10}>10 / page</NativeSelectOption>
+                      <NativeSelectOption value={25}>25 / page</NativeSelectOption>
+                      <NativeSelectOption value={50}>50 / page</NativeSelectOption>
+                    </NativeSelect>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {pagination.page <= 1 ? (
-                      <span
-                        className="btn-ghost"
-                        style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4, opacity: 0.4, pointerEvents: 'none' }}
-                      >
+                      <Button variant="outline" size="sm" disabled>
                         <ChevronLeft size={14} /> Previous
-                      </span>
+                      </Button>
                     ) : (
-                      <Link
-                        href={buildUrlWithParams('/attendance', searchParams?.toString() || '', { page: pagination.page - 1 })}
-                        className="btn-ghost"
-                        style={{ textDecoration: 'none', padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        render={<Link href={buildUrlWithParams('/attendance', searchParams?.toString() || '', { page: pagination.page - 1 })} />}
                       >
                         <ChevronLeft size={14} /> Previous
-                      </Link>
+                      </Button>
                     )}
                     {pagination.page >= pagination.totalPages ? (
-                      <span
-                        className="btn-ghost"
-                        style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4, opacity: 0.4, pointerEvents: 'none' }}
-                      >
+                      <Button variant="outline" size="sm" disabled>
                         Next <ChevronRight size={14} />
-                      </span>
+                      </Button>
                     ) : (
-                      <Link
-                        href={buildUrlWithParams('/attendance', searchParams?.toString() || '', { page: pagination.page + 1 })}
-                        className="btn-ghost"
-                        style={{ textDecoration: 'none', padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        render={<Link href={buildUrlWithParams('/attendance', searchParams?.toString() || '', { page: pagination.page + 1 })} />}
                       >
                         Next <ChevronRight size={14} />
-                      </Link>
+                      </Button>
                     )}
                   </div>
                 </div>
                 </>
               )}
             </SmoothFilterContainer>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </main>
 
@@ -1174,7 +1162,7 @@ export default function AttendanceClient({
             </p>
 
             <div style={{ display: 'flex', gap: 8 }}>
-              <input
+              <Input
                 type="text"
                 data-autofocus
                 value={newRuleInput}
@@ -1186,29 +1174,20 @@ export default function AttendanceClient({
                     addRule();
                   }
                 }}
-                style={{ flex: 1, fontSize: 13, fontFamily: 'DM Mono, monospace' }}
+                className="flex-1"
+                style={{ fontFamily: 'DM Mono, monospace' }}
               />
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => addRule()}
-                style={{ padding: '8px 14px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}
-              >
+              <Button type="button" variant="secondary" onClick={() => addRule()}>
                 <Plus size={14} /> Add
-              </button>
+              </Button>
             </div>
 
             {detectedIp && !draftRules.includes(detectedIp) && (
               <div>
-                <button
-                  type="button"
-                  onClick={() => addRule(detectedIp)}
-                  className="btn-ghost"
-                  style={{ fontSize: 12, padding: '5px 10px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
+                <Button type="button" variant="outline" size="sm" onClick={() => addRule(detectedIp)}>
                   <Globe size={12} color="#38bdf8" />
                   Add my current IP ({detectedIp})
-                </button>
+                </Button>
               </div>
             )}
 
@@ -1219,8 +1198,9 @@ export default function AttendanceClient({
                 </div>
               ) : (
                 draftRules.map((rule) => (
-                  <div
+                  <Card
                     key={rule}
+                    className="flex-row ring-0"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -1232,36 +1212,28 @@ export default function AttendanceClient({
                     }}
                   >
                     <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: '#38bdf8' }}>{rule}</span>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       onClick={() => setDraftRules((prev) => prev.filter((r) => r !== rule))}
                       aria-label={`Remove IP rule ${rule}`}
-                      style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', display: 'inline-flex', padding: 4 }}
+                      className="text-red-400 hover:text-red-400"
                     >
                       <Trash2 size={14} />
-                    </button>
-                  </div>
+                    </Button>
+                  </Card>
                 ))
               )}
             </div>
 
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 10,
-                padding: '10px 12px',
-                borderRadius: 10,
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.06)',
-                cursor: 'pointer',
-              }}
+            <Label
+              className="cursor-pointer items-start gap-2.5 rounded-[10px] border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 font-normal leading-normal"
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={draftStrict}
-                onChange={(e) => setDraftStrict(e.target.checked)}
-                style={{ width: 'auto', marginTop: 2 }}
+                onCheckedChange={(checked) => setDraftStrict(checked)}
+                className="mt-0.5"
               />
               <div>
                 <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>
@@ -1271,15 +1243,15 @@ export default function AttendanceClient({
                   Block check-ins from non-office IPs when rules are configured (Super Admins remain exempt). Leave unchecked to tag Remote vs Office only.
                 </div>
               </div>
-            </label>
+            </Label>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
-              <button type="button" className="btn-ghost" onClick={() => setPolicyModalOpen(false)} style={{ padding: '8px 16px', fontSize: 13 }}>
+              <Button type="button" variant="outline" onClick={() => setPolicyModalOpen(false)}>
                 Cancel
-              </button>
-              <button type="submit" disabled={savingPolicy} className="btn-primary" style={{ padding: '8px 18px', fontSize: 13 }}>
+              </Button>
+              <Button type="submit" disabled={savingPolicy}>
                 {savingPolicy ? 'Saving…' : 'Save Rules'}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>

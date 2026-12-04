@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { Task, TaskStatus, ChecklistItem } from '@/lib/api';
 import TaskCard from './TaskCard';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 export interface KanbanColumnProps {
   col: { key: TaskStatus; label: string; color: string };
@@ -33,8 +35,8 @@ export default function KanbanColumn({
   const [isOver, setIsOver] = useState(false);
 
   return (
-    <div
-      className="kanban-column"
+    <Card
+      className="kanban-column gap-0 overflow-visible py-0 ring-0"
       onDragOver={(e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
@@ -71,7 +73,9 @@ export default function KanbanColumn({
         <span style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-primary)' }}>
           {col.label}
         </span>
-        <span
+        <Badge
+          variant="outline"
+          className="border-transparent"
           style={{
             fontSize: 12,
             fontFamily: 'Outfit, sans-serif',
@@ -85,7 +89,7 @@ export default function KanbanColumn({
           }}
         >
           {count}
-        </span>
+        </Badge>
       </div>
 
       {/* Task Cards list */}
@@ -125,6 +129,6 @@ export default function KanbanColumn({
           </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

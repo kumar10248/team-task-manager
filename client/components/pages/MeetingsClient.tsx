@@ -19,6 +19,21 @@ import Sidebar from '@/components/Sidebar';
 import ConfirmModal from '@/components/ConfirmModal';
 import MeetingCard from '@/components/meetings/MeetingCard';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import {
   Video,
   Plus,
@@ -163,7 +178,7 @@ export default function MeetingsClient({
       const end = new Date(start.getTime() + 45 * 60000);
       const meetLink = generateTaskForgeRoomUrl('instant-meeting');
       const res = await meetingsApi.create({
-        title: `Quick Sync (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`,
+        title: `Quick Sync (${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})`,
         startTime: start.toISOString(),
         endTime: end.toISOString(),
         meetLink,
@@ -246,7 +261,7 @@ export default function MeetingsClient({
       <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-canvas)' }}>
         <Sidebar />
         <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px' }}>
-          <div className="glass-panel" style={{ height: 260, animation: 'pulse 1.5s infinite', opacity: 0.5 }} />
+          <Card className="glass-panel" style={{ height: 260, animation: 'pulse 1.5s infinite', opacity: 0.5 }} />
         </main>
       </div>
     );
@@ -269,7 +284,8 @@ export default function MeetingsClient({
           }}
         >
           <div>
-            <div
+            <Badge
+              className="h-auto"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -287,7 +303,7 @@ export default function MeetingsClient({
             >
               <Video size={13} />
               COLLABORATION & SYNC
-            </div>
+            </Badge>
             <h1
               style={{
                 fontFamily: 'Fraunces, serif',
@@ -312,334 +328,151 @@ export default function MeetingsClient({
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button
-              onClick={handleInstantMeeting}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '11px 18px',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                borderRadius: 10,
-                color: 'var(--text-primary)',
-                fontFamily: 'Outfit, sans-serif',
-                fontSize: 14,
-                fontWeight: 500,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
-              }}
-            >
-              <Sparkles size={16} color="#fbbf24" />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="outline" onClick={handleInstantMeeting} className="gap-2">
+              <Sparkles className="w-4 h-4 text-amber-400" />
               Instant Meet
-            </button>
+            </Button>
 
-            <button
-              onClick={() => setShowScheduleModal(true)}
-              className="btn-primary"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '11px 22px',
-                fontSize: 14,
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
-            >
-              <Plus size={16} />
+            <Button onClick={() => setShowScheduleModal(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
               Schedule Meeting
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* ── Live / Upcoming Hero Banner ── */}
         {activeHeroMeeting && (
-          <div
-            style={{
-              marginBottom: 32,
-              padding: '24px 28px',
-              borderRadius: 16,
-              background:
-                'linear-gradient(135deg, rgba(34, 197, 94, 0.12) 0%, rgba(129, 140, 248, 0.08) 100%)',
-              border: '1px solid rgba(34, 197, 94, 0.3)',
-              boxShadow: '0 10px 40px -10px rgba(34, 197, 94, 0.15)',
-              position: 'relative',
-              overflow: 'hidden',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 20,
-            }}
-          >
-            <div
-              style={{
-                position: 'absolute',
-                top: -40,
-                right: -40,
-                width: 140,
-                height: 140,
-                background: '#22c55e',
-                filter: 'blur(70px)',
-                opacity: 0.15,
-                borderRadius: '50%',
-                pointerEvents: 'none',
-              }}
-            />
+          <Card className="relative mb-8 overflow-hidden border-emerald-500/35 bg-gradient-to-br from-emerald-500/15 to-indigo-500/10 p-6 shadow-lg">
+            <div className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-emerald-500 opacity-15 blur-3xl" />
 
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '3px 10px',
-                    borderRadius: 12,
-                    background: '#22c55e20',
-                    border: '1px solid #22c55e50',
-                    color: '#4ade80',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    letterSpacing: '0.06em',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  <Radio size={12} className="animate-pulse" />
-                  {activeHeroMeeting.status === 'ongoing' ? 'Meeting Live Now' : 'Starts In <15 Mins'}
-                </span>
-                {activeHeroMeeting.project && (
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      fontSize: 12,
-                      color: 'var(--text-secondary)',
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        background: activeHeroMeeting.project.color || 'var(--accent-primary)',
-                      }}
-                    />
-                    {activeHeroMeeting.project.name}
-                  </span>
-                )}
-              </div>
-
-              <h2
-                style={{
-                  fontFamily: 'Fraunces, serif',
-                  fontSize: 22,
-                  fontWeight: 500,
-                  color: 'var(--text-primary)',
-                  margin: '0 0 6px 0',
-                }}
-              >
-                {activeHeroMeeting.title}
-              </h2>
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  color: 'var(--text-muted)',
-                  fontSize: 13,
-                  fontFamily: 'Outfit, sans-serif',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Clock size={14} />
-                  <span>
-                    {new Date(activeHeroMeeting.startTime).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}{' '}
-                    –{' '}
-                    {new Date(activeHeroMeeting.endTime).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                </div>
-                <span>•</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {activeHeroMeeting.participants && activeHeroMeeting.participants.length > 0 ? (
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      {activeHeroMeeting.participants.slice(0, 3).map((p, idx) => (
-                        <div
-                          key={p._id || idx}
-                          title={p.name}
-                          style={{
-                            width: 20,
-                            height: 20,
-                            borderRadius: '50%',
-                            background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                            color: '#fff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: 9,
-                            fontWeight: 600,
-                            marginLeft: idx > 0 ? -6 : 0,
-                            border: '1.5px solid #0f111a',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {p.avatar ? (
-                            <img src={p.avatar} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          ) : (
-                            p.name?.[0]?.toUpperCase()
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <Users size={14} />
+            <div className="flex flex-wrap items-center justify-between gap-5">
+              <div>
+                <div className="mb-2 flex items-center gap-2.5">
+                  <Badge className="gap-1.5 border-emerald-500/40 bg-emerald-500/20 text-emerald-300 uppercase tracking-wider text-[11px]">
+                    <Radio className="w-3 h-3 animate-pulse" />
+                    {activeHeroMeeting.status === 'ongoing' ? 'Meeting Live Now' : 'Starts In <15 Mins'}
+                  </Badge>
+                  {activeHeroMeeting.project && (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: activeHeroMeeting.project.color || 'var(--accent-primary)' }}
+                      />
+                      {activeHeroMeeting.project.name}
+                    </span>
                   )}
-                  <span>{activeHeroMeeting.participants?.length || 1} participant(s)</span>
+                </div>
+
+                <h2 className="mb-1.5 font-serif text-2xl font-medium text-foreground">
+                  {activeHeroMeeting.title}
+                </h2>
+
+                <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>
+                      {new Date(activeHeroMeeting.startTime).toLocaleTimeString('en-IN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}{' '}
+                      –{' '}
+                      {new Date(activeHeroMeeting.endTime).toLocaleTimeString('en-IN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  <span>•</span>
+                  <div className="flex items-center gap-1.5">
+                    {activeHeroMeeting.participants && activeHeroMeeting.participants.length > 0 ? (
+                      <div className="flex items-center -space-x-1.5">
+                        {activeHeroMeeting.participants.slice(0, 3).map((p, idx) => (
+                          <Avatar key={p._id || idx} title={p.name} className="h-5 w-5 border border-background">
+                            {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
+                            <AvatarFallback className="text-[9px] bg-indigo-500/30 text-indigo-100">
+                              {p.name?.[0]?.toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                        ))}
+                      </div>
+                    ) : (
+                      <Users className="w-3.5 h-3.5" />
+                    )}
+                    <span>{activeHeroMeeting.participants?.length || 1} participant(s)</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <button
-                onClick={() => setViewingMeeting(activeHeroMeeting)}
-                style={{
-                  padding: '10px 18px',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 10,
-                  color: 'var(--text-primary)',
-                  fontFamily: 'Outfit, sans-serif',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                }}
-              >
-                Open Agenda
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline" onClick={() => setViewingMeeting(activeHeroMeeting)}>
+                  Open Agenda
+                </Button>
 
-              <a
-                href={getPersonalizedMeetLink(activeHeroMeeting.meetLink, user?.name, user?.avatar)}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '11px 24px',
-                  background: 'linear-gradient(135deg, #22c55e, #16a34a)',
-                  color: '#fff',
-                  borderRadius: 10,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  fontFamily: 'Outfit, sans-serif',
-                  textDecoration: 'none',
-                  boxShadow: '0 4px 20px rgba(34, 197, 94, 0.4)',
-                  transition: 'all 0.2s',
-                }}
-              >
-                <Video size={16} />
-                Join Video Call Now
-                <ExternalLink size={14} />
-              </a>
+                <Button
+                  render={
+                    <a
+                      href={getPersonalizedMeetLink(activeHeroMeeting.meetLink, user?.name, user?.avatar)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                  className="gap-2 bg-emerald-600 text-white hover:bg-emerald-500 shadow-lg shadow-emerald-500/25"
+                >
+                  <Video className="w-4 h-4" />
+                  Join Video Call Now
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Button>
+              </div>
             </div>
-          </div>
+          </Card>
         )}
 
         {/* ── Tabs & Filter Controls ── */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 28,
-            flexWrap: 'wrap',
-            gap: 16,
-            borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-            paddingBottom: 16,
-          }}
-        >
-          <div style={{ display: 'flex', gap: 8 }}>
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-4">
+          <div className="flex flex-wrap gap-2">
             {(
               [
                 { id: 'upcoming', label: 'Upcoming' },
                 { id: 'past', label: 'Past & Done' },
                 { id: 'all', label: 'All Syncs' },
               ] as const
-            ).map((t) => (
-              <Link
-                key={t.id}
-                href={buildUrlWithParams('/meetings', searchParams?.toString() || '', {
-                  scope: t.id === 'upcoming' ? null : t.id,
-                })}
-                style={{
-                  textDecoration: 'none',
-                  background: scope === t.id ? 'rgba(255,255,255,0.08)' : 'transparent',
-                  border:
-                    scope === t.id
-                      ? '1px solid rgba(255,255,255,0.12)'
-                      : '1px solid transparent',
-                  borderRadius: 8,
-                  padding: '8px 16px',
-                  color: scope === t.id ? 'var(--text-primary)' : 'var(--text-muted)',
-                  fontFamily: 'Outfit, sans-serif',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                }}
-              >
-                {t.label}
-              </Link>
-            ))}
+            ).map((t) => {
+              const active = scope === t.id;
+              return (
+                <Button
+                  key={t.id}
+                  variant={active ? 'secondary' : 'ghost'}
+                  size="sm"
+                  render={
+                    <Link
+                      href={buildUrlWithParams('/meetings', searchParams?.toString() || '', {
+                        scope: t.id === 'upcoming' ? null : t.id,
+                      })}
+                    />
+                  }
+                  className={active ? 'border border-border bg-muted/70 text-foreground' : 'text-muted-foreground'}
+                >
+                  {t.label}
+                </Button>
+              );
+            })}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <Search
-                size={14}
-                color="var(--text-muted)"
-                style={{ position: 'absolute', left: 12, pointerEvents: 'none' }}
-              />
-              <input
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 pointer-events-none" />
+              <Input
                 type="text"
                 placeholder="Search meetings…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  padding: '8px 14px 8px 34px',
-                  background: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid rgba(255, 255, 255, 0.06)',
-                  borderRadius: 8,
-                  color: 'var(--text-primary)',
-                  fontSize: 13,
-                  fontFamily: 'Outfit, sans-serif',
-                  width: 200,
-                  outline: 'none',
-                }}
+                className="pl-8 w-52 h-9 text-sm"
               />
             </div>
 
-            <select
+            <NativeSelect
+              size="sm"
               value={selectedProjectId}
               onChange={(e) => {
                 const nextPid = e.target.value;
@@ -650,102 +483,49 @@ export default function MeetingsClient({
                   })
                 );
               }}
-              style={{
-                padding: '8px 12px',
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
-                borderRadius: 8,
-                color: 'var(--text-primary)',
-                fontSize: 13,
-                fontFamily: 'Outfit, sans-serif',
-                cursor: 'pointer',
-                outline: 'none',
-              }}
+              className="w-44 h-9"
             >
-              <option value="all">All Projects</option>
+              <NativeSelectOption value="all">All Projects</NativeSelectOption>
               {projects.map((p) => (
-                <option key={p._id} value={p._id}>
+                <NativeSelectOption key={p._id} value={p._id}>
                   {p.name}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         </div>
 
         {/* ── Meeting Cards Grid ── */}
         <SmoothFilterContainer filterKey={`${scope}|${selectedProjectId}|${urlSearch}`} loading={filtering}>
           {loading ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 20 }}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="glass-panel"
-                  style={{ height: 210, opacity: 0.5, animation: 'pulse 1.5s infinite' }}
-                />
+                <Skeleton key={i} className="h-[210px] rounded-xl" />
               ))}
             </div>
           ) : filteredMeetings.length === 0 ? (
-            <div
-              style={{
-                padding: '64px 20px',
-                textAlign: 'center',
-                background: 'rgba(255, 255, 255, 0.01)',
-                border: '1px dashed rgba(255, 255, 255, 0.08)',
-                borderRadius: 16,
-              }}
-            >
-              <div
-                style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: '50%',
-                  background: 'rgba(129, 140, 248, 0.1)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 16px',
-                }}
-              >
-                <Video size={24} color="var(--accent-primary)" />
-              </div>
-              <h3
-                style={{
-                  fontFamily: 'Fraunces, serif',
-                  fontSize: 20,
-                  fontWeight: 500,
-                  color: 'var(--text-primary)',
-                  marginBottom: 8,
-                }}
-              >
-                No {scope === 'upcoming' ? 'upcoming' : ''} meetings found
-              </h3>
-              <p
-                style={{
-                  color: 'var(--text-secondary)',
-                  fontSize: 14,
-                  fontFamily: 'Outfit, sans-serif',
-                  maxWidth: 400,
-                  margin: '0 auto 24px',
-                }}
-              >
-                Get your team together for a sprint review, daily standup, or design discussion.
-              </p>
-              <button
-                onClick={() => setShowScheduleModal(true)}
-                className="btn-primary"
-                style={{ padding: '10px 22px', fontSize: 13 }}
-              >
-                Schedule First Meeting
-              </button>
-            </div>
+            <Card className="p-8 border-dashed bg-card/40">
+              <Empty className="py-10 border-0">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Video className="w-6 h-6 text-indigo-400" />
+                  </EmptyMedia>
+                  <EmptyTitle className="font-serif text-xl font-normal">
+                    No {scope === 'upcoming' ? 'upcoming' : ''} meetings found
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    Get your team together for a sprint review, daily standup, or design discussion.
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button onClick={() => setShowScheduleModal(true)} className="gap-2">
+                    <Plus className="w-4 h-4" /> Schedule First Meeting
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            </Card>
           ) : (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
-                gap: 20,
-              }}
-            >
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredMeetings.map((m) => (
                 <MeetingCard
                   key={m._id}

@@ -15,6 +15,16 @@ import { useToast } from '@/components/Toast';
 import Modal from '@/components/Model';
 import ConfirmModal from '@/components/ConfirmModal';
 import AdminPageHeader from '@/components/super-admin/AdminPageHeader';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import {
   Clock,
   Users,
@@ -250,7 +260,7 @@ export default function AdminAttendanceClient({
   const policy = data?.policy;
 
   return (
-    <div style={{ maxWidth: 1360, margin: '0 auto' }}>
+    <div className="mx-auto max-w-[1360px]">
       <AdminPageHeader
         section="User Attendance"
         title="Platform Attendance & Shift Audit"
@@ -259,516 +269,445 @@ export default function AdminAttendanceClient({
         refreshing={loading}
         actions={
           <>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="lg"
               onClick={openPolicyModal}
-              className="btn-ghost"
-              style={{
-                padding: '9px 14px',
-                fontSize: 13,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-                borderColor: policy?.strictEnforcement ? 'rgba(74, 222, 128, 0.35)' : undefined,
-                color: policy?.strictEnforcement ? '#4ade80' : undefined,
-              }}
+              className={
+                policy?.strictEnforcement
+                  ? 'border-emerald-400/35 bg-emerald-400/10 text-emerald-400'
+                  : undefined
+              }
             >
-              <Shield size={14} />
+              <Shield className="size-3.5" />
               Office IP Policy ({policy?.allowedOfficeIps?.length || 0})
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
+              size="lg"
               onClick={exportAttendanceCSV}
               disabled={logs.length === 0}
-              className="btn-secondary"
-              style={{
-                padding: '9px 14px',
-                fontSize: 13,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-                opacity: logs.length === 0 ? 0.5 : 1,
-              }}
             >
-              <Download size={14} /> Export CSV
-            </button>
+              <Download className="size-3.5" /> Export CSV
+            </Button>
           </>
         }
       />
 
       {/* Summary KPIs */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <div className="glass-panel" style={{ padding: '18px 20px', borderRadius: 16 }}>
-          <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-            Currently Clocked In
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#4ade80', marginTop: 6 }}>
-            {summary?.currentlyClockedInCount ?? 0}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-            Active shifts across {usersDirectory.length} users
-          </div>
-        </div>
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+          <CardContent className="p-4.5">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Currently Clocked In</div>
+            <div className="mt-1.5 text-[26px] font-bold text-emerald-400">
+              {summary?.currentlyClockedInCount ?? 0}
+            </div>
+            <div className="mt-1 text-xs text-muted-foreground">Active shifts across {usersDirectory.length} users</div>
+          </CardContent>
+        </Card>
 
-        <div className="glass-panel" style={{ padding: '18px 20px', borderRadius: 16 }}>
-          <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-            Filtered Shifts
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--text-primary)', marginTop: 6 }}>
-            {(summary?.totalLogs ?? 0).toLocaleString('en-IN')}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-            Matching completed records
-          </div>
-        </div>
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+          <CardContent className="p-4.5">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Filtered Shifts</div>
+            <div className="mt-1.5 text-[26px] font-bold text-foreground">
+              {(summary?.totalLogs ?? 0).toLocaleString('en-IN')}
+            </div>
+            <div className="mt-1 text-xs text-muted-foreground">Matching completed records</div>
+          </CardContent>
+        </Card>
 
-        <div className="glass-panel" style={{ padding: '18px 20px', borderRadius: 16 }}>
-          <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-            Total Logged Hours
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#38bdf8', marginTop: 6 }}>
-            {formatHoursMinutes(summary?.totalMinutes)}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-            Cumulative filtered duration
-          </div>
-        </div>
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+          <CardContent className="p-4.5">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Total Logged Hours</div>
+            <div className="mt-1.5 text-[26px] font-bold text-sky-400">
+              {formatHoursMinutes(summary?.totalMinutes)}
+            </div>
+            <div className="mt-1 text-xs text-muted-foreground">Cumulative filtered duration</div>
+          </CardContent>
+        </Card>
 
-        <div className="glass-panel" style={{ padding: '18px 20px', borderRadius: 16 }}>
-          <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-            Auto 14h Clock-Outs
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#fbbf24', marginTop: 6 }}>
-            {summary?.autoClockOutCount ?? 0}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-            Shifts capped automatically at 14h
-          </div>
-        </div>
+        <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+          <CardContent className="p-4.5">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Auto 14h Clock-Outs</div>
+            <div className="mt-1.5 text-[26px] font-bold text-amber-400">
+              {summary?.autoClockOutCount ?? 0}
+            </div>
+            <div className="mt-1 text-xs text-muted-foreground">Shifts capped automatically at 14h</div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Live User Shift Status Board */}
-      <div className="glass-panel tf-card-pad" style={{ borderRadius: 18, marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-          <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Users size={18} color="#2dd4bf" /> Live User Status ({liveUsers.length})
-          </h2>
-          {selectedUserId && (
-            <button type="button" onClick={resetFilters} className="btn-ghost" style={{ padding: '5px 10px', fontSize: 11.5 }}>
-              Show All Users
-            </button>
+      <Card className="mb-6 border-border/80 bg-card/60 backdrop-blur-xl">
+        <CardContent className="tf-card-pad">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+            <h2 className="flex items-center gap-2 font-display text-lg text-foreground">
+              <Users size={18} color="#2dd4bf" /> Live User Status ({liveUsers.length})
+            </h2>
+            {selectedUserId && (
+              <Button type="button" variant="outline" size="xs" onClick={resetFilters}>
+                Show All Users
+              </Button>
+            )}
+          </div>
+
+          {liveUsers.length === 0 ? (
+            <Empty className="py-6">
+              <EmptyHeader>
+                <EmptyTitle>No Matching Accounts</EmptyTitle>
+                <EmptyDescription>No user accounts match the current filter.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="grid max-h-[340px] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+              {liveUsers.map((u) => {
+                const activeIp = u.isClockedIn ? u.lastClockInIp : u.lastClockOutIp;
+                const isSelected = selectedUserId === u._id;
+                return (
+                  <Card
+                    key={u._id}
+                    className={`rounded-xl transition-colors ${
+                      isSelected
+                        ? 'border-teal-400/40 bg-teal-400/10'
+                        : u.isClockedIn
+                        ? 'border-emerald-400/25 bg-white/[0.025]'
+                        : 'border-white/5 bg-white/[0.025]'
+                    }`}
+                  >
+                    <CardContent className="flex h-full flex-col gap-2.5 p-3.5">
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Avatar className="size-8.5">
+                            {u.avatar && <AvatarImage src={u.avatar} alt={u.name} />}
+                            <AvatarFallback
+                              className="text-xs font-semibold text-white"
+                              style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                            >
+                              {u.name?.[0]?.toUpperCase() || 'U'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="truncate text-[13.5px] font-semibold text-foreground">{u.name}</div>
+                            <div className="truncate text-[11px] text-muted-foreground">{u.email}</div>
+                          </div>
+                        </div>
+
+                        <Badge
+                          variant="outline"
+                          className={
+                            u.isClockedIn
+                              ? 'shrink-0 border-emerald-400/30 bg-emerald-400/15 text-[10.5px] font-semibold text-emerald-400'
+                              : 'shrink-0 border-white/10 bg-slate-400/10 text-[10.5px] font-semibold text-muted-foreground'
+                          }
+                        >
+                          {u.isClockedIn ? '● Clocked In' : 'Clocked Out'}
+                        </Badge>
+                      </div>
+
+                      <div className="flex flex-col gap-1 text-[11.5px] text-muted-foreground">
+                        <div>
+                          {u.isClockedIn && u.lastClockIn
+                            ? `Since ${new Date(u.lastClockIn).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                            : u.lastClockOut
+                            ? `Last out ${new Date(u.lastClockOut).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                            : 'No clock-in recorded'}
+                        </div>
+                        {activeIp && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-[11px] text-sky-400">{activeIp}</span>
+                            {u.policyAllowed === true && (
+                              <Badge variant="outline" className="border-emerald-400/25 bg-emerald-400/10 px-1.5 py-0 text-[10px] text-emerald-400">
+                                In Office
+                              </Badge>
+                            )}
+                            {u.policyAllowed === false && (
+                              <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">Outside IP</Badge>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/5 pt-2">
+                        <Button
+                          render={
+                            <Link
+                              href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
+                                userId: isSelected ? null : u._id,
+                                page: null,
+                              })}
+                            />
+                          }
+                          variant="outline"
+                          size="xs"
+                        >
+                          {isSelected ? 'Clear Filter' : 'Filter User Logs'}
+                        </Button>
+
+                        {u.isClockedIn && (
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="destructive"
+                            onClick={() => setClockOutTarget(u)}
+                          >
+                            <LogOut className="size-3" /> Force Clock Out
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
           )}
-        </div>
-
-        {liveUsers.length === 0 ? (
-          <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-            No user accounts match the current filter.
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
-              gap: 12,
-              maxHeight: 340,
-              overflowY: 'auto',
-              paddingRight: 4,
-            }}
-          >
-            {liveUsers.map((u) => {
-              const activeIp = u.isClockedIn ? u.lastClockInIp : u.lastClockOutIp;
-              const isSelected = selectedUserId === u._id;
-              return (
-                <div
-                  key={u._id}
-                  style={{
-                    padding: 14,
-                    borderRadius: 12,
-                    background: isSelected ? 'rgba(45, 212, 191, 0.08)' : 'rgba(255,255,255,0.025)',
-                    border: isSelected
-                      ? '1px solid rgba(45, 212, 191, 0.4)'
-                      : u.isClockedIn
-                      ? '1px solid rgba(74, 222, 128, 0.25)'
-                      : '1px solid rgba(255,255,255,0.06)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                      <div
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: '50%',
-                          background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 13,
-                          fontWeight: 600,
-                          color: '#fff',
-                          overflow: 'hidden',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {u.avatar ? (
-                          <img src={u.avatar} alt={u.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        ) : (
-                          u.name?.[0]?.toUpperCase() || 'U'
-                        )}
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {u.name}
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {u.email}
-                        </div>
-                      </div>
-                    </div>
-
-                    <span
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 600,
-                        padding: '3px 8px',
-                        borderRadius: 999,
-                        flexShrink: 0,
-                        background: u.isClockedIn ? 'rgba(74, 222, 128, 0.14)' : 'rgba(148, 163, 184, 0.1)',
-                        color: u.isClockedIn ? '#4ade80' : 'var(--text-muted)',
-                        border: u.isClockedIn ? '1px solid rgba(74, 222, 128, 0.3)' : '1px solid rgba(255,255,255,0.08)',
-                      }}
-                    >
-                      {u.isClockedIn ? '● Clocked In' : 'Clocked Out'}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <div>
-                      {u.isClockedIn && u.lastClockIn
-                        ? `Since ${new Date(u.lastClockIn).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-                        : u.lastClockOut
-                        ? `Last out ${new Date(u.lastClockOut).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-                        : 'No clock-in recorded'}
-                    </div>
-                    {activeIp && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 11, color: '#38bdf8' }}>
-                          {activeIp}
-                        </span>
-                        {u.policyAllowed === true && (
-                          <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 5, background: 'rgba(74, 222, 128, 0.12)', color: '#4ade80' }}>
-                            In Office
-                          </span>
-                        )}
-                        {u.policyAllowed === false && (
-                          <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 5, background: 'rgba(248, 113, 113, 0.12)', color: '#f87171' }}>
-                            Outside IP
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                    <Link
-                      href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
-                        userId: isSelected ? null : u._id,
-                        page: null,
-                      })}
-                      className="btn-ghost"
-                      style={{ textDecoration: 'none', padding: '4px 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center' }}
-                    >
-                      {isSelected ? 'Clear Filter' : 'Filter User Logs'}
-                    </Link>
-
-                    {u.isClockedIn && (
-                      <button
-                        type="button"
-                        onClick={() => setClockOutTarget(u)}
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: 7,
-                          fontSize: 11,
-                          fontWeight: 600,
-                          border: '1px solid rgba(248, 113, 113, 0.35)',
-                          background: 'rgba(239, 68, 68, 0.12)',
-                          color: '#fca5a5',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
-                      >
-                        <LogOut size={11} /> Force Clock Out
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Attendance Shift Logs Table */}
-      <div className="glass-panel tf-card-pad" style={{ borderRadius: 18 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-          <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Clock size={18} color="#38bdf8" /> Completed Shift Logs
-          </h2>
+      <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+        <CardContent className="tf-card-pad">
+          <div className="mb-4.5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 font-display text-lg text-foreground">
+              <Clock size={18} color="#38bdf8" /> Completed Shift Logs
+            </h2>
 
-          {/* Filter controls */}
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <div style={{ position: 'relative', minWidth: 200 }}>
-              <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-              <input
-                type="text"
-                placeholder="Search user or IP…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{ paddingLeft: 30, paddingTop: 7, paddingBottom: 7, fontSize: 12.5, width: 210 }}
-              />
-            </div>
-
-            <select
-              value={selectedUserId}
-              onChange={(e) => updateAttendanceUrl({ userId: e.target.value || null, page: null })}
-              aria-label="Filter by user"
-              style={{ width: 'auto', padding: '7px 10px', fontSize: 12.5 }}
-            >
-              <option value="">All Users</option>
-              {usersDirectory.map((u) => (
-                <option key={u._id} value={u._id}>
-                  {u.name} ({u.email})
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => updateAttendanceUrl({ startDate: e.target.value || null, page: null })}
-              aria-label="Start date"
-              style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}
-            />
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => updateAttendanceUrl({ endDate: e.target.value || null, page: null })}
-              aria-label="End date"
-              style={{ width: 'auto', padding: '6px 10px', fontSize: 12 }}
-            />
-
-            <select
-              value={shiftType}
-              onChange={(e) =>
-                updateAttendanceUrl({ type: e.target.value === 'all' ? null : e.target.value, page: null })
-              }
-              aria-label="Filter by shift type"
-              style={{ width: 'auto', padding: '7px 10px', fontSize: 12.5 }}
-            >
-              <option value="all">All Types</option>
-              <option value="standard">Standard</option>
-              <option value="auto">Auto Clock-Out (14h)</option>
-            </select>
-
-            {(selectedUserId || search || startDate || endDate || shiftType !== 'all') && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="btn-ghost"
-                style={{ padding: '7px 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
-              >
-                <RotateCcw size={12} /> Reset
-              </button>
-            )}
-          </div>
-        </div>
-
-        <SmoothFilterContainer filterKey={filterKey} loading={loading}>
-          {logs.length === 0 ? (
-            <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
-              <Clock size={30} style={{ margin: '0 auto 10px', opacity: 0.35 }} />
-              <div>{loading ? 'Loading attendance logs…' : 'No attendance records match your filters.'}</div>
-            </div>
-          ) : (
-            <>
-              <div className="tf-scroll-x">
-              <table style={{ width: '100%', minWidth: 960, borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)' }}>
-                    <th style={{ padding: '11px 12px' }}>User</th>
-                    <th style={{ padding: '11px 12px' }}>Check In</th>
-                    <th style={{ padding: '11px 12px' }}>Check-In IP</th>
-                    <th style={{ padding: '11px 12px' }}>Check Out</th>
-                    <th style={{ padding: '11px 12px' }}>Check-Out IP</th>
-                    <th style={{ padding: '11px 12px' }}>Duration</th>
-                    <th style={{ padding: '11px 12px' }}>Type</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {logs.map((log) => (
-                    <tr key={log._id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                      <td style={{ padding: '12px' }}>
-                        {log.user?._id ? (
-                          <Link
-                            href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
-                              userId: log.user._id,
-                              page: null,
-                            })}
-                            style={{ textDecoration: 'none', textAlign: 'left', display: 'block' }}
-                          >
-                            <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>
-                              {log.user?.name || 'User'}
-                            </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{log.user?.email}</div>
-                          </Link>
-                        ) : (
-                          <div>
-                            <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>
-                              {log.user?.name || 'User'}
-                            </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{log.user?.email}</div>
-                          </div>
-                        )}
-                      </td>
-                      <td style={{ padding: '12px', color: 'var(--text-secondary)', fontSize: 12, whiteSpace: 'nowrap' }}>
-                        {new Date(log.clockIn).toLocaleString('en-IN')}
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        {log.clockInIp ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'DM Mono, monospace', fontSize: 11.5, color: '#38bdf8' }}>
-                              <Globe size={11} /> {log.clockInIp}
-                            </span>
-                            {log.clockInPolicyAllowed === false && (
-                              <span style={{ fontSize: 10, color: '#f87171', background: 'rgba(248,113,113,0.1)', padding: '1px 5px', borderRadius: 4 }}>
-                                Outside IP
-                              </span>
-                            )}
-                            {log.clockInReportedIp && log.clockInReportedIp !== log.clockInIp && (
-                              <span style={{ fontSize: 10, color: '#fbbf24' }}>Reported: {log.clockInReportedIp}</span>
-                            )}
-                          </div>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)' }}>—</span>
-                        )}
-                      </td>
-                      <td style={{ padding: '12px', color: 'var(--text-secondary)', fontSize: 12, whiteSpace: 'nowrap' }}>
-                        {new Date(log.clockOut).toLocaleString('en-IN')}
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        {log.clockOutIp ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'DM Mono, monospace', fontSize: 11.5, color: '#38bdf8' }}>
-                              <Globe size={11} /> {log.clockOutIp}
-                            </span>
-                            {log.clockOutPolicyAllowed === false && (
-                              <span style={{ fontSize: 10, color: '#f87171', background: 'rgba(248,113,113,0.1)', padding: '1px 5px', borderRadius: 4 }}>
-                                Outside IP
-                              </span>
-                            )}
-                            {log.clockOutReportedIp && log.clockOutReportedIp !== log.clockOutIp && (
-                              <span style={{ fontSize: 10, color: '#fbbf24' }}>Reported: {log.clockOutReportedIp}</span>
-                            )}
-                          </div>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)' }}>—</span>
-                        )}
-                      </td>
-                      <td style={{ padding: '12px', fontWeight: 600, color: '#4ade80', whiteSpace: 'nowrap' }}>
-                        {formatHoursMinutes(log.durationMinutes)}
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 600,
-                            padding: '2px 8px',
-                            borderRadius: 6,
-                            background: log.autoClockedOut ? 'rgba(251, 191, 36, 0.14)' : 'rgba(56, 189, 248, 0.12)',
-                            color: log.autoClockedOut ? '#fbbf24' : '#7dd3fc',
-                          }}
-                        >
-                          {log.autoClockedOut ? 'Auto 14h' : 'Standard'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {pagination && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginTop: 18, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  Page {pagination.page} of {pagination.totalPages} • {pagination.total.toLocaleString('en-IN')} shifts
-                </span>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  {pagination.page <= 1 ? (
-                    <span
-                      className="btn-ghost"
-                      style={{ padding: '6px 12px', fontSize: 12, opacity: 0.45, pointerEvents: 'none' }}
-                    >
-                      Previous
-                    </span>
-                  ) : (
-                    <Link
-                      href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
-                        page: pagination.page - 1 <= 1 ? null : pagination.page - 1,
-                      })}
-                      className="btn-ghost"
-                      style={{ textDecoration: 'none', padding: '6px 12px', fontSize: 12 }}
-                    >
-                      Previous
-                    </Link>
-                  )}
-                  {pagination.page >= pagination.totalPages ? (
-                    <span
-                      className="btn-ghost"
-                      style={{ padding: '6px 12px', fontSize: 12, opacity: 0.45, pointerEvents: 'none' }}
-                    >
-                      Next
-                    </span>
-                  ) : (
-                    <Link
-                      href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
-                        page: pagination.page + 1,
-                      })}
-                      className="btn-ghost"
-                      style={{ textDecoration: 'none', padding: '6px 12px', fontSize: 12 }}
-                    >
-                      Next
-                    </Link>
-                  )}
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[200px]">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Search user or IP…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-8 w-[210px] pl-8 text-xs"
+                />
               </div>
-            )}
-            </>
-          )}
-        </SmoothFilterContainer>
-      </div>
 
-      {/* Global Office IP & Subnet Policy Modal */}
+              <NativeSelect
+                value={selectedUserId}
+                onChange={(e) => updateAttendanceUrl({ userId: e.target.value || null, page: null })}
+                aria-label="Filter by user"
+                size="sm"
+                className="w-auto text-xs"
+              >
+                <NativeSelectOption value="">All Users</NativeSelectOption>
+                {usersDirectory.map((u) => (
+                  <NativeSelectOption key={u._id} value={u._id}>
+                    {u.name} ({u.email})
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => updateAttendanceUrl({ startDate: e.target.value || null, page: null })}
+                aria-label="Start date"
+                className="h-8 w-auto px-2.5 text-xs"
+              />
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => updateAttendanceUrl({ endDate: e.target.value || null, page: null })}
+                aria-label="End date"
+                className="h-8 w-auto px-2.5 text-xs"
+              />
+
+              <NativeSelect
+                value={shiftType}
+                onChange={(e) =>
+                  updateAttendanceUrl({ type: e.target.value === 'all' ? null : e.target.value, page: null })
+                }
+                aria-label="Filter by shift type"
+                size="sm"
+                className="w-auto text-xs"
+              >
+                <NativeSelectOption value="all">All Types</NativeSelectOption>
+                <NativeSelectOption value="standard">Standard</NativeSelectOption>
+                <NativeSelectOption value="auto">Auto Clock-Out (14h)</NativeSelectOption>
+              </NativeSelect>
+
+              {(selectedUserId || search || startDate || endDate || shiftType !== 'all') && (
+                <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
+                  <RotateCcw className="size-3" /> Reset
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <SmoothFilterContainer filterKey={filterKey} loading={loading}>
+            {logs.length === 0 ? (
+              <Empty className="py-11">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Clock className="size-6 text-muted-foreground" />
+                  </EmptyMedia>
+                  <EmptyTitle>{loading ? 'Loading attendance logs…' : 'No Attendance Logs'}</EmptyTitle>
+                  <EmptyDescription>
+                    {loading ? 'Fetching shift history…' : 'No attendance records match your filters.'}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <>
+                <Table className="min-w-[960px] text-[13px]">
+                  <TableHeader>
+                    <TableRow className="border-white/10 hover:bg-transparent">
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">User</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Check In</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Check-In IP</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Check Out</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Check-Out IP</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Duration</TableHead>
+                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Type</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {logs.map((log) => (
+                      <TableRow key={log._id} className="border-white/5">
+                        <TableCell className="px-3">
+                          {log.user?._id ? (
+                            <Link
+                              href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
+                                userId: log.user._id,
+                                page: null,
+                              })}
+                              className="block no-underline"
+                            >
+                              <div className="text-[13px] font-semibold text-foreground">{log.user?.name || 'User'}</div>
+                              <div className="text-[11px] text-muted-foreground">{log.user?.email}</div>
+                            </Link>
+                          ) : (
+                            <div>
+                              <div className="text-[13px] font-semibold text-foreground">{log.user?.name || 'User'}</div>
+                              <div className="text-[11px] text-muted-foreground">{log.user?.email}</div>
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-3 text-xs text-muted-foreground">
+                          {new Date(log.clockIn).toLocaleString('en-IN')}
+                        </TableCell>
+                        <TableCell className="px-3">
+                          {log.clockInIp ? (
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-sky-400">
+                                <Globe size={11} /> {log.clockInIp}
+                              </span>
+                              {log.clockInPolicyAllowed === false && (
+                                <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">Outside IP</Badge>
+                              )}
+                              {log.clockInReportedIp && log.clockInReportedIp !== log.clockInIp && (
+                                <span className="text-[10px] text-amber-400">Reported: {log.clockInReportedIp}</span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-3 text-xs text-muted-foreground">
+                          {new Date(log.clockOut).toLocaleString('en-IN')}
+                        </TableCell>
+                        <TableCell className="px-3">
+                          {log.clockOutIp ? (
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-sky-400">
+                                <Globe size={11} /> {log.clockOutIp}
+                              </span>
+                              {log.clockOutPolicyAllowed === false && (
+                                <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">Outside IP</Badge>
+                              )}
+                              {log.clockOutReportedIp && log.clockOutReportedIp !== log.clockOutIp && (
+                                <span className="text-[10px] text-amber-400">Reported: {log.clockOutReportedIp}</span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-3 font-semibold text-emerald-400">
+                          {formatHoursMinutes(log.durationMinutes)}
+                        </TableCell>
+                        <TableCell className="px-3">
+                          <Badge
+                            variant="outline"
+                            className={
+                              log.autoClockedOut
+                                ? 'border-amber-400/25 bg-amber-400/15 text-[11px] font-semibold text-amber-400'
+                                : 'border-sky-400/25 bg-sky-400/10 text-[11px] font-semibold text-sky-300'
+                            }
+                          >
+                            {log.autoClockedOut ? 'Auto 14h' : 'Standard'}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+
+                {pagination && (
+                  <div className="mt-4.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3.5">
+                    <span className="text-xs text-muted-foreground">
+                      Page {pagination.page} of {pagination.totalPages} • {pagination.total.toLocaleString('en-IN')} shifts
+                    </span>
+                    <div className="flex gap-2">
+                      {pagination.page <= 1 ? (
+                        <Button type="button" variant="outline" size="sm" disabled>
+                          Previous
+                        </Button>
+                      ) : (
+                        <Button
+                          render={
+                            <Link
+                              href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
+                                page: pagination.page - 1 <= 1 ? null : pagination.page - 1,
+                              })}
+                            />
+                          }
+                          variant="outline"
+                          size="sm"
+                        >
+                          Previous
+                        </Button>
+                      )}
+                      {pagination.page >= pagination.totalPages ? (
+                        <Button type="button" variant="outline" size="sm" disabled>
+                          Next
+                        </Button>
+                      ) : (
+                        <Button
+                          render={
+                            <Link
+                              href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
+                                page: pagination.page + 1,
+                              })}
+                            />
+                          }
+                          variant="outline"
+                          size="sm"
+                        >
+                          Next
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </SmoothFilterContainer>
+        </CardContent>
+      </Card>
+
       {policyModalOpen && (
         <Modal title="Global Office IP & CIDR Policy" onClose={() => setPolicyModalOpen(false)} width={520}>
-          <form onSubmit={handleSavePolicy}>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '0 0 16px' }}>
+          <form onSubmit={handleSavePolicy} className="space-y-4">
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
               Configure allowed office IPv4/IPv6 addresses or CIDR subnets (e.g. <code>203.0.113.0/24</code>). Enable strict enforcement to block employee clock-ins from outside networks.
             </p>
 
-            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-              <input
+            <div className="flex gap-2">
+              <Input
                 type="text"
                 placeholder="Enter IP or CIDR (e.g. 103.211.17.206)"
                 value={policyInput}
@@ -780,64 +719,54 @@ export default function AdminAttendanceClient({
                   }
                 }}
               />
-              <button
-                type="button"
-                onClick={addPolicyIp}
-                className="btn-secondary"
-                style={{ padding: '0 14px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-              >
-                <Plus size={14} /> Add
-              </button>
+              <Button type="button" variant="secondary" onClick={addPolicyIp} className="shrink-0">
+                <Plus className="size-3.5" /> Add
+              </Button>
             </div>
 
             {policyIps.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+              <div className="flex flex-wrap gap-1.5">
                 {policyIps.map((rule) => (
-                  <span
+                  <Badge
                     key={rule}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '4px 10px',
-                      borderRadius: 8,
-                      fontSize: 12,
-                      fontFamily: 'DM Mono, monospace',
-                      background: 'rgba(56, 189, 248, 0.12)',
-                      color: '#7dd3fc',
-                      border: '1px solid rgba(56, 189, 248, 0.25)',
-                    }}
+                    variant="outline"
+                    className="gap-1.5 border-sky-400/25 bg-sky-400/10 py-1 pl-2.5 pr-1.5 font-mono text-xs text-sky-300"
                   >
                     {rule}
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       onClick={() => setPolicyIps((prev) => prev.filter((r) => r !== rule))}
-                      style={{ background: 'none', border: 'none', color: '#7dd3fc', cursor: 'pointer', padding: 0, display: 'flex' }}
+                      aria-label={`Remove IP rule ${rule}`}
+                      className="size-4 text-sky-300 hover:bg-transparent hover:text-white dark:hover:bg-transparent"
                     >
-                      <X size={12} />
-                    </button>
-                  </span>
+                      <X className="size-3" />
+                    </Button>
+                  </Badge>
                 ))}
               </div>
             )}
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 13, color: 'var(--text-primary)', marginBottom: 24 }}>
-              <input
-                type="checkbox"
+            <Label className="cursor-pointer gap-2.5 text-[13px] font-normal leading-normal text-foreground">
+              <Checkbox
                 checked={policyStrict}
-                onChange={(e) => setPolicyStrict(e.target.checked)}
-                style={{ width: 16, height: 16, margin: 0, accentColor: '#4ade80' }}
+                onCheckedChange={(checked) => setPolicyStrict(Boolean(checked))}
               />
               <span>Enforce strict check-in restriction (block outside-office IPs)</span>
-            </label>
+            </Label>
 
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button type="button" className="btn-ghost" onClick={() => setPolicyModalOpen(false)} style={{ padding: '10px 18px' }}>
+            <div className="flex justify-end gap-3 pt-2">
+              <Button type="button" variant="outline" onClick={() => setPolicyModalOpen(false)}>
                 Cancel
-              </button>
-              <button type="submit" className="btn-primary" disabled={savingPolicy} style={{ padding: '10px 22px' }}>
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingPolicy}
+                style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+              >
                 {savingPolicy ? 'Saving…' : 'Save Policy'}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>

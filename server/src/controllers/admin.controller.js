@@ -23,7 +23,8 @@ const { emitAttendanceToTeam } = require('../utils/realtime');
 const { autoClockOutIfExceeded, buildAuthCookieOptions } = require('./auth.controller');
 const { ALL_PAGE_KEYS, normalizePageAccess, getUserAllowedPages } = require('../utils/pageAccess');
 const { serializePublicUser } = require('../utils/userSerializer');
-const { isManualSubscriptionGrant, normalizeSubscriptionOutput } = require('../utils/subscriptionMeta');
+const { ACTIVITY_CATEGORIES, classifyApiActivity } = require('../utils/activityClassifier');
+const { normalizeSubscriptionOutput, classifyUserSubscription } = require('../utils/subscriptionMeta');
 
 /**
  * Helper: Permanently delete a user and clean up or reassign their references.
@@ -133,15 +134,21 @@ exports.getMetrics = async (req, res) => {
       Meeting.countDocuments(),
       Subscription.find().lean(),
       countTrashItems(),
-      User.find().select('name email isSuperAdmin accessScope allowedPages').setOptions({ includeDeleted: true }).lean(),
+      User.find()
+        .select('name email isSuperAdmin isDeleted accessScope allowedPages createdAt')
+        .setOptions({ includeDeleted: true })
+        .lean(),
     ]);
 
     const userLookup = {};
     const superAdminIds = new Set();
+    const activeRegularUsers = [];
     allUsers.forEach((u) => {
       userLookup[u._id.toString()] = u;
       if (u.isSuperAdmin) {
         superAdminIds.add(u._id.toString());
+      } else if (!u.isDeleted) {
+        activeRegularUsers.push(u);
       }
     });
 
@@ -153,40 +160,19 @@ exports.getMetrics = async (req, res) => {
     let trialing = 0;
     let expired = 0;
     let lifetime = 0;
+    let customGrants = 0;
+    let pageWiseOnly = 0;
 
     const allHistory = [];
+    const subByUserId = new Map();
 
     const regularSubscriptions = subscriptions.filter(
       (sub) => !sub.user || !superAdminIds.has(sub.user.toString())
     );
 
     regularSubscriptions.forEach((sub) => {
-      const manualGrant = isManualSubscriptionGrant(sub);
-      if (sub.isLifetime) {
-        lifetime++;
-        activeTotal++;
-        if (sub.plan === 'standard') activeStandard++;
-        else activePro++;
-      } else if (sub.status === 'active') {
-        const isNotExpired = !sub.currentPeriodEnd || new Date(sub.currentPeriodEnd) > new Date();
-        if (isNotExpired) {
-          activeTotal++;
-          if (sub.plan === 'standard') {
-            activeStandard++;
-            if (!manualGrant) paidStandard++;
-          } else if (sub.plan === 'pro') {
-            activePro++;
-            if (!manualGrant) paidPro++;
-          }
-        } else {
-          expired++;
-        }
-      } else if (sub.status === 'trialing') {
-        const isNotExpired = !sub.currentPeriodEnd || new Date(sub.currentPeriodEnd) > new Date();
-        if (isNotExpired) trialing++;
-        else expired++;
-      } else {
-        expired++;
+      if (sub.user) {
+        subByUserId.set(sub.user.toString(), sub);
       }
 
       if (Array.isArray(sub.history)) {
@@ -214,10 +200,56 @@ exports.getMetrics = async (req, res) => {
       }
     });
 
+    const now = new Date();
+    activeRegularUsers.forEach((u) => {
+      const sub = subByUserId.get(u._id.toString()) || null;
+      const { bucket } = classifyUserSubscription(sub, u, now);
+      switch (bucket) {
+        case 'active_standard':
+          activeTotal++;
+          activeStandard++;
+          paidStandard++;
+          break;
+        case 'active_pro':
+          activeTotal++;
+          activePro++;
+          paidPro++;
+          break;
+        case 'lifetime':
+          lifetime++;
+          break;
+        case 'custom':
+          customGrants++;
+          break;
+        case 'page_wise':
+          pageWiseOnly++;
+          break;
+        case 'trialing':
+          trialing++;
+          break;
+        default:
+          expired++;
+          break;
+      }
+    });
+
     const estimatedMRR = (paidStandard * 2000) + (paidPro * 3000);
 
     allHistory.sort((a, b) => new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime());
-    const recentPayments = allHistory.slice(0, 15);
+    const recentPayments = allHistory.slice(0, 100);
+    const paymentSummary = allHistory.reduce(
+      (acc, entry) => {
+        acc.totalTransactions += 1;
+        if (entry.gateway === 'Admin Panel') {
+          acc.adminGrantCount += 1;
+        } else {
+          acc.razorpayCount += 1;
+          acc.totalRevenue += Number(entry.amount || 0);
+        }
+        return acc;
+      },
+      { totalTransactions: 0, totalRevenue: 0, razorpayCount: 0, adminGrantCount: 0 }
+    );
 
     res.json({
       success: true,
@@ -230,20 +262,161 @@ exports.getMetrics = async (req, res) => {
         trashCount: trashSummary.total,
         trashByType: trashSummary.byType,
         subscriptions: {
-          total: regularSubscriptions.length,
+          total: activeRegularUsers.length,
           active: activeTotal,
           activeStandard,
           activePro,
           trialing,
           expired,
           lifetime,
+          customGrants,
+          pageWiseOnly,
         },
+        paymentSummary,
         recentPayments,
       },
     });
   } catch (err) {
     console.error('Admin metrics error:', err);
     res.status(500).json({ success: false, message: 'Failed to fetch admin metrics' });
+  }
+};
+
+/**
+ * GET /api/admin/payments
+ * Server-side searchable, filterable, paginated payment & override ledger (all subscription history).
+ * Query: ?search=...&gateway=all|razorpay|admin&page=1&limit=50  (export=1 returns up to 5000 rows, unpaginated)
+ */
+exports.getPayments = async (req, res) => {
+  try {
+    const { search = '', gateway = 'all', page = 1, limit = 50, export: exportAll } = req.query;
+    const isExport = exportAll === '1' || exportAll === 'true';
+
+    const superAdminIds = await User.find({ isSuperAdmin: true })
+      .select('_id')
+      .setOptions({ includeDeleted: true })
+      .lean();
+
+    const pipeline = [
+      // Super Admins' own subscriptions never appear in the ledger (matches getMetrics).
+      { $match: { user: { $nin: superAdminIds.map((u) => u._id) } } },
+      { $unwind: '$history' },
+      // Raw $lookup intentionally includes soft-deleted users so historic payments keep their owner.
+      {
+        $lookup: {
+          from: User.collection.name,
+          localField: 'user',
+          foreignField: '_id',
+          as: 'u',
+        },
+      },
+      { $set: { u: { $arrayElemAt: ['$u', 0] } } },
+      {
+        $project: {
+          _id: 0,
+          paymentId: '$history.paymentId',
+          orderId: '$history.orderId',
+          amount: '$history.amount',
+          plan: '$history.plan',
+          paidAt: '$history.paidAt',
+          gateway: { $ifNull: ['$history.gateway', 'Razorpay'] },
+          method: { $toUpper: { $ifNull: ['$history.paymentMethod', { $ifNull: ['$history.method', 'UPI'] }] } },
+          userId: '$user',
+          userName: { $ifNull: ['$u.name', 'Unknown User'] },
+          userEmail: { $ifNull: ['$u.email', ''] },
+          userAccessScope: '$u.accessScope',
+          userAllowedPagesRaw: '$u.allowedPages',
+        },
+      },
+    ];
+
+    const q = String(search || '').trim();
+    if (q) {
+      const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      pipeline.push({
+        $match: {
+          $or: ['userName', 'userEmail', 'plan', 'gateway', 'method', 'paymentId', 'orderId'].map((field) => ({
+            [field]: regex,
+          })),
+        },
+      });
+    }
+
+    const gatewayMatch =
+      gateway === 'admin'
+        ? { gateway: 'Admin Panel' }
+        : gateway === 'razorpay'
+          ? { gateway: { $ne: 'Admin Panel' } }
+          : {};
+
+    const parsedLimit = isExport ? 5000 : Math.min(100, Math.max(10, parseInt(limit, 10) || 50));
+    const requestedPage = Math.max(1, parseInt(page, 10) || 1);
+
+    // Tab counts reflect the search (but not the gateway tab); rows/totals reflect both.
+    const runLedger = (pageNumber) => Subscription.aggregate([
+      ...pipeline,
+      {
+        $facet: {
+          counts: [
+            { $group: { _id: { $eq: ['$gateway', 'Admin Panel'] }, n: { $sum: 1 } } },
+          ],
+          filtered: [
+            { $match: gatewayMatch },
+            {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                revenue: {
+                  $sum: { $cond: [{ $eq: ['$gateway', 'Admin Panel'] }, 0, { $ifNull: ['$amount', 0] }] },
+                },
+              },
+            },
+          ],
+          rows: [
+            { $match: gatewayMatch },
+            { $sort: { paidAt: -1 } },
+            { $skip: isExport ? 0 : (pageNumber - 1) * parsedLimit },
+            { $limit: parsedLimit },
+          ],
+        },
+      },
+    ]).then(([r]) => r);
+
+    let result = await runLedger(requestedPage);
+    const totalCount = result.filtered[0]?.total || 0;
+    const totalPages = Math.max(1, Math.ceil(totalCount / parsedLimit));
+    // Requested page is past the end (e.g. stale URL after filtering): serve the last page instead.
+    const currentPage = isExport ? 1 : Math.min(requestedPage, totalPages);
+    if (currentPage !== requestedPage) {
+      result = await runLedger(currentPage);
+    }
+
+    const adminCount = result.counts.find((c) => c._id === true)?.n || 0;
+    const razorpayCount = result.counts.find((c) => c._id === false)?.n || 0;
+    const filteredRevenue = result.filtered[0]?.revenue || 0;
+
+    const transactions = result.rows.map(({ userAllowedPagesRaw, userAccessScope, ...tx }) => {
+      const scope = userAccessScope === 'custom' ? 'custom' : 'all';
+      const entry = { ...tx, userAccessScope: scope };
+      if (scope === 'custom') {
+        entry.userAllowedPages = getUserAllowedPages({ accessScope: scope, allowedPages: userAllowedPagesRaw });
+      }
+      return entry;
+    });
+
+    res.json({
+      success: true,
+      transactions,
+      totalCount,
+      filteredRevenue,
+      counts: { all: adminCount + razorpayCount, razorpay: razorpayCount, admin: adminCount },
+      page: currentPage,
+      limit: parsedLimit,
+      totalPages: isExport ? 1 : totalPages,
+    });
+  } catch (err) {
+    console.error('Admin getPayments error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load payment ledger' });
   }
 };
 
@@ -291,8 +464,10 @@ exports.getUsers = async (req, res) => {
     });
 
     const subMap = {};
+    const rawSubMap = {};
     subs.forEach((s) => {
       const uid = s.user.toString();
+      rawSubMap[uid] = s;
       subMap[uid] = normalizeSubscriptionOutput(s, userLookupMap[uid]);
     });
 
@@ -306,20 +481,24 @@ exports.getUsers = async (req, res) => {
       memberMap[m._id.toString()] = m.count;
     });
 
+    const now = new Date();
     let result = users.map((u) => {
       const uid = u._id.toString();
+      const rawSub = rawSubMap[uid] || null;
+      const classification = classifyUserSubscription(rawSub, u, now);
       const sub = subMap[uid] || {
         plan: 'free',
-        status: 'trialing',
+        status: classification.bucket === 'expired' ? 'expired' : 'trialing',
         amount: 0,
         isLifetime: false,
-        daysRemaining: 14,
-        isActive: true,
+        daysRemaining: classification.bucket === 'expired' ? 0 : 14,
+        isActive: classification.bucket !== 'expired',
       };
 
       return {
         ...serializePublicUser(u, { includeLastLogin: true }),
         subscription: sub,
+        _metricBucket: classification.bucket,
         ownedProjectsCount: ownedMap[uid] || 0,
         memberProjectsCount: memberMap[uid] || 0,
       };
@@ -327,14 +506,20 @@ exports.getUsers = async (req, res) => {
 
     if (status !== 'all') {
       result = result.filter((u) => {
-        if (status === 'lifetime') return u.subscription.isLifetime;
-        if (status === 'active') return u.subscription.status === 'active';
-        if (status === 'trialing') return u.subscription.status === 'trialing';
-        if (status === 'expired') return u.subscription.status === 'expired';
+        if (status === 'lifetime') return u._metricBucket === 'lifetime';
+        if (status === 'active') return u._metricBucket === 'active_standard' || u._metricBucket === 'active_pro';
+        if (status === 'trialing') return u._metricBucket === 'trialing';
+        if (status === 'expired') return u._metricBucket === 'expired';
         if (status === 'suspended') return u.isActive === false;
         return true;
       });
     }
+
+    result = result.map((entry) => {
+      const cleaned = { ...entry };
+      delete cleaned._metricBucket;
+      return cleaned;
+    });
 
     if (plan !== 'all') {
       result = result.filter((u) => u.subscription.plan === plan);
@@ -1571,6 +1756,7 @@ exports.getApiActivity = async (req, res) => {
     const {
       search = '',
       method = 'ALL',
+      category = 'ALL',
       status = 'all',
       userId = '',
       range = 'all',
@@ -1579,9 +1765,30 @@ exports.getApiActivity = async (req, res) => {
     } = req.query;
 
     const baseFilter = {};
+    const andClauses = [];
 
     if (method && method !== 'ALL') {
       baseFilter.method = String(method).toUpperCase();
+    }
+
+    const normalizedCategory = String(category || 'ALL').trim().toUpperCase();
+    if (ACTIVITY_CATEGORIES.includes(normalizedCategory)) {
+      const legacyConditions = {
+        CREATE: { method: 'POST', path: { $not: /^\/api\/(auth\/|admin\/users\/[^/]+\/impersonate)/i } },
+        READ: { method: 'GET' },
+        UPDATE: { method: { $in: ['PATCH', 'PUT'] } },
+        DELETE: { method: 'DELETE' },
+        AUTH: {
+          path: /^\/api\/(auth\/(login|signup|logout|forgot-password|reset-password|change-password|stop-impersonation)|admin\/users\/[^/]+\/impersonate)/i,
+        },
+      };
+      andClauses.push({
+        $or: [
+          { category: normalizedCategory },
+          { category: { $exists: false }, ...(legacyConditions[normalizedCategory] || {}) },
+          { category: null, ...(legacyConditions[normalizedCategory] || {}) },
+        ],
+      });
     }
 
     if (status === '2xx') {
@@ -1599,15 +1806,25 @@ exports.getApiActivity = async (req, res) => {
     const q = String(search || '').trim();
     if (q) {
       const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      baseFilter.$or = [
-        { path: regex },
-        { ip: regex },
-        { serverIp: regex },
-        { clientReportedIp: regex },
-        { userName: regex },
-        { userEmail: regex },
-        { outcomeMessage: regex },
-      ];
+      andClauses.push({
+        $or: [
+          { path: regex },
+          { ip: regex },
+          { serverIp: regex },
+          { clientReportedIp: regex },
+          { userName: regex },
+          { userEmail: regex },
+          { outcomeMessage: regex },
+          { actionLabel: regex },
+          { category: regex },
+        ],
+      });
+    }
+
+    if (andClauses.length === 1) {
+      Object.assign(baseFilter, andClauses[0]);
+    } else if (andClauses.length > 1) {
+      baseFilter.$and = andClauses;
     }
 
     const nowMs = Date.now();
@@ -1650,10 +1867,18 @@ exports.getApiActivity = async (req, res) => {
     ]);
 
     const uniqueIpsCount = uniqueIpAgg[0]?.count || 0;
+    const enrichedLogs = logs.map((log) => {
+      const classified = classifyApiActivity(log.method, log.path);
+      return {
+        ...log,
+        category: log.category || classified.category,
+        actionLabel: log.actionLabel || classified.actionLabel,
+      };
+    });
 
     res.json({
       success: true,
-      logs,
+      logs: enrichedLogs,
       totalCount,
       page: parsedPage,
       limit: parsedLimit,

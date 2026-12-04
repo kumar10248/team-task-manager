@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, RefObject } from 'react';
+import { useScrollLock } from '@/hooks/use-scroll-lock';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -37,6 +38,8 @@ export function useFocusTrap({
   lockScroll = true,
   initialFocusRef,
 }: UseFocusTrapOptions) {
+  useScrollLock(isOpen && lockScroll);
+
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -46,10 +49,6 @@ export function useFocusTrap({
     if (!isOpen || typeof document === 'undefined') return;
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    if (lockScroll) {
-      document.body.style.overflow = 'hidden';
-    }
 
     const focusTimer = window.setTimeout(() => {
       const container = containerRef.current;
@@ -110,12 +109,9 @@ export function useFocusTrap({
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', handleKeyDown);
-      if (lockScroll) {
-        document.body.style.overflow = prevOverflow;
-      }
       if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
         previouslyFocused.focus();
       }
     };
-  }, [isOpen, containerRef, lockScroll, initialFocusRef]);
+  }, [isOpen, containerRef, initialFocusRef]);
 }

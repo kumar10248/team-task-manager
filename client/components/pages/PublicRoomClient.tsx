@@ -5,6 +5,12 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/Toast';
 import ConfirmModal from '@/components/ConfirmModal';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import {
   Video, PhoneOff, Copy, Check, Maximize2, Minimize2,
   ShieldCheck, Share2, ArrowLeft, Loader2, User, Sparkles, Zap
@@ -207,7 +213,8 @@ export default function MeetingRoomPage() {
           color: '#fff',
         }}
       >
-        <div
+        <Card
+          className="block"
           style={{
             width: '100%',
             maxWidth: 480,
@@ -253,7 +260,8 @@ export default function MeetingRoomPage() {
           </p>
 
           {/* Stats Box */}
-          <div
+          <Card
+            className="flex-row gap-0 ring-0"
             style={{
               background: 'rgba(255, 255, 255, 0.03)',
               border: '1px solid rgba(255, 255, 255, 0.07)',
@@ -273,7 +281,7 @@ export default function MeetingRoomPage() {
                 {formatDuration(callDuration)}
               </div>
             </div>
-            <div style={{ width: 1, height: 32, background: 'rgba(255, 255, 255, 0.08)' }} />
+            <Separator orientation="vertical" className="self-center" style={{ height: 32, background: 'rgba(255, 255, 255, 0.08)' }} />
             <div>
               <div style={{ fontSize: 11, textTransform: 'uppercase', color: 'var(--text-muted, #64748b)', letterSpacing: '0.05em', marginBottom: 4 }}>
                 Room ID
@@ -282,56 +290,28 @@ export default function MeetingRoomPage() {
                 {id}
               </div>
             </div>
-          </div>
+          </Card>
 
           {/* Action buttons */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <button
+            <Button
               type="button"
               onClick={handleRejoin}
-              style={{
-                width: '100%',
-                padding: '13px',
-                borderRadius: 12,
-                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-                border: 'none',
-                color: '#fff',
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                boxShadow: '0 0 20px rgba(99, 102, 241, 0.35)',
-              }}
+              className="h-12 w-full gap-2 rounded-xl font-semibold bg-[linear-gradient(135deg,#6366f1,#8b5cf6)] text-white shadow-[0_0_20px_rgba(99,102,241,0.35)] hover:opacity-90"
             >
               <Video size={16} /> Rejoin Meeting
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => router.push('/meetings')}
-              style={{
-                width: '100%',
-                padding: '13px',
-                borderRadius: 12,
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#e2e8f0',
-                fontSize: 14,
-                fontWeight: 500,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
+              className="h-12 w-full gap-2 rounded-xl text-[#e2e8f0]"
             >
               <ArrowLeft size={16} /> Return to Meetings Dashboard
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -352,7 +332,8 @@ export default function MeetingRoomPage() {
           color: '#fff',
         }}
       >
-        <div
+        <Card
+          className="block"
           style={{
             width: '100%',
             maxWidth: 480,
@@ -398,7 +379,8 @@ export default function MeetingRoomPage() {
           </p>
 
           {/* Room info chip */}
-          <div
+          <Badge
+            className="h-auto font-normal"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -415,30 +397,22 @@ export default function MeetingRoomPage() {
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 8px #22c55e' }} />
             <span>Room:</span>
             <code style={{ color: '#a5b4fc', fontFamily: 'monospace' }}>{id}</code>
-          </div>
+          </Badge>
 
           {/* Name input */}
           <div style={{ textAlign: 'left', marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--text-secondary, #cbd5e1)', marginBottom: 8 }}>
+            <Label htmlFor="public-room-display-name" className="mb-2 text-[13px] text-[var(--text-secondary,#cbd5e1)]">
               Your Display Name
-            </label>
+            </Label>
             <div style={{ position: 'relative' }}>
               <User size={16} color="var(--text-muted, #64748b)" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }} />
-              <input
+              <Input
+                id="public-room-display-name"
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="e.g. Kumar Devashish"
-                style={{
-                  width: '100%',
-                  padding: '12px 14px 12px 40px',
-                  borderRadius: 12,
-                  background: 'rgba(255, 255, 255, 0.04)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  color: '#fff',
-                  fontSize: 14,
-                  outline: 'none',
-                }}
+                className="h-11 rounded-xl pl-10 text-white"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && displayName.trim()) {
                     setInCall(true);
@@ -449,7 +423,7 @@ export default function MeetingRoomPage() {
           </div>
 
           {/* Join Button */}
-          <button
+          <Button
             type="button"
             onClick={() => {
               if (!displayName.trim()) {
@@ -458,51 +432,24 @@ export default function MeetingRoomPage() {
               }
               setInCall(true);
             }}
-            style={{
-              width: '100%',
-              padding: '14px',
-              borderRadius: 12,
-              background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-              border: 'none',
-              color: '#fff',
-              fontSize: 15,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              boxShadow: '0 0 20px rgba(99, 102, 241, 0.35)',
-              transition: 'all 0.2s',
-            }}
+            className="h-12 w-full gap-2 rounded-xl text-[15px] font-semibold bg-[linear-gradient(135deg,#6366f1,#8b5cf6)] text-white shadow-[0_0_20px_rgba(99,102,241,0.35)] hover:opacity-90"
           >
             <Video size={18} /> Join Meeting Room
-          </button>
+          </Button>
 
           {/* Copy link option */}
           <div style={{ marginTop: 20, display: 'flex', justifyContent: 'center' }}>
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={handleCopyLink}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--text-muted, #94a3b8)',
-                fontSize: 13,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 12px',
-                borderRadius: 8,
-                transition: 'all 0.2s',
-              }}
+              className="text-[13px] text-[var(--text-muted,#94a3b8)]"
             >
               {copied ? <Check size={14} color="#4ade80" /> : <Copy size={14} />}
               {copied ? 'Link Copied!' : 'Copy Invitation Link'}
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
 
         {/* Back Link */}
         <div style={{ marginTop: 24 }}>
@@ -586,11 +533,11 @@ export default function MeetingRoomPage() {
             </span>
           </div>
 
-          <div
-            className="tf-hide-mobile"
+          <Separator
+            orientation="vertical"
+            className="tf-hide-mobile self-center"
             style={{
               height: 18,
-              width: 1,
               background: 'rgba(255, 255, 255, 0.1)',
             }}
           />
@@ -620,8 +567,8 @@ export default function MeetingRoomPage() {
           </div>
 
           {/* P2P Encrypted Badge */}
-          <div
-            className="tf-hide-mobile"
+          <Badge
+            className="tf-hide-mobile h-auto font-normal"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -636,11 +583,12 @@ export default function MeetingRoomPage() {
           >
             <ShieldCheck size={12} />
             <span>P2P Encrypted</span>
-          </div>
+          </Badge>
         </div>
 
         {/* Center Section: Live Call Timer */}
-        <div
+        <Badge
+          className="h-auto"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -655,77 +603,44 @@ export default function MeetingRoomPage() {
           <span style={{ fontSize: 13, fontFamily: 'monospace', fontWeight: 600, color: '#f1f5f9' }}>
             {formatDuration(callDuration)}
           </span>
-        </div>
+        </Badge>
 
         {/* Right Section: Actions & Leave Button */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {/* Copy Link Button */}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={handleCopyLink}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '6px 12px',
-              borderRadius: 8,
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              color: '#e2e8f0',
-              fontSize: 12,
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.2s',
-            }}
+            className="text-xs text-[#e2e8f0]"
           >
             {copied ? <Check size={14} color="#4ade80" /> : <Share2 size={14} />}
             <span>{copied ? 'Copied!' : 'Share Invite'}</span>
-          </button>
+          </Button>
 
           {/* Fullscreen Toggle */}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={toggleFullscreen}
             title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 8,
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              color: '#cbd5e1',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.2s',
-            }}
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            className="text-[#cbd5e1]"
           >
             {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </button>
+          </Button>
 
           {/* Leave Call Button */}
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={() => setShowLeaveConfirm(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '6px 14px',
-              borderRadius: 8,
-              background: 'linear-gradient(135deg, #ef4444, #dc2626)',
-              border: 'none',
-              color: '#fff',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 0 15px rgba(239, 68, 68, 0.3)',
-              transition: 'all 0.2s',
-            }}
+            className="px-3.5 text-xs font-semibold text-white bg-[linear-gradient(135deg,#ef4444,#dc2626)] shadow-[0_0_15px_rgba(239,68,68,0.3)] hover:opacity-90"
           >
             <PhoneOff size={14} /> Leave Call
-          </button>
+          </Button>
         </div>
       </header>
 

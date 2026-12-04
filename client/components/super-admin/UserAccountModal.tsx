@@ -6,6 +6,8 @@ import { ALL_APP_PAGES, getUserAllowedPages } from '@/lib/pageAccess';
 import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 import { getSubBadge } from './adminShared';
+import { Button } from '@/components/ui/button';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import {
   Crown,
   Clock,
@@ -180,67 +182,81 @@ export default function UserAccountModal({
                 </div>
               </div>
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon"
                 onClick={onClose}
                 aria-label="Close user details"
-                style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: 6, color: 'var(--text-muted)', cursor: 'pointer' }}
+                className="shrink-0 border-white/10 bg-white/5 text-[var(--text-muted)] dark:border-white/10 dark:bg-white/5"
               >
                 <X size={18} />
-              </button>
+              </Button>
             </div>
 
             {/* Quick Root Actions */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => onImpersonate(viewingUserDetails.user._id, viewingUserDetails.user.name)}
-                style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(56,189,248,0.35)', background: 'rgba(56,189,248,0.14)', color: '#38bdf8', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                className="h-auto px-3 py-[7px] text-xs font-semibold border-sky-400/35 bg-sky-400/[0.14] text-sky-400 hover:bg-sky-400/25 hover:text-sky-300 dark:border-sky-400/35 dark:bg-sky-400/[0.14] dark:hover:bg-sky-400/25"
               >
                 <Eye size={13} /> Open Live View as User
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => onOpenApiActivity(viewingUserDetails.user._id, viewingUserDetails.user.name)}
-                style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(56,189,248,0.28)', background: 'rgba(56,189,248,0.08)', color: '#7dd3fc', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                className="h-auto px-3 py-[7px] text-xs font-semibold border-sky-400/[0.28] bg-sky-400/[0.08] text-sky-300 hover:bg-sky-400/15 hover:text-sky-200 dark:border-sky-400/[0.28] dark:bg-sky-400/[0.08] dark:hover:bg-sky-400/15"
               >
                 <Activity size={13} /> API Activity & IPs
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   const match = users.find((u) => u._id === viewingUserDetails.user._id);
                   onCustomizeAccess(match || buildSummaryAdminUser(viewingUserDetails));
                 }}
-                style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(129,140,248,0.35)', background: 'rgba(129,140,248,0.14)', color: '#a5b4fc', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                className="h-auto px-3 py-[7px] text-xs font-semibold border-indigo-400/35 bg-indigo-400/[0.14] text-indigo-300 hover:bg-indigo-400/25 hover:text-indigo-200 dark:border-indigo-400/35 dark:bg-indigo-400/[0.14] dark:hover:bg-indigo-400/25"
               >
                 <SlidersHorizontal size={13} /> Customize Access / Custom Days
-              </button>
+              </Button>
               {!viewingUserDetails.subscription.isLifetime && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => onGrantLifetime(buildSummaryAdminUser(viewingUserDetails))}
-                  style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(251,191,36,0.35)', background: 'rgba(251,191,36,0.12)', color: '#fbbf24', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  className="h-auto px-3 py-[7px] text-xs font-semibold border-amber-400/35 bg-amber-400/[0.12] text-amber-400 hover:bg-amber-400/20 hover:text-amber-300 dark:border-amber-400/35 dark:bg-amber-400/[0.12] dark:hover:bg-amber-400/20"
                 >
                   <Crown size={13} /> Grant VIP Lifetime
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => onToggleUserStatus(buildSummaryAdminUser(viewingUserDetails))}
-                style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.04)', color: 'var(--text-primary)', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                className="h-auto px-3 py-[7px] text-xs font-semibold border-white/[0.12] bg-white/[0.04] text-[var(--text-primary)] dark:border-white/[0.12] dark:bg-white/[0.04]"
               >
                 {viewingUserDetails.user.isActive !== false ? <Ban size={13} /> : <UserCheck size={13} />}
                 {viewingUserDetails.user.isActive !== false ? 'Suspend Account' : 'Activate Account'}
-              </button>
+              </Button>
               {viewingUserDetails.user._id !== currentUserId && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => onDeleteUser(buildSummaryAdminUser(viewingUserDetails))}
-                  style={{ padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.1)', color: '#f87171', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  className="h-auto px-3 py-[7px] text-xs font-semibold border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 dark:border-red-500/30 dark:bg-red-500/10 dark:hover:bg-red-500/20"
                 >
                   <Trash2 size={13} /> Delete User Forever
-                </button>
+                </Button>
               )}
             </div>
 
@@ -255,27 +271,20 @@ export default function UserAccountModal({
                 const Icon = t.icon;
                 const active = userDetailTab === t.id;
                 return (
-                  <button
+                  <Button
                     key={t.id}
                     type="button"
+                    variant="ghost"
                     onClick={() => setUserDetailTab(t.id as typeof userDetailTab)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      borderBottom: active ? '2px solid #fbbf24' : '2px solid transparent',
-                      padding: '8px 12px',
-                      color: active ? '#fbbf24' : 'var(--text-secondary)',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      whiteSpace: 'nowrap',
-                    }}
+                    aria-pressed={active}
+                    className={`h-auto rounded-none border-0 border-b-2 px-3 py-2 text-[13px] font-semibold hover:bg-transparent dark:hover:bg-transparent ${
+                      active
+                        ? 'border-b-amber-400 text-amber-400 hover:text-amber-400'
+                        : 'border-b-transparent text-[var(--text-secondary)]'
+                    }`}
                   >
                     <Icon size={14} /> {t.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -354,8 +363,10 @@ export default function UserAccountModal({
                         Controls which workspace pages this user can open after payment or on custom plans.
                       </div>
                     </div>
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => {
                         const match = users.find((u) => u._id === viewingUserDetails.user._id);
                         const summary = match || buildSummaryAdminUser(viewingUserDetails);
@@ -365,22 +376,10 @@ export default function UserAccountModal({
                           onCustomizeAccess(summary);
                         }
                       }}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: 8,
-                        border: '1px solid rgba(56,189,248,0.35)',
-                        background: 'rgba(56,189,248,0.12)',
-                        color: '#38bdf8',
-                        fontSize: 11,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                      }}
+                      className="text-[11px] font-semibold border-sky-400/35 bg-sky-400/[0.12] text-sky-400 hover:bg-sky-400/20 hover:text-sky-300 dark:border-sky-400/35 dark:bg-sky-400/[0.12] dark:hover:bg-sky-400/20"
                     >
                       <SlidersHorizontal size={12} /> Change Page Access
-                    </button>
+                    </Button>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {(() => {
@@ -417,28 +416,28 @@ export default function UserAccountModal({
                   <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '16px 0' }}>No payment or access override history yet.</div>
                 ) : (
                   <div className="tf-scroll-x">
-                    <table style={{ width: '100%', minWidth: 520, borderCollapse: 'collapse', fontSize: 12 }}>
-                      <thead>
-                        <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', textAlign: 'left' }}>
-                          <th style={{ padding: '8px 10px' }}>Date</th>
-                          <th style={{ padding: '8px 10px' }}>Description / Plan</th>
-                          <th style={{ padding: '8px 10px' }}>Amount</th>
-                          <th style={{ padding: '8px 10px' }}>Source</th>
-                          <th style={{ padding: '8px 10px' }}>ID</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                    <Table className="min-w-[520px] text-xs">
+                      <TableHeader>
+                        <TableRow className="border-white/[0.08] hover:bg-transparent">
+                          <TableHead className="h-auto px-2.5 py-2 text-[var(--text-muted)]">Date</TableHead>
+                          <TableHead className="h-auto px-2.5 py-2 text-[var(--text-muted)]">Description / Plan</TableHead>
+                          <TableHead className="h-auto px-2.5 py-2 text-[var(--text-muted)]">Amount</TableHead>
+                          <TableHead className="h-auto px-2.5 py-2 text-[var(--text-muted)]">Source</TableHead>
+                          <TableHead className="h-auto px-2.5 py-2 text-[var(--text-muted)]">ID</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {[...viewingUserDetails.subscription.history].reverse().map((h, i) => (
-                          <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                            <td style={{ padding: '8px 10px', color: 'var(--text-secondary)' }}>{new Date(h.paidAt).toLocaleDateString('en-IN')}</td>
-                            <td style={{ padding: '8px 10px', color: 'var(--text-primary)' }}>{h.plan}</td>
-                            <td style={{ padding: '8px 10px', color: '#4ade80' }}>₹{h.amount}</td>
-                            <td style={{ padding: '8px 10px', color: 'var(--text-muted)' }}>{h.gateway || h.method || 'Razorpay'}</td>
-                            <td style={{ padding: '8px 10px', color: 'var(--text-muted)', fontFamily: 'DM Mono, monospace' }}>{h.paymentId || '—'}</td>
-                          </tr>
+                          <TableRow key={i} className="border-white/[0.04]">
+                            <TableCell className="px-2.5 py-2 text-[var(--text-secondary)]">{new Date(h.paidAt).toLocaleDateString('en-IN')}</TableCell>
+                            <TableCell className="px-2.5 py-2 text-[var(--text-primary)]">{h.plan}</TableCell>
+                            <TableCell className="px-2.5 py-2 text-green-400">₹{h.amount}</TableCell>
+                            <TableCell className="px-2.5 py-2 text-[var(--text-muted)]">{h.gateway || h.method || 'Razorpay'}</TableCell>
+                            <TableCell className="px-2.5 py-2 text-[var(--text-muted)]" style={{ fontFamily: 'DM Mono, monospace' }}>{h.paymentId || '—'}</TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 )}
               </div>
@@ -531,14 +530,15 @@ export default function UserAccountModal({
                     </div>
                   </div>
                   {onOpenAttendance && (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => onOpenAttendance(viewingUserDetails.user._id)}
-                      className="btn-ghost"
-                      style={{ padding: '7px 12px', fontSize: 12, color: '#2dd4bf', borderColor: 'rgba(45, 212, 191, 0.3)' }}
+                      className="h-auto px-3 py-[7px] text-xs border-teal-400/30 bg-white/[0.03] text-teal-400 hover:text-teal-300 dark:border-teal-400/30 dark:bg-white/[0.03]"
                     >
                       Open Full Attendance History →
-                    </button>
+                    </Button>
                   )}
                 </div>
 

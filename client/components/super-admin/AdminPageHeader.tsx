@@ -1,6 +1,8 @@
 'use client';
 import { RefreshCw, Crown } from 'lucide-react';
 import { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface AdminPageHeaderProps {
   section: string;
@@ -20,70 +22,36 @@ export default function AdminPageHeader({
   actions,
 }: AdminPageHeaderProps) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 16,
-        marginBottom: 28,
-        paddingBottom: 20,
-        borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-      }}
-    >
-      <div style={{ minWidth: 0, flex: '1 1 280px' }}>
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 10.5,
-            fontWeight: 700,
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            color: '#fbbf24',
-            marginBottom: 6,
-          }}
+    <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-white/5 pb-5">
+      <div className="min-w-0 flex-1 basis-[280px]">
+        <Badge
+          variant="outline"
+          className="mb-2 gap-1.5 border-amber-400/25 bg-amber-400/10 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-widest text-amber-400"
         >
-          <Crown size={12} /> Admin Console • {section}
-        </div>
-        <h1
-          style={{
-            fontFamily: 'Fraunces, serif',
-            fontSize: 'clamp(22px, 3.2vw, 28px)',
-            fontWeight: 500,
-            color: 'var(--text-primary)',
-            margin: 0,
-            lineHeight: 1.2,
-          }}
-        >
+          <Crown className="size-3" /> Admin Console • {section}
+        </Badge>
+        <h1 className="font-display text-[clamp(22px,3.2vw,28px)] font-medium leading-tight text-foreground">
           {title}
         </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '6px 0 0', lineHeight: 1.5 }}>
+        <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
           {description}
         </p>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <div className="flex flex-wrap items-center gap-2.5">
         {actions}
         {onRefresh && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             onClick={onRefresh}
             disabled={refreshing}
-            className="btn-ghost"
-            style={{
-              padding: '9px 16px',
-              fontSize: 13,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
+            className="px-4"
           >
-            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+            <RefreshCw className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
-          </button>
+          </Button>
         )}
       </div>
     </div>

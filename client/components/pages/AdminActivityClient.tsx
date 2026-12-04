@@ -6,6 +6,8 @@ import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
 import { useToast } from '@/components/Toast';
 import AdminPageHeader from '@/components/super-admin/AdminPageHeader';
 import ApiActivityTab from '@/components/super-admin/ApiActivityTab';
+import { Button } from '@/components/ui/button';
+import { Download } from 'lucide-react';
 
 export default function AdminActivityClient({
   initialData = null,
@@ -13,6 +15,7 @@ export default function AdminActivityClient({
   initialUserLabel = '',
   initialSearch = '',
   initialMethod = 'ALL',
+  initialCategory = 'ALL',
   initialStatus = 'all',
   initialRange = 'all',
   initialPage = 1,
@@ -22,6 +25,7 @@ export default function AdminActivityClient({
   initialUserLabel?: string;
   initialSearch?: string;
   initialMethod?: string;
+  initialCategory?: string;
   initialStatus?: string;
   initialRange?: '24h' | '7d' | 'all';
   initialPage?: number;
@@ -34,6 +38,7 @@ export default function AdminActivityClient({
   const urlUserLabel = searchParams?.get('userLabel') ?? initialUserLabel;
   const urlSearch = searchParams?.get('search') ?? initialSearch;
   const activityMethod = searchParams?.get('method') ?? initialMethod;
+  const activityCategory = searchParams?.get('category') ?? initialCategory;
   const activityStatus = searchParams?.get('status') ?? initialStatus;
   const rawRange = searchParams?.get('range') as '24h' | '7d' | 'all' | null;
   const activityRange: '24h' | '7d' | 'all' =
@@ -41,7 +46,7 @@ export default function AdminActivityClient({
   const activityPage = Math.max(1, Number(searchParams?.get('page') || initialPage || 1));
 
   const activityUserFilter = urlUserId ? { id: urlUserId, label: urlUserLabel || urlUserId } : null;
-  const filterKey = `${urlUserId}|${urlSearch}|${activityMethod}|${activityStatus}|${activityRange}|${activityPage}`;
+  const filterKey = `${urlUserId}|${urlSearch}|${activityMethod}|${activityCategory}|${activityStatus}|${activityRange}|${activityPage}`;
 
   const [activityLogs, setActivityLogs] = useState<ApiActivityItem[]>(initialData?.logs || []);
   const [activityStats, setActivityStats] = useState<AdminActivityResponse['stats'] | null>(initialData?.stats || null);
@@ -75,6 +80,7 @@ export default function AdminActivityClient({
         const res = await adminApi.getActivity({
           search: urlSearch,
           method: activityMethod,
+          category: activityCategory,
           status: activityStatus,
           range: activityRange,
           userId: urlUserId,
@@ -93,7 +99,7 @@ export default function AdminActivityClient({
         setLoadingActivity(false);
       }
     },
-    [activityPage, urlSearch, activityMethod, activityStatus, activityRange, urlUserId, toast]
+    [activityPage, urlSearch, activityMethod, activityCategory, activityStatus, activityRange, urlUserId, toast]
   );
 
   useEffect(() => {
@@ -109,14 +115,16 @@ export default function AdminActivityClient({
 
   const exportActivityCSV = () => {
     if (activityLogs.length === 0) return;
-    const headers = ['Timestamp', 'Method', 'Path', 'Status', 'Outcome', 'Server IP', 'Client Reported IP', 'User', 'Email', 'Duration (ms)'];
+    const headers = ['Timestamp', 'Category', 'Action', 'Method', 'Path', 'Status', 'Outcome', 'Server IP', 'Client Reported IP', 'User', 'Email', 'Duration (ms)'];
     const escapeCSV = (val: string | number | null | undefined) => {
       const s = String(val ?? '');
       return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const rows = activityLogs.map((log) =>
       [
-        escapeCSV(new Date(log.createdAt).toLocaleString()),
+        escapeCSV(new Date(log.createdAt).toLocaleString('en-IN')),
+        escapeCSV(log.category || ''),
+        escapeCSV(log.actionLabel || ''),
         escapeCSV(log.method),
         escapeCSV(log.path),
         escapeCSV(log.statusCode),
@@ -141,11 +149,25 @@ export default function AdminActivityClient({
   };
 
   return (
-    <div style={{ maxWidth: 1360, margin: '0 auto' }}>
+    <div className="mx-auto max-w-[1360px]">
       <AdminPageHeader
         section="API Activity & IPs"
         title="API Activity & Client IP Trail"
-        description="Audit platform API traffic with server-observed vs client-reported IPs, latency, and filterable status metrics."
+        description="Audit CRUD operations, inspect request/response payloads, and verify authoritative client IPs."
+        onRefresh={() => void loadActivity(activityPage)}
+        refreshing={loadingActivity}
+        actions={
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            onClick={exportActivityCSV}
+            disabled={activityLogs.length === 0}
+            className="px-4"
+          >
+            <Download className="size-3.5" /> Export CSV
+          </Button>
+        }
       />
 
       <ApiActivityTab
@@ -158,16 +180,18 @@ export default function AdminActivityClient({
         filterKey={filterKey}
         activitySearch={activitySearch}
         activityMethod={activityMethod}
+        activityCategory={activityCategory}
         activityStatus={activityStatus}
         activityRange={activityRange}
         activityUserFilter={activityUserFilter}
-        onRefresh={() => void loadActivity(activityPage)}
-        onExportCSV={exportActivityCSV}
         onSearchChange={(val) => {
           setActivitySearch(val);
         }}
         onMethodChange={(val) => {
           updateActivityUrl({ method: val === 'ALL' ? null : val, page: null });
+        }}
+        onCategoryChange={(val) => {
+          updateActivityUrl({ category: val === 'ALL' ? null : val, page: null });
         }}
         onStatusChange={(val) => {
           updateActivityUrl({ status: val === 'all' ? null : val, page: null });
@@ -175,8 +199,24 @@ export default function AdminActivityClient({
         onRangeChange={(val) => {
           updateActivityUrl({ range: val === 'all' ? null : val, page: null });
         }}
+        onSelectUserFilter={(user) => {
+          updateActivityUrl({ userId: user.id, userLabel: user.label, page: null });
+        }}
         onClearUserFilter={() => {
           updateActivityUrl({ userId: null, userLabel: null, page: null });
+        }}
+        onResetFilters={() => {
+          setActivitySearch('');
+          updateActivityUrl({
+            userId: null,
+            userLabel: null,
+            search: null,
+            method: null,
+            category: null,
+            status: null,
+            range: null,
+            page: null,
+          });
         }}
         onPageChange={(nextPage) => updateActivityUrl({ page: nextPage <= 1 ? null : nextPage })}
       />

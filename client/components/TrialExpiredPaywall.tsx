@@ -6,6 +6,10 @@ import { subscriptionApi, RazorpayOptions, RazorpayResponse } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import { triggerConfetti } from '@/lib/confetti';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import {
   Lock, ShieldCheck, Check, ArrowRight, RefreshCw, CreditCard
 } from 'lucide-react';
@@ -201,7 +205,7 @@ export default function TrialExpiredPaywall() {
           </p>
 
           {/* Data Protection Safe Badge */}
-          <div style={{
+          <Badge className="h-auto whitespace-normal [&>svg]:size-4!" style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 10,
@@ -217,7 +221,7 @@ export default function TrialExpiredPaywall() {
           }}>
             <ShieldCheck size={16} />
             <span>All your existing projects, tasks, and data are safely saved</span>
-          </div>
+          </Badge>
 
           {/* Pricing Cards Grid */}
           <div style={{
@@ -228,7 +232,7 @@ export default function TrialExpiredPaywall() {
             textAlign: 'left',
           }}>
             {/* Standard Tier */}
-            <div style={{
+            <Card className="gap-0" style={{
               background: 'var(--bg-surface)',
               border: '1px solid var(--bg-border)',
               borderRadius: 20,
@@ -242,9 +246,9 @@ export default function TrialExpiredPaywall() {
                 <span style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent-primary)', fontWeight: 600, fontFamily: 'Outfit, sans-serif' }}>
                   Standard Tier
                 </span>
-                <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, background: 'rgba(129, 140, 248, 0.12)', color: 'var(--accent-primary)', border: '1px solid rgba(129, 140, 248, 0.25)' }}>
+                <Badge className="h-auto font-normal" style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, background: 'rgba(129, 140, 248, 0.12)', color: 'var(--accent-primary)', border: '1px solid rgba(129, 140, 248, 0.25)' }}>
                   Most Popular
-                </span>
+                </Badge>
               </div>
 
               <div style={{ marginBottom: 16 }}>
@@ -261,7 +265,8 @@ export default function TrialExpiredPaywall() {
                 </p>
               </div>
 
-              <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: 18, marginBottom: 24, flex: 1 }}>
+              <Separator className="bg-white/[0.06]" />
+              <div style={{ paddingTop: 18, marginBottom: 24, flex: 1 }}>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {[
                     'Up to 15 Active Projects',
@@ -279,27 +284,16 @@ export default function TrialExpiredPaywall() {
                 </ul>
               </div>
 
-              <button
+              <Button
                 type="button"
+                size="lg"
                 onClick={() => handleSubscribe('standard')}
                 disabled={subscribingPlan !== null}
+                className="h-auto w-full gap-2 rounded-[10px] px-5 py-[13px] text-sm font-semibold text-white hover:opacity-90"
                 style={{
-                  width: '100%',
-                  padding: '13px 20px',
-                  borderRadius: 10,
-                  border: 'none',
                   background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                  color: '#fff',
-                  fontWeight: 600,
-                  fontSize: 14,
                   fontFamily: 'Outfit, sans-serif',
-                  cursor: subscribingPlan !== null ? 'default' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
                   boxShadow: '0 4px 20px rgba(129, 140, 248, 0.4)',
-                  transition: 'all 0.2s',
                 }}
               >
                 {subscribingPlan === 'standard' ? (
@@ -311,11 +305,11 @@ export default function TrialExpiredPaywall() {
                     Subscribe for ₹2,000/mo <ArrowRight size={15} />
                   </>
                 )}
-              </button>
-            </div>
+              </Button>
+            </Card>
 
             {/* Pro Tier */}
-            <div style={{
+            <Card className="gap-0" style={{
               background: 'var(--bg-surface)',
               border: '2px solid #c084fc',
               borderRadius: 20,
@@ -330,9 +324,9 @@ export default function TrialExpiredPaywall() {
                 <span style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#c084fc', fontWeight: 600, fontFamily: 'Outfit, sans-serif' }}>
                   Pro / Enterprise
                 </span>
-                <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, background: 'rgba(192, 132, 252, 0.2)', color: '#e879f9', border: '1px solid rgba(192, 132, 252, 0.4)', fontWeight: 600 }}>
+                <Badge className="h-auto" style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, background: 'rgba(192, 132, 252, 0.2)', color: '#e879f9', border: '1px solid rgba(192, 132, 252, 0.4)', fontWeight: 600 }}>
                   ★ Best Value
-                </span>
+                </Badge>
               </div>
 
               <div style={{ marginBottom: 16 }}>
@@ -349,7 +343,8 @@ export default function TrialExpiredPaywall() {
                 </p>
               </div>
 
-              <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: 18, marginBottom: 24, flex: 1 }}>
+              <Separator className="bg-white/[0.06]" />
+              <div style={{ paddingTop: 18, marginBottom: 24, flex: 1 }}>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {[
                     'Unlimited Active Projects',
@@ -367,27 +362,16 @@ export default function TrialExpiredPaywall() {
                 </ul>
               </div>
 
-              <button
+              <Button
                 type="button"
+                size="lg"
                 onClick={() => handleSubscribe('pro')}
                 disabled={subscribingPlan !== null}
+                className="h-auto w-full gap-2 rounded-[10px] px-5 py-[13px] text-sm font-semibold text-white hover:opacity-90"
                 style={{
-                  width: '100%',
-                  padding: '13px 20px',
-                  borderRadius: 10,
-                  border: 'none',
                   background: 'linear-gradient(135deg, #818cf8, #c084fc)',
-                  color: '#fff',
-                  fontWeight: 600,
-                  fontSize: 14,
                   fontFamily: 'Outfit, sans-serif',
-                  cursor: subscribingPlan !== null ? 'default' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
                   boxShadow: '0 4px 25px rgba(192, 132, 252, 0.4)',
-                  transition: 'all 0.2s',
                 }}
               >
                 {subscribingPlan === 'pro' ? (
@@ -399,8 +383,8 @@ export default function TrialExpiredPaywall() {
                     Subscribe for ₹3,000/mo <ArrowRight size={15} />
                   </>
                 )}
-              </button>
-            </div>
+              </Button>
+            </Card>
           </div>
 
           {/* Footer Navigation */}

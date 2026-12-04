@@ -229,6 +229,12 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
     assert.ok(requests[1].url.endsWith('/api/admin/users/u-1/subscription'));
     assert.equal(requests[1].init.method, 'PATCH');
     assert.ok(requests[1].init.body.includes('"accessScope":"all"'));
+
+    await adminApi.getActivity({ category: 'CREATE', method: 'POST', status: '2xx', page: 1 });
+    assert.ok(requests[2].url.includes('/api/admin/activity?'));
+    assert.ok(requests[2].url.includes('category=CREATE'));
+    assert.ok(requests[2].url.includes('method=POST'));
+    assert.ok(requests[2].url.includes('status=2xx'));
   });
 
   it('buildUrlWithParams updates URL query params for tabs, filters, and pagination cleanly', () => {

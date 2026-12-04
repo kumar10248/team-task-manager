@@ -8,6 +8,13 @@ import Sidebar from '@/components/Sidebar';
 import { DashboardSkeleton } from '@/components/Skeletons';
 import { CheckCircle2, Clock, AlertTriangle, Layers, TrendingUp, Users, LucideIcon, ArrowRight, Download } from 'lucide-react';
 import Link from 'next/link';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { Progress } from '@/components/ui/progress';
+import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 
 /* ================= TYPES ================= */
 
@@ -100,23 +107,26 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
 
 function StatCard({ icon: Icon, label, value, sub, color = 'var(--accent-primary)' }: StatCardProps): ReactElement {
   return (
-    <div className="glass-panel" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, position:'relative', overflow:'hidden' }}>
-      <div style={{ position:'absolute', top:-20, right:-20, width:80, height:80, background:color, filter:'blur(40px)', opacity:0.15, borderRadius:'50%' }} />
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex:1 }}>
-        <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight:500, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-          {label}
-        </span>
-        <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon size={18} color={color} />
+    <Card className="relative overflow-hidden border-border/80 bg-card/60 backdrop-blur-xl">
+      <div
+        className="pointer-events-none absolute -right-5 -top-5 size-20 rounded-full opacity-15 blur-2xl"
+        style={{ background: color }}
+      />
+      <CardContent className="relative z-10 flex flex-col gap-4 p-6">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {label}
+          </span>
+          <div className="flex size-9 items-center justify-center rounded-xl border border-white/5 bg-white/[0.03]">
+            <Icon size={18} color={color} />
+          </div>
         </div>
-      </div>
-      <div style={{ fontFamily: 'Fraunces, serif', fontSize: 42, fontWeight: 300, color: 'var(--text-primary)', lineHeight: 1, zIndex:1 }}>
-        {value}
-      </div>
-      {sub && (
-        <div style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', zIndex:1 }}>{sub}</div>
-      )}
-    </div>
+        <div className="font-display text-[42px] font-light leading-none text-foreground">
+          {value}
+        </div>
+        {sub && <div className="text-[13px] text-muted-foreground">{sub}</div>}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -214,8 +224,8 @@ export default function DashboardClient({
     const rows = attendanceLogs.map((log) => {
       const name = log.user?.name || 'Team Member';
       const email = log.user?.email || 'N/A';
-      const clockIn = new Date(log.clockIn).toLocaleString();
-      const clockOut = new Date(log.clockOut).toLocaleString();
+      const clockIn = new Date(log.clockIn).toLocaleString('en-IN');
+      const clockOut = new Date(log.clockOut).toLocaleString('en-IN');
       const durationMins = log.durationMinutes ?? 0;
       const formattedDuration = `${Math.floor(durationMins / 60)}h ${durationMins % 60}m`;
       const autoClocked = log.autoClockedOut ? 'Yes (14h cap)' : 'No';
@@ -288,342 +298,325 @@ export default function DashboardClient({
                 Good day, {user?.name?.split(' ')[0]}
               </h1>
             </div>
-            <Link href="/tasks" style={{ textDecoration:'none' }}>
-              <button className="btn-primary" style={{ padding:'10px 24px' }}>New Task <ArrowRight size={14}/></button>
-            </Link>
+            <Button
+              render={<Link href="/tasks" />}
+              size="lg"
+              className="px-6 shadow-[0_0_20px_rgba(129,140,248,0.3)]"
+              style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+            >
+              New Task <ArrowRight className="size-3.5" />
+            </Button>
           </div>
 
-          {/* Stat cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 210px), 1fr))', gap: 20, marginBottom: 40 }}>
-            <StatCard icon={Layers}        label="Total Tasks"  value={totalTasks}                         sub={`${completion}% complete`} color="var(--accent-secondary)" />
-            <StatCard icon={CheckCircle2}  label="Done"         value={doneCount}                          color="#4ade80" />
-            <StatCard icon={Clock}         label="In Progress"  value={tasksByStatus.in_progress ?? 0}     color="#60a5fa" />
-            <StatCard icon={AlertTriangle} label="Overdue"      value={overdueCount}                       color="#f87171" />
+          <div className="mb-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard icon={Layers} label="Total Tasks" value={totalTasks} sub={`${completion}% complete`} color="var(--accent-secondary)" />
+            <StatCard icon={CheckCircle2} label="Done" value={doneCount} color="#4ade80" />
+            <StatCard icon={Clock} label="In Progress" value={tasksByStatus.in_progress ?? 0} color="#60a5fa" />
+            <StatCard icon={AlertTriangle} label="Overdue" value={overdueCount} color="#f87171" />
           </div>
 
-          <div className="tf-grid-2-1" style={{ marginBottom: 24 }}>
-
-            {/* Projects */}
-            <div className="glass-panel" style={{ padding: 32 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-                <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontWeight:400, color: 'var(--text-primary)' }}>Projects</h2>
-                <Link href="/projects" style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight:500, color: 'var(--accent-primary)', textDecoration: 'none', transition:'color 0.2s' }} onMouseEnter={(e)=>e.currentTarget.style.color='var(--accent-secondary)'} onMouseLeave={(e)=>e.currentTarget.style.color='var(--accent-primary)'}>
-                  View all →
-                </Link>
-              </div>
-
-              {projectSummaries.length === 0 ? (
-                <div style={{ padding:'40px 0', textAlign:'center', background:'rgba(255,255,255,0.02)', borderRadius:12, border:'1px dashed var(--bg-border)' }}>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>No projects yet.</p>
+          <div className="tf-grid-2-1 mb-6">
+            <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+              <CardContent className="p-8">
+                <div className="mb-6 flex items-center justify-between">
+                  <h2 className="font-display text-[22px] font-normal text-foreground">Projects</h2>
+                  <Link href="/projects" className="text-[13px] font-medium text-primary hover:text-purple-400">
+                    View all →
+                  </Link>
                 </div>
-              ) : (
-                <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-                  {projectSummaries.slice(0, 5).map((p) => {
-                    const total = p.taskStats.total || 1;
-                    const pct   = Math.round(((p.taskStats.done ?? 0) / total) * 100);
-                    return (
-                      <Link key={p._id} href={`/projects/${p._id}`} style={{ textDecoration: 'none' }}>
-                        <div style={{ padding: '16px', background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.05)', borderRadius:12, transition:'all 0.2s', cursor: 'pointer' }}
-                          onMouseEnter={(e)=>{ e.currentTarget.style.background='rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor='rgba(255,255,255,0.1)' }}
-                          onMouseLeave={(e)=>{ e.currentTarget.style.background='rgba(255,255,255,0.02)'; e.currentTarget.style.borderColor='rgba(255,255,255,0.05)' }}>
-                          
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                              <div style={{ width: 10, height: 10, borderRadius: '50%', background: p.color ?? 'var(--accent-primary)', flexShrink: 0, boxShadow:`0 0 8px ${p.color ?? 'var(--accent-primary)'}` }} />
-                              <span style={{ fontSize: 15, fontFamily:'Outfit, sans-serif', color: 'var(--text-primary)', fontWeight: 500 }}>{p.name}</span>
+
+                {projectSummaries.length === 0 ? (
+                  <Empty className="border border-dashed border-border bg-white/[0.02] py-10">
+                    <EmptyHeader>
+                      <EmptyTitle className="text-sm font-normal text-muted-foreground">No projects yet.</EmptyTitle>
+                    </EmptyHeader>
+                  </Empty>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    {projectSummaries.slice(0, 5).map((p) => {
+                      const total = p.taskStats.total || 1;
+                      const pct = Math.round(((p.taskStats.done ?? 0) / total) * 100);
+                      return (
+                        <Link key={p._id} href={`/projects/${p._id}`} className="block no-underline">
+                          <div className="cursor-pointer rounded-xl border border-white/5 bg-white/[0.02] p-4 transition-colors hover:border-white/10 hover:bg-white/[0.04]">
+                            <div className="mb-3 flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div
+                                  className="size-2.5 shrink-0 rounded-full"
+                                  style={{ background: p.color ?? 'var(--accent-primary)', boxShadow: `0 0 8px ${p.color ?? 'var(--accent-primary)'}` }}
+                                />
+                                <span className="text-[15px] font-medium text-foreground">{p.name}</span>
+                              </div>
+                              <span className="text-[13px] font-medium text-muted-foreground">{pct}%</span>
                             </div>
-                            <span style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight:500, color: 'var(--text-secondary)' }}>{pct}%</span>
-                          </div>
-                          
-                          <div style={{ height: 6, background: 'var(--bg-border)', borderRadius: 3, overflow:'hidden', marginBottom: 8 }}>
-                            <div style={{ height: '100%', width: `${pct}%`, background: p.color ?? 'var(--accent-primary)', borderRadius: 3, transition: 'width 0.8s cubic-bezier(0.16, 1, 0.3, 1)' }} />
-                          </div>
-                          
-                          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
-                            <span>{p.taskStats.done ?? 0} of {p.taskStats.total ?? 0} tasks completed</span>
-                            <span className={`badge badge-${p.myRole}`}>{p.myRole}</span>
-                          </div>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
 
-            {/* Tasks per user */}
-            <div className="glass-panel" style={{ padding: 32 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-                <div style={{ width:32, height:32, borderRadius:8, background:'rgba(255,255,255,0.05)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                  <Users size={16} color="var(--accent-secondary)" />
-                </div>
-                <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, fontWeight:400, color: 'var(--text-primary)' }}>By Member</h2>
-              </div>
+                            <Progress
+                              value={pct}
+                              className="mb-2"
+                              trackClassName="h-1.5"
+                              indicatorStyle={{ background: p.color ?? 'var(--accent-primary)' }}
+                            />
 
-              {tasksPerUser.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>No data.</p>
-              ) : (
-                <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                  {tasksPerUser.slice(0, 6).map((u) => (
-                    <div key={u.userId} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px', background:'rgba(255,255,255,0.02)', borderRadius:10, border:'1px solid transparent', transition:'all 0.2s' }}
-                         onMouseEnter={(e)=>e.currentTarget.style.borderColor='rgba(255,255,255,0.05)'}
-                         onMouseLeave={(e)=>e.currentTarget.style.borderColor='transparent'}>
-                      <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontFamily: 'Outfit, sans-serif', color: '#fff', fontWeight: 600, flexShrink: 0, overflow: 'hidden' }}>
-                        {u.avatar ? (
-                          <img src={u.avatar} alt={u.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        ) : (
-                          u.name?.[0]?.toUpperCase()
-                        )}
-                      </div>
-                      <div style={{ flex: 1, overflow: 'hidden' }}>
-                        <div style={{ fontSize: 14, fontFamily:'Outfit, sans-serif', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {u.name}
-                        </div>
-                      </div>
-                      <div style={{ fontFamily: 'Outfit, sans-serif', fontSize: 15, color: 'var(--text-primary)', fontWeight: 500 }}>
-                        {u.count}
-                      </div>
-                    </div>
-                  ))}
+                            <div className="flex items-center justify-between text-xs text-muted-foreground">
+                              <span>{p.taskStats.done ?? 0} of {p.taskStats.total ?? 0} tasks completed</span>
+                              <Badge variant="secondary" className={`badge-${p.myRole}`}>{p.myRole}</Badge>
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+              <CardContent className="p-8">
+                <div className="mb-6 flex items-center gap-2.5">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-white/5">
+                    <Users size={16} color="var(--accent-secondary)" />
+                  </div>
+                  <h2 className="font-display text-xl font-normal text-foreground">By Member</h2>
                 </div>
-              )}
-            </div>
+
+                {tasksPerUser.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No data.</p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {tasksPerUser.slice(0, 6).map((u) => (
+                      <div key={u.userId} className="flex items-center gap-3 rounded-xl border border-transparent bg-white/[0.02] p-3 transition-colors hover:border-white/5">
+                        <Avatar className="size-8">
+                          {u.avatar && <AvatarImage src={u.avatar} alt={u.name} />}
+                          <AvatarFallback
+                            className="text-[13px] font-semibold text-white"
+                            style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                          >
+                            {u.name?.[0]?.toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm text-foreground">{u.name}</div>
+                        </div>
+                        <div className="text-[15px] font-medium text-foreground">{u.count}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
 
-          {/* Recent + Overdue */}
           <div className="tf-grid-2">
+            <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+              <CardContent className="p-8">
+                <div className="mb-6 flex items-center gap-2.5">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-white/5">
+                    <TrendingUp size={16} color="var(--accent-primary)" />
+                  </div>
+                  <h2 className="font-display text-xl font-normal text-foreground">Recent Activity</h2>
+                </div>
 
-            {/* Recent Activity */}
-            <div className="glass-panel" style={{ padding: 32 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-                <div style={{ width:32, height:32, borderRadius:8, background:'rgba(255,255,255,0.05)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                  <TrendingUp size={16} color="var(--accent-primary)" />
-                </div>
-                <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, fontWeight:400, color: 'var(--text-primary)' }}>Recent Activity</h2>
-              </div>
-
-              {recentTasks.length === 0 ? (
-                <div style={{ padding:'30px 0', textAlign:'center', background:'rgba(255,255,255,0.02)', borderRadius:12, border:'1px dashed var(--bg-border)' }}>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>No recent tasks.</p>
-                </div>
-              ) : (
-                <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                  {recentTasks.slice(0, 5).map((t) => (
-                    <div key={t._id} style={{ padding: '14px 16px', background:'rgba(255,255,255,0.02)', borderRadius:10, display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 14, fontFamily:'Outfit, sans-serif', fontWeight:500, color: 'var(--text-primary)', marginBottom: 4 }}>{t.title}</div>
-                        <div style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
-                          {typeof t.project === 'string' ? t.project : t.project?.name}
-                        </div>
-                      </div>
-                      <span className={`badge badge-${t.status === 'in_progress' ? 'progress' : t.status}`}>
-                        {STATUS_LABEL[t.status] ?? t.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Overdue */}
-            <div className="glass-panel" style={{ padding: 32 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-                <div style={{ width:32, height:32, borderRadius:8, background:'rgba(248, 113, 113, 0.1)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                  <AlertTriangle size={16} color="#f87171" />
-                </div>
-                <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, fontWeight:400, color: 'var(--text-primary)' }}>Overdue</h2>
-              </div>
-
-              {overdueTasks.length === 0 ? (
-                <div style={{ padding:'30px 0', textAlign:'center', background:'rgba(255,255,255,0.02)', borderRadius:12, border:'1px dashed var(--bg-border)' }}>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>No overdue tasks 🎉</p>
-                </div>
-              ) : (
-                <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                  {overdueTasks.slice(0, 5).map((t) => (
-                    <div key={t._id} style={{ padding: '14px 16px', background:'rgba(248, 113, 113, 0.05)', border:'1px solid rgba(248, 113, 113, 0.1)', borderRadius:10, display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 14, fontFamily:'Outfit, sans-serif', fontWeight:500, color: 'var(--text-primary)', marginBottom: 4 }}>{t.title}</div>
-                        {t.dueDate && (
-                          <div style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
-                            Due {new Date(t.dueDate).toLocaleDateString()}
+                {recentTasks.length === 0 ? (
+                  <Empty className="border border-dashed border-border bg-white/[0.02] py-8">
+                    <EmptyHeader>
+                      <EmptyTitle className="text-sm font-normal text-muted-foreground">No recent tasks.</EmptyTitle>
+                    </EmptyHeader>
+                  </Empty>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {recentTasks.slice(0, 5).map((t) => (
+                      <div key={t._id} className="flex items-center gap-3 rounded-xl bg-white/[0.02] px-4 py-3.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1 text-sm font-medium text-foreground">{t.title}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {typeof t.project === 'string' ? t.project : t.project?.name}
                           </div>
-                        )}
+                        </div>
+                        <Badge variant="outline" className={`badge-${t.status === 'in_progress' ? 'progress' : t.status}`}>
+                          {STATUS_LABEL[t.status] ?? t.status}
+                        </Badge>
                       </div>
-                      <span className={`badge badge-${t.priority}`}>{t.priority}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-        </div>
-        
-        {teamAttendance.length > 0 && (
-          <div className="glass-panel" style={{ padding: 32, marginTop: 24 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-              <div style={{ width:32, height:32, borderRadius:8, background:'rgba(255,255,255,0.05)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                <Users size={16} color="var(--accent-primary)" />
-              </div>
-              <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, fontWeight:400, color: 'var(--text-primary)' }}>Team Attendance</h2>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))', gap: 16 }}>
-              {teamAttendance.map(member => (
-                <div key={member._id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px', background:'rgba(255,255,255,0.02)', borderRadius:12, border:'1px solid rgba(255,255,255,0.05)' }}>
-                  <div style={{ position: 'relative' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontFamily: 'Outfit, sans-serif', color: '#fff', fontWeight: 600, flexShrink: 0, overflow: 'hidden' }}>
-                      {member.avatar ? (
-                        <img src={member.avatar} alt={member.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (
-                        member.name?.[0]?.toUpperCase()
-                      )}
-                    </div>
-                    {/* Status Dot */}
-                    <span style={{ position:'absolute', bottom:-2, right:-2, width:12, height:12, borderRadius:'50%', background: member.isClockedIn ? '#4ade80' : 'var(--text-muted)', border:'2px solid #0a0a0f', boxShadow: member.isClockedIn ? '0 0 8px #4ade80' : 'none' }} />
+            <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+              <CardContent className="p-8">
+                <div className="mb-6 flex items-center gap-2.5">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-red-400/10">
+                    <AlertTriangle size={16} color="#f87171" />
                   </div>
-                  <div style={{ flex: 1, overflow: 'hidden' }}>
-                    <div style={{ fontSize: 15, fontFamily:'Outfit, sans-serif', color: 'var(--text-primary)', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {member.name}
-                    </div>
-                    <div style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
-                      {member.isClockedIn 
-                        ? `Clocked in at ${member.lastClockIn ? new Date(member.lastClockIn).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Unknown'}` 
-                        : member.lastClockOut 
-                          ? `Clocked out at ${new Date(member.lastClockOut).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`
-                          : 'Offline'}
-                    </div>
-                  </div>
+                  <h2 className="font-display text-xl font-normal text-foreground">Overdue</h2>
                 </div>
-              ))}
-            </div>
+
+                {overdueTasks.length === 0 ? (
+                  <Empty className="border border-dashed border-border bg-white/[0.02] py-8">
+                    <EmptyHeader>
+                      <EmptyTitle className="text-sm font-normal text-muted-foreground">No overdue tasks 🎉</EmptyTitle>
+                    </EmptyHeader>
+                  </Empty>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {overdueTasks.slice(0, 5).map((t) => (
+                      <div key={t._id} className="flex items-center gap-3 rounded-xl border border-red-400/10 bg-red-400/5 px-4 py-3.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1 text-sm font-medium text-foreground">{t.title}</div>
+                          {t.dueDate && (
+                            <div className="text-xs text-muted-foreground">
+                              Due {new Date(t.dueDate).toLocaleDateString('en-IN')}
+                            </div>
+                          )}
+                        </div>
+                        <Badge variant="outline" className={`badge-${t.priority}`}>{t.priority}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
+        </div>
+
+        {teamAttendance.length > 0 && (
+          <Card className="mt-6 border-border/80 bg-card/60 backdrop-blur-xl">
+            <CardContent className="p-8">
+              <div className="mb-6 flex items-center gap-2.5">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-white/5">
+                  <Users size={16} color="var(--accent-primary)" />
+                </div>
+                <h2 className="font-display text-xl font-normal text-foreground">Team Attendance</h2>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {teamAttendance.map((member) => (
+                  <div key={member._id} className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-4">
+                    <div className="relative">
+                      <Avatar className="size-10">
+                        {member.avatar && <AvatarImage src={member.avatar} alt={member.name} />}
+                        <AvatarFallback
+                          className="text-base font-semibold text-white"
+                          style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                        >
+                          {member.name?.[0]?.toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span
+                        className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-[#0a0a0f]"
+                        style={{
+                          background: member.isClockedIn ? '#4ade80' : 'var(--text-muted)',
+                          boxShadow: member.isClockedIn ? '0 0 8px #4ade80' : 'none',
+                        }}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[15px] font-medium text-foreground">{member.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {member.isClockedIn
+                          ? `Clocked in at ${member.lastClockIn ? new Date(member.lastClockIn).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Unknown'}`
+                          : member.lastClockOut
+                          ? `Clocked out at ${new Date(member.lastClockOut).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
+                          : 'Offline'}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         )}
 
         {attendanceLogs.length > 0 && (
-          <div className="glass-panel" style={{ padding: 32, marginTop: 24 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width:32, height:32, borderRadius:8, background:'rgba(255,255,255,0.05)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                  <Clock size={16} color="var(--accent-primary)" />
+          <Card className="mt-6 border-border/80 bg-card/60 backdrop-blur-xl">
+            <CardContent className="p-8">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-white/5">
+                    <Clock size={16} color="var(--accent-primary)" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-xl font-normal text-foreground">Attendance History</h2>
+                    <p className="text-xs text-muted-foreground">Recent shift records across your project teams</p>
+                  </div>
                 </div>
-                <div>
-                  <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, fontWeight:400, color: 'var(--text-primary)' }}>Attendance History</h2>
-                  <p style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>Recent shift records across your project teams</p>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Button render={<Link href="/attendance" />} variant="outline" size="sm">
+                    Full Attendance <ArrowRight className="size-3.5" />
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" onClick={exportAttendanceCSV}>
+                    <Download className="size-3.5" />
+                    Export CSV
+                  </Button>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <Link href="/attendance" className="btn-ghost" style={{ padding: '8px 14px', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  Full Attendance <ArrowRight size={14} />
-                </Link>
-                <button
-                  onClick={exportAttendanceCSV}
-                  className="btn-secondary"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '8px 16px',
-                    fontSize: 13,
-                    fontFamily: 'Outfit, sans-serif',
-                    fontWeight: 500,
-                    borderRadius: 10,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  <Download size={15} />
-                  Export CSV
-                </button>
-              </div>
-            </div>
+              <div className="max-h-[360px] overflow-y-auto pr-2">
+                <Table className="min-w-[720px] text-sm">
+                  <TableHeader>
+                    <TableRow className="border-white/5 hover:bg-transparent">
+                      <TableHead className="px-4 font-medium text-muted-foreground">User</TableHead>
+                      <TableHead className="px-4 font-medium text-muted-foreground">Clock In</TableHead>
+                      <TableHead className="px-4 font-medium text-muted-foreground">Clock Out</TableHead>
+                      <TableHead className="px-4 font-medium text-muted-foreground">IPs (In / Out)</TableHead>
+                      <TableHead className="px-4 font-medium text-muted-foreground">Duration</TableHead>
+                      <TableHead className="px-4 text-right font-medium text-muted-foreground">Type</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {attendanceLogs.map((log) => {
+                      const userName = log.user?.name || 'Team Member';
+                      const userInitial = userName[0]?.toUpperCase() || 'U';
+                      const userEmail = log.user?.email || '';
 
-            <div className="tf-scroll-x" style={{ maxHeight: 360, overflowY: 'auto', paddingRight: 8 }}>
-              <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', color: 'var(--text-secondary)', textAlign: 'left' }}>
-                    <th style={{ padding: '12px 16px', fontWeight: 500 }}>User</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 500 }}>Clock In</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 500 }}>Clock Out</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 500 }}>IPs (In / Out)</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 500 }}>Duration</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 500, textAlign: 'right' }}>Type</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attendanceLogs.map((log) => {
-                    const userName = log.user?.name || 'Team Member';
-                    const userInitial = userName[0]?.toUpperCase() || 'U';
-                    const userEmail = log.user?.email || '';
-
-                    return (
-                      <tr key={log._id} style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
-                        <td style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600, flexShrink: 0, overflow: 'hidden' }}>
-                            {log.user?.avatar ? (
-                              <img src={log.user.avatar} alt={userName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      return (
+                        <TableRow key={log._id} className="border-white/[0.03]">
+                          <TableCell className="flex items-center gap-3 px-4">
+                            <Avatar className="size-8">
+                              {log.user?.avatar && <AvatarImage src={log.user.avatar} alt={userName} />}
+                              <AvatarFallback
+                                className="text-[13px] font-semibold text-white"
+                                style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                              >
+                                {userInitial}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="text-sm font-medium text-foreground">{userName}</div>
+                              {userEmail && <div className="text-[11px] text-muted-foreground">{userEmail}</div>}
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-4 text-muted-foreground">{new Date(log.clockIn).toLocaleString('en-IN')}</TableCell>
+                          <TableCell className="px-4 text-muted-foreground">{new Date(log.clockOut).toLocaleString('en-IN')}</TableCell>
+                          <TableCell className="px-4 font-mono text-xs text-muted-foreground">
+                            {log.clockInIp || '—'} / {log.clockOutIp || '—'}
+                          </TableCell>
+                          <TableCell className="px-4 font-medium text-foreground">
+                            {Math.floor(log.durationMinutes / 60)}h {log.durationMinutes % 60}m
+                          </TableCell>
+                          <TableCell className="px-4 text-right">
+                            {log.autoClockedOut ? (
+                              <Badge
+                                variant="outline"
+                                className="border-amber-400/25 bg-amber-400/10 text-[11px] text-amber-400"
+                                title="Session exceeded 14h threshold and was automatically capped"
+                              >
+                                Auto (14h cap)
+                              </Badge>
                             ) : (
-                              userInitial
+                              <Badge variant="outline" className="border-emerald-400/25 bg-emerald-400/10 text-[11px] text-emerald-400">
+                                Standard
+                              </Badge>
                             )}
-                          </div>
-                          <div>
-                            <div style={{ color: 'var(--text-primary)', fontWeight: 500, fontSize: 14 }}>{userName}</div>
-                            {userEmail && <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{userEmail}</div>}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{new Date(log.clockIn).toLocaleString()}</td>
-                        <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{new Date(log.clockOut).toLocaleString()}</td>
-                        <td style={{ padding: '12px 16px', color: 'var(--text-muted)', fontFamily: 'DM Mono, monospace', fontSize: 12 }}>
-                          {log.clockInIp || '—'} / {log.clockOutIp || '—'}
-                        </td>
-                        <td style={{ padding: '12px 16px', color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {Math.floor(log.durationMinutes / 60)}h {log.durationMinutes % 60}m
-                        </td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                          {log.autoClockedOut ? (
-                            <span 
-                              style={{ 
-                                display: 'inline-flex', 
-                                alignItems: 'center', 
-                                gap: 4, 
-                                padding: '3px 8px', 
-                                borderRadius: 6, 
-                                fontSize: 11, 
-                                fontWeight: 500, 
-                                background: 'rgba(251, 191, 36, 0.1)', 
-                                color: '#fbbf24', 
-                                border: '1px solid rgba(251, 191, 36, 0.2)' 
-                              }}
-                              title="Session exceeded 14h threshold and was automatically capped"
-                            >
-                              Auto (14h cap)
-                            </span>
-                          ) : (
-                            <span 
-                              style={{ 
-                                display: 'inline-flex', 
-                                alignItems: 'center', 
-                                padding: '3px 8px', 
-                                borderRadius: 6, 
-                                fontSize: 11, 
-                                fontWeight: 500, 
-                                background: 'rgba(74, 222, 128, 0.1)', 
-                                color: '#4ade80', 
-                                border: '1px solid rgba(74, 222, 128, 0.2)' 
-                              }}
-                            >
-                              Standard
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
         )}
       </main>
     </div>

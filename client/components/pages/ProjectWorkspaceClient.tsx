@@ -21,6 +21,13 @@ import ConfirmModal from '@/components/ConfirmModal';
 import { BoardSkeleton } from '@/components/Skeletons';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { triggerConfetti } from '@/lib/confetti';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
   STATUS_COLS,
   PRIORITIES,
@@ -38,7 +45,7 @@ import {
 } from 'lucide-react';
 
 const TabSkeleton = () => (
-  <div className="glass-panel" style={{ height: 280, animation: 'pulse 1.5s infinite', opacity: 0.5 }} />
+  <Card className="glass-panel" style={{ height: 280, animation: 'pulse 1.5s infinite', opacity: 0.5 }} />
 );
 
 const CommentsPanel = dynamic(() => import('@/components/project/CommentsPanel'), { ssr: false });
@@ -1392,11 +1399,11 @@ export default function ProjectWorkspaceClient({
       const assignees = getTaskAssignees(t);
       const assigneeName = assignees.length > 0 ? assignees.map((u) => u.name).join('; ') : 'Unassigned';
       const assigneeEmail = assignees.length > 0 ? assignees.map((u) => u.email).join('; ') : 'N/A';
-      const dueDate = t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'None';
+      const dueDate = t.dueDate ? new Date(t.dueDate).toLocaleDateString('en-IN') : 'None';
       const checklistDone = t.checklist ? t.checklist.filter((c) => c.completed).length : 0;
       const checklistTotal = t.checklist ? t.checklist.length : 0;
       const tagsStr = (t.tags || []).join('; ');
-      const createdDate = new Date(t.createdAt).toLocaleDateString();
+      const createdDate = new Date(t.createdAt).toLocaleDateString('en-IN');
 
       return [
         escapeCSV(t.title),
@@ -1768,11 +1775,12 @@ export default function ProjectWorkspaceClient({
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
                 <div style={{ width: 16, height: 16, borderRadius: '50%', background: project?.color ?? 'var(--accent-primary)', flexShrink: 0, boxShadow: `0 0 15px ${project?.color ?? 'var(--accent-primary)'}` }} />
                 <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(24px, 4vw, 36px)', fontWeight: 400, color: 'var(--text-primary)', letterSpacing: '-0.01em', lineHeight: 1.15 }}>{project?.name}</h1>
-                <span className={`badge badge-${myRole}`} style={{ fontSize: 13 }}>
+                <Badge variant="secondary" className={`badge badge-${myRole} h-auto`} style={{ fontSize: 13 }}>
                   {project && (typeof project.createdBy === 'object' ? project.createdBy?._id : project.createdBy) === user?._id ? 'Owner' : myRole}
-                </span>
+                </Badge>
                 {project?.hasActiveSubscription === false && (
-                  <span
+                  <Badge
+                    className="h-auto"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1787,35 +1795,39 @@ export default function ProjectWorkspaceClient({
                     }}
                   >
                     <Lock size={12} /> Subscription Inactive
-                  </span>
+                  </Badge>
                 )}
               </div>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 {project?.hasActiveSubscription === false && myRole === 'admin' && (
-                  <Link href="/billing" style={{ textDecoration: 'none' }}>
-                    <button className="btn-primary" style={{ padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}>
-                      <Lock size={14} /> Upgrade to Unlock
-                    </button>
-                  </Link>
+                  <Button
+                    render={<Link href="/billing" />}
+                    size="lg"
+                    className="gap-2 px-5 text-[13px] text-white no-underline hover:opacity-90"
+                    style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}
+                  >
+                    <Lock size={14} /> Upgrade to Unlock
+                  </Button>
                 )}
                 {project?.hasActiveSubscription !== false && (
-                  <button
-                    className="btn-ghost"
+                  <Button
+                    variant="outline"
+                    size="lg"
                     onClick={exportTasksCSV}
-                    style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}
+                    className="gap-2 px-4 text-[13px]"
                     title="Export all project tasks to CSV"
                   >
                     <Download size={15} /> Export CSV
-                  </button>
+                  </Button>
                 )}
                 {myRole === 'admin' && project?.hasActiveSubscription !== false && (
                   <>
-                    <button className="btn-ghost" onClick={openAddMemberModal} style={{ padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Button variant="outline" size="lg" onClick={openAddMemberModal} className="gap-2 px-5">
                       <UserPlus size={16} /> Add Member
-                    </button>
-                    <button className="btn-primary" onClick={openCreateTask} style={{ padding: '10px 24px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    </Button>
+                    <Button size="lg" onClick={openCreateTask} className="gap-2 px-6">
                       <Plus size={16} /> Add Task
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -1891,7 +1903,8 @@ export default function ProjectWorkspaceClient({
 
           {/* ── Search & Filter Bar (shown on Board, List & Calendar tabs) ── */}
           {(tab === 'board' || tab === 'list' || tab === 'calendar') && (
-            <div
+            <Card
+              className="flex-row ring-0"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -1922,29 +1935,26 @@ export default function ProjectWorkspaceClient({
                 }}
               >
                 <Search size={15} color="var(--text-muted)" />
-                <input
+                <Input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search tasks by title or details…"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    outline: 'none',
-                    fontSize: 13,
-                    fontFamily: 'Outfit, sans-serif',
-                    color: 'var(--text-primary)',
-                    width: '100%',
-                  }}
+                  aria-label="Search tasks"
+                  className="h-auto w-full border-0 bg-transparent p-0 text-[13px] md:text-[13px] shadow-none focus-visible:ring-0 dark:bg-transparent"
+                  style={{ fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}
                 />
                 {searchQuery && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => setSearchQuery('')}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2, display: 'flex' }}
+                    aria-label="Clear search"
+                    className="text-muted-foreground"
                   >
                     <X size={14} />
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -1972,7 +1982,9 @@ export default function ProjectWorkspaceClient({
                 }}
               >
                 {user?.avatar ? (
-                  <img src={user.avatar} alt="Me" style={{ width: 16, height: 16, borderRadius: '50%', objectFit: 'cover' }} />
+                  <Avatar className="size-4 after:hidden">
+                    <AvatarImage src={user.avatar} alt="Me" />
+                  </Avatar>
                 ) : (
                   <User size={13} color={onlyMyTasks ? 'var(--accent-primary)' : 'currentColor'} />
                 )}
@@ -1980,112 +1992,104 @@ export default function ProjectWorkspaceClient({
               </Link>
 
               {/* Priority filter */}
-              <select
+              <NativeSelect
+                size="sm"
                 value={filterPriority}
                 onChange={(e) => updateProjectUrl({ priority: e.target.value || null })}
+                aria-label="Filter by priority"
                 style={{
-                  padding: '7px 12px',
                   fontSize: 12,
                   fontFamily: 'Outfit, sans-serif',
                   background: filterPriority ? 'rgba(129, 140, 248, 0.1)' : 'rgba(255,255,255,0.03)',
-                  border: filterPriority ? '1px solid rgba(129, 140, 248, 0.4)' : '1px solid rgba(255,255,255,0.06)',
-                  borderRadius: 10,
+                  borderColor: filterPriority ? 'rgba(129, 140, 248, 0.4)' : 'rgba(255,255,255,0.06)',
                   color: filterPriority ? 'var(--text-primary)' : 'var(--text-secondary)',
                   cursor: 'pointer',
-                  outline: 'none',
-                  width: 'auto',
                 }}
               >
-                <option value="" style={{ background: '#0a0a0f', color: '#fff' }}>All Priorities</option>
+                <NativeSelectOption value="">All Priorities</NativeSelectOption>
                 {PRIORITIES.map((p) => (
-                  <option key={p} value={p} style={{ background: '#0a0a0f', color: '#fff' }}>
+                  <NativeSelectOption key={p} value={p}>
                     {p.charAt(0).toUpperCase() + p.slice(1)} Priority
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
 
               {/* Assignee filter */}
               {members.length > 0 && (
-                <select
+                <NativeSelect
+                  size="sm"
                   value={filterAssignee}
                   onChange={(e) => updateProjectUrl({ assignee: e.target.value || null })}
+                  aria-label="Filter by assignee"
                   style={{
-                    padding: '7px 12px',
                     fontSize: 12,
                     fontFamily: 'Outfit, sans-serif',
                     background: filterAssignee ? 'rgba(129, 140, 248, 0.1)' : 'rgba(255,255,255,0.03)',
-                    border: filterAssignee ? '1px solid rgba(129, 140, 248, 0.4)' : '1px solid rgba(255,255,255,0.06)',
-                    borderRadius: 10,
+                    borderColor: filterAssignee ? 'rgba(129, 140, 248, 0.4)' : 'rgba(255,255,255,0.06)',
                     color: filterAssignee ? 'var(--text-primary)' : 'var(--text-secondary)',
                     cursor: 'pointer',
-                    outline: 'none',
-                    width: 'auto',
                   }}
                 >
-                  <option value="" style={{ background: '#0a0a0f', color: '#fff' }}>All Assignees</option>
-                  <option value="unassigned" style={{ background: '#0a0a0f', color: '#fff' }}>Unassigned</option>
+                  <NativeSelectOption value="">All Assignees</NativeSelectOption>
+                  <NativeSelectOption value="unassigned">Unassigned</NativeSelectOption>
                   {members.map((m) => (
-                    <option key={m.user._id} value={m.user._id} style={{ background: '#0a0a0f', color: '#fff' }}>
+                    <NativeSelectOption key={m.user._id} value={m.user._id}>
                       {m.user.name}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               )}
 
               {/* Sprint Cycle filter */}
               {cycles.length > 0 && (
-                <select
+                <NativeSelect
+                  size="sm"
                   value={filterCycle}
                   onChange={(e) => updateProjectUrl({ cycle: e.target.value || null })}
+                  aria-label="Filter by sprint"
                   style={{
-                    padding: '7px 12px',
                     fontSize: 12,
                     fontFamily: 'Outfit, sans-serif',
                     background: filterCycle ? 'rgba(234, 179, 8, 0.15)' : 'rgba(255,255,255,0.03)',
-                    border: filterCycle ? '1px solid rgba(234, 179, 8, 0.4)' : '1px solid rgba(255,255,255,0.06)',
-                    borderRadius: 10,
+                    borderColor: filterCycle ? 'rgba(234, 179, 8, 0.4)' : 'rgba(255,255,255,0.06)',
                     color: filterCycle ? '#facc15' : 'var(--text-secondary)',
                     cursor: 'pointer',
-                    outline: 'none',
-                    width: 'auto',
                   }}
                 >
-                  <option value="" style={{ background: '#0a0a0f', color: '#fff' }}>All Sprints</option>
-                  <option value="unassigned" style={{ background: '#0a0a0f', color: '#fff' }}>No Sprint (Backlog)</option>
+                  <NativeSelectOption value="">All Sprints</NativeSelectOption>
+                  <NativeSelectOption value="unassigned">No Sprint (Backlog)</NativeSelectOption>
                   {cycles.map((c) => (
-                    <option key={c._id} value={c._id} style={{ background: '#0a0a0f', color: '#fff' }}>
+                    <NativeSelectOption key={c._id} value={c._id}>
                       ⚡ {c.name} ({c.status === 'current' ? 'Active' : c.status})
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               )}
 
               {/* Feature Module filter */}
               {modules.length > 0 && (
-                <select
+                <NativeSelect
+                  size="sm"
                   value={filterModule}
                   onChange={(e) => updateProjectUrl({ module: e.target.value || null })}
+                  aria-label="Filter by module"
                   style={{
-                    padding: '7px 12px',
                     fontSize: 12,
                     fontFamily: 'Outfit, sans-serif',
                     background: filterModule ? 'rgba(168, 85, 247, 0.15)' : 'rgba(255,255,255,0.03)',
-                    border: filterModule ? '1px solid rgba(168, 85, 247, 0.4)' : '1px solid rgba(255,255,255,0.06)',
-                    borderRadius: 10,
+                    borderColor: filterModule ? 'rgba(168, 85, 247, 0.4)' : 'rgba(255,255,255,0.06)',
                     color: filterModule ? '#c084fc' : 'var(--text-secondary)',
                     cursor: 'pointer',
-                    outline: 'none',
-                    width: 'auto',
                   }}
                 >
-                  <option value="" style={{ background: '#0a0a0f', color: '#fff' }}>All Modules</option>
-                  <option value="unassigned" style={{ background: '#0a0a0f', color: '#fff' }}>No Module</option>
+                  <NativeSelectOption value="">All Modules</NativeSelectOption>
+                  <NativeSelectOption value="unassigned">No Module</NativeSelectOption>
                   {modules.map((m) => (
-                    <option key={m._id} value={m._id} style={{ background: '#0a0a0f', color: '#fff' }}>
+                    <NativeSelectOption key={m._id} value={m._id}>
                       📦 {m.name}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               )}
 
               {/* Clear filters & match count */}
@@ -2114,12 +2118,12 @@ export default function ProjectWorkspaceClient({
                   </Link>
                 </div>
               )}
-            </div>
+            </Card>
           )}
 
           {/* ══ Masked / Locked Banner for Inactive Subscriptions ══ */}
           {project?.hasActiveSubscription === false && (
-            <div style={{
+            <Card className="flex-row ring-0" style={{
               marginBottom: 24,
               padding: '28px 24px',
               borderRadius: 16,
@@ -2158,13 +2162,16 @@ export default function ProjectWorkspaceClient({
                 </div>
               </div>
               {myRole === 'admin' && (
-                <Link href="/billing" style={{ textDecoration: 'none' }}>
-                  <button className="btn-primary" style={{ padding: '10px 22px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #ef4444, #dc2626)', whiteSpace: 'nowrap' }}>
-                    Upgrade Subscription <ArrowRight size={14} />
-                  </button>
-                </Link>
+                <Button
+                  render={<Link href="/billing" />}
+                  size="lg"
+                  className="gap-2 px-5 text-[13px] text-white no-underline hover:opacity-90"
+                  style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}
+                >
+                  Upgrade Subscription <ArrowRight size={14} />
+                </Button>
               )}
-            </div>
+            </Card>
           )}
 
           <SmoothFilterContainer
@@ -2477,13 +2484,15 @@ export default function ProjectWorkspaceClient({
         <Modal title="Edit Role" onClose={() => setEditingMember(null)} width={400}>
           <form onSubmit={saveRoleChange}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 0', marginBottom: 24, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, color: '#fff', fontWeight: 600, fontFamily: 'Outfit, sans-serif', flexShrink: 0, overflow: 'hidden' }}>
-                {editingMember.user?.avatar ? (
-                  <img src={editingMember.user.avatar} alt={editingMember.user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  editingMember.user?.name?.[0]?.toUpperCase()
-                )}
-              </div>
+              <Avatar className="size-11">
+                {editingMember.user?.avatar && <AvatarImage src={editingMember.user.avatar} alt={editingMember.user.name} />}
+                <AvatarFallback
+                  className="text-base font-semibold text-white"
+                  style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', fontFamily: 'Outfit, sans-serif' }}
+                >
+                  {editingMember.user?.name?.[0]?.toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
               <div>
                 <div style={{ fontSize: 15, fontWeight: 500, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}>{editingMember.user?.name}</div>
                 <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>{editingMember.user?.email}</div>
@@ -2491,16 +2500,17 @@ export default function ProjectWorkspaceClient({
             </div>
             <div style={{ marginBottom: 32 }}>
               <FieldLabel>New Role</FieldLabel>
-              <select
+              <NativeSelect
+                className="w-full"
                 value={editingMember.role}
                 onChange={(e) => setEditingMember({ ...editingMember, role: e.target.value as 'admin' | 'member' })}
               >
-                {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
+                {ROLES.map((r) => <NativeSelectOption key={r} value={r}>{r}</NativeSelectOption>)}
+              </NativeSelect>
             </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button type="button" className="btn-ghost" onClick={() => setEditingMember(null)} style={{ padding: '10px 20px' }}>Cancel</button>
-              <button type="submit" className="btn-primary" disabled={saving} style={{ padding: '10px 24px' }}>{saving ? 'Saving…' : 'Save Changes'}</button>
+              <Button type="button" variant="outline" size="lg" className="px-5" onClick={() => setEditingMember(null)}>Cancel</Button>
+              <Button type="submit" size="lg" className="px-6" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
             </div>
           </form>
         </Modal>
@@ -2533,7 +2543,7 @@ export default function ProjectWorkspaceClient({
           <form onSubmit={handleCreateProjectMeeting}>
             <div style={{ marginBottom: 18 }}>
               <FieldLabel>Meeting Title *</FieldLabel>
-              <input
+              <Input
                 type="text"
                 required
                 placeholder="e.g. Sprint Review & Blockers"
@@ -2549,7 +2559,7 @@ export default function ProjectWorkspaceClient({
                     <Calendar size={13} color="var(--accent-primary)" /> Start Date & Time *
                   </span>
                 </FieldLabel>
-                <input
+                <Input
                   type="datetime-local"
                   required
                   value={meetingStartTime}
@@ -2559,7 +2569,7 @@ export default function ProjectWorkspaceClient({
                       e.currentTarget.showPicker?.();
                     } catch {}
                   }}
-                  style={{ colorScheme: 'dark', cursor: 'pointer' }}
+                  className="cursor-pointer [color-scheme:dark]"
                 />
               </div>
 
@@ -2569,21 +2579,22 @@ export default function ProjectWorkspaceClient({
                     <Clock size={13} color="var(--accent-primary)" /> Duration
                   </span>
                 </FieldLabel>
-                <select
+                <NativeSelect
+                  className="w-full"
                   value={meetingDuration}
                   onChange={(e) => setMeetingDuration(Number(e.target.value))}
                 >
-                  <option value={15}>15 mins</option>
-                  <option value={30}>30 mins</option>
-                  <option value={45}>45 mins</option>
-                  <option value={60}>1 hour</option>
-                </select>
+                  <NativeSelectOption value={15}>15 mins</NativeSelectOption>
+                  <NativeSelectOption value={30}>30 mins</NativeSelectOption>
+                  <NativeSelectOption value={45}>45 mins</NativeSelectOption>
+                  <NativeSelectOption value={60}>1 hour</NativeSelectOption>
+                </NativeSelect>
               </div>
             </div>
 
             <div style={{ marginBottom: 18 }}>
               <FieldLabel>Video Call Link</FieldLabel>
-              <input
+              <Input
                 type="url"
                 placeholder="Leave blank for instant WebRTC room (no login) or paste Google Meet link"
                 value={meetingMeetLink}
@@ -2595,7 +2606,7 @@ export default function ProjectWorkspaceClient({
               <FieldLabel>Agenda Topics</FieldLabel>
               {meetingAgenda.map((item, idx) => (
                 <div key={idx} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-                  <input
+                  <Input
                     type="text"
                     placeholder={`Topic #${idx + 1}`}
                     value={item}
@@ -2606,42 +2617,49 @@ export default function ProjectWorkspaceClient({
                     }}
                   />
                   {meetingAgenda.length > 1 && (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
                       onClick={() => setMeetingAgenda(meetingAgenda.filter((_, i) => i !== idx))}
-                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 8 }}
+                      aria-label={`Remove topic #${idx + 1}`}
+                      className="text-muted-foreground"
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="xs"
                 onClick={() => setMeetingAgenda([...meetingAgenda, ''])}
-                style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: 12, cursor: 'pointer', padding: 0 }}
+                className="h-auto p-0 text-xs"
+                style={{ color: 'var(--accent-primary)' }}
               >
                 + Add another topic
-              </button>
+              </Button>
             </div>
 
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button
+              <Button
                 type="button"
-                className="btn-ghost"
+                variant="outline"
+                size="lg"
+                className="px-5"
                 onClick={() => setShowProjectMeetingModal(false)}
-                style={{ padding: '10px 20px' }}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="btn-primary"
                 disabled={submittingMeeting}
-                style={{ padding: '10px 24px' }}
+                size="lg"
+                className="px-6"
               >
                 {submittingMeeting ? 'Scheduling…' : 'Schedule Sync'}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2657,7 +2675,7 @@ export default function ProjectWorkspaceClient({
           <form onSubmit={saveCycle}>
             <div style={{ marginBottom: 18 }}>
               <FieldLabel>Sprint Name *</FieldLabel>
-              <input
+              <Input
                 type="text"
                 required
                 placeholder="e.g. Sprint 1 - Core Deliverables"
@@ -2668,12 +2686,12 @@ export default function ProjectWorkspaceClient({
 
             <div style={{ marginBottom: 18 }}>
               <FieldLabel>Description</FieldLabel>
-              <textarea
+              <Textarea
                 placeholder="Key sprint deliverables, milestones, and velocity goals…"
                 rows={3}
                 value={cycleDescription}
                 onChange={(e) => setCycleDescription(e.target.value)}
-                style={{ resize: 'none' }}
+                className="resize-none"
               />
             </div>
 
@@ -2682,76 +2700,58 @@ export default function ProjectWorkspaceClient({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <FieldLabel>Duration Presets</FieldLabel>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="xs"
                     onClick={() => setCyclePresetDuration(7)}
-                    style={{
-                      background: 'rgba(234, 179, 8, 0.1)',
-                      border: '1px solid rgba(234, 179, 8, 0.25)',
-                      color: '#facc15',
-                      padding: '3px 8px',
-                      borderRadius: 6,
-                      fontSize: 11,
-                      fontFamily: 'Outfit, sans-serif',
-                      cursor: 'pointer',
-                    }}
+                    className="border-yellow-500/25 bg-yellow-500/10 text-[11px] text-yellow-400 hover:bg-yellow-500/20 hover:text-yellow-300 dark:hover:bg-yellow-500/20"
+                    style={{ fontFamily: 'Outfit, sans-serif' }}
                   >
                     1 Week
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="xs"
                     onClick={() => setCyclePresetDuration(14)}
-                    style={{
-                      background: 'rgba(234, 179, 8, 0.1)',
-                      border: '1px solid rgba(234, 179, 8, 0.25)',
-                      color: '#facc15',
-                      padding: '3px 8px',
-                      borderRadius: 6,
-                      fontSize: 11,
-                      fontFamily: 'Outfit, sans-serif',
-                      cursor: 'pointer',
-                    }}
+                    className="border-yellow-500/25 bg-yellow-500/10 text-[11px] text-yellow-400 hover:bg-yellow-500/20 hover:text-yellow-300 dark:hover:bg-yellow-500/20"
+                    style={{ fontFamily: 'Outfit, sans-serif' }}
                   >
                     2 Weeks
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="xs"
                     onClick={() => setCyclePresetDuration(30)}
-                    style={{
-                      background: 'rgba(234, 179, 8, 0.1)',
-                      border: '1px solid rgba(234, 179, 8, 0.25)',
-                      color: '#facc15',
-                      padding: '3px 8px',
-                      borderRadius: 6,
-                      fontSize: 11,
-                      fontFamily: 'Outfit, sans-serif',
-                      cursor: 'pointer',
-                    }}
+                    className="border-yellow-500/25 bg-yellow-500/10 text-[11px] text-yellow-400 hover:bg-yellow-500/20 hover:text-yellow-300 dark:hover:bg-yellow-500/20"
+                    style={{ fontFamily: 'Outfit, sans-serif' }}
                   >
                     1 Month
-                  </button>
+                  </Button>
                 </div>
               </div>
 
               <div className="tf-grid-2" style={{ gap: 14 }}>
                 <div>
                   <FieldLabel>Start Date *</FieldLabel>
-                  <input
+                  <Input
                     type="date"
                     required
                     value={cycleStartDate}
                     onChange={(e) => setCycleStartDate(e.target.value)}
-                    style={{ colorScheme: 'dark', cursor: 'pointer' }}
+                    className="cursor-pointer [color-scheme:dark]"
                   />
                 </div>
                 <div>
                   <FieldLabel>End Date *</FieldLabel>
-                  <input
+                  <Input
                     type="date"
                     required
                     value={cycleEndDate}
                     onChange={(e) => setCycleEndDate(e.target.value)}
-                    style={{ colorScheme: 'dark', cursor: 'pointer' }}
+                    className="cursor-pointer [color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -2759,34 +2759,37 @@ export default function ProjectWorkspaceClient({
 
             <div style={{ marginBottom: 24 }}>
               <FieldLabel>Sprint Status</FieldLabel>
-              <select
+              <NativeSelect
+                className="w-full"
                 value={cycleStatus}
                 onChange={(e) => setCycleStatus(e.target.value as CycleStatus)}
               >
-                <option value="upcoming">Upcoming (Planned)</option>
-                <option value="current">Current (Active Now)</option>
-                <option value="draft">Draft</option>
-                <option value="completed">Completed</option>
-              </select>
+                <NativeSelectOption value="upcoming">Upcoming (Planned)</NativeSelectOption>
+                <NativeSelectOption value="current">Current (Active Now)</NativeSelectOption>
+                <NativeSelectOption value="draft">Draft</NativeSelectOption>
+                <NativeSelectOption value="completed">Completed</NativeSelectOption>
+              </NativeSelect>
             </div>
 
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button
+              <Button
                 type="button"
-                className="btn-ghost"
+                variant="outline"
+                size="lg"
+                className="px-5"
                 onClick={() => setShowCycleModal(false)}
-                style={{ padding: '10px 20px' }}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="btn-primary"
                 disabled={submittingCycle}
-                style={{ padding: '10px 24px', background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
+                size="lg"
+                className="px-6 text-white hover:opacity-90"
+                style={{ background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
               >
                 {submittingCycle ? 'Saving…' : editingCycle ? 'Update Sprint' : 'Create Sprint'}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>
@@ -2820,20 +2823,20 @@ export default function ProjectWorkspaceClient({
 
             <div style={{ marginBottom: 20 }}>
               <FieldLabel>Where to rollover incomplete tasks?</FieldLabel>
-              <select
+              <NativeSelect
+                className="w-full"
                 value={rolloverTargetCycleId}
                 onChange={(e) => setRolloverTargetCycleId(e.target.value)}
-                style={{ width: '100%' }}
               >
-                <option value="backlog">Move back to Product Backlog (No sprint)</option>
+                <NativeSelectOption value="backlog">Move back to Product Backlog (No sprint)</NativeSelectOption>
                 {cycles
                   .filter((c) => c._id !== rolloverModalCycle._id && c.status !== 'completed')
                   .map((c) => (
-                    <option key={c._id} value={c._id}>
+                    <NativeSelectOption key={c._id} value={c._id}>
                       ⚡ Rollover into &quot;{c.name}&quot; ({c.status})
-                    </option>
+                    </NativeSelectOption>
                   ))}
-              </select>
+              </NativeSelect>
             </div>
 
             <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', marginBottom: 24, lineHeight: 1.4 }}>
@@ -2841,23 +2844,25 @@ export default function ProjectWorkspaceClient({
             </p>
 
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button
+              <Button
                 type="button"
-                className="btn-ghost"
+                variant="outline"
+                size="lg"
+                className="px-5"
                 onClick={() => setRolloverModalCycle(null)}
-                style={{ padding: '10px 20px' }}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={handleCompleteSprintWithRollover}
                 disabled={submittingRollover}
-                className="btn-primary"
-                style={{ padding: '10px 24px', background: 'linear-gradient(135deg, #10b981, #059669)' }}
+                size="lg"
+                className="px-6 text-white hover:opacity-90"
+                style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
               >
                 {submittingRollover ? 'Completing…' : 'Complete & Rollover Tasks'}
-              </button>
+              </Button>
             </div>
           </div>
         </Modal>
@@ -2890,7 +2895,7 @@ export default function ProjectWorkspaceClient({
           <form onSubmit={saveModule}>
             <div style={{ marginBottom: 18 }}>
               <FieldLabel>Module / Milestone Name *</FieldLabel>
-              <input
+              <Input
                 type="text"
                 required
                 placeholder="e.g. Payment Gateway & Invoicing"
@@ -2901,85 +2906,89 @@ export default function ProjectWorkspaceClient({
 
             <div style={{ marginBottom: 18 }}>
               <FieldLabel>Description</FieldLabel>
-              <textarea
+              <Textarea
                 placeholder="Goals, deliverables, and technical scope of this module…"
                 rows={3}
                 value={moduleDescription}
                 onChange={(e) => setModuleDescription(e.target.value)}
-                style={{ resize: 'none' }}
+                className="resize-none"
               />
             </div>
 
             <div className="tf-grid-2" style={{ gap: 14, marginBottom: 18 }}>
               <div>
                 <FieldLabel>Status</FieldLabel>
-                <select
+                <NativeSelect
+                  className="w-full"
                   value={moduleStatus}
                   onChange={(e) => setModuleStatus(e.target.value as ModuleStatus)}
                 >
-                  <option value="planned">Planned</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="paused">Paused</option>
-                  <option value="completed">Completed</option>
-                  <option value="canceled">Canceled</option>
-                </select>
+                  <NativeSelectOption value="planned">Planned</NativeSelectOption>
+                  <NativeSelectOption value="in_progress">In Progress</NativeSelectOption>
+                  <NativeSelectOption value="paused">Paused</NativeSelectOption>
+                  <NativeSelectOption value="completed">Completed</NativeSelectOption>
+                  <NativeSelectOption value="canceled">Canceled</NativeSelectOption>
+                </NativeSelect>
               </div>
 
               <div>
                 <FieldLabel>Module Lead</FieldLabel>
-                <select
+                <NativeSelect
+                  className="w-full"
                   value={moduleLead}
                   onChange={(e) => setModuleLead(e.target.value)}
                 >
-                  <option value="">No lead assigned</option>
+                  <NativeSelectOption value="">No lead assigned</NativeSelectOption>
                   {members.map((m) => (
-                    <option key={m.user._id} value={m.user._id}>
+                    <NativeSelectOption key={m.user._id} value={m.user._id}>
                       {m.user.name}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
             <div className="tf-grid-2" style={{ gap: 14, marginBottom: 24 }}>
               <div>
                 <FieldLabel>Start Date</FieldLabel>
-                <input
+                <Input
                   type="date"
                   value={moduleStartDate}
                   onChange={(e) => setModuleStartDate(e.target.value)}
-                  style={{ colorScheme: 'dark', cursor: 'pointer' }}
+                  className="cursor-pointer [color-scheme:dark]"
                 />
               </div>
 
               <div>
                 <FieldLabel>Target / Deadline Date</FieldLabel>
-                <input
+                <Input
                   type="date"
                   value={moduleTargetDate}
                   onChange={(e) => setModuleTargetDate(e.target.value)}
-                  style={{ colorScheme: 'dark', cursor: 'pointer' }}
+                  className="cursor-pointer [color-scheme:dark]"
                 />
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button
+              <Button
                 type="button"
-                className="btn-ghost"
+                variant="outline"
+                size="lg"
+                className="px-5"
                 onClick={() => setShowModuleModal(false)}
-                style={{ padding: '10px 20px' }}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="btn-primary"
                 disabled={submittingModule}
-                style={{ padding: '10px 24px', background: 'linear-gradient(135deg, #a855f7, #7c3aed)' }}
+                size="lg"
+                className="px-6 text-white hover:opacity-90"
+                style={{ background: 'linear-gradient(135deg, #a855f7, #7c3aed)' }}
               >
                 {submittingModule ? 'Saving…' : editingModule ? 'Update Module' : 'Create Module'}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>
@@ -3043,7 +3052,7 @@ export default function ProjectWorkspaceClient({
       {convertTicketTarget && (
         <Modal title="Convert Intake Ticket to Task" onClose={() => setConvertTicketTarget(null)} width={520}>
           <form onSubmit={handleConvertTicketToTask}>
-            <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', marginBottom: 20 }}>
+            <Card className="block ring-0" style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', marginBottom: 20 }}>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 4 }}>
                 Converting Client Request
               </div>
@@ -3053,29 +3062,30 @@ export default function ProjectWorkspaceClient({
               <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 Client: {convertTicketTarget.clientName} ({convertTicketTarget.clientEmail})
               </div>
-            </div>
+            </Card>
 
             <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
               <div>
                 <FieldLabel>Priority</FieldLabel>
-                <select
+                <NativeSelect
+                  className="w-full"
                   value={convertPriority}
                   onChange={(e) => setConvertPriority(e.target.value as TaskPriority)}
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="urgent">Urgent</option>
-                </select>
+                  <NativeSelectOption value="low">Low</NativeSelectOption>
+                  <NativeSelectOption value="medium">Medium</NativeSelectOption>
+                  <NativeSelectOption value="high">High</NativeSelectOption>
+                  <NativeSelectOption value="urgent">Urgent</NativeSelectOption>
+                </NativeSelect>
               </div>
 
               <div>
                 <FieldLabel>Due Date</FieldLabel>
-                <input
+                <Input
                   type="date"
                   value={convertDueDate}
                   onChange={(e) => setConvertDueDate(e.target.value)}
-                  style={{ colorScheme: 'dark', cursor: 'pointer' }}
+                  className="cursor-pointer [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -3083,32 +3093,34 @@ export default function ProjectWorkspaceClient({
             <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
               <div>
                 <FieldLabel>Sprint Cycle</FieldLabel>
-                <select
+                <NativeSelect
+                  className="w-full"
                   value={convertCycle}
                   onChange={(e) => setConvertCycle(e.target.value)}
                 >
-                  <option value="">None / Backlog</option>
+                  <NativeSelectOption value="">None / Backlog</NativeSelectOption>
                   {cycles.map((c) => (
-                    <option key={c._id} value={c._id}>
+                    <NativeSelectOption key={c._id} value={c._id}>
                       {c.name} ({c.status})
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div>
                 <FieldLabel>Feature Module</FieldLabel>
-                <select
+                <NativeSelect
+                  className="w-full"
                   value={convertModule}
                   onChange={(e) => setConvertModule(e.target.value)}
                 >
-                  <option value="">None</option>
+                  <NativeSelectOption value="">None</NativeSelectOption>
                   {modules.map((m) => (
-                    <option key={m._id} value={m._id}>
+                    <NativeSelectOption key={m._id} value={m._id}>
                       {m.name}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
@@ -3120,53 +3132,51 @@ export default function ProjectWorkspaceClient({
                   if (!uid) return null;
                   const isAssigned = convertAssignees.includes(uid);
                   return (
-                    <button
+                    <Button
                       type="button"
                       key={uid}
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={isAssigned}
                       onClick={() => {
                         setConvertAssignees((prev) =>
                           isAssigned ? prev.filter((id) => id !== uid) : [...prev, uid]
                         );
                       }}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: 20,
-                        fontSize: 12,
-                        fontFamily: 'Outfit, sans-serif',
-                        border: 'none',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        background: isAssigned ? 'rgba(249, 115, 22, 0.25)' : 'rgba(255,255,255,0.05)',
-                        color: isAssigned ? '#fb923c' : 'var(--text-secondary)',
-                      }}
+                      className={
+                        isAssigned
+                          ? 'gap-1.5 rounded-full px-3 text-xs bg-orange-500/25 text-orange-400 hover:bg-orange-500/30 hover:text-orange-300 dark:hover:bg-orange-500/30'
+                          : 'gap-1.5 rounded-full px-3 text-xs bg-white/5 text-muted-foreground'
+                      }
+                      style={{ fontFamily: 'Outfit, sans-serif' }}
                     >
                       {isAssigned && <Check size={12} />}
                       <span>{m.user?.name || 'Member'}</span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button
+              <Button
                 type="button"
-                className="btn-ghost"
+                variant="outline"
+                size="lg"
+                className="px-5"
                 onClick={() => setConvertTicketTarget(null)}
-                style={{ padding: '10px 20px' }}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="btn-primary"
                 disabled={submittingConvert}
-                style={{ padding: '10px 24px', background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
+                size="lg"
+                className="px-6 text-white hover:opacity-90"
+                style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
               >
                 {submittingConvert ? 'Converting…' : 'Convert to Task 🚀'}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>
@@ -3181,40 +3191,33 @@ export default function ProjectWorkspaceClient({
             </p>
             <div style={{ marginBottom: 24 }}>
               <FieldLabel>Internal Decline Reason (Optional)</FieldLabel>
-              <textarea
+              <Textarea
                 rows={3}
                 placeholder="e.g. Out of current roadmap scope, duplicate request, already resolved"
                 value={declineReason}
                 onChange={(e) => setDeclineReason(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: 10,
-                  background: 'rgba(0,0,0,0.3)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 8,
-                  color: 'var(--text-primary)',
-                  fontSize: 13,
-                  resize: 'vertical',
-                }}
+                className="w-full resize-y text-[13px] md:text-[13px]"
               />
             </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button
+              <Button
                 type="button"
-                className="btn-ghost"
+                variant="outline"
+                size="lg"
+                className="px-5"
                 onClick={() => setDeclineTicketTarget(null)}
-                style={{ padding: '10px 20px' }}
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="btn-primary"
                 disabled={submittingDecline}
-                style={{ padding: '10px 24px', background: '#ef4444' }}
+                size="lg"
+                className="px-6 text-white hover:opacity-90"
+                style={{ background: '#ef4444' }}
               >
                 {submittingDecline ? 'Declining…' : 'Confirm Decline'}
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>

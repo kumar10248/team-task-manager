@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { adminApi, AdminMetrics } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import AdminPageHeader from '@/components/super-admin/AdminPageHeader';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   TrendingUp,
   Users,
@@ -95,7 +97,7 @@ export default function AdminOverviewClient({
   ];
 
   return (
-    <div style={{ maxWidth: 1320, margin: '0 auto' }}>
+    <div className="mx-auto max-w-[1320px]">
       <AdminPageHeader
         section="Overview"
         title="Platform Control Overview"
@@ -105,169 +107,109 @@ export default function AdminOverviewClient({
       />
 
       {loading && !metrics ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 18 }}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="skeleton" style={{ height: 118, borderRadius: 16 }} />
+            <Skeleton key={i} className="h-[118px] rounded-2xl" />
           ))}
         </div>
       ) : (
         <>
           {metrics && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
-                gap: 18,
-                marginBottom: 28,
-              }}
-            >
-              <div
-                style={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--bg-border)',
-                  borderRadius: 16,
-                  padding: '20px 22px',
-                  backdropFilter: 'blur(16px)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-                    Estimated MRR
-                  </span>
-                  <TrendingUp size={16} color="#4ade80" />
-                </div>
-                <div style={{ fontSize: 26, fontWeight: 700, color: '#4ade80' }}>
-                  ₹{metrics.estimatedMRR.toLocaleString('en-IN')}
-                  <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--text-muted)' }}> / mo</span>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                  {metrics.subscriptions.active} active ({metrics.subscriptions.activeStandard} Standard • {metrics.subscriptions.activePro} Pro)
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--bg-border)',
-                  borderRadius: 16,
-                  padding: '20px 22px',
-                  backdropFilter: 'blur(16px)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-                    Registered Users
-                  </span>
-                  <Users size={16} color="var(--accent-primary)" />
-                </div>
-                <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--text-primary)' }}>{metrics.totalUsers}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                  {metrics.subscriptions.trialing} trial • {metrics.subscriptions.lifetime} VIP • {metrics.subscriptions.expired} expired
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--bg-border)',
-                  borderRadius: 16,
-                  padding: '20px 22px',
-                  backdropFilter: 'blur(16px)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-                    Workspaces &amp; Tasks
-                  </span>
-                  <FolderKanban size={16} color="#c084fc" />
-                </div>
-                <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {metrics.totalProjects}
-                  <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--text-muted)' }}> projects</span>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                  {metrics.totalTasks} tasks • {metrics.totalMeetings} meetings
-                </div>
-              </div>
-
-              <Link href="/admin/trash" style={{ textDecoration: 'none' }}>
-                <div
-                  style={{
-                    background: 'var(--bg-surface)',
-                    border: '1px solid rgba(248, 113, 113, 0.25)',
-                    borderRadius: 16,
-                    padding: '20px 22px',
-                    backdropFilter: 'blur(16px)',
-                    height: '100%',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-                      Soft-Deleted Trash
-                    </span>
-                    <ArchiveRestore size={16} color="#f87171" />
+            <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+                <CardContent className="p-5">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">Estimated MRR</span>
+                    <TrendingUp size={16} color="#4ade80" />
                   </div>
-                  <div style={{ fontSize: 26, fontWeight: 700, color: '#f87171' }}>
-                    {metrics.trashCount ?? 0}
-                    <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--text-muted)' }}> recoverable</span>
+                  <div className="text-2xl font-bold text-emerald-400">
+                    ₹{metrics.estimatedMRR.toLocaleString('en-IN')}
+                    <span className="text-[13px] font-normal text-muted-foreground"> / mo</span>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                    Open Trash &amp; Recovery →
+                  <div className="mt-1.5 text-xs text-muted-foreground">
+                    {metrics.subscriptions.active} paid ({metrics.subscriptions.activeStandard} Standard • {metrics.subscriptions.activePro} Pro)
                   </div>
-                </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+                <CardContent className="p-5">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">Registered Users</span>
+                    <Users size={16} color="var(--accent-primary)" />
+                  </div>
+                  <div className="text-2xl font-bold text-foreground">{metrics.totalUsers}</div>
+                  <div className="mt-1.5 text-xs text-muted-foreground">
+                    {metrics.subscriptions.trialing} trial • {metrics.subscriptions.lifetime} VIP
+                    {(metrics.subscriptions.customGrants ?? 0) > 0 ? ` • ${metrics.subscriptions.customGrants} custom` : ''}
+                    {(metrics.subscriptions.pageWiseOnly ?? 0) > 0 ? ` • ${metrics.subscriptions.pageWiseOnly} page-wise` : ''}
+                    {' • '}
+                    {metrics.subscriptions.expired} expired
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+                <CardContent className="p-5">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">Workspaces &amp; Tasks</span>
+                    <FolderKanban size={16} color="#c084fc" />
+                  </div>
+                  <div className="text-2xl font-bold text-foreground">
+                    {metrics.totalProjects}
+                    <span className="text-sm font-normal text-muted-foreground"> projects</span>
+                  </div>
+                  <div className="mt-1.5 text-xs text-muted-foreground">
+                    {metrics.totalTasks} tasks • {metrics.totalMeetings} meetings
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Link href="/admin/trash" className="block no-underline">
+                <Card className="h-full border-red-400/25 bg-card/60 backdrop-blur-xl transition-colors hover:border-red-400/50">
+                  <CardContent className="p-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs uppercase tracking-wider text-muted-foreground">Soft-Deleted Trash</span>
+                      <ArchiveRestore size={16} color="#f87171" />
+                    </div>
+                    <div className="text-2xl font-bold text-red-400">
+                      {metrics.trashCount ?? 0}
+                      <span className="text-[13px] font-normal text-muted-foreground"> recoverable</span>
+                    </div>
+                    <div className="mt-1.5 text-xs text-muted-foreground">Open Trash &amp; Recovery →</div>
+                  </CardContent>
+                </Card>
               </Link>
             </div>
           )}
 
-          {/* Dedicated Sections Directory */}
-          <div style={{ marginBottom: 12, fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+          <div className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Admin Modules
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 16 }}>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {sections.map((s) => {
               const Icon = s.icon;
               return (
-                <Link key={s.href} href={s.href} style={{ textDecoration: 'none' }}>
-                  <div
-                    className="glass-panel"
-                    style={{
-                      padding: 22,
-                      borderRadius: 16,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: 16,
-                      height: '100%',
-                      transition: 'border-color 0.2s, transform 0.2s',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                        <div
-                          style={{
-                            width: 38,
-                            height: 38,
-                            borderRadius: 10,
-                            background: 'rgba(255,255,255,0.04)',
-                            border: '1px solid rgba(255,255,255,0.08)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Icon size={18} color={s.accent} />
+                <Link key={s.href} href={s.href} className="block no-underline">
+                  <Card className="h-full border-border/80 bg-card/60 backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-white/20">
+                    <CardContent className="flex h-full flex-col justify-between gap-4 p-5.5">
+                      <div>
+                        <div className="mb-3 flex items-center justify-between">
+                          <div className="flex size-9.5 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+                            <Icon size={18} color={s.accent} />
+                          </div>
+                          <span className="text-[11px] font-semibold" style={{ color: s.accent }}>
+                            {s.stat}
+                          </span>
                         </div>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: s.accent }}>{s.stat}</span>
+                        <h2 className="mb-1.5 font-display text-lg font-medium text-foreground">{s.title}</h2>
+                        <p className="text-[13px] leading-relaxed text-muted-foreground">{s.desc}</p>
                       </div>
-                      <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 19, fontWeight: 500, color: 'var(--text-primary)', margin: '0 0 6px' }}>
-                        {s.title}
-                      </h2>
-                      <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0 }}>{s.desc}</p>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: '#fbbf24' }}>
-                      Open {s.title} <ArrowRight size={13} />
-                    </div>
-                  </div>
+                      <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-amber-400">
+                        Open {s.title} <ArrowRight className="size-3.5" />
+                      </div>
+                    </CardContent>
+                  </Card>
                 </Link>
               );
             })}

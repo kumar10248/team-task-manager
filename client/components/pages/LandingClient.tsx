@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
+import { Button } from '@/components/ui/button';
 import { Zap, CheckCircle2, Users, BarChart3, ArrowRight, Layers, Shield, Clock, LucideIcon, Check, Sparkles, CreditCard } from 'lucide-react';
 
 interface Feature { icon: LucideIcon; title: string; desc: string }
@@ -113,17 +114,11 @@ export default function HomePage() {
             Pricing
           </a>
           {user ? (
-            <Link href="/dashboard" style={{ textDecoration:'none' }}>
-              <button className="btn-primary" style={{ padding:'8px 20px' }}>Go to Dashboard <ArrowRight size={14} /></button>
-            </Link>
+            <Button render={<Link href="/dashboard" />} className="btn-primary h-auto no-underline" style={{ padding:'8px 20px' }}>Go to Dashboard <ArrowRight size={14} /></Button>
           ) : (
             <>
-              <Link href="/login" style={{ textDecoration:'none' }}>
-                <button className="btn-ghost" style={{ padding:'8px 20px', border:'none', background:'transparent' }}>Sign In</button>
-              </Link>
-              <Link href="/signup" style={{ textDecoration:'none' }}>
-                <button className="btn-primary" style={{ padding:'8px 24px' }}>Get Started</button>
-              </Link>
+              <Button render={<Link href="/login" />} variant="ghost" className="btn-ghost h-auto no-underline" style={{ padding:'8px 20px', border:'none', background:'transparent' }}>Sign In</Button>
+              <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'8px 24px' }}>Get Started</Button>
             </>
           )}
         </div>
@@ -149,14 +144,10 @@ export default function HomePage() {
           </p>
 
           <div style={{ display:'flex', gap:16, justifyContent:'center', flexWrap:'wrap' }}>
-            <Link href="/signup" style={{ textDecoration:'none' }}>
-              <button className="btn-primary" style={{ padding:'14px 32px', fontSize:14 }}>
-                Start for free <ArrowRight size={16} />
-              </button>
-            </Link>
-            <Link href="/login" style={{ textDecoration:'none' }}>
-              <button className="btn-ghost" style={{ padding:'14px 32px', fontSize:14 }}>Sign in →</button>
-            </Link>
+            <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'14px 32px', fontSize:14 }}>
+              Start for free <ArrowRight size={16} />
+            </Button>
+            <Button render={<Link href="/login" />} variant="outline" className="btn-ghost h-auto no-underline" style={{ padding:'14px 32px', fontSize:14 }}>Sign in →</Button>
           </div>
         </div>
       </section>
@@ -337,11 +328,9 @@ export default function HomePage() {
               </ul>
             </div>
 
-            <Link href={user ? '/dashboard' : '/signup'} style={{ textDecoration:'none' }}>
-              <button className="btn-ghost" style={{ width:'100%', justifyContent:'center', padding:'12px 20px', fontSize:14 }}>
-                {user ? 'Go to Dashboard' : 'Start 14-Day Free Trial'}
-              </button>
-            </Link>
+            <Button render={<Link href={user ? '/dashboard' : '/signup'} />} variant="outline" className="btn-ghost h-auto w-full justify-center no-underline" style={{ padding:'12px 20px', fontSize:14 }}>
+              {user ? 'Go to Dashboard' : 'Start 14-Day Free Trial'}
+            </Button>
           </div>
 
           {/* Card 2: Standard Plan (2,000 / mo) */}
@@ -403,11 +392,9 @@ export default function HomePage() {
               </ul>
             </div>
 
-            <Link href={user ? '/billing' : '/signup'} style={{ textDecoration:'none' }}>
-              <button className="btn-primary" style={{ width:'100%', justifyContent:'center', padding:'12px 20px', fontSize:14, boxShadow:'0 0 20px rgba(129, 140, 248, 0.4)' }}>
-                {user ? 'Upgrade to Standard' : 'Get Started with Standard'} <ArrowRight size={15} />
-              </button>
-            </Link>
+            <Button render={<Link href={user ? '/billing' : '/signup'} />} className="btn-primary h-auto w-full justify-center no-underline" style={{ padding:'12px 20px', fontSize:14, boxShadow:'0 0 20px rgba(129, 140, 248, 0.4)' }}>
+              {user ? 'Upgrade to Standard' : 'Get Started with Standard'} <ArrowRight size={15} />
+            </Button>
           </div>
 
           {/* Card 3: Pro Plan (3,000 / mo) */}
@@ -469,32 +456,17 @@ export default function HomePage() {
               </ul>
             </div>
 
-            <Link href={user ? '/billing' : '/signup'} style={{ textDecoration:'none' }}>
-              <button
-                style={{
-                  width:'100%',
-                  padding:'12px 20px',
-                  borderRadius:8,
-                  border:'none',
-                  background:'linear-gradient(135deg, #a855f7, #ec4899)',
-                  color:'#fff',
-                  fontWeight:600,
-                  fontSize:14,
-                  fontFamily:'Outfit, sans-serif',
-                  cursor:'pointer',
-                  display:'flex',
-                  alignItems:'center',
-                  justifyContent: 'center',
-                  gap:8,
-                  boxShadow:'0 0 25px rgba(168, 85, 247, 0.4)',
-                  transition:'all 0.2s',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.filter = 'brightness(1.1)')}
-                onMouseLeave={(e) => (e.currentTarget.style.filter = 'none')}
-              >
-                {user ? 'Upgrade to Pro' : 'Get Started with Pro'} <ArrowRight size={15} />
-              </button>
-            </Link>
+            <Button
+              render={<Link href={user ? '/billing' : '/signup'} />}
+              className="h-auto w-full gap-2 px-5 py-3 text-sm font-semibold text-white no-underline hover:brightness-110"
+              style={{
+                background:'linear-gradient(135deg, #a855f7, #ec4899)',
+                fontFamily:'Outfit, sans-serif',
+                boxShadow:'0 0 25px rgba(168, 85, 247, 0.4)',
+              }}
+            >
+              {user ? 'Upgrade to Pro' : 'Get Started with Pro'} <ArrowRight size={15} />
+            </Button>
           </div>
 
         </div>
@@ -557,11 +529,9 @@ export default function HomePage() {
             Ready to experience clarity?
           </h2>
           <p style={{ color:'var(--text-secondary)', fontSize:18, marginBottom:48, fontFamily:'Outfit, sans-serif', fontWeight:300 }}>Start today. No credit card required.</p>
-          <Link href="/signup" style={{ textDecoration:'none' }}>
-            <button className="btn-primary" style={{ padding:'16px 40px', fontSize:15 }}>
-              Create free account <ArrowRight size={18} />
-            </button>
-          </Link>
+          <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'16px 40px', fontSize:15 }}>
+            Create free account <ArrowRight size={18} />
+          </Button>
         </div>
       </section>
 

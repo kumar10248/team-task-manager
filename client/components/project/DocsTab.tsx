@@ -2,9 +2,19 @@
 import { useEffect, useMemo, useState, ReactNode, isValidElement } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
+import { useScrollLock } from '@/hooks/use-scroll-lock';
 import ReactMarkdown from 'react-markdown';
 import { Doc } from '@/lib/api';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import {
   BookOpen, Plus, Search, Pin, PinOff, Download, Code, Trash2, List, ListOrdered,
   Quote, Eye, Columns2, Pencil, Maximize2, Minimize2, Copy, Check, Files,
@@ -179,10 +189,9 @@ export default function DocsTab({
   const [editTagInput, setEditTagInput] = useState('');
 
   // Lock background scroll & handle Esc to exit full screen cleanly
+  useScrollLock(isFullscreen);
   useEffect(() => {
     if (!isFullscreen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) {
@@ -192,7 +201,6 @@ export default function DocsTab({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [isFullscreen]);
@@ -266,7 +274,8 @@ export default function DocsTab({
   };
 
   const sidebarPanel = (
-    <div
+    <Card
+      className="overflow-visible ring-0"
       style={{
         background: 'rgba(255, 255, 255, 0.02)',
         border: '1px solid rgba(255, 255, 255, 0.06)',
@@ -282,43 +291,29 @@ export default function DocsTab({
       {/* Search input */}
       <div style={{ position: 'relative' }}>
         <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-        <input
+        <Input
           type="text"
           placeholder="Search docs, tags, content..."
           value={docSearch}
           onChange={(e) => onDocSearchChange(e.target.value)}
+          className="pr-7 pl-[30px]"
           style={{
-            width: '100%',
-            padding: '8px 28px 8px 30px',
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: 8,
-            color: 'var(--text-primary)',
             fontSize: 12,
             fontFamily: 'Outfit, sans-serif',
-            outline: 'none',
           }}
         />
         {docSearch && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={() => onDocSearchChange('')}
             aria-label="Clear doc search"
-            style={{
-              position: 'absolute',
-              right: 8,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: 2,
-              display: 'flex',
-            }}
+            className="absolute top-1/2 right-1 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2"
+            style={{ color: 'var(--text-muted)' }}
           >
             <X size={13} />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -327,25 +322,20 @@ export default function DocsTab({
         <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
           {sortedDocs.length} {sortedDocs.length === 1 ? 'document' : 'documents'}
         </span>
-        <select
+        <NativeSelect
+          size="sm"
           value={sortMode}
-          onChange={(e) => setSortMode(e.target.value as SortMode)}
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSortMode(e.target.value as SortMode)}
           aria-label="Sort documents"
           style={{
-            width: 'auto',
-            padding: '3px 8px',
             fontSize: 11,
-            borderRadius: 6,
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid rgba(255,255,255,0.08)',
             color: 'var(--text-secondary)',
-            cursor: 'pointer',
           }}
         >
-          <option value="pinned">Pinned &amp; Recent</option>
-          <option value="recent">Recently Updated</option>
-          <option value="alpha">Title (A–Z)</option>
-        </select>
+          <NativeSelectOption value="pinned">Pinned &amp; Recent</NativeSelectOption>
+          <NativeSelectOption value="recent">Recently Updated</NativeSelectOption>
+          <NativeSelectOption value="alpha">Title (A–Z)</NativeSelectOption>
+        </NativeSelect>
       </div>
 
       {/* Tag filter pills */}
@@ -368,22 +358,21 @@ export default function DocsTab({
               All
             </Link>
           ) : (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => onDocTagFilterChange('')}
+              className="h-auto rounded-[10px] px-2 py-0.5 font-normal"
               style={{
-                padding: '2px 8px',
-                borderRadius: 10,
                 fontSize: 11,
                 fontFamily: 'Outfit, sans-serif',
                 background: !docTagFilter ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
                 color: !docTagFilter ? '#38bdf8' : 'var(--text-secondary)',
-                border: 'none',
-                cursor: 'pointer',
               }}
             >
               All
-            </button>
+            </Button>
           )}
           {allDocTags.map((t) =>
             buildDocTagHref ? (
@@ -404,23 +393,22 @@ export default function DocsTab({
                 #{t}
               </Link>
             ) : (
-              <button
+              <Button
                 key={t}
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => onDocTagFilterChange(t === docTagFilter ? '' : t)}
+                className="h-auto rounded-[10px] px-2 py-0.5 font-normal"
                 style={{
-                  padding: '2px 8px',
-                  borderRadius: 10,
                   fontSize: 11,
                   fontFamily: 'Outfit, sans-serif',
                   background: docTagFilter === t ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.04)',
                   color: docTagFilter === t ? '#38bdf8' : 'var(--text-secondary)',
-                  border: 'none',
-                  cursor: 'pointer',
                 }}
               >
                 #{t}
-              </button>
+              </Button>
             )
           )}
         </div>
@@ -439,7 +427,9 @@ export default function DocsTab({
           const isSelected = activeDoc?._id === d._id;
           const docWords = getDocStats(d.content || '').words;
           const cardContent = (
-            <div
+            <Card
+              size="sm"
+              className="ring-0"
               onClick={buildDocHref ? undefined : () => onSelectDoc(d)}
               style={{
                 padding: '12px 14px',
@@ -478,22 +468,22 @@ export default function DocsTab({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)' }}>
                 <span>{d.lastEditedBy?.name || d.createdBy?.name || 'Member'}</span>
                 <span>
-                  {docWords}w • {new Date(d.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                  {docWords}w • {new Date(d.updatedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
                 </span>
               </div>
               {d.tags && d.tags.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
                   {d.tags.slice(0, 3).map((tg) => (
-                    <span key={tg} style={{ fontSize: 10, color: 'var(--text-muted)', background: 'rgba(255,255,255,0.04)', padding: '1px 5px', borderRadius: 4 }}>
+                    <Badge key={tg} variant="outline" className="h-auto border-transparent font-normal" style={{ fontSize: 10, color: 'var(--text-muted)', background: 'rgba(255,255,255,0.04)', padding: '1px 5px', borderRadius: 4 }}>
                       #{tg}
-                    </span>
+                    </Badge>
                   ))}
                   {d.tags.length > 3 && (
                     <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>+{d.tags.length - 3}</span>
                   )}
                 </div>
               )}
-            </div>
+            </Card>
           );
           if (buildDocHref) {
             return (
@@ -514,67 +504,73 @@ export default function DocsTab({
             <p style={{ marginBottom: 10 }}>No docs matching filter</p>
             {(docSearch || docTagFilter) && (
               resetDocFiltersHref ? (
-                <Link
-                  href={resetDocFiltersHref}
-                  className="btn-ghost"
-                  onClick={() => {
-                    onDocSearchChange('');
-                    onDocTagFilterChange('');
-                  }}
-                  style={{ textDecoration: 'none', padding: '5px 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                <Button
+                  variant="outline"
+                  size="xs"
+                  render={
+                    <Link
+                      href={resetDocFiltersHref}
+                      onClick={() => {
+                        onDocSearchChange('');
+                        onDocTagFilterChange('');
+                      }}
+                    />
+                  }
                 >
                   <RotateCcw size={11} /> Reset Filters
-                </Link>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
-                  className="btn-ghost"
+                  variant="outline"
+                  size="xs"
                   onClick={() => {
                     onDocSearchChange('');
                     onDocTagFilterChange('');
                   }}
-                  style={{ padding: '5px 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
                 >
                   <RotateCcw size={11} /> Reset Filters
-                </button>
+                </Button>
               )
             )}
           </div>
         )}
         </div>
       </SmoothFilterContainer>
-    </div>
+    </Card>
   );
 
   const editorPane = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, height: isFullscreen ? '100%' : undefined }}>
       {/* Formatting toolbar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('# ', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 700 }} title="Heading 1">H1</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('## ', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 700 }} title="Heading 2">H2</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('### ', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 700 }} title="Heading 3">H3</button>
-        <div style={{ width: 1, height: 16, background: 'rgba(255,255,255,0.1)', margin: '0 3px' }} />
-        <button type="button" onClick={() => onInsertMarkdownSyntax('**', '**', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, fontWeight: 700 }} title="Bold">Bold</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('*', '*', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, fontStyle: 'italic' }} title="Italic">Italic</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('`', '`', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, fontFamily: 'monospace' }} title="Inline Code">Code</button>
-        <div style={{ width: 1, height: 16, background: 'rgba(255,255,255,0.1)', margin: '0 3px' }} />
-        <button type="button" onClick={() => onInsertMarkdownSyntax('- ', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Bullet List"><List size={12} /> List</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('1. ', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Numbered List"><ListOrdered size={12} /> Ordered</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('- [ ] ', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Checklist Item"><CheckSquare size={12} /> Task</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('> ', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Blockquote"><Quote size={12} /> Quote</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('\n---\n', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Divider"><Minus size={12} /> Divider</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('\n| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |\n', '', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Insert Table"><Table size={12} /> Table</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('```\n', '\n```', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11 }} title="Code Block">``` Block</button>
-        <button type="button" onClick={() => onInsertMarkdownSyntax('[', '](https://)', 'doc-editor-textarea')} className="btn-ghost" style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Insert Link"><LinkIcon size={12} /> Link</button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('# ', '', 'doc-editor-textarea')} className="font-bold" title="Heading 1">H1</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('## ', '', 'doc-editor-textarea')} className="font-bold" title="Heading 2">H2</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('### ', '', 'doc-editor-textarea')} className="font-bold" title="Heading 3">H3</Button>
+        <Separator orientation="vertical" className="mx-[3px] bg-white/10 data-vertical:h-4 data-vertical:self-center" />
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('**', '**', 'doc-editor-textarea')} className="font-bold" title="Bold">Bold</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('*', '*', 'doc-editor-textarea')} className="italic" title="Italic">Italic</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('`', '`', 'doc-editor-textarea')} className="font-mono" title="Inline Code">Code</Button>
+        <Separator orientation="vertical" className="mx-[3px] bg-white/10 data-vertical:h-4 data-vertical:self-center" />
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('- ', '', 'doc-editor-textarea')} title="Bullet List"><List size={12} /> List</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('1. ', '', 'doc-editor-textarea')} title="Numbered List"><ListOrdered size={12} /> Ordered</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('- [ ] ', '', 'doc-editor-textarea')} title="Checklist Item"><CheckSquare size={12} /> Task</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('> ', '', 'doc-editor-textarea')} title="Blockquote"><Quote size={12} /> Quote</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('\n---\n', '', 'doc-editor-textarea')} title="Divider"><Minus size={12} /> Divider</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('\n| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |\n', '', 'doc-editor-textarea')} title="Insert Table"><Table size={12} /> Table</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('```\n', '\n```', 'doc-editor-textarea')} title="Code Block">``` Block</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('[', '](https://)', 'doc-editor-textarea')} title="Insert Link"><LinkIcon size={12} /> Link</Button>
       </div>
 
       {/* Editable Tags & Pin bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+      <Card size="sm" className="flex-row ring-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, flex: 1, minWidth: 200 }}>
           <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>Tags:</span>
           {docTags.map((tg) => (
-            <span
+            <Badge
               key={tg}
+              variant="outline"
+              className="h-auto border-transparent font-normal"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -587,17 +583,19 @@ export default function DocsTab({
               }}
             >
               #{tg}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => onDocTagsChange(docTags.filter((t) => t !== tg))}
                 aria-label={`Remove tag ${tg}`}
-                style={{ background: 'none', border: 'none', color: '#38bdf8', cursor: 'pointer', padding: 0, display: 'flex' }}
+                className="size-4 text-[#38bdf8] hover:bg-transparent hover:text-[#38bdf8]"
               >
                 <X size={10} />
-              </button>
-            </span>
+              </Button>
+            </Badge>
           ))}
-          <input
+          <Input
             type="text"
             placeholder="+ add tag (Enter)"
             value={editTagInput}
@@ -608,33 +606,26 @@ export default function DocsTab({
                 addEditTag(editTagInput);
               }
             }}
-            style={{
-              width: 140,
-              padding: '3px 8px',
-              fontSize: 11,
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: 6,
-            }}
+            className="h-7 w-[140px] px-2"
+            style={{ fontSize: 11 }}
           />
         </div>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-          <input
-            type="checkbox"
+        <Label className="cursor-pointer gap-1.5 font-normal whitespace-nowrap" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          <Checkbox
             checked={docIsPinned}
-            onChange={(e) => onDocIsPinnedChange(e.target.checked)}
-            style={{ width: 14, height: 14, margin: 0, accentColor: '#facc15', cursor: 'pointer' }}
+            onCheckedChange={(checked) => onDocIsPinnedChange(checked === true)}
           />
           <Pin size={12} color="#facc15" />
           Pin to top
-        </label>
-      </div>
+        </Label>
+      </Card>
 
       {/* Write / Split / Preview Canvas */}
       <div className={editorMode === 'split' ? 'tf-doc-split' : undefined} style={{ flex: isFullscreen ? 1 : undefined, minHeight: 0 }}>
         {editorMode !== 'preview' && (
-          <textarea
+          <Textarea
             id="doc-editor-textarea"
+            className="field-sizing-fixed"
             rows={isFullscreen ? 24 : 20}
             value={docContent}
             onChange={(e) => onDocContentChange(e.target.value)}
@@ -718,8 +709,8 @@ export default function DocsTab({
   );
 
   const canvasPanel = activeDoc ? (
-    <div
-      className="tf-card-pad"
+    <Card
+      className="tf-card-pad ring-0"
       onKeyDown={(e) => {
         if (isEditingDoc && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
           e.preventDefault();
@@ -743,11 +734,12 @@ export default function DocsTab({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: 14, flexWrap: 'wrap', gap: 12, flexShrink: 0 }}>
         {isEditingDoc ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 240px', minWidth: 0 }}>
-            <input
+            <Input
               type="text"
               value={docTitle}
               onChange={(e) => onDocTitleChange(e.target.value)}
               placeholder="Document title..."
+              className="h-auto focus-visible:ring-0 dark:bg-transparent"
               style={{
                 flex: 1,
                 minWidth: 0,
@@ -763,9 +755,9 @@ export default function DocsTab({
               }}
             />
             {isDirty && (
-              <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, background: 'rgba(250, 204, 21, 0.14)', color: '#facc15', fontWeight: 600, whiteSpace: 'nowrap' }}>
+              <Badge variant="outline" className="border-transparent" style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, background: 'rgba(250, 204, 21, 0.14)', color: '#facc15', fontWeight: 600, whiteSpace: 'nowrap' }}>
                 Unsaved
-              </span>
+              </Badge>
             )}
           </div>
         ) : (
@@ -774,9 +766,9 @@ export default function DocsTab({
               {activeDoc.title}
             </h2>
             {activeDoc.isPinned && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(250, 204, 21, 0.15)', color: '#facc15', fontSize: 11, padding: '2px 8px', borderRadius: 12, fontWeight: 500 }}>
+              <Badge variant="outline" className="border-transparent" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(250, 204, 21, 0.15)', color: '#facc15', fontSize: 11, padding: '2px 8px', borderRadius: 12, fontWeight: 500 }}>
                 <Pin size={11} /> Pinned
-              </span>
+              </Badge>
             )}
           </div>
         )}
@@ -795,28 +787,24 @@ export default function DocsTab({
               ).map(({ id, label, Icon }) => {
                 const active = editorMode === id;
                 return (
-                  <button
+                  <Button
                     key={id}
                     type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={active}
                     onClick={() => setEditorMode(id)}
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      padding: '4px 10px',
-                      borderRadius: 6,
-                      border: 'none',
                       fontSize: 11,
                       fontFamily: 'Outfit, sans-serif',
                       fontWeight: active ? 600 : 400,
-                      cursor: 'pointer',
-                      background: active ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
+                      background: active ? 'rgba(56, 189, 248, 0.2)' : undefined,
                       color: active ? '#38bdf8' : 'var(--text-secondary)',
                     }}
                   >
                     <Icon size={12} />
                     <span>{label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -824,82 +812,78 @@ export default function DocsTab({
 
           {/* Outline / Table of Contents toggle */}
           {headings.length > 0 && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setShowOutline((prev) => !prev)}
-              className="btn-ghost"
+              aria-pressed={showOutline}
               style={{
-                padding: '6px 10px',
-                fontSize: 12,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
                 color: showOutline ? '#38bdf8' : 'var(--text-secondary)',
                 borderColor: showOutline ? 'rgba(56, 189, 248, 0.35)' : undefined,
               }}
               title="Toggle Table of Contents"
             >
               <ListTree size={14} /> <span>Outline</span>
-            </button>
+            </Button>
           )}
 
           {!isLocked && !isEditingDoc && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => onTogglePinDoc(activeDoc)}
-              className="btn-ghost"
-              style={{ padding: '6px 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5, color: activeDoc.isPinned ? '#facc15' : 'var(--text-secondary)' }}
+              style={{ color: activeDoc.isPinned ? '#facc15' : 'var(--text-secondary)' }}
               title={activeDoc.isPinned ? 'Unpin doc' : 'Pin doc to top'}
             >
               {activeDoc.isPinned ? <PinOff size={14} /> : <Pin size={14} />}
               <span>{activeDoc.isPinned ? 'Unpin' : 'Pin'}</span>
-            </button>
+            </Button>
           )}
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => handleCopyMarkdown(activeDoc)}
-            className="btn-ghost"
-            style={{ padding: '6px 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5, color: copiedDoc ? '#4ade80' : undefined }}
+            style={{ color: copiedDoc ? '#4ade80' : undefined }}
             title="Copy Markdown to clipboard"
           >
             {copiedDoc ? <Check size={14} /> : <Copy size={14} />}
             <span>{copiedDoc ? 'Copied' : 'Copy'}</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => onDownloadMarkdown(activeDoc)}
-            className="btn-ghost"
-            style={{ padding: '6px 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
             title="Download Markdown file (.md)"
           >
             <Download size={14} /> <span>Export .md</span>
-          </button>
+          </Button>
 
           {!isLocked && !isEditingDoc && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => onDuplicateDoc(activeDoc)}
-              className="btn-ghost"
-              style={{ padding: '6px 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
               title="Duplicate document"
             >
               <Files size={14} /> <span>Duplicate</span>
-            </button>
+            </Button>
           )}
 
           {/* Full-screen toggle */}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setIsFullscreen((prev) => !prev)}
-            className="btn-ghost"
+            aria-pressed={isFullscreen}
             style={{
-              padding: '6px 10px',
-              fontSize: 12,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
               color: isFullscreen ? '#38bdf8' : 'var(--text-secondary)',
               borderColor: isFullscreen ? 'rgba(56, 189, 248, 0.35)' : undefined,
             }}
@@ -907,51 +891,53 @@ export default function DocsTab({
           >
             {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             <span>{isFullscreen ? 'Exit Full Screen' : 'Full Screen'}</span>
-          </button>
+          </Button>
 
           {!isLocked && (
             <>
               {isEditingDoc ? (
                 <>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={onCancelEdit}
-                    className="btn-ghost"
-                    style={{ padding: '6px 12px', fontSize: 12 }}
                   >
                     Cancel
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="sm"
                     onClick={onSaveDoc}
                     disabled={submittingDoc || !docTitle.trim()}
-                    className="btn-primary"
-                    style={{ padding: '6px 16px', fontSize: 12, background: 'linear-gradient(135deg, #0284c7, #0369a1)' }}
+                    className="px-4"
+                    style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
                     title="Save Changes (⌘S / Ctrl+S)"
                   >
                     {submittingDoc ? 'Saving…' : 'Save Changes'}
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={onStartEdit}
-                  className="btn-ghost"
-                  style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid rgba(255,255,255,0.1)' }}
                 >
                   <Code size={14} /> <span>Edit Spec</span>
-                </button>
+                </Button>
               )}
               {canDeleteActive && (
-                <button
+                <Button
                   type="button"
+                  variant="destructive"
+                  size="icon-sm"
                   onClick={() => onDeleteDoc(activeDoc)}
-                  className="btn-ghost"
-                  style={{ padding: '6px 10px', color: '#ef4444' }}
                   title="Delete document"
+                  aria-label="Delete document"
                 >
                   <Trash2 size={14} />
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -990,7 +976,7 @@ export default function DocsTab({
                   )}
                   <span>•</span>
                   <span>
-                    Updated {new Date(activeDoc.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                    Updated {new Date(activeDoc.updatedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </span>
                   <span>•</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
@@ -1000,22 +986,21 @@ export default function DocsTab({
                 {activeDoc.tags && activeDoc.tags.length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {activeDoc.tags.map((tg) => (
-                      <button
+                      <Button
                         key={tg}
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => onDocTagFilterChange(tg === docTagFilter ? '' : tg)}
+                        className="h-auto rounded-lg px-2 py-0.5 font-normal"
                         style={{
                           fontSize: 11,
                           color: '#38bdf8',
                           background: docTagFilter === tg ? 'rgba(56, 189, 248, 0.25)' : 'rgba(56, 189, 248, 0.1)',
-                          border: 'none',
-                          padding: '2px 8px',
-                          borderRadius: 8,
-                          cursor: 'pointer',
                         }}
                       >
                         #{tg}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}
@@ -1043,7 +1028,9 @@ export default function DocsTab({
 
         {/* Collapsible Document Outline / TOC */}
         {showOutline && headings.length > 0 && (
-          <div
+          <Card
+            size="sm"
+            className="block ring-0"
             style={{
               width: 220,
               flexShrink: 0,
@@ -1062,34 +1049,28 @@ export default function DocsTab({
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {headings.map((h) => (
-                <button
+                <Button
                   key={h.slug}
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   onClick={() => jumpToHeading(h.slug)}
+                  className="block h-auto w-full truncate py-1 pr-1.5 text-left"
                   style={{
-                    background: 'none',
-                    border: 'none',
-                    textAlign: 'left',
-                    padding: '4px 6px',
                     paddingLeft: (h.level - 1) * 10 + 6,
                     fontSize: h.level === 1 ? 12 : 11,
                     fontWeight: h.level === 1 ? 600 : 400,
                     color: h.level === 1 ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    borderRadius: 6,
-                    cursor: 'pointer',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
                   }}
                 >
                   {h.text}
-                </button>
+                </Button>
               ))}
             </div>
-          </div>
+          </Card>
         )}
       </div>
-    </div>
+    </Card>
   ) : (
     <div style={{ padding: 48, textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
       Select a document from the left to view or edit.
@@ -1114,16 +1095,16 @@ export default function DocsTab({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setShowSidebarInFs((prev) => !prev)}
-              className="btn-ghost"
-              style={{ padding: '6px 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               title="Toggle docs sidebar"
             >
               <PanelLeft size={14} />
               <span>{showSidebarInFs ? 'Hide Sidebar' : 'Docs List'}</span>
-            </button>
+            </Button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: 13 }}>
               <BookOpen size={15} color="#38bdf8" />
               <span>Project Docs</span>
@@ -1136,23 +1117,24 @@ export default function DocsTab({
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {!isLocked && (
-              <button
+              <Button
                 type="button"
+                size="sm"
                 onClick={onCreateDoc}
-                className="btn-primary"
-                style={{ padding: '6px 14px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg, #0284c7, #0369a1)' }}
+                className="px-3.5"
+                style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
               >
                 <Plus size={14} /> New Document
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setIsFullscreen(false)}
-              className="btn-ghost"
-              style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
               <Minimize2 size={14} /> Exit Full Screen
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -1182,23 +1164,24 @@ export default function DocsTab({
         {!isLocked && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {activeDoc && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={() => setIsFullscreen(true)}
-                className="btn-ghost"
-                style={{ padding: '9px 14px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 7 }}
               >
                 <Maximize2 size={14} /> Full Screen
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
+              size="lg"
               onClick={onCreateDoc}
-              className="btn-primary"
-              style={{ padding: '9px 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #0284c7, #0369a1)' }}
+              className="px-4"
+              style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
             >
               <Plus size={15} /> New Document
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -1236,14 +1219,15 @@ export default function DocsTab({
             Write PRDs, engineering plans, meeting notes, and knowledge base articles right inside your project with live Markdown preview and full-screen focus mode.
           </p>
           {!isLocked && (
-            <button
+            <Button
               type="button"
+              size="lg"
               onClick={onCreateDoc}
-              className="btn-primary"
-              style={{ padding: '10px 20px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #0284c7, #0369a1)' }}
+              className="px-5"
+              style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
             >
               <Plus size={15} /> Create First Document
-            </button>
+            </Button>
           )}
         </div>
       ) : (

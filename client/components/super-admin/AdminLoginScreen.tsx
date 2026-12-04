@@ -6,6 +6,12 @@ import { Crown, Eye, EyeOff, Lock, LogOut, ArrowLeft, ShieldAlert } from 'lucide
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/Toast';
 import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface AdminLoginScreenProps {
   onSuccess?: () => void;
@@ -56,281 +62,142 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
 
   if (user && !isAuthorizedSuperAdminAccount(user)) {
     return (
-      <div
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: '#050507',
-          padding: 20,
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050507] p-5">
         <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'radial-gradient(circle at 50% 15%, rgba(239, 68, 68, 0.12) 0%, transparent 55%)',
-            pointerEvents: 'none',
-          }}
+          className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(circle at 50% 15%, rgba(239, 68, 68, 0.12) 0%, transparent 55%)' }}
         />
-        <div
-          className="glass-panel"
-          style={{
-            maxWidth: 480,
-            width: '100%',
-            padding: 36,
-            borderRadius: 20,
-            border: '1px solid rgba(239, 68, 68, 0.35)',
-            textAlign: 'center',
-            position: 'relative',
-            zIndex: 1,
-          }}
-        >
-          <div
-            style={{
-              width: 58,
-              height: 58,
-              borderRadius: 16,
-              background: 'rgba(239, 68, 68, 0.14)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 18px',
-            }}
-          >
-            <ShieldAlert size={28} color="#f87171" />
-          </div>
-          <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 26, color: 'var(--text-primary)', margin: '0 0 10px' }}>
-            Restricted Super Admin Portal
-          </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 24px' }}>
-            You are signed in as <strong style={{ color: 'var(--text-primary)' }}>{user.email}</strong>. This account does not have permission to open the Super Admin panel.
-          </p>
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Link
-              href="/dashboard"
-              className="btn-ghost"
-              style={{ textDecoration: 'none', padding: '10px 18px', display: 'inline-flex', alignItems: 'center', gap: 8 }}
-            >
-              <ArrowLeft size={14} /> Return to Workspace
-            </Link>
-            <button
-              type="button"
-              onClick={() => logout('/admin/login')}
-              className="btn-primary"
-              style={{
-                padding: '10px 18px',
-                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-                color: '#09090b',
-                fontWeight: 600,
-              }}
-            >
-              <LogOut size={14} /> Sign Out &amp; Switch Account
-            </button>
-          </div>
-        </div>
+        <Card className="relative z-10 w-full max-w-[480px] rounded-2xl border border-red-500/35 bg-card/70 text-center backdrop-blur-2xl">
+          <CardContent className="p-9">
+            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-red-500/35 bg-red-500/15">
+              <ShieldAlert size={28} color="#f87171" />
+            </div>
+            <h1 className="mb-2.5 font-display text-2xl text-foreground">
+              Restricted Super Admin Portal
+            </h1>
+            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+              You are signed in as <strong className="text-foreground">{user.email}</strong>. This account does not have permission to open the Super Admin panel.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button render={<Link href="/dashboard" />} variant="outline" size="lg">
+                <ArrowLeft className="size-3.5" /> Return to Workspace
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => logout('/admin/login')}
+                className="bg-amber-500 font-semibold text-zinc-950 hover:bg-amber-400"
+              >
+                <LogOut className="size-3.5" /> Sign Out &amp; Switch Account
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#050507',
-        padding: 16,
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050507] p-4">
       <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'radial-gradient(circle at 50% 15%, rgba(251, 191, 36, 0.1) 0%, transparent 55%)',
-          pointerEvents: 'none',
-        }}
+        className="pointer-events-none absolute inset-0"
+        style={{ background: 'radial-gradient(circle at 50% 15%, rgba(251, 191, 36, 0.1) 0%, transparent 55%)' }}
       />
 
-      <div className="animate-slide-up" style={{ width: '100%', maxWidth: 440, position: 'relative', zIndex: 10 }}>
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
+      <div className="animate-slide-up relative z-10 w-full max-w-[440px]">
+        <div className="mb-8 text-center">
           <div
+            className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-amber-400/45"
             style={{
-              width: 58,
-              height: 58,
-              borderRadius: 16,
               background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.25), rgba(217, 119, 6, 0.2))',
-              border: '1px solid rgba(251, 191, 36, 0.45)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 18px',
               boxShadow: '0 0 32px rgba(251, 191, 36, 0.25)',
             }}
           >
             <Crown size={28} color="#fbbf24" />
           </div>
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 10,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              padding: '4px 10px',
-              borderRadius: 999,
-              background: 'rgba(251, 191, 36, 0.14)',
-              border: '1px solid rgba(251, 191, 36, 0.35)',
-              color: '#fbbf24',
-              fontWeight: 700,
-              marginBottom: 12,
-            }}
+          <Badge
+            variant="outline"
+            className="mb-3 gap-1.5 border-amber-400/35 bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-400"
           >
-            <Lock size={11} /> Standalone Admin Portal
-          </span>
-          <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 32, fontWeight: 400, color: 'var(--text-primary)', margin: '0 0 8px' }}>
+            <Lock className="size-3" /> Standalone Admin Portal
+          </Badge>
+          <h1 className="mb-2 font-display text-3xl font-normal text-foreground">
             Super Admin Sign In
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: 0 }}>
+          <p className="text-[13.5px] text-muted-foreground">
             Restricted platform governance console for TaskForge
           </p>
         </div>
 
-        <div
-          className="glass-panel auth-glass-card"
-          style={{
-            padding: 36,
-            borderRadius: 22,
-            border: '1px solid rgba(251, 191, 36, 0.2)',
-            boxShadow: '0 24px 50px rgba(0, 0, 0, 0.55)',
-          }}
-        >
-          {errorMsg && (
-            <div
-              role="alert"
-              style={{
-                marginBottom: 20,
-                padding: '10px 14px',
-                borderRadius: 10,
-                background: 'rgba(239, 68, 68, 0.12)',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: '#fca5a5',
-                fontSize: 12.5,
-                lineHeight: 1.5,
-              }}
-            >
-              {errorMsg}
-            </div>
-          )}
+        <Card className="auth-glass-card rounded-[22px] border border-amber-400/20 bg-card/70 shadow-2xl backdrop-blur-2xl">
+          <CardContent className="p-9">
+            {errorMsg && (
+              <Alert variant="destructive" className="mb-5 border-red-500/35 bg-red-500/10 text-red-300">
+                <AlertDescription className="text-xs leading-relaxed text-red-200">{errorMsg}</AlertDescription>
+              </Alert>
+            )}
 
-          <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: 20 }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: 12,
-                  fontWeight: 500,
-                  letterSpacing: '0.06em',
-                  color: 'var(--text-secondary)',
-                  textTransform: 'uppercase',
-                  marginBottom: 8,
-                }}
-              >
-                Super Admin Email
-              </label>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="admin@domain.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ fontSize: 14.5, padding: '13px 15px', background: 'rgba(0,0,0,0.25)' }}
-              />
-            </div>
-
-            <div style={{ marginBottom: 28 }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: 12,
-                  fontWeight: 500,
-                  letterSpacing: '0.06em',
-                  color: 'var(--text-secondary)',
-                  textTransform: 'uppercase',
-                  marginBottom: 8,
-                }}
-              >
-                Password
-              </label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  type={showPass ? 'text' : 'password'}
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="admin-email" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Super Admin Email
+                </Label>
+                <Input
+                  id="admin-email"
+                  type="email"
                   required
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  style={{ fontSize: 14.5, padding: '13px 44px 13px 15px', background: 'rgba(0,0,0,0.25)' }}
+                  autoComplete="email"
+                  placeholder="admin@domain.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-12 bg-black/25 px-4 text-[14.5px]"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPass((p) => !p)}
-                  aria-label={showPass ? 'Hide password' : 'Show password'}
-                  style={{
-                    position: 'absolute',
-                    right: 12,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: 4,
-                    display: 'flex',
-                  }}
-                >
-                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
               </div>
+
+              <div className="space-y-2 pb-1">
+                <Label htmlFor="admin-password" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="admin-password"
+                    type={showPass ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-12 bg-black/25 px-4 pr-11 text-[14.5px]"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setShowPass((p) => !p)}
+                    aria-label={showPass ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </Button>
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="h-12 w-full bg-amber-500 text-sm font-semibold text-zinc-950 shadow-[0_6px_20px_rgba(245,158,11,0.35)] hover:bg-amber-400"
+              >
+                {submitting ? 'Verifying Admin Credentials…' : 'Sign In to Admin Panel'}
+              </Button>
+            </form>
+
+            <div className="mt-5 border-t border-white/5 pt-4 text-center">
+              <Link href="/login" className="text-xs text-muted-foreground hover:text-foreground">
+                Looking for team workspace? Go to regular Login →
+              </Link>
             </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-primary"
-              style={{
-                width: '100%',
-                justifyContent: 'center',
-                padding: '13px 20px',
-                fontSize: 14,
-                fontWeight: 600,
-                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-                color: '#09090b',
-                boxShadow: '0 6px 20px rgba(245, 158, 11, 0.35)',
-              }}
-            >
-              {submitting ? 'Verifying Admin Credentials…' : 'Sign In to Admin Panel'}
-            </button>
-          </form>
-
-          <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
-            <Link
-              href="/login"
-              style={{ fontSize: 12.5, color: 'var(--text-muted)', textDecoration: 'none' }}
-            >
-              Looking for team workspace? Go to regular Login →
-            </Link>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

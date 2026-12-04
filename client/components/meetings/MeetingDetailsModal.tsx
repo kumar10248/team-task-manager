@@ -3,6 +3,11 @@ import { useState, FormEvent } from 'react';
 import { meetingsApi, tasksApi, Meeting, User, getPersonalizedMeetLink } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import Modal from '@/components/Model';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
 import {
   Video,
   CheckCircle2,
@@ -84,7 +89,7 @@ export default function MeetingDetailsModal({
       setCreatingTask(true);
       await tasksApi.create(meeting.project._id, {
         title: quickTaskTitle.trim(),
-        description: `Action item from meeting "${meeting.title}" on ${new Date(meeting.startTime).toLocaleDateString()}`,
+        description: `Action item from meeting "${meeting.title}" on ${new Date(meeting.startTime).toLocaleDateString('en-IN')}`,
         priority: 'high',
       });
       toast(`Task "${quickTaskTitle.trim()}" created in project!`, 'success');
@@ -118,8 +123,6 @@ export default function MeetingDetailsModal({
             alignItems: 'center',
             justifyContent: 'space-between',
             paddingBottom: 16,
-            borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-            marginBottom: 20,
             flexWrap: 'wrap',
             gap: 12,
           }}
@@ -175,7 +178,7 @@ export default function MeetingDetailsModal({
               }}
             >
               <span>
-                {new Date(meeting.startTime).toLocaleString(undefined, {
+                {new Date(meeting.startTime).toLocaleString('en-IN', {
                   month: 'short',
                   day: 'numeric',
                   hour: '2-digit',
@@ -185,7 +188,9 @@ export default function MeetingDetailsModal({
               <span>•</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 {meeting.createdBy?.avatar ? (
-                  <img src={meeting.createdBy.avatar} alt={meeting.createdBy.name} style={{ width: 18, height: 18, borderRadius: '50%', objectFit: 'cover' }} />
+                  <Avatar className="size-[18px] after:hidden">
+                    <AvatarImage src={meeting.createdBy.avatar} alt={meeting.createdBy.name} />
+                  </Avatar>
                 ) : null}
                 <span>Host: {meeting.createdBy?.name || 'Organizer'}</span>
               </div>
@@ -193,41 +198,27 @@ export default function MeetingDetailsModal({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              onClick={() => onCopyLink(meeting)}
-              className="btn-ghost"
-              style={{
-                padding: '8px 12px',
-                fontSize: 12,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
+            <Button variant="outline" size="sm" onClick={() => onCopyLink(meeting)}>
               <Copy size={13} />
               Copy Link
-            </button>
+            </Button>
 
-            <a
-              href={getPersonalizedMeetLink(meeting.meetLink, currentUser?.name, currentUser?.avatar)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary"
-              style={{
-                padding: '8px 16px',
-                fontSize: 13,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                textDecoration: 'none',
-              }}
+            <Button
+              render={
+                <a
+                  href={getPersonalizedMeetLink(meeting.meetLink, currentUser?.name, currentUser?.avatar)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
             >
               <Video size={14} />
               Join Call
               <ExternalLink size={12} />
-            </a>
+            </Button>
           </div>
         </div>
+        <Separator className="bg-white/[0.06]" style={{ marginBottom: 20 }} />
 
         {/* Description */}
         {meeting.description && (
@@ -251,31 +242,23 @@ export default function MeetingDetailsModal({
             </span>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               {meeting.participants.map((p, idx) => (
-                <div
+                <Avatar
                   key={p._id || idx}
                   title={p.name}
+                  className="size-[26px] overflow-hidden after:hidden"
                   style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                    color: '#fff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 11,
-                    fontWeight: 600,
                     marginLeft: idx > 0 ? -6 : 0,
                     border: '2px solid #0f111a',
-                    overflow: 'hidden',
                   }}
                 >
-                  {p.avatar ? (
-                    <img src={p.avatar} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : (
-                    p.name?.[0]?.toUpperCase()
-                  )}
-                </div>
+                  {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
+                  <AvatarFallback
+                    className="text-[11px] font-semibold text-white"
+                    style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                  >
+                    {p.name?.[0]?.toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
               ))}
             </div>
           </div>
@@ -351,7 +334,7 @@ export default function MeetingDetailsModal({
 
           {/* Add Topic Inline */}
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <input
+            <Input
               type="text"
               placeholder="Add a new agenda topic…"
               value={newAgendaItemTitle}
@@ -362,27 +345,18 @@ export default function MeetingDetailsModal({
                   addAgendaItemToViewing();
                 }
               }}
-              style={{
-                flex: 1,
-                padding: '8px 12px',
-                fontSize: 13,
-                background: 'rgba(255,255,255,0.02)',
-              }}
+              className="flex-1"
             />
-            <button
-              type="button"
-              onClick={addAgendaItemToViewing}
-              className="btn-ghost"
-              style={{ padding: '8px 14px', fontSize: 13 }}
-            >
+            <Button type="button" variant="outline" onClick={addAgendaItemToViewing}>
               Add Topic
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Quick Action Item -> Project Task Converter */}
         {meeting.project?._id && (
-          <div
+          <Card
+            className="gap-0 ring-0"
             style={{
               padding: 16,
               borderRadius: 12,
@@ -408,80 +382,57 @@ export default function MeetingDetailsModal({
               onSubmit={handleCreateTaskFromMeeting}
               style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
             >
-              <input
+              <Input
                 type="text"
                 placeholder="e.g. Kumar to update auth cookies by tomorrow"
                 value={quickTaskTitle}
                 onChange={(e) => setQuickTaskTitle(e.target.value)}
-                style={{ flex: 1, minWidth: 200, padding: '8px 12px', fontSize: 13 }}
+                className="flex-1 min-w-[200px]"
               />
-              <button
-                type="submit"
-                className="btn-primary"
-                disabled={creatingTask}
-                style={{ padding: '8px 16px', fontSize: 13 }}
-              >
+              <Button type="submit" disabled={creatingTask}>
                 {creatingTask ? 'Adding…' : '+ Create Task'}
-              </button>
+              </Button>
             </form>
-          </div>
+          </Card>
         )}
 
         {/* Modal Bottom Actions */}
+        <Separator className="bg-white/[0.06]" />
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             paddingTop: 16,
-            borderTop: '1px solid rgba(255, 255, 255, 0.06)',
           }}
         >
           <div style={{ display: 'flex', gap: 8 }}>
             {meeting.status !== 'completed' && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => handleUpdateStatus('completed')}
-                style={{
-                  padding: '7px 12px',
-                  background: 'rgba(34, 197, 94, 0.1)',
-                  border: '1px solid rgba(34, 197, 94, 0.2)',
-                  color: '#4ade80',
-                  borderRadius: 8,
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
+                className="border-green-500/20 bg-green-500/10 text-green-400 hover:bg-green-500/20 hover:text-green-400 dark:border-green-500/20 dark:bg-green-500/10 dark:hover:bg-green-500/20"
               >
                 ✓ Mark as Completed
-              </button>
+              </Button>
             )}
             {meeting.status !== 'cancelled' && (
-              <button
+              <Button
                 type="button"
+                variant="destructive"
+                size="sm"
                 onClick={() => handleUpdateStatus('cancelled')}
-                style={{
-                  padding: '7px 12px',
-                  background: 'rgba(239, 68, 68, 0.08)',
-                  border: '1px solid rgba(239, 68, 68, 0.15)',
-                  color: '#f87171',
-                  borderRadius: 8,
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
               >
                 Cancel Meeting
-              </button>
+              </Button>
             )}
           </div>
 
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={onClose}
-            style={{ padding: '8px 18px', fontSize: 13 }}
-          >
+          <Button type="button" variant="outline" onClick={onClose}>
             Close
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

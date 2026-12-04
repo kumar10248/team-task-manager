@@ -1,5 +1,9 @@
 'use client';
 import { Meeting, getPersonalizedMeetLink } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Plus, Video, Calendar, Clock, Copy, Check, Trash2 } from 'lucide-react';
 
 interface MeetingsTabProps {
@@ -39,24 +43,20 @@ export default function MeetingsTab({
           </p>
         </div>
         {!isLocked && (
-          <button
-            onClick={onScheduleMeeting}
-            className="btn-primary"
-            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', fontSize: 13 }}
-          >
+          <Button onClick={onScheduleMeeting} size="lg" className="gap-2 px-5 text-[13px]">
             <Plus size={16} /> Schedule Sync
-          </button>
+          </Button>
         )}
       </div>
 
       {loadingMeetings ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
           {[1, 2].map((i) => (
-            <div key={i} className="glass-panel" style={{ height: 180, opacity: 0.5, animation: 'pulse 1.5s infinite' }} />
+            <Card key={i} className="border-border/80 bg-card/60 backdrop-blur-xl" style={{ height: 180, opacity: 0.5, animation: 'pulse 1.5s infinite' }} />
           ))}
         </div>
       ) : projectMeetings.length === 0 ? (
-        <div style={{ padding: '60px 20px', textAlign: 'center', background: 'rgba(255,255,255,0.01)', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: 16 }}>
+        <Card className="block gap-0 py-0 ring-0" style={{ padding: '60px 20px', textAlign: 'center', background: 'rgba(255,255,255,0.01)', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: 16 }}>
           <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(129, 140, 248, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <Video size={22} color="var(--accent-primary)" />
           </div>
@@ -64,10 +64,10 @@ export default function MeetingsTab({
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, maxWidth: 360, margin: '0 auto 20px' }}>
             Keep everyone aligned on deliverables by setting up a quick standup or review call.
           </p>
-          <button onClick={onScheduleMeeting} className="btn-primary" style={{ padding: '9px 20px', fontSize: 13 }}>
+          <Button onClick={onScheduleMeeting} size="lg" className="px-5 text-[13px]">
             Schedule First Sync
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 20 }}>
           {projectMeetings.map((m) => {
@@ -78,9 +78,9 @@ export default function MeetingsTab({
             const isOngoing = m.status === 'ongoing';
 
             return (
-              <div
+              <Card
                 key={m._id}
-                className="glass-panel"
+                className="gap-0 border border-border/80 bg-card/60 py-0 ring-0 backdrop-blur-xl"
                 style={{
                   padding: 20,
                   display: 'flex',
@@ -92,7 +92,9 @@ export default function MeetingsTab({
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <span
+                    <Badge
+                      variant="secondary"
+                      className="h-auto"
                       style={{
                         fontSize: 11,
                         fontWeight: 600,
@@ -104,7 +106,7 @@ export default function MeetingsTab({
                       }}
                     >
                       ● {m.status}
-                    </span>
+                    </Badge>
                     <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{durMin}m duration</span>
                   </div>
 
@@ -115,39 +117,31 @@ export default function MeetingsTab({
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
                       <Calendar size={13} />
-                      <span>{start.toLocaleDateString(undefined, { month: 'short', day: 'numeric', weekday: 'short' })}</span>
+                      <span>{start.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', weekday: 'short' })}</span>
                       <span>•</span>
                       <Clock size={13} />
-                      <span>{start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>{start.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
                     </div>
                     {m.participants && m.participants.length > 0 && (
                       <div style={{ display: 'flex', alignItems: 'center' }}>
                         {m.participants.slice(0, 3).map((p, idx) => (
-                          <div
+                          <Avatar
                             key={p._id || idx}
                             title={p.name}
+                            className="size-5 overflow-hidden"
                             style={{
-                              width: 20,
-                              height: 20,
-                              borderRadius: '50%',
-                              background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                              color: '#fff',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 9,
-                              fontWeight: 600,
                               marginLeft: idx > 0 ? -6 : 0,
                               border: '1.5px solid #0f111a',
-                              overflow: 'hidden',
                             }}
                           >
-                            {p.avatar ? (
-                              <img src={p.avatar} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            ) : (
-                              p.name?.[0]?.toUpperCase()
-                            )}
-                          </div>
+                            {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
+                            <AvatarFallback
+                              className="text-[9px] font-semibold text-white"
+                              style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                            >
+                              {p.name?.[0]?.toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
                         ))}
                       </div>
                     )}
@@ -172,21 +166,25 @@ export default function MeetingsTab({
 
                 <div style={{ paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={() => onCopyLink(m)}
-                      style={{ background: 'none', border: 'none', color: copiedMeetingId === m._id ? '#4ade80' : 'var(--text-muted)', cursor: 'pointer', padding: 6 }}
+                      style={{ color: copiedMeetingId === m._id ? '#4ade80' : 'var(--text-muted)' }}
                       title="Copy link"
                     >
                       {copiedMeetingId === m._id ? <Check size={14} /> : <Copy size={14} />}
-                    </button>
+                    </Button>
                     {isHost && (
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => onDeleteMeeting(m._id)}
-                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 6 }}
+                        className="text-muted-foreground hover:text-destructive"
                         title="Cancel meeting"
                       >
                         <Trash2 size={14} />
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -211,7 +209,7 @@ export default function MeetingsTab({
                     <Video size={13} /> Join Call
                   </a>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>

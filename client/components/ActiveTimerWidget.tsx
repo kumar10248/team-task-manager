@@ -4,6 +4,8 @@ import { useTimer, formatStopwatch } from '@/lib/timer-context';
 import { Clock, Square, X, ChevronRight, Check } from 'lucide-react';
 import Link from 'next/link';
 import ConfirmModal from '@/components/ConfirmModal';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 export default function ActiveTimerWidget() {
   const { activeTimer, elapsedSeconds, stopAndLog, cancelTimer } = useTimer();
@@ -105,73 +107,39 @@ export default function ActiveTimerWidget() {
         </div>
 
         {/* Stopwatch display */}
-        <div
-          style={{
-            fontFamily: 'monospace',
-            fontSize: 15,
-            fontWeight: 700,
-            color: '#38bdf8',
-            background: 'rgba(56, 189, 248, 0.1)',
-            padding: '4px 8px',
-            borderRadius: 6,
-            border: '1px solid rgba(56, 189, 248, 0.2)',
-            letterSpacing: '0.05em',
-            flexShrink: 0,
-          }}
+        <Badge
+          variant="outline"
+          className="h-auto rounded-md border-sky-400/20 bg-sky-400/10 px-2 py-1 font-mono text-[15px] font-bold tracking-[0.05em] text-sky-400"
         >
           {formatStopwatch(elapsedSeconds)}
-        </div>
+        </Badge>
 
         {/* Stop & Log Action Button */}
-        <button
+        <Button
           type="button"
+          size="sm"
           disabled={submitting}
           onClick={handleStopAndLogDirect}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            background: 'linear-gradient(135deg, #ef4444, #dc2626)',
-            border: 'none',
-            color: '#fff',
-            fontSize: 12,
-            fontFamily: 'Outfit, sans-serif',
-            fontWeight: 600,
-            padding: '6px 12px',
-            borderRadius: 8,
-            cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(239, 68, 68, 0.35)',
-            flexShrink: 0,
-            transition: 'all 0.2s',
-          }}
+          className="bg-linear-to-br from-red-500 to-red-600 px-3 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(239,68,68,0.35)] hover:opacity-90"
+          style={{ fontFamily: 'Outfit, sans-serif' }}
           title="Stop timer and log elapsed time to task"
         >
           <Square size={11} fill="#fff" />
           <span>Stop & Log</span>
-        </button>
+        </Button>
 
         {/* Discard button */}
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={() => setShowDiscardConfirm(true)}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-muted)',
-            cursor: 'pointer',
-            padding: 4,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 6,
-            transition: 'color 0.2s',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = '#f87171')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+          className="text-[var(--text-muted)] hover:text-red-400"
           title="Discard timer"
+          aria-label="Discard timer"
         >
           <X size={14} />
-        </button>
+        </Button>
       </div>
 
       {/* ══ Discard Timer Confirmation Card ══ */}

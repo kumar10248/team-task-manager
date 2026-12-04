@@ -13,6 +13,15 @@ import {
   Shield, Users, UserPlus, ShieldAlert, Check, X, Clock, CheckCircle2,
   Camera, Trash2, Loader2, Cloud
 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 interface ProfileForm {
   name: string;
@@ -35,25 +44,24 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
 
   const rawTab = searchParams?.get('tab') as SettingsTab | null;
   const tab: SettingsTab = rawTab && VALID_SETTINGS_TABS.includes(rawTab) ? rawTab : initialTab;
-  const [profile, setProfile]                 = useState<ProfileForm>({ name: '', email: '' });
-  const [privacy, setPrivacy]                 = useState<ProjectAddPrivacy>('anyone');
-  const [savingPrivacy, setSavingPrivacy]     = useState<boolean>(false);
-  const [invitations, setInvitations]         = useState<ProjectInvitation[]>([]);
-  const [loadingInvites, setLoadingInvites]   = useState<boolean>(false);
-  const [passwords, setPasswords]             = useState<PasswordForm>({ currentPassword: '', newPassword: '' });
-  const [saving, setSaving]                   = useState<boolean>(false);
-  const [savingPw, setSavingPw]               = useState<boolean>(false);
-  
-  const fileInputRef                          = useRef<HTMLInputElement>(null);
+  const [profile, setProfile] = useState<ProfileForm>({ name: '', email: '' });
+  const [privacy, setPrivacy] = useState<ProjectAddPrivacy>('anyone');
+  const [savingPrivacy, setSavingPrivacy] = useState<boolean>(false);
+  const [invitations, setInvitations] = useState<ProjectInvitation[]>([]);
+  const [loadingInvites, setLoadingInvites] = useState<boolean>(false);
+  const [passwords, setPasswords] = useState<PasswordForm>({ currentPassword: '', newPassword: '' });
+  const [saving, setSaving] = useState<boolean>(false);
+  const [savingPw, setSavingPw] = useState<boolean>(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState<boolean>(false);
   const [showRemoveAvatarConfirm, setShowRemoveAvatarConfirm] = useState<boolean>(false);
 
-  // Preferences state
   const [prefs, setPrefs] = useState({
     emailNotifs: true,
     pushNotifs: false,
     weeklyReport: true,
-    darkMode: true
+    darkMode: true,
   });
 
   useEffect(() => {
@@ -71,7 +79,8 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
 
   const fetchInvitations = useCallback(() => {
     setLoadingInvites(true);
-    projectsApi.getInvitations()
+    projectsApi
+      .getInvitations()
       .then((res) => {
         if (res.success) setInvitations(res.invitations);
       })
@@ -85,7 +94,8 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
       const timer = setTimeout(() => {
         if (!active) return;
         setLoadingInvites(true);
-        projectsApi.getInvitations()
+        projectsApi
+          .getInvitations()
           .then((res) => {
             if (active && res.success) setInvitations(res.invitations);
           })
@@ -239,580 +249,498 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
 
   const passwordFields: { key: keyof PasswordForm; label: string }[] = [
     { key: 'currentPassword', label: 'Current Password' },
-    { key: 'newPassword',     label: 'New Password (min 6 chars)' },
+    { key: 'newPassword', label: 'New Password (min 6 chars)' },
   ];
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)', position: 'relative' }}>
       <Sidebar />
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
-        
-        {/* Subtle background glow */}
-        <div style={{ position:'absolute', top:'0%', right:'0%', width:'50vw', height:'50vw', background:'radial-gradient(circle, rgba(192, 132, 252, 0.04) 0%, transparent 60%)', filter:'blur(80px)', zIndex:-1, pointerEvents:'none' }} />
+        <div
+          className="pointer-events-none absolute right-0 top-0 -z-10 size-[50vw] blur-[80px]"
+          style={{ background: 'radial-gradient(circle, rgba(192, 132, 252, 0.04) 0%, transparent 60%)' }}
+        />
 
-        <div className="animate-fade-in" style={{ maxWidth: 760 }}>
-          
-          <div style={{ marginBottom: 40 }}>
-            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 13, fontWeight: 500, color: 'var(--accent-secondary)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
-              Account
-            </p>
-            <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 36, fontWeight: 400, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-              Settings Hub
-            </h1>
+        <div className="animate-fade-in max-w-[780px]">
+          <div className="mb-10">
+            <p className="mb-2 text-xs font-medium uppercase tracking-widest text-purple-400">Account</p>
+            <h1 className="font-display text-4xl font-normal tracking-tight text-foreground">Settings Hub</h1>
           </div>
 
           {/* ── Tabs ── */}
-          <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.05)', marginBottom: 40, overflowX: 'auto' }}>
-            {(['profile', 'privacy', 'preferences', 'security'] as const).map((t) => (
-              <Link
-                key={t}
-                href={t === 'profile' ? '/settings' : `/settings?tab=${t}`}
-                style={{
-                  textDecoration: 'none',
-                  padding: '12px 24px',
-                  fontFamily: 'Outfit, sans-serif',
-                  fontSize: 14,
-                  fontWeight: 500,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
-                  color: tab === t ? 'var(--accent-primary)' : 'var(--text-muted)',
-                  borderBottom: tab === t ? '2px solid var(--accent-primary)' : '2px solid transparent',
-                  marginBottom: -1,
-                  transition: 'all 0.2s',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {t}
-              </Link>
-            ))}
+          <div className="mb-10 flex gap-2 overflow-x-auto border-b border-white/5 pb-px">
+            {VALID_SETTINGS_TABS.map((t) => {
+              const active = tab === t;
+              return (
+                <Button
+                  key={t}
+                  render={<Link href={t === 'profile' ? '/settings' : `/settings?tab=${t}`} />}
+                  variant="ghost"
+                  className={`rounded-none border-b-2 px-6 py-3 text-sm font-medium uppercase tracking-wider transition-colors ${
+                    active
+                      ? 'border-primary text-primary hover:bg-transparent hover:text-primary'
+                      : 'border-transparent text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                  }`}
+                >
+                  {t}
+                </Button>
+              );
+            })}
           </div>
 
           {/* ══ PROFILE TAB ══ */}
           {tab === 'profile' && (
             <div className="animate-slide-up">
-              <div className="glass-panel" style={{ padding: 32, marginBottom: 24, overflow: 'hidden', position: 'relative' }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 120, background: 'linear-gradient(180deg, rgba(129, 140, 248, 0.1) 0%, transparent 100%)' }} />
-                
-                <div className="tf-profile-row" style={{ position: 'relative', zIndex: 1 }}>
-                  {/* Glowing Cloudinary Avatar */}
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <div style={{ position: 'relative' }}>
-                      <div style={{ 
-                        width: 104, height: 104, borderRadius: '50%', 
-                        background: user?.avatar ? 'transparent' : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', 
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                        fontSize: 40, fontFamily: 'Outfit, sans-serif', color: '#fff', fontWeight: 600,
-                        boxShadow: '0 0 35px rgba(129, 140, 248, 0.4)',
-                        border: '3px solid rgba(129, 140, 248, 0.35)',
-                        marginBottom: 14,
-                        overflow: 'hidden',
-                        position: 'relative',
-                      }}>
-                        {user?.avatar ? (
-                          <img
-                            src={user.avatar}
-                            alt={user.name}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        ) : (
-                          user?.name?.[0]?.toUpperCase() ?? 'U'
-                        )}
+              <Card className="relative mb-6 overflow-hidden border-border/80 bg-card/60 backdrop-blur-xl">
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-28"
+                  style={{ background: 'linear-gradient(180deg, rgba(129, 140, 248, 0.1) 0%, transparent 100%)' }}
+                />
+                <CardContent className="relative z-10 p-8">
+                  <div className="tf-profile-row">
+                    <div className="flex flex-col items-center">
+                      <div className="relative mb-3.5">
+                        <Avatar
+                          className="size-[104px] border-3 border-indigo-400/35 shadow-[0_0_35px_rgba(129,140,248,0.35)]"
+                        >
+                          {user?.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+                          <AvatarFallback
+                            className="text-4xl font-semibold text-white"
+                            style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                          >
+                            {user?.name?.[0]?.toUpperCase() ?? 'U'}
+                          </AvatarFallback>
+                        </Avatar>
 
                         {uploadingAvatar && (
-                          <div style={{
-                            position: 'absolute', inset: 0,
-                            background: 'rgba(0, 0, 0, 0.75)',
-                            backdropFilter: 'blur(4px)',
-                            display: 'flex', flexDirection: 'column',
-                            alignItems: 'center', justifyContent: 'center',
-                            gap: 4,
-                          }}>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-full bg-black/75 backdrop-blur-sm">
                             <Loader2 size={24} color="#818cf8" className="animate-spin" />
-                            <span style={{ fontSize: 10, color: '#fff', fontFamily: 'Outfit, sans-serif' }}>Uploading…</span>
+                            <span className="text-[10px] text-white">Uploading…</span>
                           </div>
+                        )}
+
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          onClick={handleAvatarSelect}
+                          disabled={uploadingAvatar}
+                          title="Upload Photo"
+                          className="absolute bottom-0 right-0 size-8 rounded-full border-2 border-background shadow-md"
+                          style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                        >
+                          <Camera className="size-3.5 text-white" />
+                        </Button>
+                      </div>
+
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        accept="image/*"
+                        onChange={handleAvatarChange}
+                        className="hidden"
+                      />
+
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAvatarSelect}
+                          disabled={uploadingAvatar}
+                        >
+                          <Camera className="size-3.5" />
+                          {uploadingAvatar ? 'Uploading…' : user?.avatar ? 'Change' : 'Upload Avatar'}
+                        </Button>
+
+                        {user?.avatar && (
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={handleRemoveAvatar}
+                            disabled={uploadingAvatar}
+                          >
+                            <Trash2 className="size-3.5" /> Remove
+                          </Button>
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={handleAvatarSelect}
-                        disabled={uploadingAvatar}
-                        title="Upload Photo"
-                        style={{
-                          position: 'absolute', bottom: 12, right: 0,
-                          width: 32, height: 32, borderRadius: '50%',
-                          background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                          border: '2px solid var(--bg-surface)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          color: '#fff', cursor: 'pointer',
-                          boxShadow: '0 2px 10px rgba(0,0,0,0.4)',
-                        }}
-                      >
-                        <Camera size={15} />
-                      </button>
-                    </div>
-
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      accept="image/*"
-                      onChange={handleAvatarChange}
-                      style={{ display: 'none' }}
-                    />
-
-                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
-                      <button
-                        type="button"
-                        onClick={handleAvatarSelect}
-                        disabled={uploadingAvatar}
-                        className="btn-ghost"
-                        style={{ fontSize: 12, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}
-                      >
-                        <Camera size={13} /> {uploadingAvatar ? 'Uploading…' : (user?.avatar ? 'Change' : 'Upload Avatar')}
-                      </button>
-
-                      {user?.avatar && (
-                        <button
-                          type="button"
-                          onClick={handleRemoveAvatar}
-                          disabled={uploadingAvatar}
-                          style={{
-                            background: 'rgba(239, 68, 68, 0.1)',
-                            border: '1px solid rgba(239, 68, 68, 0.25)',
-                            borderRadius: 8,
-                            padding: '6px 10px',
-                            fontSize: 12,
-                            color: '#f87171',
-                            cursor: uploadingAvatar ? 'not-allowed' : 'pointer',
-                            display: 'flex', alignItems: 'center', gap: 4,
-                            fontFamily: 'Outfit, sans-serif',
-                          }}
-                        >
-                          <Trash2 size={13} /> Remove
-                        </button>
+                      {user?.avatar && user.avatar.includes('cloudinary.com') && (
+                        <Badge variant="outline" className="mt-2.5 gap-1 border-sky-400/25 bg-sky-400/10 text-[10px] text-sky-400">
+                          <Cloud className="size-2.5" /> Cloudinary CDN Active
+                        </Badge>
                       )}
                     </div>
 
-                    {user?.avatar && user.avatar.includes('cloudinary.com') && (
-                      <span style={{
-                        marginTop: 8, fontSize: 10, color: '#38bdf8',
-                        background: 'rgba(56, 189, 248, 0.1)',
-                        padding: '2px 8px', borderRadius: 10,
-                        border: '1px solid rgba(56, 189, 248, 0.25)',
-                        display: 'flex', alignItems: 'center', gap: 4,
-                        fontFamily: 'Outfit, sans-serif',
-                      }}>
-                        <Cloud size={10} /> Cloudinary CDN Active
-                      </span>
-                    )}
+                    <form onSubmit={saveProfile} className="flex-1 space-y-6">
+                      <div className="flex items-center gap-2.5">
+                        <User size={18} color="var(--accent-primary)" />
+                        <h2 className="font-display text-2xl font-normal text-foreground">Personal Information</h2>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="settings-name" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                          Full Name
+                        </Label>
+                        <Input
+                          id="settings-name"
+                          type="text"
+                          value={profile.name}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setProfile({ ...profile, name: e.target.value })}
+                          className="h-11 bg-white/[0.02] px-4 text-[15px]"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="settings-email" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                          Email Address
+                        </Label>
+                        <Input
+                          id="settings-email"
+                          type="email"
+                          value={profile.email}
+                          disabled
+                          className="h-11 px-4 text-[15px]"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Your email address is used for login and cannot be changed.
+                        </p>
+                      </div>
+
+                      <Button
+                        type="submit"
+                        disabled={saving}
+                        size="lg"
+                        className="px-6"
+                        style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                      >
+                        <Save className="size-4" /> {saving ? 'Saving Changes…' : 'Save Changes'}
+                      </Button>
+                    </form>
                   </div>
-
-                  <form onSubmit={saveProfile} style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-                      <User size={18} color="var(--accent-primary)" />
-                      <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', fontWeight: 400 }}>Personal Information</h2>
-                    </div>
-
-                    <div style={{ marginBottom: 24 }}>
-                      <label style={{ display: 'block', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: 8 }}>
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        value={profile.name}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setProfile({ ...profile, name: e.target.value })}
-                        style={{ fontSize: 15, padding: '12px 16px', background: 'rgba(255,255,255,0.02)' }}
-                      />
-                    </div>
-                    
-                    <div style={{ marginBottom: 32 }}>
-                      <label style={{ display: 'block', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: 8 }}>
-                        Email Address
-                      </label>
-                      <input
-                        type="email"
-                        value={profile.email}
-                        disabled
-                        style={{ fontSize: 15, padding: '12px 16px', background: 'rgba(255,255,255,0.01)', opacity: 0.6, cursor: 'not-allowed', color: 'var(--text-muted)' }}
-                      />
-                      <p style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)', marginTop: 8 }}>Your email address is used for login and cannot be changed.</p>
-                    </div>
-
-                    <button type="submit" className="btn-primary" disabled={saving} style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <Save size={16} /> {saving ? 'Saving Changes…' : 'Save Changes'}
-                    </button>
-                  </form>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
           {/* ══ PRIVACY TAB ══ */}
           {tab === 'privacy' && (
-            <div className="animate-slide-up">
-              {/* Privacy Setting Card */}
-              <div className="glass-panel" style={{ padding: 32, marginBottom: 32 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(129, 140, 248, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(129, 140, 248, 0.25)' }}>
-                    <Shield size={18} color="var(--accent-primary)" />
+            <div className="animate-slide-up space-y-8">
+              <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+                <CardContent className="p-8">
+                  <div className="mb-2 flex items-center gap-3">
+                    <div className="flex size-9 items-center justify-center rounded-xl border border-indigo-400/25 bg-indigo-400/15">
+                      <Shield size={18} color="var(--accent-primary)" />
+                    </div>
+                    <h2 className="font-display text-2xl font-normal text-foreground">
+                      Project Member Privacy
+                    </h2>
                   </div>
-                  <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', fontWeight: 400 }}>
-                    Project Member Privacy
-                  </h2>
-                </div>
-                <p style={{ fontSize: 14, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', marginBottom: 24, lineHeight: 1.5 }}>
-                  Configure who can add you to projects and whether additions require your review and acceptance.
-                </p>
+                  <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+                    Configure who can add you to projects and whether additions require your review and acceptance.
+                  </p>
 
-                <form onSubmit={savePrivacy}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 28 }}>
-                    {/* Option 1: Anyone */}
-                    <div
-                      onClick={() => setPrivacy('anyone')}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: 16,
-                        padding: 18,
-                        borderRadius: 14,
-                        background: privacy === 'anyone' ? 'rgba(129, 140, 248, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                        border: privacy === 'anyone' ? '1px solid var(--accent-primary)' : '1px solid rgba(255, 255, 255, 0.05)',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s',
-                      }}
+                  <form onSubmit={savePrivacy} className="space-y-7">
+                    <RadioGroup
+                      name="privacy"
+                      value={privacy}
+                      onValueChange={(value) => setPrivacy(value as ProjectAddPrivacy)}
+                      className="flex flex-col gap-4"
                     >
-                      <input
-                        type="radio"
-                        name="privacy"
-                        checked={privacy === 'anyone'}
-                        onChange={() => setPrivacy('anyone')}
-                        style={{ marginTop: 4, width: 18, height: 18, accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
-                      />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                          <Users size={16} color="var(--accent-primary)" />
-                          <span style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            Anyone can add you directly
-                          </span>
-                          <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', padding: '2px 8px', borderRadius: 10, background: 'rgba(255,255,255,0.06)', color: 'var(--text-muted)' }}>
-                            Default
-                          </span>
+                      <div
+                        onClick={() => setPrivacy('anyone')}
+                        className={`flex cursor-pointer items-start gap-4 rounded-xl border p-4.5 transition-all ${
+                          privacy === 'anyone'
+                            ? 'border-primary bg-indigo-400/10'
+                            : 'border-white/5 bg-white/[0.02] hover:border-white/15'
+                        }`}
+                      >
+                        <RadioGroupItem value="anyone" aria-label="Anyone can add you directly" className="mt-1 size-4.5" />
+                        <div className="flex-1">
+                          <div className="mb-1 flex flex-wrap items-center gap-2.5">
+                            <Users size={16} color="var(--accent-primary)" />
+                            <span className="text-[15px] font-semibold text-foreground">
+                              Anyone can add you directly
+                            </span>
+                            <Badge variant="secondary" className="text-[11px]">Default</Badge>
+                          </div>
+                          <p className="text-[13px] leading-relaxed text-muted-foreground">
+                            Any project admin can immediately add you as a project member. You become a member instantly without prior approval.
+                          </p>
                         </div>
-                        <p style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                          Any project admin can immediately add you as a project member. You become a member instantly without prior approval.
-                        </p>
                       </div>
-                    </div>
 
-                    {/* Option 2: Request */}
-                    <div
-                      onClick={() => setPrivacy('request')}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: 16,
-                        padding: 18,
-                        borderRadius: 14,
-                        background: privacy === 'request' ? 'rgba(129, 140, 248, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                        border: privacy === 'request' ? '1px solid var(--accent-primary)' : '1px solid rgba(255, 255, 255, 0.05)',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s',
-                      }}
+                      <div
+                        onClick={() => setPrivacy('request')}
+                        className={`flex cursor-pointer items-start gap-4 rounded-xl border p-4.5 transition-all ${
+                          privacy === 'request'
+                            ? 'border-primary bg-indigo-400/10'
+                            : 'border-white/5 bg-white/[0.02] hover:border-white/15'
+                        }`}
+                      >
+                        <RadioGroupItem value="request" aria-label="Require acceptance before being added" className="mt-1 size-4.5" />
+                        <div className="flex-1">
+                          <div className="mb-1 flex flex-wrap items-center gap-2.5">
+                            <UserPlus size={16} color="var(--accent-primary)" />
+                            <span className="text-[15px] font-semibold text-foreground">
+                              Request for adding in project member (Requires acceptance)
+                            </span>
+                            <Badge variant="outline" className="border-emerald-400/25 bg-emerald-400/10 text-[11px] text-emerald-400">
+                              Recommended
+                            </Badge>
+                          </div>
+                          <p className="text-[13px] leading-relaxed text-muted-foreground">
+                            When an admin adds you, an invitation request is sent to you first. You are only added to the project after you review and accept the request.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        onClick={() => setPrivacy('nobody')}
+                        className={`flex cursor-pointer items-start gap-4 rounded-xl border p-4.5 transition-all ${
+                          privacy === 'nobody'
+                            ? 'border-red-400 bg-red-400/10'
+                            : 'border-white/5 bg-white/[0.02] hover:border-white/15'
+                        }`}
+                      >
+                        <RadioGroupItem value="nobody" aria-label="Nobody can add you as project member" className="mt-1 size-4.5 data-checked:border-red-400 data-checked:bg-red-400 dark:data-checked:bg-red-400" />
+                        <div className="flex-1">
+                          <div className="mb-1 flex flex-wrap items-center gap-2.5">
+                            <ShieldAlert size={16} color="#f87171" />
+                            <span className="text-[15px] font-semibold text-foreground">
+                              Nobody can add you as project member
+                            </span>
+                            <Badge variant="destructive" className="text-[11px]">Strict</Badge>
+                          </div>
+                          <p className="text-[13px] leading-relaxed text-muted-foreground">
+                            Completely blocks everyone from adding you to any project. Admins who try to add you will be notified that your privacy settings do not permit it.
+                          </p>
+                        </div>
+                      </div>
+                    </RadioGroup>
+
+                    <Button
+                      type="submit"
+                      disabled={savingPrivacy}
+                      size="lg"
+                      className="px-6"
+                      style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
                     >
-                      <input
-                        type="radio"
-                        name="privacy"
-                        checked={privacy === 'request'}
-                        onChange={() => setPrivacy('request')}
-                        style={{ marginTop: 4, width: 18, height: 18, accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
-                      />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                          <UserPlus size={16} color="var(--accent-primary)" />
-                          <span style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            Request for adding in project member (Requires acceptance)
-                          </span>
-                          <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', padding: '2px 8px', borderRadius: 10, background: 'rgba(74, 222, 128, 0.1)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.2)' }}>
-                            Recommended
-                          </span>
-                        </div>
-                        <p style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                          When an admin adds you, an invitation request is sent to you first. You are only added to the project after you review and accept the request.
-                        </p>
+                      <Save className="size-4" /> {savingPrivacy ? 'Saving Privacy Setting…' : 'Save Privacy Setting'}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+                <CardContent className="p-8">
+                  <div className="mb-5 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex size-9 items-center justify-center rounded-xl border border-white/5 bg-white/[0.03]">
+                        <Clock size={18} color="var(--accent-secondary)" />
                       </div>
-                    </div>
-
-                    {/* Option 3: Nobody */}
-                    <div
-                      onClick={() => setPrivacy('nobody')}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: 16,
-                        padding: 18,
-                        borderRadius: 14,
-                        background: privacy === 'nobody' ? 'rgba(248, 113, 113, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                        border: privacy === 'nobody' ? '1px solid #f87171' : '1px solid rgba(255, 255, 255, 0.05)',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s',
-                      }}
-                    >
-                      <input
-                        type="radio"
-                        name="privacy"
-                        checked={privacy === 'nobody'}
-                        onChange={() => setPrivacy('nobody')}
-                        style={{ marginTop: 4, width: 18, height: 18, accentColor: '#f87171', cursor: 'pointer' }}
-                      />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                          <ShieldAlert size={16} color="#f87171" />
-                          <span style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            Nobody can add you as project member
-                          </span>
-                          <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', padding: '2px 8px', borderRadius: 10, background: 'rgba(248, 113, 113, 0.1)', color: '#f87171', border: '1px solid rgba(248, 113, 113, 0.2)' }}>
-                            Strict
-                          </span>
-                        </div>
-                        <p style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                          Completely blocks everyone from adding you to any project. Admins who try to add you will be notified that your privacy settings do not permit it.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="btn-primary"
-                    disabled={savingPrivacy}
-                    style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: 8 }}
-                  >
-                    <Save size={16} /> {savingPrivacy ? 'Saving Privacy Setting…' : 'Save Privacy Setting'}
-                  </button>
-                </form>
-              </div>
-
-              {/* Pending Invitations Section */}
-              <div className="glass-panel" style={{ padding: 32 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255, 255, 255, 0.03)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                      <Clock size={18} color="var(--accent-secondary)" />
-                    </div>
-                    <div>
-                      <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', fontWeight: 400 }}>
+                      <h2 className="font-display text-2xl font-normal text-foreground">
                         Pending Project Invitations
                       </h2>
                     </div>
+                    {invitations.length > 0 && (
+                      <Badge variant="outline" className="border-indigo-400/30 bg-indigo-400/15 font-semibold text-indigo-300">
+                        {invitations.length} Pending
+                      </Badge>
+                    )}
                   </div>
-                  {invitations.length > 0 && (
-                    <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', padding: '3px 10px', borderRadius: 12, background: 'rgba(129, 140, 248, 0.15)', color: 'var(--accent-primary)', fontWeight: 600 }}>
-                      {invitations.length} Pending
-                    </span>
-                  )}
-                </div>
 
-                <SmoothFilterContainer filterKey={`privacy|${invitations.length}`} loading={loadingInvites}>
-                  {loadingInvites ? (
-                    <div style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)', fontSize: 14 }}>
-                      Loading invitations…
-                    </div>
-                  ) : invitations.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '40px 16px', background: 'rgba(255, 255, 255, 0.01)', borderRadius: 12, border: '1px dashed var(--bg-border)' }}>
-                    <CheckCircle2 size={32} color="var(--accent-primary)" style={{ margin: '0 auto 12px' }} />
-                    <p style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', marginBottom: 6 }}>
-                      No Pending Invitations
-                    </p>
-                    <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 13, color: 'var(--text-muted)' }}>
-                      When a team admin requests to add you to their project, invitations will appear here for you to accept or decline.
-                    </p>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {invitations.map((inv) => (
-                      <div
-                        key={inv._id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '16px 20px',
-                          borderRadius: 12,
-                          background: 'rgba(255, 255, 255, 0.02)',
-                          border: '1px solid rgba(255, 255, 255, 0.05)',
-                          flexWrap: 'wrap',
-                          gap: 16,
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                          <div style={{ width: 12, height: 12, borderRadius: '50%', background: inv.project?.color || 'var(--accent-primary)', boxShadow: `0 0 10px ${inv.project?.color || 'var(--accent-primary)'}` }} />
-                          <div>
-                            <div style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', fontWeight: 600, color: 'var(--text-primary)' }}>
-                              {inv.project?.name || 'Project'}
+                  <SmoothFilterContainer filterKey={`privacy|${invitations.length}`} loading={loadingInvites}>
+                    {loadingInvites ? (
+                      <div className="py-8 text-center text-sm text-muted-foreground">
+                        Loading invitations…
+                      </div>
+                    ) : invitations.length === 0 ? (
+                      <Empty className="border border-dashed border-border bg-white/[0.01] py-10">
+                        <EmptyHeader>
+                          <EmptyMedia variant="icon">
+                            <CheckCircle2 className="size-6 text-primary" />
+                          </EmptyMedia>
+                          <EmptyTitle className="font-display text-lg">No Pending Invitations</EmptyTitle>
+                          <EmptyDescription>
+                            When a team admin requests to add you to their project, invitations will appear here for you to accept or decline.
+                          </EmptyDescription>
+                        </EmptyHeader>
+                      </Empty>
+                    ) : (
+                      <div className="flex flex-col gap-3">
+                        {invitations.map((inv) => (
+                          <div
+                            key={inv._id}
+                            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/[0.02] px-5 py-4"
+                          >
+                            <div className="flex items-center gap-3.5">
+                              <div
+                                className="size-3 rounded-full"
+                                style={{
+                                  background: inv.project?.color || 'var(--accent-primary)',
+                                  boxShadow: `0 0 10px ${inv.project?.color || 'var(--accent-primary)'}`,
+                                }}
+                              />
+                              <div>
+                                <div className="text-[15px] font-semibold text-foreground">
+                                  {inv.project?.name || 'Project'}
+                                </div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                                  <span>
+                                    Invited by <span className="font-medium text-foreground">{inv.invitedBy?.name || 'Admin'}</span> as
+                                  </span>
+                                  <Badge variant="secondary" className="text-[10px]">{inv.role}</Badge>
+                                  <span>• {new Date(inv.createdAt).toLocaleDateString('en-IN')}</span>
+                                </div>
+                              </div>
                             </div>
-                            <div style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', marginTop: 2 }}>
-                              Invited by <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{inv.invitedBy?.name || 'Admin'}</span> as <span className="badge badge-progress" style={{ fontSize: 10, padding: '1px 6px' }}>{inv.role}</span> • {new Date(inv.createdAt).toLocaleDateString()}
+
+                            <div className="flex gap-2.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => handleAcceptInvitation(inv._id)}
+                                className="border border-emerald-400/30 bg-emerald-400/15 text-emerald-400 hover:bg-emerald-400/25"
+                              >
+                                <Check className="size-3.5" /> Accept &amp; Join
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleDeclineInvitation(inv._id)}
+                              >
+                                <X className="size-3.5" /> Decline
+                              </Button>
                             </div>
                           </div>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: 10 }}>
-                          <button
-                            type="button"
-                            onClick={() => handleAcceptInvitation(inv._id)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              padding: '8px 16px',
-                              fontSize: 13,
-                              background: 'rgba(74, 222, 128, 0.15)',
-                              color: '#4ade80',
-                              border: '1px solid rgba(74, 222, 128, 0.3)',
-                              borderRadius: 8,
-                              cursor: 'pointer',
-                              fontWeight: 600,
-                              transition: 'all 0.2s',
-                            }}
-                          >
-                            <Check size={14} /> Accept & Join
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeclineInvitation(inv._id)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 6,
-                              padding: '8px 14px',
-                              fontSize: 13,
-                              background: 'rgba(255, 255, 255, 0.04)',
-                              color: 'var(--text-muted)',
-                              border: '1px solid rgba(255, 255, 255, 0.08)',
-                              borderRadius: 8,
-                              cursor: 'pointer',
-                              transition: 'all 0.2s',
-                            }}
-                          >
-                            <X size={14} /> Decline
-                          </button>
-                        </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                  )}
-                </SmoothFilterContainer>
-              </div>
+                    )}
+                  </SmoothFilterContainer>
+                </CardContent>
+              </Card>
             </div>
           )}
 
           {/* ══ PREFERENCES TAB ══ */}
           {tab === 'preferences' && (
             <div className="animate-slide-up">
-              <div className="glass-panel" style={{ padding: 32 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 32 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.03)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <Bell size={18} color="var(--accent-secondary)" />
-                  </div>
-                  <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', fontWeight: 400 }}>App Preferences</h2>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-                  {/* Toggle 1 */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 24, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                      <Mail size={20} color="var(--text-muted)" />
-                      <div>
-                        <div style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-primary)', marginBottom: 4 }}>Email Notifications</div>
-                        <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>Receive task assignments and updates via email.</div>
-                      </div>
+              <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+                <CardContent className="p-8">
+                  <div className="mb-8 flex items-center gap-2.5">
+                    <div className="flex size-9 items-center justify-center rounded-xl border border-white/5 bg-white/[0.03]">
+                      <Bell size={18} color="var(--accent-secondary)" />
                     </div>
-                    <label className="toggle-switch">
-                      <input type="checkbox" checked={prefs.emailNotifs} onChange={(e) => setPrefs({...prefs, emailNotifs: e.target.checked})} />
-                      <span className="toggle-slider"></span>
-                    </label>
-                  </div>
-                  
-                  {/* Toggle 2 */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 24, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                      <Smartphone size={20} color="var(--text-muted)" />
-                      <div>
-                        <div style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-primary)', marginBottom: 4 }}>Push Notifications</div>
-                        <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>Get notified instantly in your browser.</div>
-                      </div>
-                    </div>
-                    <label className="toggle-switch">
-                      <input type="checkbox" checked={prefs.pushNotifs} onChange={(e) => setPrefs({...prefs, pushNotifs: e.target.checked})} />
-                      <span className="toggle-slider"></span>
-                    </label>
+                    <h2 className="font-display text-2xl font-normal text-foreground">App Preferences</h2>
                   </div>
 
-                  {/* Toggle 3 */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                      <Moon size={20} color="var(--text-muted)" />
-                      <div>
-                        <div style={{ fontSize: 15, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-primary)', marginBottom: 4 }}>Dark Mode</div>
-                        <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>Enable the immersive glassmorphic dark theme.</div>
+                  <div className="flex flex-col gap-6">
+                    <div className="flex items-center justify-between border-b border-white/5 pb-6">
+                      <div className="flex items-center gap-4">
+                        <Mail size={20} color="var(--text-muted)" />
+                        <div>
+                          <div className="mb-1 text-[15px] font-medium text-foreground">Email Notifications</div>
+                          <div className="text-[13px] text-muted-foreground">Receive task assignments and updates via email.</div>
+                        </div>
                       </div>
+                      <Switch
+                        checked={prefs.emailNotifs}
+                        onCheckedChange={(checked) => setPrefs({ ...prefs, emailNotifs: checked })}
+                        aria-label="Email Notifications"
+                      />
                     </div>
-                    <label className="toggle-switch">
-                      <input type="checkbox" checked={prefs.darkMode} onChange={() => {
-                        toast('Dark mode is permanently locked in for this aesthetic!', 'success');
-                        setPrefs({...prefs, darkMode: true});
-                      }} />
-                      <span className="toggle-slider"></span>
-                    </label>
+
+                    <div className="flex items-center justify-between border-b border-white/5 pb-6">
+                      <div className="flex items-center gap-4">
+                        <Smartphone size={20} color="var(--text-muted)" />
+                        <div>
+                          <div className="mb-1 text-[15px] font-medium text-foreground">Push Notifications</div>
+                          <div className="text-[13px] text-muted-foreground">Get notified instantly in your browser.</div>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={prefs.pushNotifs}
+                        onCheckedChange={(checked) => setPrefs({ ...prefs, pushNotifs: checked })}
+                        aria-label="Push Notifications"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <Moon size={20} color="var(--text-muted)" />
+                        <div>
+                          <div className="mb-1 text-[15px] font-medium text-foreground">Dark Mode</div>
+                          <div className="text-[13px] text-muted-foreground">Enable the immersive glassmorphic dark theme.</div>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={prefs.darkMode}
+                        onCheckedChange={() => {
+                          toast('Dark mode is permanently locked in for this aesthetic!', 'success');
+                          setPrefs({ ...prefs, darkMode: true });
+                        }}
+                        aria-label="Dark Mode"
+                      />
+                    </div>
                   </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
           {/* ══ SECURITY TAB ══ */}
           {tab === 'security' && (
             <div className="animate-slide-up">
-              <div className="glass-panel" style={{ padding: 32 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 32 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.03)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <ShieldCheck size={18} color="#f87171" />
-                  </div>
-                  <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', fontWeight: 400 }}>Security Settings</h2>
-                </div>
-
-                <form onSubmit={changePassword} style={{ maxWidth: 400 }}>
-                  <p style={{ fontSize: 14, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', marginBottom: 24, lineHeight: 1.5 }}>
-                    Regularly updating your password helps keep your account secure. Ensure your new password is at least 6 characters long.
-                  </p>
-
-                  {passwordFields.map(({ key, label }) => (
-                    <div key={key} style={{ marginBottom: 24 }}>
-                      <label style={{ display: 'block', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: 8 }}>
-                        {label}
-                      </label>
-                      <input
-                        type="password"
-                        required
-                        value={passwords[key]}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPasswords({ ...passwords, [key]: e.target.value })}
-                        placeholder="••••••••"
-                        style={{ fontSize: 15, padding: '12px 16px', background: 'rgba(255,255,255,0.02)' }}
-                      />
+              <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+                <CardContent className="p-8">
+                  <div className="mb-8 flex items-center gap-2.5">
+                    <div className="flex size-9 items-center justify-center rounded-xl border border-white/5 bg-white/[0.03]">
+                      <ShieldCheck size={18} color="#f87171" />
                     </div>
-                  ))}
+                    <h2 className="font-display text-2xl font-normal text-foreground">Security Settings</h2>
+                  </div>
 
-                  <button type="submit" className="btn-primary" disabled={savingPw} style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                    <Lock size={16} /> {savingPw ? 'Updating Password…' : 'Update Password'}
-                  </button>
-                </form>
-              </div>
+                  <form onSubmit={changePassword} className="max-w-[420px] space-y-6">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Regularly updating your password helps keep your account secure. Ensure your new password is at least 6 characters long.
+                    </p>
+
+                    {passwordFields.map(({ key, label }) => (
+                      <div key={key} className="space-y-2">
+                        <Label htmlFor={`security-${key}`} className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                          {label}
+                        </Label>
+                        <Input
+                          id={`security-${key}`}
+                          type="password"
+                          required
+                          value={passwords[key]}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPasswords({ ...passwords, [key]: e.target.value })}
+                          placeholder="••••••••"
+                          className="h-11 bg-white/[0.02] px-4 text-[15px]"
+                        />
+                      </div>
+                    ))}
+
+                    <Button
+                      type="submit"
+                      disabled={savingPw}
+                      size="lg"
+                      className="mt-2 px-6"
+                      style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                    >
+                      <Lock className="size-4" /> {savingPw ? 'Updating Password…' : 'Update Password'}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
             </div>
           )}
         </div>
       </main>
 
-      {/* ══ Remove Avatar Confirmation Card ══ */}
       <ConfirmModal
         isOpen={showRemoveAvatarConfirm}
         title="Remove Profile Avatar"

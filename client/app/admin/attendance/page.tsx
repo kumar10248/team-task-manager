@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 import AdminAttendanceClient from '@/components/pages/AdminAttendanceClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AdminAttendanceResponse } from '@/lib/api';
@@ -38,7 +39,7 @@ export default async function AdminAttendancePage({
   const res = await serverFetch<AdminAttendanceResponse>(`/admin/attendance?${qs.toString()}`);
 
   return (
-    <Suspense fallback={<div className="glass-panel" style={{ height: 280, opacity: 0.5 }} />}>
+    <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
       <AdminAttendanceClient
         initialData={res || null}
         initialUserId={userId}

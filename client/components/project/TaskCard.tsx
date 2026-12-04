@@ -1,6 +1,15 @@
 'use client';
 import { useState } from 'react';
 import { Task, TaskStatus, ChecklistItem } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { PRIORITY_COLORS, formatMinutes, getTaskAssignees } from './projectShared';
 import {
   GripVertical,
@@ -44,8 +53,8 @@ export default function TaskCard({
   const canUpdateStatus = myRole === 'admin' || isAssignedToMe;
 
   return (
-    <div
-      className="glass-panel"
+    <Card
+      className="glass-panel block gap-0 py-0 ring-0"
       draggable={canUpdateStatus}
       onDragStart={(e) => {
         if (!canUpdateStatus) return;
@@ -100,14 +109,15 @@ export default function TaskCard({
             {task.title}
           </span>
         </div>
-        <span className={`badge badge-${task.priority}`}>{task.priority}</span>
+        <Badge variant="outline" className={`badge badge-${task.priority}`}>{task.priority}</Badge>
       </div>
 
       {/* Agile Sprints & Feature Modules badges */}
       {(task.cycle || task.module) && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
           {task.cycle && (
-            <span
+            <Badge
+              variant="outline"
               style={{
                 fontSize: 10,
                 fontFamily: 'Outfit, sans-serif',
@@ -125,10 +135,11 @@ export default function TaskCard({
             >
               <span>⚡</span>
               {typeof task.cycle === 'object' && task.cycle ? task.cycle.name : 'Cycle'}
-            </span>
+            </Badge>
           )}
           {task.module && (
-            <span
+            <Badge
+              variant="outline"
               style={{
                 fontSize: 10,
                 fontFamily: 'Outfit, sans-serif',
@@ -146,7 +157,7 @@ export default function TaskCard({
             >
               <span>📦</span>
               {typeof task.module === 'object' && task.module ? task.module.name : 'Module'}
-            </span>
+            </Badge>
           )}
         </div>
       )}
@@ -155,8 +166,9 @@ export default function TaskCard({
       {task.tags && task.tags.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
           {task.tags.map((tag) => (
-            <span
+            <Badge
               key={tag}
+              variant="outline"
               style={{
                 fontSize: 10,
                 fontFamily: 'Outfit, sans-serif',
@@ -170,7 +182,7 @@ export default function TaskCard({
               }}
             >
               #{tag}
-            </span>
+            </Badge>
           ))}
         </div>
       )}
@@ -189,7 +201,7 @@ export default function TaskCard({
           const doneCount = task.checklist.filter((item) => item.completed).length;
           const pct = Math.round((doneCount / total) * 100);
           return (
-            <div style={{ marginBottom: 12, padding: '8px 10px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: 8, border: '1px solid rgba(255, 255, 255, 0.04)' }}>
+            <Card size="sm" className="mb-3 block gap-0 rounded-[8px] border border-white/[0.04] bg-white/[0.02] px-2.5 py-2 ring-0">
               <div
                 onClick={(e) => {
                   e.stopPropagation();
@@ -207,16 +219,18 @@ export default function TaskCard({
                   {showChecklist ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                 </span>
               </div>
-              <div style={{ height: 3, background: 'rgba(255, 255, 255, 0.06)', borderRadius: 2, overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${pct}%`, background: doneCount === total ? '#4ade80' : 'var(--accent-primary)', transition: 'width 0.3s' }} />
-              </div>
+              <Progress
+                value={pct}
+                className={`[&_[data-slot=progress-track]]:h-[3px] [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-white/[0.06] [&_[data-slot=progress-indicator]]:duration-300 ${doneCount === total ? '[&_[data-slot=progress-indicator]]:bg-[#4ade80]' : '[&_[data-slot=progress-indicator]]:bg-[var(--accent-primary)]'}`}
+              />
 
               {showChecklist && (
                 <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 8, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
                   {task.checklist.map((item, idx) => (
-                    <label
+                    <Label
                       key={item._id || idx}
                       onClick={(e) => e.stopPropagation()}
+                      className="font-normal"
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -229,34 +243,29 @@ export default function TaskCard({
                         transition: 'color 0.2s',
                       }}
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={item.completed}
                         disabled={!canUpdateStatus}
-                        onChange={(e) => {
-                          e.stopPropagation();
+                        onCheckedChange={(_checked, details) => {
+                          details.event.stopPropagation();
                           if (!canUpdateStatus) return;
                           const nextChecklist = task.checklist!.map((c, i) =>
                             i === idx ? { ...c, completed: !c.completed } : c
                           );
                           onUpdateChecklist?.(task._id, nextChecklist);
                         }}
-                        style={{
-                          width: 14,
-                          height: 14,
-                          cursor: canUpdateStatus ? 'pointer' : 'default',
-                          accentColor: 'var(--accent-primary)',
-                        }}
+                        className="size-3.5"
+                        style={{ cursor: canUpdateStatus ? 'pointer' : 'default' }}
                       />
                       <span style={{ flex: 1, wordBreak: 'break-word', lineHeight: 1.3 }}>
                         {item.title}
                       </span>
-                    </label>
+                    </Label>
                   ))}
 
                   {canUpdateStatus && (
                     <div style={{ marginTop: 4, display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-                      <input
+                      <Input
                         type="text"
                         placeholder="Add subtask…"
                         value={newSubtaskTitle}
@@ -271,18 +280,12 @@ export default function TaskCard({
                             setNewSubtaskTitle('');
                           }
                         }}
-                        style={{
-                          flex: 1,
-                          fontSize: 11,
-                          padding: '4px 8px',
-                          background: 'rgba(255,255,255,0.03)',
-                          border: '1px solid rgba(255,255,255,0.06)',
-                          borderRadius: 6,
-                          color: 'var(--text-primary)',
-                        }}
+                        className="h-6 flex-1 rounded-md px-2 py-1 text-[11px] md:text-[11px]"
                       />
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon-xs"
                         onClick={() => {
                           const val = newSubtaskTitle.trim();
                           if (!val) return;
@@ -290,23 +293,16 @@ export default function TaskCard({
                           onUpdateChecklist?.(task._id, nextChecklist);
                           setNewSubtaskTitle('');
                         }}
-                        style={{
-                          background: 'rgba(129, 140, 248, 0.15)',
-                          border: '1px solid rgba(129, 140, 248, 0.3)',
-                          borderRadius: 6,
-                          color: '#a5b4fc',
-                          fontSize: 11,
-                          padding: '0 8px',
-                          cursor: 'pointer',
-                        }}
+                        className="border-indigo-400/30 bg-indigo-400/15 text-[11px] text-indigo-300 hover:bg-indigo-400/25 hover:text-indigo-200 dark:border-indigo-400/30 dark:bg-indigo-400/15 dark:hover:bg-indigo-400/25"
+                        aria-label="Add subtask"
                       >
                         +
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
               )}
-            </div>
+            </Card>
           );
         })()
       )}
@@ -317,26 +313,20 @@ export default function TaskCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               {assignees.slice(0, 3).map((u, i) => (
-                <div
+                <Avatar
                   key={u._id || i}
                   title={u.name}
-                  style={{
-                    width: 24, height: 24, borderRadius: '50%',
-                    background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 11, color: '#fff', fontWeight: 600, fontFamily: 'Outfit, sans-serif',
-                    marginLeft: i > 0 ? -8 : 0,
-                    border: '2px solid rgba(15, 23, 42, 0.9)',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-                    overflow: 'hidden',
-                  }}
+                  className="size-6 overflow-hidden border-2 border-[rgba(15,23,42,0.9)] shadow-[0_2px_4px_rgba(0,0,0,0.2)] after:hidden"
+                  style={{ marginLeft: i > 0 ? -8 : 0 }}
                 >
-                  {u.avatar ? (
-                    <img src={u.avatar} alt={u.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : (
-                    u.name?.[0]?.toUpperCase()
-                  )}
-                </div>
+                  {u.avatar && <AvatarImage src={u.avatar} alt={u.name} />}
+                  <AvatarFallback
+                    className="text-[11px] font-semibold text-white"
+                    style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', fontFamily: 'Outfit, sans-serif' }}
+                  >
+                    {u.name?.[0]?.toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
               ))}
               {assignees.length > 3 && (
                 <div
@@ -363,11 +353,12 @@ export default function TaskCard({
         )}
         {task.dueDate && (
           <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: isOverdue ? '#f87171' : 'var(--text-muted)' }}>
-            {isOverdue ? '⚠ ' : ''}{new Date(task.dueDate).toLocaleDateString()}
+            {isOverdue ? '⚠ ' : ''}{new Date(task.dueDate).toLocaleDateString('en-IN')}
           </span>
         )}
         {Boolean((task.loggedMinutes && task.loggedMinutes > 0) || (task.estimatedHours && task.estimatedHours > 0)) && (
-          <span
+          <Badge
+            variant="outline"
             onClick={() => onOpenComments(task)}
             style={{
               fontSize: 11,
@@ -387,40 +378,34 @@ export default function TaskCard({
           >
             <Clock size={11} />
             {formatMinutes(task.loggedMinutes || 0)}{task.estimatedHours ? ` / ${task.estimatedHours}h` : ''}
-          </span>
+          </Badge>
         )}
       </div>
 
       {/* Status + actions */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 12 }}>
-        <select
+        <NativeSelect
+          size="sm"
           value={task.status}
           disabled={!canUpdateStatus}
           onChange={(e) => onStatusChange(task._id, e.target.value as TaskStatus)}
-          style={{
-            fontSize: 12,
-            padding: '4px 8px',
-            width: 'auto',
-            background: 'rgba(255,255,255,0.03)',
-            cursor: canUpdateStatus ? 'pointer' : 'not-allowed',
-            opacity: canUpdateStatus ? 1 : 0.6,
-          }}
+          className="w-auto text-xs"
           title={!canUpdateStatus ? 'Only the assignee or an admin can update task status' : ''}
         >
-          <option value="backlog">Backlog</option>
-          <option value="todo">To Do</option>
-          <option value="in_progress">In Progress</option>
-          <option value="in_review">In Review</option>
-          <option value="done">Done</option>
-          <option value="canceled">Canceled</option>
-        </select>
+          <NativeSelectOption value="backlog">Backlog</NativeSelectOption>
+          <NativeSelectOption value="todo">To Do</NativeSelectOption>
+          <NativeSelectOption value="in_progress">In Progress</NativeSelectOption>
+          <NativeSelectOption value="in_review">In Review</NativeSelectOption>
+          <NativeSelectOption value="done">Done</NativeSelectOption>
+          <NativeSelectOption value="canceled">Canceled</NativeSelectOption>
+        </NativeSelect>
 
         <div style={{ display: 'flex', gap: 6 }}>
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => onOpenComments(task)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5, padding: '4px 8px', borderRadius: 6, transition: 'all 0.2s' }}
-            onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
+            className="gap-1.5 px-2 text-muted-foreground hover:text-foreground"
             title="Subtasks & details"
           >
             <CheckSquare size={14} color={task.checklist && task.checklist.length > 0 ? 'var(--accent-primary)' : 'var(--text-muted)'} />
@@ -429,45 +414,45 @@ export default function TaskCard({
                 {task.checklist.filter(c => c.completed).length}/{task.checklist.length}
               </span>
             )}
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => onOpenComments(task)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderRadius: 6, transition: 'all 0.2s' }}
-            onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
+            className="gap-1.5 px-2 text-muted-foreground hover:text-foreground"
             title="Comments"
           >
             <MessageSquare size={14} />
             {task.comments?.length > 0 && (
               <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif' }}>{task.comments.length}</span>
             )}
-          </button>
+          </Button>
 
           {myRole === 'admin' && (
             <>
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => onEdit(task)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 6, borderRadius: 6, transition: 'all 0.2s' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent-primary)'; e.currentTarget.style.background = 'rgba(129, 140, 248, 0.1)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
+                className="text-muted-foreground hover:bg-indigo-400/10 hover:text-indigo-400 dark:hover:bg-indigo-400/10"
                 title="Edit task"
               >
                 <Pencil size={14} />
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => onDelete(task)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 6, borderRadius: 6, transition: 'all 0.2s' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(248, 113, 113, 0.1)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent'; }}
+                className="text-muted-foreground hover:bg-red-400/10 hover:text-red-400 dark:hover:bg-red-400/10"
                 title="Delete task"
               >
                 <Trash2 size={14} />
-              </button>
+              </Button>
             </>
           )}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

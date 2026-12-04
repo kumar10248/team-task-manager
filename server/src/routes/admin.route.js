@@ -10,6 +10,7 @@ router.use(requireSuperAdmin);
 
 router.get('/metrics', adminController.getMetrics);
 router.get('/activity', adminController.getApiActivity);
+router.get('/payments', adminController.getPayments);
 router.get('/attendance', adminController.getAttendance);
 router.put('/attendance/policy', adminController.updateAttendancePolicy);
 router.post('/attendance/users/:id/force-clockout', adminController.forceClockOutUser);

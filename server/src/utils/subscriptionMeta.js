@@ -82,8 +82,75 @@ function normalizeSubscriptionOutput(subDoc, userDoc = null) {
   };
 }
 
+/**
+ * Classifies a user's subscription into the exact lifecycle bucket shown across
+ * Admin Overview KPIs, Users & Access badges, and Users filter tabs.
+ *
+ * Buckets:
+ * - 'active_standard' | 'active_pro': Paid, non-expired Razorpay plans contributing to MRR
+ * - 'lifetime': Lifetime VIP grants (zero MRR)
+ * - 'custom': Super Admin manual/custom-day grants (zero MRR)
+ * - 'page_wise': Custom Page-Wise access without an active paid Razorpay plan
+ * - 'trialing': Active non-expired free trial
+ * - 'expired': Expired / cancelled / inactive
+ */
+function classifyUserSubscription(subDoc, userDoc = null, now = new Date()) {
+  if (!subDoc) {
+    if (userDoc?.createdAt) {
+      const trialEnd = new Date(new Date(userDoc.createdAt).getTime() + 14 * 24 * 60 * 60 * 1000);
+      return {
+        bucket: trialEnd > now ? 'trialing' : 'expired',
+        normalized: null,
+        isNotExpired: trialEnd > now,
+      };
+    }
+    return { bucket: 'trialing', normalized: null, isNotExpired: true };
+  }
+
+  const normalized = normalizeSubscriptionOutput(subDoc, userDoc);
+  const isNotExpired = !normalized.currentPeriodEnd || new Date(normalized.currentPeriodEnd) > now;
+
+  if (normalized.isPageWiseOnly) {
+    if (normalized.status === 'trialing' && isNotExpired) {
+      return { bucket: 'trialing', normalized, isNotExpired };
+    }
+    if (normalized.status === 'expired' || normalized.status === 'cancelled' || !isNotExpired) {
+      return { bucket: 'expired', normalized, isNotExpired };
+    }
+    return { bucket: 'page_wise', normalized, isNotExpired };
+  }
+
+  if (normalized.isLifetime) {
+    return { bucket: 'lifetime', normalized, isNotExpired: true };
+  }
+
+  if (normalized.isCustomGrant || normalized.isManualGrant) {
+    if (normalized.status === 'expired' || normalized.status === 'cancelled' || !isNotExpired) {
+      return { bucket: 'expired', normalized, isNotExpired };
+    }
+    return { bucket: 'custom', normalized, isNotExpired };
+  }
+
+  if (normalized.status === 'active' && isNotExpired) {
+    if (normalized.plan === 'standard') {
+      return { bucket: 'active_standard', normalized, isNotExpired };
+    }
+    if (normalized.plan === 'pro') {
+      return { bucket: 'active_pro', normalized, isNotExpired };
+    }
+    return { bucket: 'expired', normalized, isNotExpired };
+  }
+
+  if (normalized.status === 'trialing' && isNotExpired) {
+    return { bucket: 'trialing', normalized, isNotExpired };
+  }
+
+  return { bucket: 'expired', normalized, isNotExpired };
+}
+
 module.exports = {
   isAdminHistoryEntry,
   isManualSubscriptionGrant,
   normalizeSubscriptionOutput,
+  classifyUserSubscription,
 };
