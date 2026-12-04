@@ -1131,6 +1131,8 @@ export interface ApiActivityItem {
   userAgent?: string | null;
   durationMs: number;
   outcomeMessage?: string | null;
+  requestPayload?: unknown;
+  responsePayload?: unknown;
   impersonatedBy?: { _id: string; name: string; email: string } | null;
   createdAt: string;
 }

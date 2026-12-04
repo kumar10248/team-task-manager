@@ -222,8 +222,9 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
       {
         method: 'POST',
         originalUrl: '/api/auth/login?token=secret123&code=999999&ref=web',
+        query: { token: 'secret123', code: '999999', ref: 'web' },
         ip: '::ffff:203.0.113.8',
-        body: { email: 'Attacker@Example.com' },
+        body: { email: 'Attacker@Example.com', password: 'SuperSecretPassword!' },
         headers: { 'user-agent': 'node-test' },
       }
     );
@@ -237,5 +238,13 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     assert.ok(logged[0].path.includes('token=%5Bredacted%5D'));
     assert.ok(logged[0].path.includes('code=%5Bredacted%5D'));
     assert.ok(!logged[0].path.includes('secret123'));
+    assert.deepEqual(logged[0].requestPayload, {
+      query: { token: '[redacted]', code: '[redacted]', ref: 'web' },
+      body: { email: 'Attacker@Example.com', password: '[redacted]' },
+    });
+    assert.deepEqual(logged[0].responsePayload, {
+      success: false,
+      message: 'Invalid email or password',
+    });
   });
 });

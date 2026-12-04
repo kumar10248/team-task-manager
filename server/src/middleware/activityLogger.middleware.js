@@ -3,6 +3,127 @@ const ApiActivityLog = require('../models/ApiActivityLog');
 const { resolveIpPair } = require('../utils/ip');
 const { JWT_SECRET } = require('../config/jwt');
 
+const isSensitiveKey = (key) =>
+  /(password|token|secret|signature|authorization|cookie)/i.test(key) ||
+  /^(otp|pin|cvv|code|pass|passcode)$/i.test(key);
+const MAX_DEPTH = 5;
+const MAX_KEYS = 40;
+const MAX_ARRAY_ITEMS = 20;
+const MAX_STRING_LENGTH = 500;
+const MAX_SERIALIZED_CHARS = 8192;
+
+/**
+ * Recursively sanitizes and bounds request/response JSON values before persistence.
+ */
+function sanitizePayloadValue(value, depth = 0, seen = new WeakSet()) {
+  if (value === undefined) return undefined;
+  if (value === null || typeof value === 'boolean' || typeof value === 'number') {
+    return value;
+  }
+  if (typeof value === 'string') {
+    if (/^data:[^;]+;base64,/i.test(value)) {
+      return '[base64 data omitted]';
+    }
+    return value.length > MAX_STRING_LENGTH
+      ? `${value.slice(0, MAX_STRING_LENGTH)}… [truncated]`
+      : value;
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  if (typeof value === 'bigint') {
+    return value.toString();
+  }
+  if (typeof value !== 'object') {
+    return String(value).slice(0, MAX_STRING_LENGTH);
+  }
+  if (Buffer.isBuffer(value)) {
+    return `[Buffer ${value.length} bytes]`;
+  }
+  if (seen.has(value)) {
+    return '[Circular]';
+  }
+  if (depth >= MAX_DEPTH) {
+    return Array.isArray(value) ? `[Array(${value.length})]` : '[Object]';
+  }
+
+  seen.add(value);
+  try {
+    if (Array.isArray(value)) {
+      const sliced = value.slice(0, MAX_ARRAY_ITEMS).map((item) => sanitizePayloadValue(item, depth + 1, seen));
+      if (value.length > MAX_ARRAY_ITEMS) {
+        sliced.push(`… +${value.length - MAX_ARRAY_ITEMS} more items`);
+      }
+      return sliced;
+    }
+
+    // Handle Mongoose documents / BSON ObjectIds cleanly
+    if (typeof value.toHexString === 'function') {
+      return value.toHexString();
+    }
+    const plain = typeof value.toJSON === 'function' ? value.toJSON() : value;
+    if (!plain || typeof plain !== 'object') {
+      return sanitizePayloadValue(plain, depth + 1, seen);
+    }
+
+    const entries = Object.entries(plain);
+    const out = {};
+    const limit = Math.min(entries.length, MAX_KEYS);
+    for (let i = 0; i < limit; i += 1) {
+      const [key, val] = entries[i];
+      if (isSensitiveKey(key)) {
+        out[key] = '[redacted]';
+      } else {
+        const sanitized = sanitizePayloadValue(val, depth + 1, seen);
+        if (sanitized !== undefined) {
+          out[key] = sanitized;
+        }
+      }
+    }
+    if (entries.length > MAX_KEYS) {
+      out._truncatedKeys = entries.length - MAX_KEYS;
+    }
+    return out;
+  } finally {
+    seen.delete(value);
+  }
+}
+
+function finalizeBoundedPayload(value) {
+  if (value === undefined || value === null) return null;
+  try {
+    const sanitized = sanitizePayloadValue(value);
+    if (sanitized === undefined || sanitized === null) return null;
+    const json = JSON.stringify(sanitized);
+    if (json && json.length > MAX_SERIALIZED_CHARS) {
+      return {
+        _truncated: true,
+        originalBytes: json.length,
+        preview: `${json.slice(0, 3500)}…`,
+      };
+    }
+    return sanitized;
+  } catch {
+    return null;
+  }
+}
+
+function buildRequestPayload(req) {
+  const hasQuery = req.query && typeof req.query === 'object' && Object.keys(req.query).length > 0;
+  const hasBody = req.body && typeof req.body === 'object'
+    ? (Array.isArray(req.body) ? req.body.length > 0 : Object.keys(req.body).length > 0)
+    : Boolean(req.body);
+
+  if (!hasQuery && !hasBody) return null;
+  if (hasQuery && hasBody) {
+    return finalizeBoundedPayload({ query: req.query, body: req.body });
+  }
+  if (hasBody) {
+    return finalizeBoundedPayload(req.body);
+  }
+  return finalizeBoundedPayload({ query: req.query });
+}
+
 /**
  * Strips sensitive query parameters (e.g. token) from logged URL paths.
  */
@@ -53,10 +174,11 @@ function apiActivityLogger(req, res, next) {
   const startHr = process.hrtime.bigint();
   const rawPath = req.originalUrl || req.url || '/';
 
-  // Capture JSON response message if returned (for failure reasons / auth context)
+  // Capture JSON response body & message if returned
   const originalJson = res.json.bind(res);
   res.json = (body) => {
     try {
+      res.locals.activityResponse = finalizeBoundedPayload(body);
       if (body && typeof body === 'object' && typeof body.message === 'string' && body.message.trim()) {
         res.locals.activityMessage = body.message.trim().slice(0, 240);
       }
@@ -99,6 +221,8 @@ function apiActivityLogger(req, res, next) {
         userAgent: typeof userAgentHeader === 'string' ? userAgentHeader.slice(0, 240) : null,
         durationMs,
         outcomeMessage: res.locals.activityNote || res.locals.activityMessage || null,
+        requestPayload: buildRequestPayload(req),
+        responsePayload: res.locals.activityResponse !== undefined ? res.locals.activityResponse : null,
         impersonatedBy: impersonator?._id || null,
       }).catch((err) => {
         if (process.env.NODE_ENV !== 'production') {

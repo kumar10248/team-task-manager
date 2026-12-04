@@ -1,7 +1,27 @@
 'use client';
+import { Fragment, useState } from 'react';
 import { ApiActivityItem, AdminActivityResponse } from '@/lib/api';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
-import { Activity, RefreshCw, Download, Search, X, Globe } from 'lucide-react';
+import { Activity, RefreshCw, Download, Search, X, Globe, Braces, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
+
+function formatJsonBlock(value: unknown): string {
+  if (value === undefined || value === null) {
+    return 'null';
+  }
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+const METHOD_COLORS: Record<string, { color: string; bg: string }> = {
+  GET: { color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
+  POST: { color: '#4ade80', bg: 'rgba(74, 222, 128, 0.14)' },
+  PATCH: { color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)' },
+  PUT: { color: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)' },
+  DELETE: { color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)' },
+};
 
 interface ApiActivityTabProps {
   activityLogs: ApiActivityItem[];
@@ -48,6 +68,25 @@ export default function ApiActivityTab({
   onClearUserFilter,
   onPageChange,
 }: ApiActivityTabProps) {
+  const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const toggleRow = (id: string) => {
+    setExpandedLogId((prev) => (prev === id ? null : id));
+  };
+
+  const handleCopyJson = async (key: string, value: unknown) => {
+    try {
+      await navigator.clipboard.writeText(formatJsonBlock(value));
+      setCopiedKey(key);
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
   const resolvedFilterKey =
     filterKey ?? `${activityMethod}|${activityStatus}|${activityRange}|${activityPage}|${activityUserFilter?.id || ''}|${activitySearch}`;
   const rangeLabel = activityRange === '24h' ? '24h' : activityRange === '7d' ? '7d' : 'All';
@@ -71,7 +110,7 @@ export default function ApiActivityTab({
             Every API Request & Client IP Activity
           </h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: 12, margin: '4px 0 0', fontFamily: 'Outfit, sans-serif' }}>
-            Live request trail across all platform endpoints with IP address, user attribution, HTTP status, and response latency.
+            Live request trail across all platform endpoints with IP address, user attribution, HTTP status, and response latency. Click any row to expand &amp; view request payload and response JSON.
           </p>
         </div>
 
@@ -231,23 +270,50 @@ export default function ApiActivityTab({
                 </thead>
                 <tbody>
                   {activityLogs.map((log) => {
-                    const methodColors: Record<string, { color: string; bg: string }> = {
-                      GET: { color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
-                      POST: { color: '#4ade80', bg: 'rgba(74, 222, 128, 0.14)' },
-                      PATCH: { color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)' },
-                      PUT: { color: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)' },
-                      DELETE: { color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)' },
-                    };
-                    const mc = methodColors[log.method] || { color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' };
+                    const mc = METHOD_COLORS[log.method] || { color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' };
                     const isErr = log.statusCode >= 400;
                     const displayUserName = log.user?.name || log.userName;
                     const displayUserEmail = log.user?.email || log.userEmail;
                     const authIp = log.serverIp || log.ip;
                     const repIp = log.clientReportedIp;
                     const differs = Boolean(authIp && repIp && authIp !== repIp);
+                    const isExpanded = expandedLogId === log._id;
+                    const requestCopyKey = `request:${log._id}`;
+                    const responseCopyKey = `response:${log._id}`;
+                    const hasResponsePayload = log.responsePayload !== undefined && log.responsePayload !== null;
+                    const resolvedResponseValue = hasResponsePayload
+                      ? log.responsePayload
+                      : log.outcomeMessage
+                      ? { message: log.outcomeMessage }
+                      : null;
 
                     return (
-                      <tr key={log._id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                      <Fragment key={log._id}>
+                        <tr
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
+                          onClick={() => toggleRow(log._id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              toggleRow(log._id);
+                            }
+                          }}
+                          title={isExpanded ? 'Click to collapse payload & response' : 'Click to expand payload & response JSON'}
+                          style={{
+                            borderBottom: isExpanded ? '1px solid rgba(56, 189, 248, 0.14)' : '1px solid rgba(255,255,255,0.03)',
+                            cursor: 'pointer',
+                            background: isExpanded ? 'rgba(56, 189, 248, 0.08)' : 'transparent',
+                            transition: 'background 0.15s ease',
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!isExpanded) e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!isExpanded) e.currentTarget.style.background = 'transparent';
+                          }}
+                        >
                         <td style={{ padding: '11px 12px', fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                           {new Date(log.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         </td>
@@ -314,10 +380,153 @@ export default function ApiActivityTab({
                             {log.statusCode}
                           </span>
                         </td>
-                        <td style={{ padding: '11px 12px', textAlign: 'right', fontFamily: 'DM Mono, monospace', fontSize: 12, color: 'var(--text-muted)' }}>
-                          {log.durationMs}ms
-                        </td>
-                      </tr>
+                          <td style={{ padding: '11px 12px', textAlign: 'right', fontFamily: 'DM Mono, monospace', fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                              <span>{log.durationMs}ms</span>
+                              {isExpanded ? (
+                                <ChevronUp size={13} color="#38bdf8" />
+                              ) : (
+                                <ChevronDown size={13} color="var(--text-muted)" />
+                              )}
+                            </span>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr
+                            style={{
+                              background: 'rgba(10, 14, 24, 0.72)',
+                              borderBottom: '1px solid rgba(56, 189, 248, 0.22)',
+                            }}
+                          >
+                            <td colSpan={7} style={{ padding: '14px 16px' }}>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 14 }}>
+                                {/* Request Payload JSON */}
+                                <div
+                                  style={{
+                                    borderRadius: 12,
+                                    border: '1px solid rgba(56, 189, 248, 0.22)',
+                                    background: 'rgba(6, 10, 18, 0.88)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    overflow: 'hidden',
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(56, 189, 248, 0.06)' }}>
+                                    <span style={{ fontSize: 12, fontWeight: 600, color: '#7dd3fc', fontFamily: 'Outfit, sans-serif', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                      <Braces size={13} /> Request Payload (JSON)
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleCopyJson(requestCopyKey, log.requestPayload ?? null)}
+                                      style={{
+                                        background: 'rgba(255,255,255,0.05)',
+                                        border: '1px solid rgba(255,255,255,0.1)',
+                                        borderRadius: 6,
+                                        padding: '3px 8px',
+                                        color: copiedKey === requestCopyKey ? '#4ade80' : 'var(--text-secondary)',
+                                        fontSize: 11,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                      }}
+                                    >
+                                      {copiedKey === requestCopyKey ? <Check size={11} /> : <Copy size={11} />}
+                                      {copiedKey === requestCopyKey ? 'Copied' : 'Copy'}
+                                    </button>
+                                  </div>
+                                  <pre
+                                    style={{
+                                      margin: 0,
+                                      padding: 12,
+                                      fontFamily: 'DM Mono, monospace',
+                                      fontSize: 12,
+                                      lineHeight: 1.55,
+                                      color: log.requestPayload ? '#e2e8f0' : 'var(--text-muted)',
+                                      maxHeight: 320,
+                                      overflow: 'auto',
+                                      whiteSpace: 'pre-wrap',
+                                      wordBreak: 'break-word',
+                                    }}
+                                  >
+                                    <code>
+                                      {log.requestPayload
+                                        ? formatJsonBlock(log.requestPayload)
+                                        : '// No request body or query payload (or logged before payload capture)'}
+                                    </code>
+                                  </pre>
+                                </div>
+
+                                {/* Response JSON */}
+                                <div
+                                  style={{
+                                    borderRadius: 12,
+                                    border: isErr ? '1px solid rgba(248, 113, 113, 0.25)' : '1px solid rgba(74, 222, 128, 0.22)',
+                                    background: 'rgba(6, 10, 18, 0.88)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    overflow: 'hidden',
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      padding: '9px 12px',
+                                      borderBottom: '1px solid rgba(255,255,255,0.06)',
+                                      background: isErr ? 'rgba(248, 113, 113, 0.06)' : 'rgba(74, 222, 128, 0.06)',
+                                    }}
+                                  >
+                                    <span style={{ fontSize: 12, fontWeight: 600, color: isErr ? '#fca5a5' : '#86efac', fontFamily: 'Outfit, sans-serif', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                      <Braces size={13} /> Response (JSON)
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleCopyJson(responseCopyKey, resolvedResponseValue)}
+                                      style={{
+                                        background: 'rgba(255,255,255,0.05)',
+                                        border: '1px solid rgba(255,255,255,0.1)',
+                                        borderRadius: 6,
+                                        padding: '3px 8px',
+                                        color: copiedKey === responseCopyKey ? '#4ade80' : 'var(--text-secondary)',
+                                        fontSize: 11,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                      }}
+                                    >
+                                      {copiedKey === responseCopyKey ? <Check size={11} /> : <Copy size={11} />}
+                                      {copiedKey === responseCopyKey ? 'Copied' : 'Copy'}
+                                    </button>
+                                  </div>
+                                  <pre
+                                    style={{
+                                      margin: 0,
+                                      padding: 12,
+                                      fontFamily: 'DM Mono, monospace',
+                                      fontSize: 12,
+                                      lineHeight: 1.55,
+                                      color: hasResponsePayload ? '#e2e8f0' : 'var(--text-muted)',
+                                      maxHeight: 320,
+                                      overflow: 'auto',
+                                      whiteSpace: 'pre-wrap',
+                                      wordBreak: 'break-word',
+                                    }}
+                                  >
+                                    <code>
+                                      {resolvedResponseValue
+                                        ? formatJsonBlock(resolvedResponseValue)
+                                        : '// No JSON response body recorded (or logged before payload capture)'}
+                                    </code>
+                                  </pre>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     );
                   })}
                 </tbody>

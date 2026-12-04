@@ -60,6 +60,14 @@ const apiActivityLogSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    requestPayload: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    responsePayload: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
     impersonatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
