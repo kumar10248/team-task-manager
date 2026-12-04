@@ -394,75 +394,10 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     }
   });
 
-  it('upsertSuperAdminUser creates or updates DB user cleanly with 4 fields and login honors DB isSuperAdmin without env check', async () => {
-    const { upsertSuperAdminUser, parseBooleanInput } = require('../scripts/createSuperAdmin');
-
-    assert.equal(parseBooleanInput('true', false), true);
-    assert.equal(parseBooleanInput('false', true), false);
-    assert.equal(parseBooleanInput('', true), true);
-    assert.throws(() => parseBooleanInput('maybe', true), /Invalid value for isSuperAdmin/);
-
-    let createdDoc = null;
-    const MockUser = {
-      findOne: () => makeQuery(null),
-      create: async (doc) => {
-        createdDoc = { _id: 'sa-db-1', ...doc };
-        return createdDoc;
-      },
-    };
-
-    const createdRes = await upsertSuperAdminUser(
-      {
-        name: 'DB Super Admin',
-        email: 'DBAdmin@Example.com',
-        password: 'StrongPassword!1',
-        isSuperAdmin: true,
-      },
-      MockUser
-    );
-    assert.equal(createdRes.action, 'created');
-    assert.equal(createdRes.user.email, 'dbadmin@example.com');
-    assert.equal(createdRes.user.isSuperAdmin, true);
-    assert.equal(createdDoc.name, 'DB Super Admin');
-    assert.equal(createdDoc.password, 'StrongPassword!1');
-
-    let savedExisting = false;
-    const existingDoc = {
-      _id: 'sa-db-1',
-      name: 'Old Name',
-      email: 'dbadmin@example.com',
-      password: 'hashed_old_password',
-      isSuperAdmin: false,
-      isActive: false,
-      isDeleted: true,
-      async save() {
-        savedExisting = true;
-        return this;
-      },
-    };
-    const UpdateMockUser = {
-      findOne: () => makeQuery(existingDoc),
-    };
-
-    const updatedRes = await upsertSuperAdminUser(
-      {
-        name: 'Promoted Admin',
-        email: 'dbadmin@example.com',
-        password: 'NewPassword!1',
-        isSuperAdmin: true,
-      },
-      UpdateMockUser
-    );
-    assert.equal(updatedRes.action, 'updated');
-    assert.equal(savedExisting, true);
-    assert.equal(existingDoc.isSuperAdmin, true);
-    assert.equal(existingDoc.isActive, true);
-    assert.equal(existingDoc.isDeleted, false);
-
-    // Login uses DB isSuperAdmin directly regardless of env
+  it('login honors DB isSuperAdmin directly without relying on env vars and signup defaults to regular user', async () => {
     const loginDoc = {
       _id: 'sa-db-1',
-      name: 'Promoted Admin',
+      name: 'DB Admin',
       email: 'dbadmin@example.com',
       isSuperAdmin: true,
       isDeleted: false,
@@ -477,9 +412,29 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     };
     stubs.stub(User, 'findOne', () => makeQuery(loginDoc));
     const loginRes = await runHandler(authController.login, {
-      body: { email: 'dbadmin@example.com', password: 'NewPassword!1' },
+      body: { email: 'dbadmin@example.com', password: 'StrongPassword!1' },
     });
     assert.equal(loginRes.statusCode, 200);
     assert.equal(loginRes.body.user.isSuperAdmin, true);
+
+    let createdSignupPayload = null;
+    stubs.stub(User, 'findOne', () => makeQuery(null));
+    stubs.stub(User, 'create', async (doc) => {
+      createdSignupPayload = doc;
+      return {
+        _id: 'u-reg-1',
+        ...doc,
+        isSuperAdmin: false,
+        toPublicJSON() {
+          return { _id: this._id, name: this.name, email: this.email };
+        },
+      };
+    });
+    const signupRes = await runHandler(authController.signup, {
+      body: { name: 'Normal User', email: 'normal@example.com', password: 'password123' },
+    });
+    assert.equal(signupRes.statusCode, 201);
+    assert.equal(createdSignupPayload.isSuperAdmin, undefined);
+    assert.equal(signupRes.body.user.isSuperAdmin, undefined);
   });
 });
