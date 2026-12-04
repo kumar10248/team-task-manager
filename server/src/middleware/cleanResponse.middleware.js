@@ -69,6 +69,26 @@ function cleanApiPayload(value, depth = 0, seen = new WeakSet()) {
   }
 }
 
+function resolveDefaultApiMessage(req, res, payload) {
+  const activityNote = typeof res.locals?.activityNote === 'string' ? res.locals.activityNote.trim() : '';
+  if (activityNote) return activityNote;
+  if (payload.success === false) return 'Request failed';
+
+  switch (String(req.method || '').toUpperCase()) {
+    case 'GET':
+      return 'Fetched successfully';
+    case 'POST':
+      return res.statusCode === 201 ? 'Created successfully' : 'Completed successfully';
+    case 'PUT':
+    case 'PATCH':
+      return 'Updated successfully';
+    case 'DELETE':
+      return 'Deleted successfully';
+    default:
+      return 'Completed successfully';
+  }
+}
+
 /**
  * Express middleware that wraps `res.json` to emit compact, clean API payloads
  * across every API endpoint (and ensures logged response bodies stay clean too).
@@ -76,7 +96,21 @@ function cleanApiPayload(value, depth = 0, seen = new WeakSet()) {
 function cleanResponseMiddleware(req, res, next) {
   const origJson = res.json.bind(res);
   res.json = (body) => {
-    const cleaned = body !== undefined && body !== null ? cleanApiPayload(body) : body;
+    let cleaned = body !== undefined && body !== null ? cleanApiPayload(body) : body;
+    if (
+      cleaned &&
+      typeof cleaned === 'object' &&
+      !Array.isArray(cleaned) &&
+      typeof cleaned.success === 'boolean' &&
+      (typeof cleaned.message !== 'string' || !cleaned.message.trim())
+    ) {
+      const { success, ...rest } = cleaned;
+      cleaned = {
+        success,
+        message: resolveDefaultApiMessage(req, res, cleaned),
+        ...rest,
+      };
+    }
     return origJson(cleaned);
   };
   next();

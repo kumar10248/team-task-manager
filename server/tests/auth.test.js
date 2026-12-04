@@ -77,6 +77,7 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
 
     assert.equal(statusCode, 201);
     assert.equal(body.success, true);
+    assert.equal(body.message, 'Account registered successfully');
     assert.equal(capturedCreatePayload.email, 'bob@example.com');
     assert.ok(body.token);
     const decoded = jwt.verify(body.token, JWT_SECRET);
@@ -140,6 +141,7 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
       body: { email: 'carol@example.com', password: 'CorrectPass!1' },
     });
     assert.equal(unlocked.statusCode, 200);
+    assert.equal(unlocked.body.message, 'Logged in successfully');
     assert.equal(userDoc.failedLoginAttempts, 0);
     assert.equal(userDoc.lockUntil, null);
     assert.ok(savedCount >= 3);
@@ -357,8 +359,10 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
       { method: 'GET', originalUrl: '/api/auth/me', headers: {} }
     );
 
+    assert.equal(body.message, 'Fetched successfully');
     assert.equal('allowedPages' in body.user, false);
     assert.equal('avatar' in body.user, false);
+    assert.equal(logged[0].responsePayload.message, 'Fetched successfully');
     assert.equal('allowedPages' in logged[0].responsePayload.user, false);
   });
 });

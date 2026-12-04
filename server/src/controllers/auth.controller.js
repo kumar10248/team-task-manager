@@ -24,7 +24,7 @@ const signToken = (userId) =>
     expiresIn: process.env.JWT_EXPIRES_IN || '1d',
   });
 
-const sendTokenResponse = (user, statusCode, res) => {
+const sendTokenResponse = (user, statusCode, res, message = 'Authenticated successfully') => {
   const token = signToken(user._id);
 
   const isProduction = process.env.NODE_ENV === 'production';
@@ -41,6 +41,7 @@ const sendTokenResponse = (user, statusCode, res) => {
 
   res.status(statusCode).json({
     success: true,
+    message,
     token,
     user: user.toPublicJSON(),
   });
@@ -106,7 +107,7 @@ exports.signup = async (req, res) => {
     const user = await User.create({ name, email, password });
     req.user = user;
     res.locals.activityNote = 'Account registered successfully';
-    sendTokenResponse(user, 201, res);
+    sendTokenResponse(user, 201, res, 'Account registered successfully');
   } catch (err) {
     if (err.name === 'ValidationError') {
       const messages = Object.values(err.errors).map((e) => e.message);
@@ -206,7 +207,7 @@ exports.login = async (req, res) => {
     req.user = user;
     res.locals.activityNote = 'Logged in successfully';
 
-    sendTokenResponse(user, 200, res);
+    sendTokenResponse(user, 200, res, 'Logged in successfully');
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error during login' });
   }
@@ -290,6 +291,7 @@ exports.getMe = async (req, res) => {
 
     const response = {
       success: true,
+      message: 'Session fetched successfully',
       user: publicUser,
     };
 
@@ -344,7 +346,7 @@ exports.stopImpersonation = async (req, res) => {
       });
     }
 
-    sendTokenResponse(superAdmin, 200, res);
+    sendTokenResponse(superAdmin, 200, res, 'Returned to Super Admin session');
   } catch (err) {
     console.error('stopImpersonation error:', err);
     res.status(500).json({ success: false, message: 'Failed to exit user view' });
@@ -372,7 +374,7 @@ exports.updateMe = async (req, res) => {
       runValidators: true,
     });
 
-    res.json({ success: true, user: user.toPublicJSON() });
+    res.json({ success: true, message: 'Profile updated successfully', user: user.toPublicJSON() });
   } catch (err) {
     if (err.name === 'ValidationError') {
       const messages = Object.values(err.errors).map((e) => e.message);
@@ -694,6 +696,7 @@ exports.clockIn = async (req, res) => {
 
     res.json({
       success: true,
+      message: 'Clocked in successfully',
       user: user.toPublicJSON(),
       ip: serverIp,
       reportedIp: clientReportedIp,
@@ -752,6 +755,7 @@ exports.clockOut = async (req, res) => {
 
     res.json({
       success: true,
+      message: 'Clocked out successfully',
       user: user.toPublicJSON(),
       ip: serverIp,
       reportedIp: clientReportedIp,
