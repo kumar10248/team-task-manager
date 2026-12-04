@@ -64,9 +64,7 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
     if (user) {
       queueMicrotask(() => {
         setProfile({ name: user.name, email: user.email });
-        if (user.projectAddPrivacy) {
-          setPrivacy(user.projectAddPrivacy);
-        }
+        setPrivacy(user.projectAddPrivacy || 'anyone');
       });
     }
   }, [user]);

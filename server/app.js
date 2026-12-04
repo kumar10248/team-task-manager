@@ -8,6 +8,7 @@ const cookieParser = require('cookie-parser');
 const compression = require('compression');
 const { globalApiLimiter } = require('./src/middleware/rateLimit.middleware');
 const { apiActivityLogger } = require('./src/middleware/activityLogger.middleware');
+const { cleanResponseMiddleware } = require('./src/middleware/cleanResponse.middleware');
  
 const authRoutes = require('./src/routes/auth.route');
 const projectRoutes = require('./src/routes/project.route');
@@ -54,6 +55,8 @@ app.use(cors({
 
 // Log every API request (including rate limits, failed logins/signups & invalid JSON)
 app.use('/api', apiActivityLogger);
+// Clean null/internal/redundant fields from every outgoing JSON response (and logged response)
+app.use('/api', cleanResponseMiddleware);
 
 // Apply global rate limiting on all API routes
 app.use('/api', globalApiLimiter);

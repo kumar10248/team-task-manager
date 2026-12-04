@@ -26,7 +26,7 @@ export interface User {
   _id: string;
   name: string;
   email: string;
-  avatar: string | null;
+  avatar?: string | null;
   isClockedIn?: boolean;
   lastClockIn?: string;
   lastClockOut?: string;
@@ -1048,13 +1048,13 @@ export interface AdminUser {
   _id: string;
   name: string;
   email: string;
-  avatar: string | null;
+  avatar?: string | null;
   isActive: boolean;
-  isSuperAdmin: boolean;
+  isSuperAdmin?: boolean;
   accessScope?: AccessScope;
   allowedPages?: AppPageKey[];
   pageAccessOverride?: boolean;
-  isClockedIn: boolean;
+  isClockedIn?: boolean;
   lastLogin?: string | null;
   lastClockIn?: string | null;
   lastClockOut?: string | null;

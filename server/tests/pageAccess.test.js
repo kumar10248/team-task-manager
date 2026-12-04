@@ -258,15 +258,34 @@ describe('Page-Wise Access Control & Everything Scope', () => {
     stubs.stub(ProjectInvitation, 'countDocuments', () => Promise.resolve(0));
     stubs.stub(User, 'find', () =>
       makeQuery([
-        { _id: 'u-paid-1', name: 'Paid', email: 'paid@example.com', isSuperAdmin: false },
-        { _id: 'u-custom-1', name: 'Custom', email: 'custom@example.com', isSuperAdmin: false },
-        { _id: 'u-vip-1', name: 'VIP', email: 'vip@example.com', isSuperAdmin: false },
+        { _id: 'u-paid-1', name: 'Paid', email: 'paid@example.com', isSuperAdmin: false, accessScope: 'all' },
+        { _id: 'u-custom-1', name: 'Custom', email: 'custom@example.com', isSuperAdmin: false, accessScope: 'custom', allowedPages: ['projects'] },
+        { _id: 'u-vip-1', name: 'VIP', email: 'vip@example.com', isSuperAdmin: false, accessScope: 'all' },
       ])
     );
     stubs.stub(Subscription, 'find', () =>
       makeQuery([
-        { user: 'u-paid-1', plan: 'standard', status: 'active', amount: 2000, billingCycle: 'monthly', isManualGrant: false, currentPeriodEnd: future, history: [] },
-        { user: 'u-custom-1', plan: 'pro', status: 'active', amount: 0, billingCycle: 'custom', isManualGrant: true, isCustomGrant: true, customDays: 45, currentPeriodEnd: future, history: [] },
+        {
+          user: 'u-paid-1',
+          plan: 'standard',
+          status: 'active',
+          amount: 2000,
+          billingCycle: 'monthly',
+          isManualGrant: false,
+          currentPeriodEnd: future,
+          history: [
+            {
+              paymentId: 'pay_1',
+              orderId: 'order_1',
+              amount: 2000,
+              plan: 'Standard Plan',
+              paidAt: new Date(),
+              gateway: 'Razorpay',
+              method: 'upi',
+            },
+          ],
+        },
+        { user: 'u-custom-1', plan: 'pro', status: 'active', amount: 0, billingCycle: 'custom', isManualGrant: true, isCustomGrant: true, customDays: 45, currentPeriodEnd: future, history: [{ paymentId: 'admin_45', amount: 0, plan: 'Custom Subscription (45d)', paidAt: new Date(), gateway: 'Admin Panel', method: 'custom_days' }] },
         { user: 'u-vip-1', plan: 'pro', status: 'active', amount: 0, billingCycle: 'custom', isLifetime: true, isManualGrant: true, isCustomGrant: true, currentPeriodEnd: null, history: [] },
       ])
     );
@@ -275,6 +294,11 @@ describe('Page-Wise Access Control & Everything Scope', () => {
     assert.equal(metricsRes.statusCode, 200);
     // Only the real paid ₹2,000 Standard plan is counted toward estimatedMRR!
     assert.equal(metricsRes.body.metrics.estimatedMRR, 2000);
+    assert.equal(metricsRes.body.metrics.recentPayments.length, 2);
+    const customTx = metricsRes.body.metrics.recentPayments.find((p) => p.userId === 'u-custom-1');
+    const paidTx = metricsRes.body.metrics.recentPayments.find((p) => p.userId === 'u-paid-1');
+    assert.deepEqual(customTx.userAllowedPages, ['projects']);
+    assert.equal('userAllowedPages' in paidTx, false);
   });
 
   it('normalizes legacy Admin Panel grants even when DB lacks isCustomGrant/isManualGrant flags', () => {

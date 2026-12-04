@@ -285,20 +285,38 @@ exports.getMe = async (req, res) => {
       await bootstrapSuperAdminIfNeeded(user);
     }
 
-    const coverage = await checkUserSubscriptionCoverage(user._id);
+    const publicUser =
+      typeof user.toPublicJSON === 'function' ? user.toPublicJSON() : user;
 
-    res.json({
+    const response = {
       success: true,
-      user: typeof user.toPublicJSON === 'function' ? user.toPublicJSON() : user,
-      subscription: coverage.subscription,
-      isCoveredByAdmin: coverage.isCoveredByAdmin,
-      coveringAdminName: coverage.coveringAdminName,
-      ownedProjectsCount: coverage.ownedProjectsCount,
-      isImpersonating: Boolean(req.impersonator),
-      impersonator: req.impersonator
-        ? { _id: req.impersonator._id, name: req.impersonator.name, email: req.impersonator.email }
-        : null,
-    });
+      user: publicUser,
+    };
+
+    if (!user.isSuperAdmin || req.impersonator) {
+      const coverage = await checkUserSubscriptionCoverage(user._id);
+      response.subscription = coverage.subscription;
+      if (coverage.isCoveredByAdmin) {
+        response.isCoveredByAdmin = true;
+        if (coverage.coveringAdminName) {
+          response.coveringAdminName = coverage.coveringAdminName;
+        }
+      }
+      if (coverage.ownedProjectsCount > 0) {
+        response.ownedProjectsCount = coverage.ownedProjectsCount;
+      }
+    }
+
+    if (req.impersonator) {
+      response.isImpersonating = true;
+      response.impersonator = {
+        _id: req.impersonator._id,
+        name: req.impersonator.name,
+        email: req.impersonator.email,
+      };
+    }
+
+    res.json(response);
   } catch (err) {
     console.error('getMe error:', err);
     res.status(500).json({ success: false, message: 'Server error' });

@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const softDeletePlugin = require('./plugins/softDelete');
-const { ALL_PAGE_KEYS, getUserAllowedPages } = require('../utils/pageAccess');
+const { ALL_PAGE_KEYS } = require('../utils/pageAccess');
+const { serializePublicUser } = require('../utils/userSerializer');
 
 const userSchema = new mongoose.Schema(
   {
@@ -146,26 +147,7 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 
 // Instance method: safe public profile
 userSchema.methods.toPublicJSON = function () {
-  return {
-    _id: this._id,
-    name: this.name,
-    email: this.email,
-    avatar: this.avatar,
-    isClockedIn: this.isClockedIn,
-    lastClockIn: this.lastClockIn,
-    lastClockOut: this.lastClockOut,
-    lastClockInIp: this.lastClockInIp || null,
-    lastClockInReportedIp: this.lastClockInReportedIp || null,
-    lastClockOutIp: this.lastClockOutIp || null,
-    lastClockOutReportedIp: this.lastClockOutReportedIp || null,
-    projectAddPrivacy: this.projectAddPrivacy || 'anyone',
-    isSuperAdmin: Boolean(this.isSuperAdmin),
-    accessScope: this.isSuperAdmin || this.accessScope !== 'custom' ? 'all' : 'custom',
-    allowedPages: getUserAllowedPages(this),
-    pageAccessOverride: Boolean(this.pageAccessOverride),
-    isActive: this.isActive !== false,
-    createdAt: this.createdAt,
-  };
+  return serializePublicUser(this);
 };
 
 userSchema.plugin(softDeletePlugin);

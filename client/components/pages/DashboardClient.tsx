@@ -70,7 +70,7 @@ interface DashboardData {
     _id: string;
     name: string;
     email: string;
-    avatar: string | null;
+    avatar?: string | null;
     isClockedIn?: boolean;
     lastClockIn?: string | null;
     lastClockOut?: string | null;

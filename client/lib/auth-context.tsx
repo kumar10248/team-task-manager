@@ -102,7 +102,12 @@ export function AuthProvider({
         setIsImpersonating(Boolean(d.isImpersonating));
         setImpersonator(d.impersonator || null);
 
-        if (d.subscription) {
+        if (d.user?.isSuperAdmin) {
+          setSubscription(null);
+          setIsCoveredByAdmin(false);
+          setCoveringAdminName(null);
+          setOwnedProjectsCount(0);
+        } else if (d.subscription) {
           setSubscription(d.subscription);
           setIsCoveredByAdmin(Boolean(d.isCoveredByAdmin));
           setCoveringAdminName(d.coveringAdminName || null);
@@ -136,7 +141,9 @@ export function AuthProvider({
     const d = await authApi.login({ email, password });
     tokenHelpers.set(d.token);
     setUser(d.user);
-    refreshSubscription();
+    if (!d.user?.isSuperAdmin) {
+      refreshSubscription();
+    }
     return d.user;
   };
 

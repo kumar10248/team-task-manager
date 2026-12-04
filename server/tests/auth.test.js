@@ -9,6 +9,8 @@ const ApiActivityLog = require('../src/models/ApiActivityLog');
 const WorkspaceSetting = require('../src/models/WorkspaceSetting');
 const authController = require('../src/controllers/auth.controller');
 const { apiActivityLogger } = require('../src/middleware/activityLogger.middleware');
+const { cleanResponseMiddleware, cleanApiPayload } = require('../src/middleware/cleanResponse.middleware');
+const { serializePublicUser } = require('../src/utils/userSerializer');
 const { resolveIpPair, sanitizeIp } = require('../src/utils/ip');
 const { JWT_SECRET } = require('../src/config/jwt');
 const { runHandler, createStubRegistry, makeQuery } = require('./helpers/httpMock');
@@ -246,5 +248,117 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
       success: false,
       message: 'Invalid email or password',
     });
+  });
+
+  it('serializePublicUser & cleanResponseMiddleware omit allowedPages/null/boilerplate fields cleanly', async () => {
+    const adminPayload = serializePublicUser({
+      _id: 'sa-1',
+      name: 'Super Admin',
+      email: 'kdevashish25@gmail.com',
+      avatar: null,
+      isClockedIn: false,
+      lastClockIn: null,
+      lastClockOutIp: null,
+      projectAddPrivacy: 'anyone',
+      isSuperAdmin: true,
+      accessScope: 'all',
+      allowedPages: ['dashboard', 'projects'],
+      pageAccessOverride: false,
+      isActive: true,
+      createdAt: new Date('2026-12-03T10:11:52.600Z'),
+    });
+
+    assert.equal(adminPayload.isSuperAdmin, true);
+    assert.equal('allowedPages' in adminPayload, false);
+    assert.equal('accessScope' in adminPayload, false);
+    assert.equal('pageAccessOverride' in adminPayload, false);
+    assert.equal('avatar' in adminPayload, false);
+    assert.equal('lastClockIn' in adminPayload, false);
+
+    const standardUserPayload = serializePublicUser({
+      _id: 'u-std',
+      name: 'Standard User',
+      email: 'std@example.com',
+      isSuperAdmin: false,
+      accessScope: 'all',
+      allowedPages: ['dashboard', 'projects'],
+      pageAccessOverride: false,
+      isActive: true,
+    });
+    assert.equal(standardUserPayload.accessScope, 'all');
+    assert.equal('allowedPages' in standardUserPayload, false);
+
+    const customUserPayload = serializePublicUser({
+      _id: 'u-custom',
+      name: 'Custom User',
+      email: 'custom@example.com',
+      isSuperAdmin: false,
+      accessScope: 'custom',
+      allowedPages: ['projects', 'tasks'],
+      pageAccessOverride: true,
+      isActive: true,
+    });
+    assert.equal(customUserPayload.accessScope, 'custom');
+    assert.deepEqual(customUserPayload.allowedPages, ['projects', 'tasks']);
+    assert.equal(customUserPayload.pageAccessOverride, true);
+
+    const cleanedResponse = cleanApiPayload({
+      success: true,
+      __v: 0,
+      isDeleted: false,
+      nullableField: null,
+      count: 0,
+      items: [{ _id: '1', __v: 0, isDeleted: false, dueDate: null, title: 'Keep zero count' }],
+    });
+    assert.deepEqual(cleanedResponse, {
+      success: true,
+      count: 0,
+      items: [{ _id: '1', title: 'Keep zero count' }],
+    });
+
+    const partialPopulatedRef = {
+      toJSON() {
+        return { _id: 'u-pop', name: 'Ref User', email: 'ref@example.com', avatar: null };
+      },
+      toPublicJSON() {
+        throw new Error('Should not inflate partial populated user via toPublicJSON');
+      },
+    };
+    const cleanedPopulated = cleanApiPayload({ createdBy: partialPopulatedRef });
+    assert.deepEqual(cleanedPopulated, {
+      createdBy: { _id: 'u-pop', name: 'Ref User', email: 'ref@example.com' },
+    });
+
+    const logged = [];
+    stubs.stub(ApiActivityLog, 'create', async (doc) => {
+      logged.push(doc);
+      return doc;
+    });
+
+    const { body } = await runHandler(
+      [
+        apiActivityLogger,
+        cleanResponseMiddleware,
+        (_req, res) =>
+          res.status(200).json({
+            success: true,
+            user: {
+              _id: 'sa-1',
+              name: 'Admin',
+              email: 'kdevashish25@gmail.com',
+              avatar: null,
+              isSuperAdmin: true,
+              accessScope: 'all',
+              allowedPages: ['dashboard'],
+              pageAccessOverride: false,
+            },
+          }),
+      ],
+      { method: 'GET', originalUrl: '/api/auth/me', headers: {} }
+    );
+
+    assert.equal('allowedPages' in body.user, false);
+    assert.equal('avatar' in body.user, false);
+    assert.equal('allowedPages' in logged[0].responsePayload.user, false);
   });
 });

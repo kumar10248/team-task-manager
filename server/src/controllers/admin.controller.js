@@ -22,6 +22,7 @@ const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/i
 const { emitAttendanceToTeam } = require('../utils/realtime');
 const { autoClockOutIfExceeded } = require('./auth.controller');
 const { ALL_PAGE_KEYS, normalizePageAccess, getUserAllowedPages } = require('../utils/pageAccess');
+const { serializePublicUser } = require('../utils/userSerializer');
 const { isManualSubscriptionGrant, normalizeSubscriptionOutput } = require('../utils/subscriptionMeta');
 
 /**
@@ -189,7 +190,8 @@ exports.getMetrics = async (req, res) => {
       if (Array.isArray(sub.history)) {
         sub.history.forEach((h) => {
           const u = sub.user ? userLookup[sub.user.toString()] : null;
-          allHistory.push({
+          const userScope = u ? (u.accessScope === 'custom' ? 'custom' : 'all') : 'all';
+          const entry = {
             paymentId: h.paymentId,
             orderId: h.orderId,
             amount: h.amount,
@@ -200,9 +202,12 @@ exports.getMetrics = async (req, res) => {
             userId: sub.user,
             userName: u?.name || 'Unknown User',
             userEmail: u?.email || '',
-            userAccessScope: u ? (u.accessScope === 'custom' ? 'custom' : 'all') : 'all',
-            userAllowedPages: u ? getUserAllowedPages(u) : [...ALL_PAGE_KEYS],
-          });
+            userAccessScope: userScope,
+          };
+          if (userScope === 'custom') {
+            entry.userAllowedPages = getUserAllowedPages(u);
+          }
+          allHistory.push(entry);
         });
       }
     });
@@ -312,21 +317,7 @@ exports.getUsers = async (req, res) => {
       };
 
       return {
-        _id: u._id,
-        name: u.name,
-        email: u.email,
-        avatar: u.avatar,
-        isActive: u.isActive !== false,
-        isSuperAdmin: Boolean(u.isSuperAdmin),
-        accessScope: u.accessScope === 'custom' ? 'custom' : 'all',
-        allowedPages: getUserAllowedPages(u),
-        pageAccessOverride: Boolean(u.pageAccessOverride),
-        isClockedIn: Boolean(u.isClockedIn),
-        lastLogin: u.lastLogin || null,
-        lastClockIn: u.lastClockIn || null,
-        lastClockOut: u.lastClockOut || null,
-        projectAddPrivacy: u.projectAddPrivacy || 'anyone',
-        createdAt: u.createdAt,
+        ...serializePublicUser(u, { includeLastLogin: true }),
         subscription: sub,
         ownedProjectsCount: ownedMap[uid] || 0,
         memberProjectsCount: memberMap[uid] || 0,
@@ -447,27 +438,11 @@ exports.getUserDetails = async (req, res) => {
     res.json({
       success: true,
       account: {
-        user: {
-          _id: user._id,
-          name: user.name,
-          email: user.email,
-          avatar: user.avatar,
-          isActive: user.isActive !== false,
-          isSuperAdmin: Boolean(user.isSuperAdmin),
-          accessScope: user.accessScope === 'custom' ? 'custom' : 'all',
-          allowedPages: getUserAllowedPages(user),
-          pageAccessOverride: Boolean(user.pageAccessOverride),
-          isDeleted: Boolean(user.isDeleted),
-          deletedAt: user.deletedAt || null,
-          deletedBy: user.deletedBy || null,
-          projectAddPrivacy: user.projectAddPrivacy || 'anyone',
-          isClockedIn: Boolean(user.isClockedIn),
-          lastClockIn: user.lastClockIn || null,
-          lastClockOut: user.lastClockOut || null,
-          lastLogin: user.lastLogin || null,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-        },
+        user: serializePublicUser(user, {
+          includeLastLogin: true,
+          includeUpdatedAt: true,
+          includeDeletedMeta: true,
+        }),
         subscription,
         projects: {
           owned: ownedProjects,
