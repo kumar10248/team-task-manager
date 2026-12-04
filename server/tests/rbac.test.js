@@ -148,7 +148,8 @@ describe('RBAC & Authentication Middleware', () => {
       body: { email: 'admin@example.com', role: 'member' },
     });
 
-    assert.equal(addRes.statusCode, 403);
-    assert.match(addRes.body.message, /Super Admin accounts cannot be added or invited/i);
+    assert.equal(addRes.statusCode, 404);
+    assert.equal(addRes.body.message, 'No user found with that email');
+    assert.doesNotMatch(addRes.body.message, /super admin/i);
   });
 });

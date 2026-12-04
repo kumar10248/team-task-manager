@@ -417,15 +417,8 @@ exports.addMember = async (req, res) => {
     }
 
     const targetUser = await User.findOne({ email: normalizedEmail });
-    if (!targetUser) {
+    if (!targetUser || targetUser.isSuperAdmin === true || targetUser.isSuperAdmin === 'true') {
       return res.status(404).json({ success: false, message: 'No user found with that email' });
-    }
-
-    if (targetUser.isSuperAdmin === true || targetUser.isSuperAdmin === 'true') {
-      return res.status(403).json({
-        success: false,
-        message: 'Super Admin accounts cannot be added or invited as project members.',
-      });
     }
 
     const existing = await getMembership(req.params.id, targetUser._id);
@@ -803,7 +796,7 @@ exports.acceptInvitation = async (req, res) => {
     if (req.user?.isSuperAdmin === true || req.user?.isSuperAdmin === 'true') {
       return res.status(403).json({
         success: false,
-        message: 'Super Admin accounts cannot join projects as workspace members.',
+        message: 'This account cannot join projects as a workspace member.',
       });
     }
 
