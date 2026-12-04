@@ -6,6 +6,7 @@ import { Crown, Eye, EyeOff, Lock, LogOut, ArrowLeft, ShieldAlert } from 'lucide
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/Toast';
 import {
+  SUPER_ADMIN_EMAIL,
   isAuthorizedSuperAdminEmail,
   isAuthorizedSuperAdminAccount,
 } from '@/lib/adminConfig';
@@ -30,7 +31,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
     setErrorMsg('');
 
     const normalizedEmail = email.trim().toLowerCase();
-    if (!isAuthorizedSuperAdminEmail(normalizedEmail)) {
+    if (SUPER_ADMIN_EMAIL && !isAuthorizedSuperAdminEmail(normalizedEmail)) {
       const msg = 'Access denied: This account is not authorized to open the Super Admin panel.';
       setErrorMsg(msg);
       toast(msg, 'error');

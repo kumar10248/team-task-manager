@@ -1,18 +1,17 @@
-const ALLOWED_SUPER_ADMIN_EMAIL = (
-  process.env.SUPER_ADMIN_EMAIL ||
-  process.env.INITIAL_SUPER_ADMIN_EMAIL ||
-  'kdevashish25@gmail.com'
-)
-  .trim()
-  .toLowerCase();
-
 function getAllowedSuperAdminEmail() {
-  return ALLOWED_SUPER_ADMIN_EMAIL;
+  return (
+    process.env.SUPER_ADMIN_EMAIL ||
+    process.env.INITIAL_SUPER_ADMIN_EMAIL ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
 }
 
 function isAllowedSuperAdminEmail(email) {
-  if (!email) return false;
-  return String(email).trim().toLowerCase() === ALLOWED_SUPER_ADMIN_EMAIL;
+  const allowedEmail = getAllowedSuperAdminEmail();
+  if (!allowedEmail || !email) return false;
+  return String(email).trim().toLowerCase() === allowedEmail;
 }
 
 function isAuthorizedSuperAdmin(user) {

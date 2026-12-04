@@ -75,7 +75,7 @@ describe('Page-Wise Access Control & Everything Scope', () => {
     let adminPassed = false;
     const superAdmin = await runHandler(
       [requirePageAccess('dashboard'), (req, res) => { adminPassed = true; res.status(200).json({ ok: true }); }],
-      { user: { _id: 'sa-1', email: 'kdevashish25@gmail.com', isSuperAdmin: true, accessScope: 'custom', allowedPages: [] } }
+      { user: { _id: 'sa-1', email: 'superadmin@example.com', isSuperAdmin: true, accessScope: 'custom', allowedPages: [] } }
     );
     assert.equal(superAdmin.statusCode, 200);
     assert.equal(adminPassed, true);

@@ -256,7 +256,7 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     const adminPayload = serializePublicUser({
       _id: 'sa-1',
       name: 'Super Admin',
-      email: 'kdevashish25@gmail.com',
+      email: 'superadmin@example.com',
       avatar: null,
       isClockedIn: false,
       lastClockIn: null,
@@ -347,7 +347,7 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
             user: {
               _id: 'sa-1',
               name: 'Admin',
-              email: 'kdevashish25@gmail.com',
+              email: 'superadmin@example.com',
               avatar: null,
               isSuperAdmin: true,
               accessScope: 'all',

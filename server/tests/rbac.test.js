@@ -68,19 +68,26 @@ describe('RBAC & Authentication Middleware', () => {
     assert.equal(regularUser.statusCode, 403);
     assert.match(regularUser.body.message, /Super Admin privileges required/i);
 
-    const unauthorizedAdminFlag = await runHandler(requireSuperAdmin, {
-      user: { _id: 'u-2', email: 'harshay.131@gmail.com', isSuperAdmin: true },
-    });
-    assert.equal(unauthorizedAdminFlag.statusCode, 403);
-    assert.match(unauthorizedAdminFlag.body.message, /Super Admin privileges required/i);
+    const prevSuperAdminEmail = process.env.SUPER_ADMIN_EMAIL;
+    process.env.SUPER_ADMIN_EMAIL = 'superadmin@example.com';
+    try {
+      const unauthorizedAdminFlag = await runHandler(requireSuperAdmin, {
+        user: { _id: 'u-2', email: 'unauthorized@example.com', isSuperAdmin: true },
+      });
+      assert.equal(unauthorizedAdminFlag.statusCode, 403);
+      assert.match(unauthorizedAdminFlag.body.message, /Super Admin privileges required/i);
 
-    let passed = false;
-    const superAdmin = await runHandler(
-      [requireSuperAdmin, (req, res) => { passed = true; res.status(200).json({ ok: true }); }],
-      { user: { _id: 'sa-1', email: 'kdevashish25@gmail.com', isSuperAdmin: true } }
-    );
-    assert.equal(superAdmin.statusCode, 200);
-    assert.equal(passed, true);
+      let passed = false;
+      const superAdmin = await runHandler(
+        [requireSuperAdmin, (req, res) => { passed = true; res.status(200).json({ ok: true }); }],
+        { user: { _id: 'sa-1', email: 'superadmin@example.com', isSuperAdmin: true } }
+      );
+      assert.equal(superAdmin.statusCode, 200);
+      assert.equal(passed, true);
+    } finally {
+      if (prevSuperAdminEmail === undefined) delete process.env.SUPER_ADMIN_EMAIL;
+      else process.env.SUPER_ADMIN_EMAIL = prevSuperAdminEmail;
+    }
   });
 
   it('getProjectAccess differentiates member vs admin vs Super Admin bypass', async () => {

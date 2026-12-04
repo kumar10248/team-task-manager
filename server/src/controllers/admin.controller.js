@@ -125,7 +125,10 @@ exports.getMetrics = async (req, res) => {
       trashSummary,
       allUsers,
     ] = await Promise.all([
-      User.countDocuments({ isSuperAdmin: { $ne: true }, email: { $ne: getAllowedSuperAdminEmail() } }),
+      User.countDocuments({
+        isSuperAdmin: { $ne: true },
+        ...(getAllowedSuperAdminEmail() ? { email: { $ne: getAllowedSuperAdminEmail() } } : {}),
+      }),
       Project.countDocuments(),
       Task.countDocuments(),
       Meeting.countDocuments(),
@@ -253,9 +256,10 @@ exports.getUsers = async (req, res) => {
   try {
     const { search = '', status = 'all', plan = 'all', page = 1, limit = 50 } = req.query;
 
+    const superAdminEmail = getAllowedSuperAdminEmail();
     const query = {
       isSuperAdmin: { $ne: true },
-      email: { $ne: getAllowedSuperAdminEmail() },
+      ...(superAdminEmail ? { email: { $ne: superAdminEmail } } : {}),
     };
     if (search) {
       query.$or = [
@@ -998,9 +1002,12 @@ exports.toggleSuperAdmin = async (req, res) => {
     if (!targetUser) return res.status(404).json({ success: false, message: 'User not found' });
 
     if (isSuperAdmin && !isAllowedSuperAdminEmail(targetUser.email)) {
+      const allowedEmail = getAllowedSuperAdminEmail();
       return res.status(403).json({
         success: false,
-        message: `Super Admin privileges are restricted exclusively to ${getAllowedSuperAdminEmail()}.`,
+        message: allowedEmail
+          ? `Super Admin privileges are restricted exclusively to ${allowedEmail}.`
+          : 'Super Admin privileges are not configured on the server (SUPER_ADMIN_EMAIL is missing).',
       });
     }
 
@@ -1711,7 +1718,7 @@ exports.getAttendance = async (req, res) => {
 
     const regularUserFilter = {
       isSuperAdmin: { $ne: true },
-      email: { $ne: getAllowedSuperAdminEmail() },
+      ...(getAllowedSuperAdminEmail() ? { email: { $ne: getAllowedSuperAdminEmail() } } : {}),
     };
 
     const allRegularUsers = await User.find(regularUserFilter)
