@@ -139,7 +139,7 @@ export function AuthProvider({
 
   const login = async (email: string, password: string): Promise<User> => {
     const d = await authApi.login({ email, password });
-    tokenHelpers.set(d.token);
+    await tokenHelpers.setSession(d.token);
     setUser(d.user);
     if (!d.user?.isSuperAdmin) {
       refreshSubscription();
@@ -149,7 +149,7 @@ export function AuthProvider({
 
   const signup = async (name: string, email: string, password: string): Promise<void> => {
     const d = await authApi.signup({ name, email, password });
-    tokenHelpers.set(d.token);
+    await tokenHelpers.setSession(d.token);
     setUser(d.user);
     refreshSubscription();
   };
@@ -160,7 +160,7 @@ export function AuthProvider({
     } catch {
       // Ignore network errors on logout
     } finally {
-      tokenHelpers.clear();
+      await tokenHelpers.clearSession();
       setUser(null);
       setSubscription(null);
       setIsCoveredByAdmin(false);
@@ -175,7 +175,7 @@ export function AuthProvider({
   const exitImpersonation = async (): Promise<void> => {
     const res = await authApi.stopImpersonation();
     if (res.success && res.token) {
-      tokenHelpers.set(res.token);
+      await tokenHelpers.setSession(res.token);
       setUser(res.user);
       setIsImpersonating(false);
       setImpersonator(null);

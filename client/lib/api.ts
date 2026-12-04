@@ -1264,17 +1264,60 @@ export const adminApi = {
 
 // ─── Token helpers ────────────────────────────────────────────────────────────
 
+function clearLegacyJsCookie(): void {
+  if (typeof document === 'undefined') return;
+  const secureAttr = typeof window !== 'undefined' && window.location?.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${secureAttr}`;
+}
+
+async function syncHttpOnlySessionCookie(token: string | null): Promise<void> {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+  try {
+    if (token) {
+      await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+        credentials: 'same-origin',
+      });
+    } else {
+      await fetch('/api/auth/session', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+    }
+  } catch {
+    // Ignore transient cookie-sync errors
+  }
+}
+
 export const tokenHelpers = {
   set: (t: string) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('token', t);
-      document.cookie = `token=${t}; path=/; max-age=86400; SameSite=Lax`;
+      clearLegacyJsCookie();
+      void syncHttpOnlySessionCookie(t);
+    }
+  },
+  setSession: async (t: string): Promise<void> => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('token', t);
+      clearLegacyJsCookie();
+      await syncHttpOnlySessionCookie(t);
     }
   },
   clear: () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('token');
-      document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+      clearLegacyJsCookie();
+      void syncHttpOnlySessionCookie(null);
+    }
+  },
+  clearSession: async (): Promise<void> => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('token');
+      clearLegacyJsCookie();
+      await syncHttpOnlySessionCookie(null);
     }
   },
   get: getToken,

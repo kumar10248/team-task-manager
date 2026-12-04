@@ -23,18 +23,27 @@ const signToken = (userId) =>
     expiresIn: process.env.JWT_EXPIRES_IN || '1d',
   });
 
-const sendTokenResponse = (user, statusCode, res, message = 'Authenticated successfully') => {
-  const token = signToken(user._id);
-
+const buildAuthCookieOptions = (req, maxAgeMs = 24 * 60 * 60 * 1000) => {
   const isProduction = process.env.NODE_ENV === 'production';
-  const cookieOptions = {
-    expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day
-    maxAge: 24 * 60 * 60 * 1000,
+  const forwardedProto = String(req?.headers?.['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const isHttps = Boolean(req?.secure || forwardedProto === 'https');
+  const rawSameSite = (process.env.COOKIE_SAMESITE || (isProduction ? 'none' : 'lax')).trim().toLowerCase();
+  const sameSite = ['lax', 'strict', 'none'].includes(rawSameSite) ? rawSameSite : 'lax';
+  const secure = sameSite === 'none' ? true : isProduction || isHttps;
+
+  return {
+    expires: new Date(Date.now() + maxAgeMs),
+    maxAge: maxAgeMs,
     httpOnly: true, // Prevents client-side script access (mitigates XSS)
-    secure: isProduction, // HTTPS only in production
-    sameSite: isProduction ? (process.env.COOKIE_SAMESITE || 'none') : 'lax',
+    secure,
+    sameSite,
     path: '/',
   };
+};
+
+const sendTokenResponse = (user, statusCode, res, message = 'Authenticated successfully') => {
+  const token = signToken(user._id);
+  const cookieOptions = buildAuthCookieOptions(res?.req);
 
   res.cookie('token', token, cookieOptions);
 
@@ -190,12 +199,12 @@ exports.login = async (req, res) => {
  * Clears the secure httpOnly token cookie.
  */
 exports.logout = async (req, res) => {
-  const isProduction = process.env.NODE_ENV === 'production';
+  const { httpOnly, secure, sameSite, path } = buildAuthCookieOptions(req);
   res.clearCookie('token', {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? (process.env.COOKIE_SAMESITE || 'none') : 'lax',
-    path: '/',
+    httpOnly,
+    secure,
+    sameSite,
+    path,
   });
   res.json({ success: true, message: 'Logged out successfully' });
 };
@@ -238,6 +247,7 @@ const autoClockOutIfExceeded = async (user) => {
 };
 
 exports.autoClockOutIfExceeded = autoClockOutIfExceeded;
+exports.buildAuthCookieOptions = buildAuthCookieOptions;
 
 /**
  * GET /api/auth/me

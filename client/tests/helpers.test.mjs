@@ -54,23 +54,35 @@ describe('formatTimeAgo helper', () => {
 });
 
 describe('api client token, IP fallback & attendance payload helpers', () => {
-  it('tokenHelpers stores, reads, and clears localStorage tokens and cookie safely', () => {
+  it('tokenHelpers stores, reads, and syncs HttpOnly session cookie safely', async () => {
     const store = new Map();
-    globalThis.window = { location: { pathname: '/dashboard' } };
+    const sessionCalls = [];
+    globalThis.window = { location: { pathname: '/dashboard', protocol: 'https:' } };
     globalThis.document = { cookie: '' };
     globalThis.localStorage = {
       getItem: (k) => (store.has(k) ? store.get(k) : null),
       setItem: (k, v) => store.set(k, String(v)),
       removeItem: (k) => store.delete(k),
     };
+    globalThis.fetch = async (url, init = {}) => {
+      sessionCalls.push({ url: String(url), method: init.method, body: init.body });
+      return { ok: true, async json() { return { success: true }; } };
+    };
 
     assert.equal(tokenHelpers.get(), null);
-    tokenHelpers.set('jwt-sample-123');
+    await tokenHelpers.setSession('jwt-sample-123');
     assert.equal(tokenHelpers.get(), 'jwt-sample-123');
-    assert.match(globalThis.document.cookie, /token=jwt-sample-123/);
-    tokenHelpers.clear();
-    assert.equal(tokenHelpers.get(), null);
+    assert.doesNotMatch(globalThis.document.cookie, /token=jwt-sample-123/);
     assert.match(globalThis.document.cookie, /expires=Thu, 01 Jan 1970/);
+    assert.match(globalThis.document.cookie, /Secure/);
+    assert.equal(sessionCalls[0].url, '/api/auth/session');
+    assert.equal(sessionCalls[0].method, 'POST');
+    assert.equal(sessionCalls[0].body, JSON.stringify({ token: 'jwt-sample-123' }));
+
+    await tokenHelpers.clearSession();
+    assert.equal(tokenHelpers.get(), null);
+    assert.equal(sessionCalls[1].url, '/api/auth/session');
+    assert.equal(sessionCalls[1].method, 'DELETE');
   });
 
   it('fetchClientIp falls back to IPv6-capable endpoint when IPv4 ipify fails', async () => {

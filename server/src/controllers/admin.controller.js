@@ -20,7 +20,7 @@ const { permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
 const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/ip');
 const { emitAttendanceToTeam } = require('../utils/realtime');
-const { autoClockOutIfExceeded } = require('./auth.controller');
+const { autoClockOutIfExceeded, buildAuthCookieOptions } = require('./auth.controller');
 const { ALL_PAGE_KEYS, normalizePageAccess, getUserAllowedPages } = require('../utils/pageAccess');
 const { serializePublicUser } = require('../utils/userSerializer');
 const { isManualSubscriptionGrant, normalizeSubscriptionOutput } = require('../utils/subscriptionMeta');
@@ -1542,15 +1542,7 @@ exports.impersonateUser = async (req, res) => {
       { expiresIn: '4h' }
     );
 
-    const isProduction = process.env.NODE_ENV === 'production';
-    res.cookie('token', token, {
-      expires: new Date(Date.now() + 4 * 60 * 60 * 1000),
-      maxAge: 4 * 60 * 60 * 1000,
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? (process.env.COOKIE_SAMESITE || 'none') : 'lax',
-      path: '/',
-    });
+    res.cookie('token', token, buildAuthCookieOptions(req, 4 * 60 * 60 * 1000));
 
     res.json({
       success: true,

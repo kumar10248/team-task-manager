@@ -107,7 +107,7 @@ export default function AdminUsersClient({
     try {
       const res = await adminApi.impersonateUser(userId);
       if (res.success && res.token) {
-        tokenHelpers.set(res.token);
+        await tokenHelpers.setSession(res.token);
         toast(`Opening live view as ${userName}…`, 'success');
         window.location.href = getDefaultHomeRoute(res.user);
       }
