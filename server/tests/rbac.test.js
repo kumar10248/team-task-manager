@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../src/models/User');
 const Project = require('../src/models/Project');
 const ProjectMember = require('../src/models/ProjectMember');
+const ProjectInvitation = require('../src/models/ProjectInvitation');
 const { protect } = require('../src/middleware/auth.middleware');
 const { requireSuperAdmin } = require('../src/middleware/admin.middleware');
 const projectController = require('../src/controllers/project.controller');
@@ -109,5 +110,45 @@ describe('RBAC & Authentication Middleware', () => {
 
     assert.equal(statusCode, 403);
     assert.match(body.message, /Admin access required/i);
+  });
+
+  it('getMemberCandidates excludes Super Admins and addMember blocks adding a Super Admin by email', async () => {
+    stubs.stub(ProjectMember, 'findOne', () =>
+      makeQuery({ project: 'p-1', user: 'u-admin', role: 'admin' })
+    );
+
+    let capturedFilter = null;
+    stubs.stub(User, 'find', (filter) => {
+      capturedFilter = filter;
+      return makeQuery([
+        { _id: 'u-2', name: 'Normal Member', email: 'member@example.com', isSuperAdmin: false },
+        { _id: 'sa-1', name: 'Super Admin', email: 'admin@example.com', isSuperAdmin: true },
+      ]);
+    });
+    stubs.stub(ProjectMember, 'find', () => makeQuery([]));
+    stubs.stub(ProjectInvitation, 'find', () => makeQuery([]));
+
+    const searchRes = await runHandler(projectController.getMemberCandidates, {
+      params: { id: 'p-1' },
+      query: { search: 'admin' },
+      user: { _id: 'u-admin', isSuperAdmin: false },
+    });
+
+    assert.equal(searchRes.statusCode, 200);
+    assert.deepEqual(capturedFilter.isSuperAdmin, { $nin: [true, 'true'] });
+    assert.equal(searchRes.body.candidates.length, 1);
+    assert.equal(searchRes.body.candidates[0]._id, 'u-2');
+
+    stubs.stub(User, 'findOne', () =>
+      makeQuery({ _id: 'sa-1', name: 'Super Admin', email: 'admin@example.com', isSuperAdmin: true })
+    );
+    const addRes = await runHandler(projectController.addMember, {
+      params: { id: 'p-1' },
+      user: { _id: 'sa-caller', isSuperAdmin: true },
+      body: { email: 'admin@example.com', role: 'member' },
+    });
+
+    assert.equal(addRes.statusCode, 403);
+    assert.match(addRes.body.message, /Super Admin accounts cannot be added or invited/i);
   });
 });

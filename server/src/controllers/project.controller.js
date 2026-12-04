@@ -331,10 +331,10 @@ exports.getMemberCandidates = async (req, res) => {
     }
 
     const { search } = req.query;
-    const filter = { isActive: true, isSuperAdmin: { $ne: true } };
+    const filter = { isActive: true, isSuperAdmin: { $nin: [true, 'true'] } };
 
     if (search && search.trim()) {
-      const q = search.trim();
+      const q = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
         { name: { $regex: q, $options: 'i' } },
         { email: { $regex: q, $options: 'i' } },
@@ -342,7 +342,7 @@ exports.getMemberCandidates = async (req, res) => {
     }
 
     const users = await User.find(filter)
-      .select('name email avatar projectAddPrivacy')
+      .select('name email avatar projectAddPrivacy isSuperAdmin')
       .sort({ name: 1 })
       .lean();
 
@@ -355,7 +355,12 @@ exports.getMemberCandidates = async (req, res) => {
     const pendingUserIds = new Set(pendingInvitations.map((inv) => inv.user.toString()));
 
     const candidates = users
-      .filter((u) => u._id.toString() !== req.user._id.toString())
+      .filter(
+        (u) =>
+          u._id.toString() !== req.user._id.toString() &&
+          u.isSuperAdmin !== true &&
+          u.isSuperAdmin !== 'true'
+      )
       .map((u) => {
         const uid = u._id.toString();
         const isMember = memberUserIds.has(uid);
@@ -406,13 +411,21 @@ exports.addMember = async (req, res) => {
     }
 
     const { email, role = 'member' } = req.body;
-    if (!email) {
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!normalizedEmail) {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
-    const targetUser = await User.findOne({ email: email.toLowerCase() });
+    const targetUser = await User.findOne({ email: normalizedEmail });
     if (!targetUser) {
       return res.status(404).json({ success: false, message: 'No user found with that email' });
+    }
+
+    if (targetUser.isSuperAdmin === true || targetUser.isSuperAdmin === 'true') {
+      return res.status(403).json({
+        success: false,
+        message: 'Super Admin accounts cannot be added or invited as project members.',
+      });
     }
 
     const existing = await getMembership(req.params.id, targetUser._id);
@@ -787,6 +800,13 @@ exports.getMyInvitations = async (req, res) => {
  */
 exports.acceptInvitation = async (req, res) => {
   try {
+    if (req.user?.isSuperAdmin === true || req.user?.isSuperAdmin === 'true') {
+      return res.status(403).json({
+        success: false,
+        message: 'Super Admin accounts cannot join projects as workspace members.',
+      });
+    }
+
     let invitation = await ProjectInvitation.findOne({
       _id: req.params.id,
       user: req.user._id,
