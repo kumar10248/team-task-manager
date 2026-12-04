@@ -17,7 +17,7 @@ const Subscription = require('../models/Subscription');
 const Notification = require('../models/Notification');
 const WorkspaceSetting = require('../models/WorkspaceSetting');
 const { permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
-const { getAllowedSuperAdminEmail, isAllowedSuperAdminEmail, isAuthorizedSuperAdmin } = require('../utils/superAdmin');
+const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/ip');
 const { emitAttendanceToTeam } = require('../utils/realtime');
 const { autoClockOutIfExceeded } = require('./auth.controller');
@@ -127,7 +127,6 @@ exports.getMetrics = async (req, res) => {
     ] = await Promise.all([
       User.countDocuments({
         isSuperAdmin: { $ne: true },
-        ...(getAllowedSuperAdminEmail() ? { email: { $ne: getAllowedSuperAdminEmail() } } : {}),
       }),
       Project.countDocuments(),
       Task.countDocuments(),
@@ -141,7 +140,7 @@ exports.getMetrics = async (req, res) => {
     const superAdminIds = new Set();
     allUsers.forEach((u) => {
       userLookup[u._id.toString()] = u;
-      if (u.isSuperAdmin || isAllowedSuperAdminEmail(u.email)) {
+      if (u.isSuperAdmin) {
         superAdminIds.add(u._id.toString());
       }
     });
@@ -256,10 +255,8 @@ exports.getUsers = async (req, res) => {
   try {
     const { search = '', status = 'all', plan = 'all', page = 1, limit = 50 } = req.query;
 
-    const superAdminEmail = getAllowedSuperAdminEmail();
     const query = {
       isSuperAdmin: { $ne: true },
-      ...(superAdminEmail ? { email: { $ne: superAdminEmail } } : {}),
     };
     if (search) {
       query.$or = [
@@ -1001,16 +998,6 @@ exports.toggleSuperAdmin = async (req, res) => {
     const targetUser = await User.findById(id);
     if (!targetUser) return res.status(404).json({ success: false, message: 'User not found' });
 
-    if (isSuperAdmin && !isAllowedSuperAdminEmail(targetUser.email)) {
-      const allowedEmail = getAllowedSuperAdminEmail();
-      return res.status(403).json({
-        success: false,
-        message: allowedEmail
-          ? `Super Admin privileges are restricted exclusively to ${allowedEmail}.`
-          : 'Super Admin privileges are not configured on the server (SUPER_ADMIN_EMAIL is missing).',
-      });
-    }
-
     if (!isSuperAdmin) {
       if (targetUser.isSuperAdmin) {
         const superAdminCount = await User.countDocuments({ isSuperAdmin: true });
@@ -1718,7 +1705,6 @@ exports.getAttendance = async (req, res) => {
 
     const regularUserFilter = {
       isSuperAdmin: { $ne: true },
-      ...(getAllowedSuperAdminEmail() ? { email: { $ne: getAllowedSuperAdminEmail() } } : {}),
     };
 
     const allRegularUsers = await User.find(regularUserFilter)

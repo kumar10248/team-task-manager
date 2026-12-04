@@ -1,6 +1,5 @@
 'use client';
 import Link from 'next/link';
-import { isAuthorizedSuperAdminEmail } from '@/lib/adminConfig';
 import { AdminUser } from '@/lib/api';
 import { ALL_APP_PAGES, ALL_PAGE_KEYS, getUserAllowedPages } from '@/lib/pageAccess';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
@@ -405,7 +404,7 @@ export default function UsersTab({
                       {u.isActive !== false ? <Ban size={12} /> : <UserCheck size={12} />}
                     </button>
 
-                    {(u.isSuperAdmin || isAuthorizedSuperAdminEmail(u.email)) && (
+                    {u.isSuperAdmin && (
                       <button
                         type="button"
                         onClick={() => onToggleSuperAdmin(u)}

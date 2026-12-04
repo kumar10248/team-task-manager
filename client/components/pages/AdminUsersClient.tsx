@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { adminApi, tokenHelpers, AdminUser, AdminUserFullDetails, AccessScope, AppPageKey } from '@/lib/api';
-import { isAuthorizedSuperAdminEmail } from '@/lib/adminConfig';
 import { getDefaultHomeRoute } from '@/lib/pageAccess';
 import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
 import { useToast } from '@/components/Toast';
@@ -34,7 +33,7 @@ export default function AdminUsersClient({
   const statusFilter = searchParams?.get('status') ?? initialStatus;
   const filterKey = `${urlSearch}|${statusFilter}`;
   const [users, setUsers] = useState<AdminUser[]>(
-    (initialUsers || []).filter((u) => !u.isSuperAdmin && !isAuthorizedSuperAdminEmail(u.email))
+    (initialUsers || []).filter((u) => !u.isSuperAdmin)
   );
   const [search, setSearch] = useState(urlSearch);
   const [loading, setLoading] = useState(!initialUsers);
@@ -82,7 +81,7 @@ export default function AdminUsersClient({
       const res = await adminApi.getUsers({ search: urlSearch, status: statusFilter });
       if (res.success) {
         setUsers(
-          (res.users || []).filter((u) => !u.isSuperAdmin && !isAuthorizedSuperAdminEmail(u.email))
+          (res.users || []).filter((u) => !u.isSuperAdmin)
         );
       }
     } catch (err) {

@@ -15,7 +15,6 @@ const { checkUserSubscriptionCoverage } = require('./subscription.controller');
 const { sendPasswordResetEmail } = require('../utils/email');
 const { cloudinary, getCloudinary, isConfigured: isCloudinaryConfigured } = require('../config/cloudinary');
 const { JWT_SECRET } = require('../config/jwt');
-const { isAllowedSuperAdminEmail } = require('../utils/superAdmin');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -46,25 +45,6 @@ const sendTokenResponse = (user, statusCode, res, message = 'Authenticated succe
     user: user.toPublicJSON(),
   });
 };
-
-/**
- * Safe Super Admin Enforcer
- * Only grants Super Admin privileges when the account email matches SUPER_ADMIN_EMAIL.
- * Never demotes an existing Super Admin account into a regular workspace user.
- */
-async function bootstrapSuperAdminIfNeeded(user) {
-  if (!user) return user;
-
-  if (isAllowedSuperAdminEmail(user.email)) {
-    if (!user.isSuperAdmin) {
-      await User.findByIdAndUpdate(user._id, { isSuperAdmin: true });
-      user.isSuperAdmin = true;
-    }
-    return user;
-  }
-
-  return user;
-}
 
 // ─── Controllers ────────────────────────────────────────────────────────────
 
@@ -99,11 +79,7 @@ exports.signup = async (req, res) => {
       });
     }
 
-    const createPayload = { name, email, password };
-    if (isAllowedSuperAdminEmail(email)) {
-      createPayload.isSuperAdmin = true;
-    }
-    const user = await User.create(createPayload);
+    const user = await User.create({ name, email, password });
     req.user = user;
     res.locals.activityNote = 'Account registered successfully';
     sendTokenResponse(user, 201, res, 'Account registered successfully');
@@ -193,24 +169,11 @@ exports.login = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
 
-    // Do not downgrade an existing Super Admin account into a regular user if SUPER_ADMIN_EMAIL changed
-    if (user.isSuperAdmin && !isAllowedSuperAdminEmail(user.email)) {
-      res.locals.activityNote = 'Blocked login: unauthorized Super Admin email';
-      return res.status(403).json({
-        success: false,
-        message:
-          'Access denied: This Super Admin account is not authorized by the current SUPER_ADMIN_EMAIL setting and cannot sign in as a regular user.',
-      });
-    }
-
     // Successful login: clear any prior failed-attempt counters/locks
     user.failedLoginAttempts = 0;
     user.lockUntil = null;
     user.lastFailedLoginAt = null;
     user.lastLogin = new Date();
-
-    // Secure auto-bootstrap super admin if eligible
-    await bootstrapSuperAdminIfNeeded(user);
 
     await user.save({ validateBeforeSave: false });
     req.user = user;
@@ -288,11 +251,6 @@ exports.getMe = async (req, res) => {
     let user = req.user;
     if (user.isClockedIn) {
       user = await autoClockOutIfExceeded(user);
-    }
-
-    // Secure Super Admin enforcement on session check (skip when impersonating)
-    if (!req.impersonator) {
-      await bootstrapSuperAdminIfNeeded(user);
     }
 
     const publicUser =

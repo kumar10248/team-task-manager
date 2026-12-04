@@ -6,6 +6,7 @@
     "test": "node --test tests/*.test.js",
     "start": "node server.js",
     "dev": "nodemon server.js",
+    "create-super-admin": "node scripts/createSuperAdmin.js",
     "build": "echo \"No build step required\""
   },
   "keywords": [],

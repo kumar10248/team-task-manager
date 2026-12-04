@@ -394,56 +394,92 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     }
   });
 
-  it('blocks former Super Admin login and active JWT instead of demoting them into a normal user when SUPER_ADMIN_EMAIL changes', async () => {
-    const { protect } = require('../src/middleware/auth.middleware');
-    const prevEmail = process.env.SUPER_ADMIN_EMAIL;
-    process.env.SUPER_ADMIN_EMAIL = 'newadmin@example.com';
+  it('upsertSuperAdminUser creates or updates DB user cleanly with 4 fields and login honors DB isSuperAdmin without env check', async () => {
+    const { upsertSuperAdminUser, parseBooleanInput } = require('../scripts/createSuperAdmin');
 
-    try {
-      let demotedCalled = false;
-      const oldAdminDoc = {
-        _id: 'sa-old-1',
-        name: 'Old Admin',
-        email: 'oldadmin@example.com',
+    assert.equal(parseBooleanInput('true', false), true);
+    assert.equal(parseBooleanInput('false', true), false);
+    assert.equal(parseBooleanInput('', true), true);
+    assert.throws(() => parseBooleanInput('maybe', true), /Invalid value for isSuperAdmin/);
+
+    let createdDoc = null;
+    const MockUser = {
+      findOne: () => makeQuery(null),
+      create: async (doc) => {
+        createdDoc = { _id: 'sa-db-1', ...doc };
+        return createdDoc;
+      },
+    };
+
+    const createdRes = await upsertSuperAdminUser(
+      {
+        name: 'DB Super Admin',
+        email: 'DBAdmin@Example.com',
+        password: 'StrongPassword!1',
         isSuperAdmin: true,
-        isDeleted: false,
-        isActive: true,
-        async comparePassword() {
-          return true;
-        },
-        async save() {},
-        toPublicJSON() {
-          return { _id: this._id, email: this.email, isSuperAdmin: this.isSuperAdmin };
-        },
-      };
+      },
+      MockUser
+    );
+    assert.equal(createdRes.action, 'created');
+    assert.equal(createdRes.user.email, 'dbadmin@example.com');
+    assert.equal(createdRes.user.isSuperAdmin, true);
+    assert.equal(createdDoc.name, 'DB Super Admin');
+    assert.equal(createdDoc.password, 'StrongPassword!1');
 
-      stubs.stub(User, 'findOne', () => makeQuery(oldAdminDoc));
-      stubs.stub(User, 'findByIdAndUpdate', async (_id, update) => {
-        if (update && update.isSuperAdmin === false) demotedCalled = true;
-        return oldAdminDoc;
-      });
+    let savedExisting = false;
+    const existingDoc = {
+      _id: 'sa-db-1',
+      name: 'Old Name',
+      email: 'dbadmin@example.com',
+      password: 'hashed_old_password',
+      isSuperAdmin: false,
+      isActive: false,
+      isDeleted: true,
+      async save() {
+        savedExisting = true;
+        return this;
+      },
+    };
+    const UpdateMockUser = {
+      findOne: () => makeQuery(existingDoc),
+    };
 
-      const loginRes = await runHandler(authController.login, {
-        body: { email: 'oldadmin@example.com', password: 'ValidPassword!1' },
-      });
+    const updatedRes = await upsertSuperAdminUser(
+      {
+        name: 'Promoted Admin',
+        email: 'dbadmin@example.com',
+        password: 'NewPassword!1',
+        isSuperAdmin: true,
+      },
+      UpdateMockUser
+    );
+    assert.equal(updatedRes.action, 'updated');
+    assert.equal(savedExisting, true);
+    assert.equal(existingDoc.isSuperAdmin, true);
+    assert.equal(existingDoc.isActive, true);
+    assert.equal(existingDoc.isDeleted, false);
 
-      assert.equal(loginRes.statusCode, 403);
-      assert.equal(loginRes.body.success, false);
-      assert.equal(loginRes.body.token, undefined);
-      assert.equal(demotedCalled, false);
-      assert.equal(oldAdminDoc.isSuperAdmin, true);
-      assert.match(loginRes.body.message, /cannot sign in as a regular user/i);
-
-      const oldToken = jwt.sign({ id: 'sa-old-1' }, JWT_SECRET);
-      stubs.stub(User, 'findById', () => makeQuery(oldAdminDoc));
-      const protectRes = await runHandler(protect, {
-        headers: { authorization: `Bearer ${oldToken}` },
-      });
-      assert.equal(protectRes.statusCode, 403);
-      assert.match(protectRes.body.message, /cannot access workspace sessions as a regular user/i);
-    } finally {
-      if (prevEmail === undefined) delete process.env.SUPER_ADMIN_EMAIL;
-      else process.env.SUPER_ADMIN_EMAIL = prevEmail;
-    }
+    // Login uses DB isSuperAdmin directly regardless of env
+    const loginDoc = {
+      _id: 'sa-db-1',
+      name: 'Promoted Admin',
+      email: 'dbadmin@example.com',
+      isSuperAdmin: true,
+      isDeleted: false,
+      isActive: true,
+      async comparePassword() {
+        return true;
+      },
+      async save() {},
+      toPublicJSON() {
+        return { _id: this._id, email: this.email, isSuperAdmin: true };
+      },
+    };
+    stubs.stub(User, 'findOne', () => makeQuery(loginDoc));
+    const loginRes = await runHandler(authController.login, {
+      body: { email: 'dbadmin@example.com', password: 'NewPassword!1' },
+    });
+    assert.equal(loginRes.statusCode, 200);
+    assert.equal(loginRes.body.user.isSuperAdmin, true);
   });
 });

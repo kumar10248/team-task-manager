@@ -1,25 +1,10 @@
-function getAllowedSuperAdminEmail() {
-  return (
-    process.env.SUPER_ADMIN_EMAIL ||
-    process.env.INITIAL_SUPER_ADMIN_EMAIL ||
-    ''
-  )
-    .trim()
-    .toLowerCase();
-}
-
-function isAllowedSuperAdminEmail(email) {
-  const allowedEmail = getAllowedSuperAdminEmail();
-  if (!allowedEmail || !email) return false;
-  return String(email).trim().toLowerCase() === allowedEmail;
-}
-
+/**
+ * Checks whether the given user has Super Admin privileges stored in MongoDB (`User.isSuperAdmin`).
+ */
 function isAuthorizedSuperAdmin(user) {
-  return Boolean(user && user.isSuperAdmin && isAllowedSuperAdminEmail(user.email));
+  return Boolean(user && user.isSuperAdmin === true);
 }
 
 module.exports = {
-  getAllowedSuperAdminEmail,
-  isAllowedSuperAdminEmail,
   isAuthorizedSuperAdmin,
 };

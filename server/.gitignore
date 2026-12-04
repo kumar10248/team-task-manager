@@ -8,6 +8,9 @@ yarn.lock
 .env.local
 .env.*.local
 
+#Scripts
+scripts/
+
 # IDE
 .vscode/
 .idea/
