@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminAttendanceClient from '@/components/pages/AdminAttendanceClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AdminAttendanceResponse } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Admin attendance' };
 
 export const dynamic = 'force-dynamic';
 

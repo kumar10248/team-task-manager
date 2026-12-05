@@ -37,23 +37,23 @@ function formatJsonBlock(value: unknown): string {
 }
 
 const METHOD_COLORS: Record<string, { color: string; bg: string }> = {
-  GET: { color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
-  POST: { color: '#4ade80', bg: 'rgba(74, 222, 128, 0.14)' },
-  PATCH: { color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)' },
-  PUT: { color: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)' },
-  DELETE: { color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)' },
+  GET: { color: 'var(--color-primary)', bg: 'var(--color-primary-soft)' },
+  POST: { color: 'var(--color-success-text)', bg: 'var(--color-success-bg)' },
+  PATCH: { color: 'var(--color-warning-text)', bg: 'var(--color-warning-bg)' },
+  PUT: { color: 'var(--color-warning-text)', bg: 'var(--color-warning-bg)' },
+  DELETE: { color: 'var(--color-danger-text)', bg: 'var(--color-danger-bg)' },
 };
 
 const CATEGORY_STYLES: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  CREATE: { label: 'Created', color: '#4ade80', bg: 'rgba(74, 222, 128, 0.14)', border: 'rgba(74, 222, 128, 0.3)' },
-  UPDATE: { label: 'Updated', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)', border: 'rgba(251, 191, 36, 0.3)' },
-  DELETE: { label: 'Deleted', color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)', border: 'rgba(248, 113, 113, 0.3)' },
-  READ: { label: 'Read', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)', border: 'rgba(56, 189, 248, 0.28)' },
-  AUTH: { label: 'Auth', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)', border: 'rgba(192, 132, 252, 0.3)' },
+  CREATE: { label: 'Created', color: 'var(--color-success-text)', bg: 'var(--color-success-bg)', border: 'transparent' },
+  UPDATE: { label: 'Updated', color: 'var(--color-warning-text)', bg: 'var(--color-warning-bg)', border: 'transparent' },
+  DELETE: { label: 'Deleted', color: 'var(--color-danger-text)', bg: 'var(--color-danger-bg)', border: 'transparent' },
+  READ: { label: 'Read', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)', border: 'transparent' },
+  AUTH: { label: 'Auth', color: '#334155', bg: 'var(--color-neutral-soft)', border: 'transparent' },
 };
 
 const CATEGORY_TABS = [
-  { id: 'ALL', label: 'All Activity', color: '#e2e8f0', bg: 'rgba(255,255,255,0.08)', border: 'rgba(255,255,255,0.22)' },
+  { id: 'ALL', label: 'All Activity', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)', border: 'rgba(37, 71, 208, 0.3)' },
   { id: 'CREATE', ...CATEGORY_STYLES.CREATE },
   { id: 'UPDATE', ...CATEGORY_STYLES.UPDATE },
   { id: 'DELETE', ...CATEGORY_STYLES.DELETE },
@@ -156,18 +156,18 @@ export default function ApiActivityTab({
     Boolean(activityUserFilter);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {activityStats && (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-            <CardContent className="p-4.5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardContent className="p-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-medium text-muted-foreground">
                   Matching Requests ({rangeLabel})
                 </span>
-                <Activity size={15} color="#94a3b8" />
+                <Activity size={16} className="text-muted-foreground" />
               </div>
-              <div className="text-2xl font-bold tabular-nums text-foreground">
+              <div className="text-2xl font-semibold tabular-nums text-foreground">
                 {matchingRequestsCount.toLocaleString('en-IN')}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
@@ -176,30 +176,30 @@ export default function ApiActivityTab({
             </CardContent>
           </Card>
 
-          <Card className="border-sky-400/20 bg-card/60 backdrop-blur-xl">
-            <CardContent className="p-4.5">
+          <Card>
+            <CardContent className="p-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                <span className="text-xs font-medium text-muted-foreground">
                   Unique Client IPs ({rangeLabel})
                 </span>
-                <Globe size={15} color="#38bdf8" />
+                <Globe size={16} className="text-muted-foreground" />
               </div>
-              <div className="text-2xl font-bold tabular-nums text-sky-400">
+              <div className="text-2xl font-semibold tabular-nums text-foreground">
                 {uniqueIpsCount.toLocaleString('en-IN')}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">Server-verified sources</div>
             </CardContent>
           </Card>
 
-          <Card className="border-red-400/20 bg-card/60 backdrop-blur-xl">
-            <CardContent className="p-4.5">
+          <Card>
+            <CardContent className="p-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-red-300">
+                <span className="text-xs font-medium text-muted-foreground">
                   4xx / 5xx Errors ({rangeLabel})
                 </span>
-                <AlertTriangle size={15} color="#f87171" />
+                <AlertTriangle size={16} className="text-muted-foreground" />
               </div>
-              <div className="text-2xl font-bold tabular-nums text-red-400">
+              <div className="text-2xl font-semibold tabular-nums text-foreground">
                 {errorsCount.toLocaleString('en-IN')}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
@@ -208,15 +208,15 @@ export default function ApiActivityTab({
             </CardContent>
           </Card>
 
-          <Card className="border-emerald-400/20 bg-card/60 backdrop-blur-xl">
-            <CardContent className="p-4.5">
+          <Card>
+            <CardContent className="p-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                <span className="text-xs font-medium text-muted-foreground">
                   TTL Auto-Retention
                 </span>
-                <ShieldCheck size={15} color="#4ade80" />
+                <ShieldCheck size={16} className="text-muted-foreground" />
               </div>
-              <div className="text-2xl font-bold tabular-nums text-emerald-400">
+              <div className="text-2xl font-semibold tabular-nums text-foreground">
                 {activityStats.retentionDays ?? 60} days
               </div>
               <div className="mt-1 text-xs text-muted-foreground">Payload &amp; PII redaction active</div>
@@ -225,10 +225,10 @@ export default function ApiActivityTab({
         </div>
       )}
 
-      <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+      <Card>
         <CardContent className="tf-card-pad">
           {/* Tier 1: Quick Category Segmented Pills & User / Reset Chips */}
-          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             {onCategoryChange ? (
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="CRUD category">
                 {CATEGORY_TABS.map((tab) => {
@@ -241,10 +241,10 @@ export default function ApiActivityTab({
                       variant="outline"
                       onClick={() => onCategoryChange(tab.id)}
                       style={{
-                        background: active ? tab.bg : 'rgba(255, 255, 255, 0.03)',
-                        borderColor: active ? tab.border : 'rgba(255, 255, 255, 0.08)',
-                        color: active ? tab.color : 'var(--text-secondary)',
-                        fontWeight: active ? 600 : 500,
+                        background: active ? tab.bg : 'var(--color-surface)',
+                        borderColor: active ? tab.border : 'var(--color-border)',
+                        color: active ? tab.color : 'var(--color-text-muted)',
+                        fontWeight: 500,
                       }}
                     >
                       {tab.label}
@@ -253,7 +253,7 @@ export default function ApiActivityTab({
                 })}
               </div>
             ) : (
-              <div className="text-[13px] font-semibold text-foreground">Request Audit Log</div>
+              <div className="text-base font-semibold text-foreground">Request Audit Log</div>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
@@ -263,7 +263,7 @@ export default function ApiActivityTab({
                   size="sm"
                   variant="outline"
                   onClick={onClearUserFilter}
-                  className="border-indigo-400/35 bg-indigo-400/15 text-indigo-300 hover:bg-indigo-400/25"
+                  className="border-primary/30 bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary"
                 >
                   User: {activityUserFilter.label} <X className="size-3" />
                 </Button>
@@ -278,7 +278,7 @@ export default function ApiActivityTab({
           </div>
 
           {/* Tier 2: Search & Attribute Selects */}
-          <div className="mb-4.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/5 pb-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
             <div className="relative w-full max-w-[360px] flex-1 basis-[240px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -286,7 +286,7 @@ export default function ApiActivityTab({
                 placeholder="Search IP, path, action, user or email…"
                 value={activitySearch}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="h-9 bg-white/[0.03] pl-9 pr-8 text-[13px]"
+                className="h-9 pl-9 pr-8"
               />
               {activitySearch && (
                 <Button
@@ -308,7 +308,7 @@ export default function ApiActivityTab({
                 onChange={(e) => onRangeChange(e.target.value as '24h' | '7d' | 'all')}
                 aria-label="Time window"
                 size="sm"
-                className="w-auto text-xs"
+                className="w-auto"
               >
                 <NativeSelectOption value="all">All Retention ({activityStats?.retentionDays ?? 60}d)</NativeSelectOption>
                 <NativeSelectOption value="24h">Last 24 Hours</NativeSelectOption>
@@ -320,7 +320,7 @@ export default function ApiActivityTab({
                 onChange={(e) => onMethodChange(e.target.value)}
                 aria-label="HTTP method"
                 size="sm"
-                className="w-auto text-xs"
+                className="w-auto"
               >
                 <NativeSelectOption value="ALL">All Methods</NativeSelectOption>
                 <NativeSelectOption value="GET">GET</NativeSelectOption>
@@ -335,7 +335,7 @@ export default function ApiActivityTab({
                 onChange={(e) => onStatusChange(e.target.value)}
                 aria-label="HTTP status"
                 size="sm"
-                className="w-auto text-xs"
+                className="w-auto"
               >
                 <NativeSelectOption value="all">All Statuses</NativeSelectOption>
                 <NativeSelectOption value="2xx">2xx Success</NativeSelectOption>
@@ -371,20 +371,20 @@ export default function ApiActivityTab({
               </Empty>
             ) : (
               <>
-                <Table className="min-w-[860px] text-[13px]">
+                <Table className="min-w-[860px]">
                   <TableHeader>
-                    <TableRow className="border-white/10 hover:bg-transparent">
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Time</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Activity</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Endpoint &amp; Outcome</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Actor</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Client IP</TableHead>
-                      <TableHead className="px-3 text-right text-xs font-semibold text-muted-foreground">Result</TableHead>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Time</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Activity</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Endpoint &amp; Outcome</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Actor</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Client IP</TableHead>
+                      <TableHead className="px-4 text-right text-xs font-medium text-muted-foreground">Result</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {activityLogs.map((log) => {
-                      const mc = METHOD_COLORS[log.method] || { color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' };
+                      const mc = METHOD_COLORS[log.method] || { color: '#334155', bg: 'var(--color-neutral-soft)' };
                       const catKey = (log.category || resolveFallbackCategory(log.method)).toUpperCase();
                       const cs = CATEGORY_STYLES[catKey] || CATEGORY_STYLES.READ;
                       const isErr = log.statusCode >= 400;
@@ -419,23 +419,22 @@ export default function ApiActivityTab({
                               }
                             }}
                             title={isExpanded ? 'Click to collapse payload & response' : 'Click to inspect metadata, payload & response JSON'}
-                            className={`cursor-pointer border-white/5 ${
-                              isExpanded ? 'bg-sky-400/10 hover:bg-sky-400/10' : 'hover:bg-white/[0.03]'
+                            className={`cursor-pointer ${
+                              isExpanded ? 'bg-primary/8 hover:bg-primary/8' : 'hover:bg-page'
                             }`}
                           >
-                            <TableCell className="whitespace-nowrap px-3">
-                              <div className="text-[12.5px] font-medium text-foreground">
+                            <TableCell className="whitespace-nowrap px-4 py-3">
+                              <div className="text-sm font-medium text-foreground">
                                 {createdDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                               </div>
-                              <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                              <div className="mt-0.5 font-mono text-xs text-muted-foreground">
                                 {createdDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                               </div>
                             </TableCell>
 
-                            <TableCell className="whitespace-nowrap px-3">
+                            <TableCell className="whitespace-nowrap px-4 py-3">
                               <Badge
-                                variant="outline"
-                                className="rounded-md px-2 py-0 text-[10.5px] font-bold"
+                                className="rounded-full"
                                 style={{ color: cs.color, background: cs.bg, borderColor: cs.border }}
                               >
                                 {cs.label}
@@ -445,11 +444,10 @@ export default function ApiActivityTab({
                               )}
                             </TableCell>
 
-                            <TableCell className="max-w-[360px] whitespace-normal px-3" title={log.path}>
+                            <TableCell className="max-w-[360px] whitespace-normal px-4 py-3" title={log.path}>
                               <div className="flex min-w-0 items-center gap-1.5">
                                 <Badge
-                                  variant="secondary"
-                                  className="shrink-0 rounded-md px-1.5 py-0 font-mono text-[10.5px] font-bold"
+                                  className="shrink-0 rounded-full font-mono"
                                   style={{ color: mc.color, background: mc.bg }}
                                 >
                                   {log.method}
@@ -457,25 +455,25 @@ export default function ApiActivityTab({
                                 <span className="truncate font-mono text-xs text-foreground">{log.path}</span>
                               </div>
                               {log.outcomeMessage && (
-                                <div className={`mt-1 truncate text-[11.5px] ${isErr ? 'text-red-300' : 'text-muted-foreground'}`}>
+                                <div className={`mt-1 truncate text-xs ${isErr ? 'text-danger' : 'text-muted-foreground'}`}>
                                   {log.outcomeMessage}
                                 </div>
                               )}
                             </TableCell>
 
-                            <TableCell className="px-3 text-[12.5px]">
+                            <TableCell className="px-4 py-3 text-sm">
                               {displayUserName || displayUserEmail ? (
                                 <div>
                                   <div className="font-medium text-foreground">
                                     {displayUserName || displayUserEmail}
                                     {log.impersonatedBy && (
-                                      <Badge variant="outline" className="ml-1.5 border-amber-400/30 bg-amber-400/20 px-1.5 text-[10px] text-amber-400">
+                                      <Badge variant="warning" className="ml-1.5">
                                         via {log.impersonatedBy.name}
                                       </Badge>
                                     )}
                                   </div>
                                   {displayUserName && displayUserEmail && (
-                                    <div className="mt-0.5 text-[11px] text-muted-foreground">{displayUserEmail}</div>
+                                    <div className="mt-0.5 text-xs text-muted-foreground">{displayUserEmail}</div>
                                   )}
                                 </div>
                               ) : (
@@ -483,12 +481,12 @@ export default function ApiActivityTab({
                               )}
                             </TableCell>
 
-                            <TableCell className="px-3">
+                            <TableCell className="px-4 py-3">
                               <div className="flex flex-col items-start gap-1">
                                 {authIp ? (
                                   <Badge
-                                    variant="outline"
-                                    className="gap-1 rounded-md border-sky-400/25 bg-sky-400/10 font-mono text-[11.5px] text-sky-400"
+                                    variant="neutral"
+                                    className="gap-1 font-mono"
                                     title="Authoritative server-observed IP"
                                   >
                                     <Globe className="size-3" /> {authIp}
@@ -498,8 +496,8 @@ export default function ApiActivityTab({
                                 )}
                                 {differs && (
                                   <Badge
-                                    variant="outline"
-                                    className="rounded-md border-amber-400/25 bg-amber-400/10 font-mono text-[10px] text-amber-400"
+                                    variant="warning"
+                                    className="font-mono"
                                     title="Client-reported IP header differs from server-observed IP"
                                   >
                                     Client: {repIp}
@@ -508,28 +506,31 @@ export default function ApiActivityTab({
                               </div>
                             </TableCell>
 
-                            <TableCell className="whitespace-nowrap px-3 text-right">
+                            <TableCell className="whitespace-nowrap px-4 py-3 text-right">
                               <div className="inline-flex items-center gap-2">
                                 <Badge
-                                  variant="secondary"
-                                  className={`rounded-md px-2 font-mono text-[11px] font-bold ${
-                                    isErr ? 'bg-red-400/15 text-red-400' : 'bg-emerald-400/15 text-emerald-400'
-                                  }`}
+                                  variant={
+                                    log.statusCode >= 500 ? 'danger'
+                                      : log.statusCode >= 400 ? 'warning'
+                                      : log.statusCode >= 300 ? 'default'
+                                      : 'success'
+                                  }
+                                  className="font-mono"
                                 >
                                   {log.statusCode}
                                 </Badge>
-                                <span className="min-w-[38px] text-right font-mono text-[11.5px] text-muted-foreground">
+                                <span className="min-w-[40px] text-right font-mono text-xs text-muted-foreground">
                                   {log.durationMs}ms
                                 </span>
-                                {isExpanded ? <ChevronUp size={14} color="#38bdf8" /> : <ChevronDown size={14} className="text-muted-foreground" />}
+                                {isExpanded ? <ChevronUp size={14} className="text-primary" /> : <ChevronDown size={14} className="text-muted-foreground" />}
                               </div>
                             </TableCell>
                           </TableRow>
 
                           {isExpanded && (
-                            <TableRow className="border-b border-sky-400/20 bg-[#0a0e18]/75 hover:bg-[#0a0e18]/75">
+                            <TableRow className="bg-page hover:bg-page">
                               <TableCell colSpan={6} className="whitespace-normal p-4">
-                                <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/5 bg-white/[0.03] px-3.5 py-2.5 text-xs">
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2 text-xs">
                                   <div className="flex flex-wrap items-center gap-4">
                                     <div>
                                       <span className="text-muted-foreground">Timestamp: </span>
@@ -537,7 +538,7 @@ export default function ApiActivityTab({
                                     </div>
                                     <div className="inline-flex items-center gap-1.5">
                                       <span className="text-muted-foreground">Endpoint: </span>
-                                      <code className="font-mono text-sky-300">{log.path}</code>
+                                      <code className="font-mono text-foreground">{log.path}</code>
                                       <Button
                                         type="button"
                                         variant="ghost"
@@ -547,7 +548,7 @@ export default function ApiActivityTab({
                                           void handleCopyText(pathCopyKey, log.path);
                                         }}
                                         title="Copy path"
-                                        className={copiedKey === pathCopyKey ? 'text-emerald-400' : 'text-muted-foreground'}
+                                        className={copiedKey === pathCopyKey ? 'text-success' : 'text-muted-foreground'}
                                       >
                                         {copiedKey === pathCopyKey ? <Check className="size-3" /> : <Copy className="size-3" />}
                                       </Button>
@@ -572,17 +573,16 @@ export default function ApiActivityTab({
                                           label: displayUserName || displayUserEmail || log.user!._id,
                                         });
                                       }}
-                                      className="border-indigo-400/30 bg-indigo-400/15 text-indigo-300 hover:bg-indigo-400/25"
                                     >
                                       <UserCheck className="size-3" /> Filter by User
                                     </Button>
                                   )}
                                 </div>
 
-                                <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
-                                  <div className="flex flex-col overflow-hidden rounded-xl border border-sky-400/20 bg-[#060a12]/90">
-                                    <div className="flex items-center justify-between border-b border-white/5 bg-sky-400/5 px-3 py-2">
-                                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                                  <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface">
+                                    <div className="flex items-center justify-between border-b border-border bg-page px-3 py-2">
+                                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
                                         <Braces size={13} /> Request Payload (JSON)
                                       </span>
                                       <Button
@@ -593,7 +593,7 @@ export default function ApiActivityTab({
                                           e.stopPropagation();
                                           void handleCopyJson(requestCopyKey, log.requestPayload ?? null);
                                         }}
-                                        className={copiedKey === requestCopyKey ? 'text-emerald-400' : 'text-muted-foreground'}
+                                        className={copiedKey === requestCopyKey ? 'text-success' : 'text-muted-foreground'}
                                       >
                                         {copiedKey === requestCopyKey ? <Check className="size-3" /> : <Copy className="size-3" />}
                                         {copiedKey === requestCopyKey ? 'Copied' : 'Copy'}
@@ -601,7 +601,7 @@ export default function ApiActivityTab({
                                     </div>
                                     <pre
                                       className={`m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed ${
-                                        log.requestPayload ? 'text-slate-200' : 'text-muted-foreground'
+                                        log.requestPayload ? 'text-foreground' : 'text-muted-foreground'
                                       }`}
                                     >
                                       <code>
@@ -613,16 +613,16 @@ export default function ApiActivityTab({
                                   </div>
 
                                   <div
-                                    className={`flex flex-col overflow-hidden rounded-xl border bg-[#060a12]/90 ${
-                                      isErr ? 'border-red-400/25' : 'border-emerald-400/20'
+                                    className={`flex flex-col overflow-hidden rounded-xl border bg-surface ${
+                                      isErr ? 'border-danger/30' : 'border-border'
                                     }`}
                                   >
                                     <div
-                                      className={`flex items-center justify-between border-b border-white/5 px-3 py-2 ${
-                                        isErr ? 'bg-red-400/5' : 'bg-emerald-400/5'
+                                      className={`flex items-center justify-between border-b border-border px-3 py-2 ${
+                                        isErr ? 'bg-danger-soft' : 'bg-page'
                                       }`}
                                     >
-                                      <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${isErr ? 'text-red-300' : 'text-emerald-300'}`}>
+                                      <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${isErr ? 'text-danger-strong' : 'text-foreground'}`}>
                                         <Braces size={13} /> Response (JSON)
                                       </span>
                                       <Button
@@ -633,7 +633,7 @@ export default function ApiActivityTab({
                                           e.stopPropagation();
                                           void handleCopyJson(responseCopyKey, resolvedResponseValue);
                                         }}
-                                        className={copiedKey === responseCopyKey ? 'text-emerald-400' : 'text-muted-foreground'}
+                                        className={copiedKey === responseCopyKey ? 'text-success' : 'text-muted-foreground'}
                                       >
                                         {copiedKey === responseCopyKey ? <Check className="size-3" /> : <Copy className="size-3" />}
                                         {copiedKey === responseCopyKey ? 'Copied' : 'Copy'}
@@ -641,7 +641,7 @@ export default function ApiActivityTab({
                                     </div>
                                     <pre
                                       className={`m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed ${
-                                        hasResponsePayload ? 'text-slate-200' : 'text-muted-foreground'
+                                        hasResponsePayload ? 'text-foreground' : 'text-muted-foreground'
                                       }`}
                                     >
                                       <code>
@@ -661,7 +661,7 @@ export default function ApiActivityTab({
                   </TableBody>
                 </Table>
 
-                <div className="mt-4.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3.5">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                   <span className="text-xs text-muted-foreground">
                     Page {activityPage} of {activityTotalPages} • {activityTotalCount.toLocaleString('en-IN')} matching requests
                   </span>

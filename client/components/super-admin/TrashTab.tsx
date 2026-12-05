@@ -39,11 +39,11 @@ export default function TrashTab({
   onPermanentDeleteItem,
 }: TrashTabProps) {
   return (
-    <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+    <Card>
       <CardContent className="tf-card-pad">
-        <div className="mb-4.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-lg text-foreground">
+            <h3 className="text-base font-semibold text-foreground">
               Soft-Deleted Trash &amp; Recovery Bin
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -58,12 +58,12 @@ export default function TrashTab({
               placeholder="Search deleted items…"
               value={trashSearch}
               onChange={(e) => onTrashSearchChange(e.target.value)}
-              className="h-9 bg-white/[0.03] pl-9 text-[13px]"
+              className="h-9 pl-9"
             />
           </div>
         </div>
 
-        <div className="mb-5 flex flex-wrap gap-2">
+        <div className="mb-4 flex flex-wrap gap-2">
           {buildTrashTypeHref || !onTrashTypeFilterChange ? (
             <Button
               render={<Link href={buildTrashTypeHref ? buildTrashTypeHref('all') : '/admin/trash'} />}
@@ -71,8 +71,8 @@ export default function TrashTab({
               variant="outline"
               className={
                 trashTypeFilter === 'all'
-                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-400'
-                  : 'border-white/10 bg-white/[0.03] text-muted-foreground'
+                  ? 'border-primary/30 bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary'
+                  : 'text-muted-foreground'
               }
             >
               All ({trashSummary?.total ?? trashItems.length})
@@ -85,8 +85,8 @@ export default function TrashTab({
               onClick={() => onTrashTypeFilterChange('all')}
               className={
                 trashTypeFilter === 'all'
-                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-400'
-                  : 'border-white/10 bg-white/[0.03] text-muted-foreground'
+                  ? 'border-primary/30 bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary'
+                  : 'text-muted-foreground'
               }
             >
               All ({trashSummary?.total ?? trashItems.length})
@@ -97,8 +97,8 @@ export default function TrashTab({
             const count = trashSummary?.byType?.[t] || 0;
             if (count === 0 && trashTypeFilter !== t) return null;
             const active = trashTypeFilter === t;
-            const activeClass = 'border-amber-400/40 bg-amber-400/15 text-amber-400';
-            const idleClass = 'border-white/10 bg-white/[0.03] text-muted-foreground';
+            const activeClass = 'border-primary/30 bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary';
+            const idleClass = 'text-muted-foreground';
 
             if (buildTrashTypeHref || !onTrashTypeFilterChange) {
               return (
@@ -130,7 +130,7 @@ export default function TrashTab({
 
         <SmoothFilterContainer filterKey={`${trashTypeFilter}|${trashSearch}`}>
           {filteredTrash.length === 0 ? (
-            <Empty className="py-11">
+            <Empty className="py-12">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <ArchiveRestore className="size-6 text-muted-foreground" />
@@ -140,61 +140,61 @@ export default function TrashTab({
               </EmptyHeader>
             </Empty>
           ) : (
-            <Table className="min-w-[860px] text-[13px]">
+            <Table className="min-w-[860px]">
               <TableHeader>
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Type</TableHead>
-                  <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Deleted Item</TableHead>
-                  <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Workspace / Context</TableHead>
-                  <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Deleted By</TableHead>
-                  <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Deleted At</TableHead>
-                  <TableHead className="px-3.5 text-right text-xs font-semibold text-muted-foreground">Recovery Actions</TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="px-4 text-xs font-medium text-muted-foreground">Type</TableHead>
+                  <TableHead className="px-4 text-xs font-medium text-muted-foreground">Deleted Item</TableHead>
+                  <TableHead className="px-4 text-xs font-medium text-muted-foreground">Workspace / Context</TableHead>
+                  <TableHead className="px-4 text-xs font-medium text-muted-foreground">Deleted By</TableHead>
+                  <TableHead className="px-4 text-xs font-medium text-muted-foreground">Deleted At</TableHead>
+                  <TableHead className="px-4 text-right text-xs font-medium text-muted-foreground">Recovery Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredTrash.map((item) => {
-                  const badge = TRASH_TYPE_LABELS[item.type] || { label: item.type, color: '#94a3b8', bg: 'rgba(148,163,184,0.15)' };
+                  const badge = TRASH_TYPE_LABELS[item.type] || { label: item.type, color: '#334155', bg: 'var(--color-neutral-soft)' };
                   return (
-                    <TableRow key={`${item.type}-${item._id}`} className="border-white/5">
-                      <TableCell className="px-3.5 py-3">
+                    <TableRow key={`${item.type}-${item._id}`}>
+                      <TableCell className="px-4 py-3">
                         <Badge variant="secondary" style={{ background: badge.bg, color: badge.color }}>
                           {badge.label}
                         </Badge>
                       </TableCell>
-                      <TableCell className="max-w-[320px] px-3.5 py-3">
-                        <div className="truncate font-semibold text-foreground">{item.title}</div>
-                        <div className="truncate text-[11px] text-muted-foreground">{item.subtitle}</div>
+                      <TableCell className="max-w-[320px] px-4 py-3">
+                        <div className="truncate font-medium text-foreground">{item.title}</div>
+                        <div className="truncate text-xs text-muted-foreground">{item.subtitle}</div>
                       </TableCell>
-                      <TableCell className="px-3.5 py-3 text-xs text-muted-foreground">{item.projectName}</TableCell>
-                      <TableCell className="px-3.5 py-3 text-xs">
+                      <TableCell className="px-4 py-3 text-xs text-muted-foreground">{item.projectName}</TableCell>
+                      <TableCell className="px-4 py-3 text-xs">
                         {item.deletedBy ? (
                           <div>
                             <div className="font-medium text-foreground">{item.deletedBy.name}</div>
-                            <div className="text-[11px] text-muted-foreground">{item.deletedBy.email}</div>
+                            <div className="text-xs text-muted-foreground">{item.deletedBy.email}</div>
                           </div>
                         ) : (
                           <span className="text-muted-foreground">System / Unknown</span>
                         )}
                       </TableCell>
-                      <TableCell className="px-3.5 py-3 text-xs text-muted-foreground">
+                      <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                         {new Date(item.deletedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </TableCell>
-                      <TableCell className="px-3.5 py-3 text-right">
+                      <TableCell className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-2">
                           <Button
                             type="button"
-                            size="xs"
+                            size="sm"
                             variant="outline"
                             onClick={() => onRestoreItem(item)}
                             disabled={actionLoading === item._id}
-                            className="border-emerald-400/35 bg-emerald-400/15 text-emerald-400 hover:bg-emerald-400/25"
                           >
                             <RotateCcw className="size-3" /> Restore
                           </Button>
                           <Button
                             type="button"
-                            size="xs"
-                            variant="destructive"
+                            size="sm"
+                            variant="outline"
+                            className="text-danger hover:bg-danger-soft hover:text-danger-strong"
                             onClick={() => onPermanentDeleteItem(item)}
                             disabled={actionLoading === item._id}
                           >

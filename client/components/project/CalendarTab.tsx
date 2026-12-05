@@ -161,7 +161,7 @@ export default function CalendarTab({
 
   return (
     <Card
-      className="tf-card-pad block gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
+      className="tf-card-pad block gap-0 py-0"
       style={{
         overflow: 'hidden',
         ...(isLocked ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : {}),
@@ -170,28 +170,28 @@ export default function CalendarTab({
       {/* Calendar Controls */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(20px, 3.5vw, 26px)', fontWeight: 400, color: 'var(--text-primary)', margin: 0 }}>
+          <h3 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', margin: 0 }}>
             {MONTH_NAMES[calMonth]} {calYear}
           </h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, padding: 4 }}>
             {buildMonthHref ? (
               <>
                 <Link
                   href={buildMonthHref(prevMonthKey)}
-                  style={{ textDecoration: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  style={{ textDecoration: 'none', color: 'var(--color-text)', padding: '8px', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                   title="Previous Month"
                 >
                   <ArrowLeft size={14} />
                 </Link>
                 <Link
                   href={buildMonthHref(null)}
-                  style={{ textDecoration: 'none', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}
+                  style={{ textDecoration: 'none', background: 'var(--color-bg)', color: 'var(--color-text)', fontSize: 12, fontWeight: 500, padding: '4px 12px', borderRadius: 8, cursor: 'pointer' }}
                 >
                   Today
                 </Link>
                 <Link
                   href={buildMonthHref(nextMonthKey)}
-                  style={{ textDecoration: 'none', color: 'var(--text-primary)', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  style={{ textDecoration: 'none', color: 'var(--color-text)', padding: '8px', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                   title="Next Month"
                 >
                   <ArrowRight size={14} />
@@ -234,13 +234,13 @@ export default function CalendarTab({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-primary)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 12, color: 'var(--color-text-muted)' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#94A3B8' }} />
               Tasks Due
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <Video size={12} color="#38bdf8" />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <Video size={12} color="var(--color-primary)" />
               Video Syncs
             </span>
           </div>
@@ -248,7 +248,6 @@ export default function CalendarTab({
           {myRole === 'admin' && !isLocked && (
             <Button
               onClick={() => onCreateTask()}
-              className="px-4 text-xs"
             >
               <Plus size={14} /> Add Task
             </Button>
@@ -268,11 +267,8 @@ export default function CalendarTab({
                   textAlign: 'center',
                   padding: '8px 0',
                   fontSize: 12,
-                  fontFamily: 'Outfit, sans-serif',
-                  fontWeight: 600,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
-                  color: 'var(--text-secondary)',
+                  fontWeight: 500,
+                  color: 'var(--color-text-muted)',
                 }}
               >
                 {day}
@@ -291,27 +287,27 @@ export default function CalendarTab({
                   style={{
                     minHeight: 120,
                     background: cell.isCurrentMonth
-                      ? (cell.isToday ? 'rgba(129, 140, 248, 0.04)' : 'rgba(255, 255, 255, 0.015)')
-                      : 'rgba(255, 255, 255, 0.005)',
+                      ? (cell.isToday ? 'var(--color-primary-soft)' : 'var(--color-surface)')
+                      : 'var(--color-bg)',
                     border: cell.isToday
-                      ? '1px solid var(--accent-primary)'
-                      : '1px solid rgba(255, 255, 255, 0.04)',
-                    borderRadius: 12,
+                      ? '1px solid var(--color-primary)'
+                      : '1px solid var(--color-border)',
+                    borderRadius: 8,
                     padding: 8,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 6,
-                    opacity: cell.isCurrentMonth ? 1 : 0.45,
-                    transition: 'all 0.2s',
+                    gap: 4,
+                    opacity: cell.isCurrentMonth ? 1 : 0.6,
+                    transition: 'border-color 0.15s',
                     position: 'relative',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = cell.isToday ? 'var(--accent-primary)' : 'rgba(255,255,255,0.12)';
+                    e.currentTarget.style.borderColor = cell.isToday ? 'var(--color-primary)' : '#CBD5E1';
                     const addBtn = e.currentTarget.querySelector('.cal-quick-add') as HTMLElement | null;
                     if (addBtn) addBtn.style.opacity = '1';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = cell.isToday ? 'var(--accent-primary)' : 'rgba(255,255,255,0.04)';
+                    e.currentTarget.style.borderColor = cell.isToday ? 'var(--color-primary)' : 'var(--color-border)';
                     const addBtn = e.currentTarget.querySelector('.cal-quick-add') as HTMLElement | null;
                     if (addBtn) addBtn.style.opacity = '0';
                   }}
@@ -320,13 +316,12 @@ export default function CalendarTab({
                     <span
                       style={{
                         fontSize: 12,
-                        fontFamily: 'Outfit, sans-serif',
-                        fontWeight: cell.isToday ? 700 : 500,
-                        color: cell.isToday ? 'var(--accent-primary)' : (cell.isCurrentMonth ? 'var(--text-primary)' : 'var(--text-muted)'),
-                        width: 22,
-                        height: 22,
+                        fontWeight: cell.isToday ? 600 : 500,
+                        color: cell.isToday ? 'var(--color-primary)' : (cell.isCurrentMonth ? 'var(--color-text)' : 'var(--color-text-muted)'),
+                        width: 24,
+                        height: 24,
                         borderRadius: '50%',
-                        background: cell.isToday ? 'rgba(129, 140, 248, 0.2)' : 'transparent',
+                        background: 'transparent',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -340,7 +335,7 @@ export default function CalendarTab({
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        className="cal-quick-add size-[18px] rounded bg-white/[0.06] text-muted-foreground"
+                        className="cal-quick-add size-5 rounded bg-[var(--color-neutral-soft)] text-muted-foreground hover:text-brand"
                         onClick={() => onCreateTask(cell.dateKey)}
                         title={`Add task due on ${cell.dateKey}`}
                         style={{
@@ -348,7 +343,7 @@ export default function CalendarTab({
                           transition: 'opacity 0.15s',
                         }}
                       >
-                        <Plus size={11} />
+                        <Plus size={12} />
                       </Button>
                     )}
                   </div>
@@ -365,14 +360,13 @@ export default function CalendarTab({
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 5,
-                        padding: '3px 6px',
-                        borderRadius: 6,
-                        background: 'rgba(56, 189, 248, 0.12)',
-                        border: '1px solid rgba(56, 189, 248, 0.25)',
-                        fontSize: 11,
-                        fontFamily: 'Outfit, sans-serif',
-                        color: '#38bdf8',
+                        gap: 4,
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        background: 'var(--color-primary-soft)',
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: 'var(--color-primary)',
                         cursor: 'pointer',
                         overflow: 'hidden',
                         whiteSpace: 'nowrap',
@@ -380,9 +374,9 @@ export default function CalendarTab({
                       }}
                       title={`Meeting: ${m.title} (${new Date(m.startTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}) - Click to Join`}
                     >
-                      <Video size={11} style={{ flexShrink: 0 }} />
+                      <Video size={12} style={{ flexShrink: 0 }} />
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{m.title}</span>
-                      <span style={{ fontSize: 9, opacity: 0.8, flexShrink: 0 }}>
+                      <span style={{ fontSize: 12, flexShrink: 0 }}>
                         {new Date(m.startTime).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
                       </span>
                     </div>
@@ -398,27 +392,24 @@ export default function CalendarTab({
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 5,
-                          padding: '3px 6px',
-                          borderRadius: 6,
-                          background: isDone ? 'rgba(74, 222, 128, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                          border: isDone ? '1px solid rgba(74, 222, 128, 0.2)' : '1px solid rgba(255, 255, 255, 0.06)',
-                          fontSize: 11,
-                          fontFamily: 'Outfit, sans-serif',
-                          color: isDone ? '#4ade80' : 'var(--text-primary)',
+                          gap: 4,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          background: isDone ? 'var(--color-success-bg)' : 'var(--color-neutral-soft)',
+                          border: '1px solid transparent',
+                          fontSize: 12,
+                          color: isDone ? 'var(--color-success-text)' : 'var(--color-text)',
                           cursor: 'pointer',
                           overflow: 'hidden',
                           whiteSpace: 'nowrap',
                           textOverflow: 'ellipsis',
-                          transition: 'all 0.15s',
+                          transition: 'border-color 0.15s',
                         }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.borderColor = pColor;
-                          e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
                         }}
                         onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = isDone ? 'rgba(74, 222, 128, 0.2)' : 'rgba(255, 255, 255, 0.06)';
-                          e.currentTarget.style.background = isDone ? 'rgba(74, 222, 128, 0.08)' : 'rgba(255, 255, 255, 0.03)';
+                          e.currentTarget.style.borderColor = 'transparent';
                         }}
                         title={`${t.title} [${t.status}] - Click to view details & log time`}
                       >
@@ -437,13 +428,13 @@ export default function CalendarTab({
                             textOverflow: 'ellipsis',
                             flex: 1,
                             textDecoration: isDone ? 'line-through' : 'none',
-                            opacity: isDone ? 0.75 : 1,
+                            opacity: 1,
                           }}
                         >
                           {t.title}
                         </span>
                         {((t.loggedMinutes && t.loggedMinutes > 0) || (t.estimatedHours && t.estimatedHours > 0)) && (
-                          <Clock size={10} color="#38bdf8" style={{ flexShrink: 0 }} />
+                          <Clock size={12} color="var(--color-text-muted)" style={{ flexShrink: 0 }} />
                         )}
                       </div>
                     );

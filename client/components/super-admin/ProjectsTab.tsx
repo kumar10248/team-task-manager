@@ -20,38 +20,38 @@ export default function ProjectsTab({
   onDeleteProject,
 }: ProjectsTabProps) {
   return (
-    <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+    <Card>
       <CardContent className="tf-card-pad">
-        <h3 className="mb-4 font-display text-lg text-foreground">
+        <h3 className="mb-4 text-base font-semibold text-foreground">
           All Workspaces Across Platform
         </h3>
 
-        <Table className="min-w-[920px] text-[13px]">
+        <Table className="min-w-[920px]">
           <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Project Name</TableHead>
-              <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Owner / Creator</TableHead>
-              <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Team Members</TableHead>
-              <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Tasks Completed</TableHead>
-              <TableHead className="px-3.5 text-xs font-semibold text-muted-foreground">Created Date</TableHead>
-              <TableHead className="px-3.5 text-right text-xs font-semibold text-muted-foreground">Actions</TableHead>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 text-xs font-medium text-muted-foreground">Project Name</TableHead>
+              <TableHead className="px-4 text-xs font-medium text-muted-foreground">Owner / Creator</TableHead>
+              <TableHead className="px-4 text-xs font-medium text-muted-foreground">Team Members</TableHead>
+              <TableHead className="px-4 text-xs font-medium text-muted-foreground">Tasks Completed</TableHead>
+              <TableHead className="px-4 text-xs font-medium text-muted-foreground">Created Date</TableHead>
+              <TableHead className="px-4 text-right text-xs font-medium text-muted-foreground">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {projects.map((p) => {
               const pct = p.taskStats.total > 0 ? Math.round((p.taskStats.done / p.taskStats.total) * 100) : 0;
               return (
-                <TableRow key={p._id} className="border-white/5">
-                  <TableCell className="px-3.5 py-3.5">
+                <TableRow key={p._id}>
+                  <TableCell className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="size-3 shrink-0 rounded-[3px]"
-                        style={{ background: p.color || 'var(--accent-primary)' }}
+                        className="size-3 shrink-0 rounded-sm"
+                        style={{ background: p.color || 'var(--color-primary)' }}
                       />
                       <div>
-                        <div className="font-semibold text-foreground">{p.name}</div>
+                        <div className="font-medium text-foreground">{p.name}</div>
                         {p.description && (
-                          <div className="max-w-[260px] truncate text-[11px] text-muted-foreground">
+                          <div className="max-w-[260px] truncate text-xs text-muted-foreground">
                             {p.description}
                           </div>
                         )}
@@ -59,56 +59,55 @@ export default function ProjectsTab({
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-3.5 py-3.5 text-foreground">
+                  <TableCell className="px-4 py-3 text-foreground">
                     <div className="flex items-center gap-2.5">
                       <Avatar size="sm" className="size-7">
                         {p.createdBy?.avatar && <AvatarImage src={p.createdBy.avatar} alt={p.createdBy.name} />}
                         <AvatarFallback
-                          className="text-[11px] font-semibold text-white"
-                          style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                          className="bg-primary text-xs font-medium text-white"
                         >
                           {(p.createdBy?.name?.[0] || 'U').toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div>
                         <div className="font-medium">{p.createdBy?.name || 'Unknown'}</div>
-                        <div className="text-[11px] text-muted-foreground">{p.createdBy?.email}</div>
+                        <div className="text-xs text-muted-foreground">{p.createdBy?.email}</div>
                       </div>
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-3.5 py-3.5 text-muted-foreground">
+                  <TableCell className="px-4 py-3 text-muted-foreground">
                     <div className="flex items-center gap-1.5">
-                      <Users size={14} color="var(--accent-primary)" />
+                      <Users size={14} className="text-muted-foreground" />
                       <span>{p.memberCount} members</span>
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-3.5 py-3.5">
+                  <TableCell className="px-4 py-3">
                     <div className="mb-1 text-xs text-foreground">
                       {p.taskStats.done} / {p.taskStats.total} done ({pct}%)
                     </div>
-                    <Progress value={pct} className="w-24 [&_[data-slot=progress-indicator]]:bg-emerald-400" />
+                    <Progress value={pct} className="w-24 [&_[data-slot=progress-indicator]]:bg-teal" />
                   </TableCell>
 
-                  <TableCell className="px-3.5 py-3.5 text-xs text-muted-foreground">
+                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                     {new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </TableCell>
 
-                  <TableCell className="px-3.5 py-3.5 text-right">
+                  <TableCell className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-2">
                       <Button
                         render={<Link href={`/projects/${p._id}`} />}
-                        size="xs"
+                        size="sm"
                         variant="outline"
-                        className="border-indigo-400/30 bg-indigo-400/15 text-indigo-300 hover:bg-indigo-400/25"
                       >
                         <ExternalLink className="size-3" /> Open
                       </Button>
                       <Button
                         type="button"
-                        size="xs"
-                        variant="destructive"
+                        size="sm"
+                        variant="outline"
+                        className="text-danger hover:bg-danger-soft hover:text-danger-strong"
                         onClick={() => onDeleteProject(p)}
                         disabled={actionLoading === p._id}
                       >

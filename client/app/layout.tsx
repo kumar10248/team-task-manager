@@ -7,29 +7,51 @@ import { TimerProvider } from '../lib/timer-context';
 import { RealtimeProvider } from '../lib/realtime-context';
 import TopLoader from '../components/TopLoader';
 import { getServerSession } from '../lib/serverApi';
-import { Geist } from "next/font/google";
+import type { Viewport } from 'next';
+import { Inter } from "next/font/google";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'TaskForge — Team Task Manager',
-  description: 'Collaborative task management for modern teams',
+  metadataBase: new URL('https://karyoflow.com'),
+  title: {
+    template: '%s · Karyoflow',
+    default: 'Karyoflow — Co-operative CRM & Project Management',
+  },
+  description: 'Karyoflow is the co-operative CRM and project management workspace for teams: projects, tasks, meetings, attendance and billing in one place.',
+  applicationName: 'Karyoflow',
+  openGraph: {
+    type: 'website',
+    siteName: 'Karyoflow',
+    url: 'https://karyoflow.com',
+    title: 'Karyoflow — Co-operative CRM & Project Management',
+    description: 'Projects, tasks, meetings, attendance and billing for co-operative teams.',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Karyoflow',
+    description: 'Projects, tasks, meetings, attendance and billing for co-operative teams.',
+  },
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico' },
+      { url: '/favicon.ico', sizes: 'any' },
     ],
-    shortcut: '/icon.svg',
-    apple: '/icon.svg',
+    shortcut: '/favicon.ico',
+    apple: '/apple-touch-icon.png',
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#0F1E3D',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const initialSession = await getServerSession();
 
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    <html lang="en" className={cn("font-sans", inter.variable)}>
       <body>
         <Suspense fallback={null}>
           <TopLoader />

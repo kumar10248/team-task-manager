@@ -1,12 +1,13 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { useFocusTrap } from '@/lib/useFocusTrap';
 import { Button } from '@/components/ui/button';
+import Logo from '@/components/brand/Logo';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { Separator } from '@/components/ui/separator';
 import {
-  Crown,
   LayoutDashboard,
   Users,
   FolderKanban,
@@ -42,29 +43,12 @@ export default function AdminSidebar() {
   const { user, logout, isImpersonating } = useAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const mobileDrawerRef = useRef<HTMLElement>(null);
 
-  useFocusTrap({
-    containerRef: mobileDrawerRef,
-    isOpen: mobileOpen,
-    onClose: () => setMobileOpen(false),
-  });
-
+  // Close mobile drawer on route change
   useEffect(() => {
     const timer = setTimeout(() => setMobileOpen(false), 0);
     return () => clearTimeout(timer);
   }, [pathname]);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [mobileOpen]);
 
   const isNavActive = (href: string) => {
     if (href === '/admin') return pathname === '/admin';
@@ -72,202 +56,113 @@ export default function AdminSidebar() {
   };
 
   const renderBody = (isDrawer: boolean) => (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <>
       {/* Brand Header */}
-      <div
-        style={{
-          padding: '22px 18px 18px',
-          borderBottom: '1px solid rgba(251, 191, 36, 0.16)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-        }}
-      >
+      <div className="flex items-center justify-between px-4 pt-5 pb-4">
         <Link
           href="/admin"
           onClick={() => isDrawer && setMobileOpen(false)}
-          style={{ display: 'flex', alignItems: 'center', gap: 11, textDecoration: 'none', minWidth: 0 }}
+          className="flex items-center gap-2 rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:outline-none"
+          title="Karyoflow admin overview"
         >
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 11,
-              background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.3), rgba(245, 158, 11, 0.18))',
-              border: '1px solid rgba(251, 191, 36, 0.45)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              boxShadow: '0 0 18px rgba(251, 191, 36, 0.25)',
-            }}
-          >
-            <Crown size={18} color="#fbbf24" />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: 'Fraunces, serif', fontSize: 17, fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.15 }}>
-              TaskForge
-            </div>
-            <div
-              style={{
-                fontSize: 9.5,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#fbbf24',
-                fontWeight: 700,
-                marginTop: 2,
-              }}
-            >
-              Super Admin
-            </div>
-          </div>
+          <Logo size={28} tone="dark" />
+          <span className="rounded-full bg-white/10 px-2 py-px text-xs font-medium text-slate-300">Admin</span>
         </Link>
 
         {isDrawer && (
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             onClick={() => setMobileOpen(false)}
             aria-label="Close admin menu"
-            className="border-white/10 bg-white/5 text-[var(--text-secondary)] dark:border-white/10 dark:bg-white/5"
+            className="text-slate-300 hover:bg-white/10 hover:text-white"
           >
-            <X size={17} />
+            <X size={18} />
           </Button>
         )}
       </div>
 
       {/* Navigation */}
-      <nav aria-label="Super Admin navigation" style={{ flex: 1, padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', padding: '0 10px 6px' }}>
-          Control Sections
-        </div>
+      <nav aria-label="Super Admin navigation" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-1">
+        <div className="px-3 pb-2 text-xs font-medium text-slate-400">Control Sections</div>
         {ADMIN_NAV.map((item) => {
           const Icon = item.icon;
           const active = isNavActive(item.href);
           return (
-            <Button
+            <Link
               key={item.href}
-              variant="ghost"
-              render={<Link href={item.href} />}
+              href={item.href}
               onClick={() => isDrawer && setMobileOpen(false)}
               aria-current={active ? 'page' : undefined}
-              className={`h-auto w-full justify-start gap-3 whitespace-normal rounded-[10px] border px-3 py-2.5 text-left font-normal no-underline ${
+              title={item.description}
+              className={`flex h-9 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none ${
                 active
-                  ? 'border-amber-400/35 bg-amber-400/[0.14] shadow-[0_0_18px_rgba(251,191,36,0.12)] hover:bg-amber-400/[0.18] dark:hover:bg-amber-400/[0.18]'
-                  : 'border-transparent'
+                  ? 'bg-white/10 font-medium text-white'
+                  : 'font-normal text-slate-300 hover:bg-white/5 hover:text-white'
               }`}
             >
-                <div
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 8,
-                    background: active ? 'rgba(251, 191, 36, 0.18)' : 'rgba(255,255,255,0.03)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Icon size={16} color={active ? '#fbbf24' : 'var(--text-secondary)'} />
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 13.5,
-                      fontWeight: active ? 600 : 500,
-                      color: active ? '#fbbf24' : 'var(--text-primary)',
-                      lineHeight: 1.2,
-                    }}
-                  >
-                    {item.label}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{item.description}</div>
-                </div>
-            </Button>
+              <Icon size={18} className={active ? 'text-white' : 'text-slate-400'} />
+              <span className="truncate">{item.label}</span>
+            </Link>
           );
         })}
       </nav>
 
       {/* Bottom Signed-in Admin Profile & Logout */}
-      <div style={{ padding: '14px 12px 18px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div
-          style={{
-            padding: '10px 12px',
-            borderRadius: 10,
-            background: 'rgba(251, 191, 36, 0.06)',
-            border: '1px solid rgba(251, 191, 36, 0.18)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontWeight: 700, color: '#4ade80', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+      <Separator className="bg-white/10" />
+      <div className="flex flex-col gap-3 p-3">
+        <div className="min-w-0 px-1">
+          <div className="flex items-center gap-1 text-xs font-medium text-slate-400">
             <ShieldCheck size={12} /> Root Admin Verified
           </div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div className="mt-1 truncate text-[13px] font-medium text-white">
             {user?.name || 'Super Admin'}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div className="truncate text-xs text-slate-400">
             {user?.email}
           </div>
         </div>
 
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="lg"
           onClick={() => logout('/admin/login')}
-          className="h-10 w-full text-[13px] text-red-300 border-red-500/25 hover:text-red-200 dark:border-red-500/25"
+          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg text-[13px] text-slate-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none"
         >
           <LogOut size={15} /> Sign Out
-        </Button>
+        </button>
       </div>
-    </div>
+    </>
   );
 
   return (
     <>
       {/* Mobile / Tablet Top Sticky Header (< 1024px) */}
       <header className="tf-mobile-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="flex items-center gap-3">
           <Button
             type="button"
-            variant="outline"
-            size="icon-lg"
+            variant="ghost"
+            size="icon"
             onClick={() => setMobileOpen(true)}
             aria-label="Open admin menu"
-            className="rounded-[9px] border-white/10 bg-white/[0.04] text-[var(--text-primary)] dark:border-white/10 dark:bg-white/[0.04]"
+            className="text-white hover:bg-white/10 hover:text-white"
           >
-            <Menu size={19} />
+            <Menu size={20} />
           </Button>
-          <Link href="/admin" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
-            <div
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.3), rgba(245, 158, 11, 0.2))',
-                border: '1px solid rgba(251, 191, 36, 0.4)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Crown size={14} color="#fbbf24" />
-            </div>
-            <span style={{ fontFamily: 'Fraunces, serif', fontSize: 17, fontWeight: 500, color: 'var(--text-primary)' }}>
-              TaskForge Admin
-            </span>
+          <Link href="/admin" className="flex items-center gap-2 no-underline" title="Karyoflow admin overview">
+            <Logo size={26} tone="dark" />
+            <span className="rounded-full bg-white/10 px-2 py-px text-xs font-medium text-slate-300">Admin</span>
           </Link>
         </div>
 
         <Button
           type="button"
-          variant="destructive"
+          variant="ghost"
           size="sm"
           onClick={() => logout('/admin/login')}
           aria-label="Sign out of Admin Panel"
-          className="border-red-500/25 bg-red-500/[0.08] text-xs text-red-300 dark:bg-red-500/[0.08]"
+          className="text-slate-300 hover:bg-white/10 hover:text-white"
         >
           <LogOut size={14} /> Sign Out
         </Button>
@@ -276,7 +171,7 @@ export default function AdminSidebar() {
       {/* Desktop Fixed Sidebar (>= 1024px) */}
       <div className="tf-sidebar-spacer" aria-hidden="true" />
       <aside
-        className="tf-sidebar-desktop"
+        className="tf-sidebar-desktop flex-col bg-navy"
         style={{
           width: 240,
           position: 'fixed',
@@ -284,11 +179,6 @@ export default function AdminSidebar() {
           left: 0,
           bottom: 0,
           overflowY: 'auto',
-          background: 'rgba(10, 10, 16, 0.92)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          borderRight: '1px solid rgba(251, 191, 36, 0.14)',
-          flexDirection: 'column',
           flexShrink: 0,
           zIndex: 70,
         }}
@@ -297,42 +187,17 @@ export default function AdminSidebar() {
       </aside>
 
       {/* Mobile / Tablet Drawer */}
-      {mobileOpen && (
-        <div
-          onClick={() => setMobileOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.72)',
-            backdropFilter: 'blur(6px)',
-            zIndex: 1100,
-            display: 'flex',
-          }}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent
+          side="left"
+          showCloseButton={false}
+          aria-label="Super Admin navigation menu"
+          className="gap-0 overflow-y-auto border-r-0 bg-navy text-white outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw]"
         >
-          <aside
-            ref={mobileDrawerRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Super Admin navigation menu"
-            tabIndex={-1}
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: 276,
-              maxWidth: '85vw',
-              height: '100%',
-              background: 'rgba(12, 12, 18, 0.98)',
-              borderRight: '1px solid rgba(251, 191, 36, 0.18)',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '20px 0 50px rgba(0, 0, 0, 0.65)',
-              overflowY: 'auto',
-              outline: 'none',
-            }}
-          >
-            {renderBody(true)}
-          </aside>
-        </div>
-      )}
+          <SheetTitle className="sr-only">Super Admin navigation menu</SheetTitle>
+          {renderBody(true)}
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

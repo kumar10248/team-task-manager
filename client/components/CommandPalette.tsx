@@ -222,7 +222,7 @@ export default function CommandPalette() {
         showCloseButton={false}
         initialFocus={inputRef}
         aria-label="Command palette"
-        className="glass-panel top-[15vh] flex max-w-[calc(100%-2rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-2xl border border-white/12 bg-[#0d0f17] p-0 shadow-[0_24px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(129,140,248,0.15)] ring-0 outline-none sm:max-w-[580px]"
+        className="top-[15vh] flex max-w-[calc(100%-2rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-0 shadow-[var(--shadow-popover)] ring-0 outline-none sm:max-w-[580px]"
         onKeyDown={onKeyDown}
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
@@ -232,11 +232,11 @@ export default function CommandPalette() {
             display: 'flex',
             alignItems: 'center',
             gap: 12,
-            padding: '16px 20px',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            padding: '12px 16px',
+            borderBottom: '1px solid var(--color-border)',
           }}
         >
-          <Search size={18} color="var(--accent-primary)" />
+          <Search size={18} color="var(--color-text-muted)" />
           <Input
             ref={inputRef}
             type="text"
@@ -247,18 +247,16 @@ export default function CommandPalette() {
               setSelectedIndex(0);
             }}
             aria-label="Search commands and projects"
-            className="h-auto flex-1 rounded-none border-0 bg-transparent p-0 text-[15px] text-[var(--text-primary)] shadow-none focus-visible:ring-0 md:text-[15px] dark:bg-transparent"
-            style={{ fontFamily: 'Outfit, sans-serif' }}
+            className="h-auto flex-1 rounded-none border-0 bg-transparent p-0 text-base text-[var(--color-text)] shadow-none outline-none focus:shadow-none focus-visible:ring-0 focus-visible:outline-none md:text-base dark:bg-transparent"
           />
           <kbd
             style={{
-              fontSize: 11,
-              fontFamily: 'monospace',
-              padding: '3px 6px',
-              borderRadius: 6,
-              background: 'rgba(255, 255, 255, 0.06)',
-              color: 'var(--text-muted)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              fontSize: 12,
+              fontWeight: 500,
+              padding: '2px 8px',
+              borderRadius: 4,
+              background: 'var(--color-neutral-soft)',
+              color: 'var(--color-text-muted)',
             }}
           >
             ESC
@@ -266,10 +264,10 @@ export default function CommandPalette() {
         </div>
 
         {/* Results List */}
-        <div style={{ maxHeight: 380, overflowY: 'auto', padding: '10px 8px' }}>
+        <div style={{ maxHeight: 380, overflowY: 'auto', padding: 8 }}>
           {filteredItems.length === 0 ? (
-            <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <p style={{ fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>No matching commands or projects found.</p>
+            <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+              <p style={{ fontSize: 14 }}>No matching commands or projects found.</p>
             </div>
           ) : (
             filteredItems.map((item, idx) => {
@@ -285,12 +283,11 @@ export default function CommandPalette() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '10px 14px',
-                    borderRadius: 10,
+                    padding: '8px 12px',
+                    borderRadius: 8,
                     cursor: 'pointer',
-                    background: isSelected ? 'rgba(129, 140, 248, 0.12)' : 'transparent',
-                    border: isSelected ? '1px solid rgba(129, 140, 248, 0.25)' : '1px solid transparent',
-                    transition: 'all 0.15s ease',
+                    background: isSelected ? 'var(--color-primary-soft)' : 'transparent',
+                    transition: 'background-color 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -299,11 +296,11 @@ export default function CommandPalette() {
                         width: 32,
                         height: 32,
                         borderRadius: 8,
-                        background: isSelected ? 'rgba(129, 140, 248, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                        background: isSelected ? 'var(--color-surface)' : 'var(--color-bg)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: isSelected ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                        color: isSelected ? 'var(--color-primary)' : 'var(--color-text-muted)',
                       }}
                     >
                       <Icon size={16} />
@@ -312,15 +309,14 @@ export default function CommandPalette() {
                       <div
                         style={{
                           fontSize: 14,
-                          fontFamily: 'Outfit, sans-serif',
                           fontWeight: 500,
-                          color: isSelected ? '#fff' : 'var(--text-primary)',
+                          color: isSelected ? 'var(--color-primary)' : 'var(--color-text)',
                         }}
                       >
                         {item.title}
                       </div>
                       {item.subtitle && (
-                        <div style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                           {item.subtitle}
                         </div>
                       )}
@@ -330,18 +326,17 @@ export default function CommandPalette() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span
                       style={{
-                        fontSize: 10,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.06em',
-                        color: 'var(--text-muted)',
-                        padding: '2px 6px',
-                        borderRadius: 4,
-                        background: 'rgba(255, 255, 255, 0.03)',
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: '#334155',
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        background: 'var(--color-neutral-soft)',
                       }}
                     >
                       {item.category}
                     </span>
-                    {isSelected && <CornerDownLeft size={13} color="var(--accent-primary)" />}
+                    {isSelected && <CornerDownLeft size={14} color="var(--color-primary)" />}
                   </div>
                 </div>
               );
@@ -355,12 +350,11 @@ export default function CommandPalette() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '10px 18px',
-            background: 'rgba(255, 255, 255, 0.02)',
-            borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-            fontSize: 11,
-            color: 'var(--text-muted)',
-            fontFamily: 'Outfit, sans-serif',
+            padding: '8px 16px',
+            background: 'var(--color-bg)',
+            borderTop: '1px solid var(--color-border)',
+            fontSize: 12,
+            color: 'var(--color-text-muted)',
           }}
         >
           <div style={{ display: 'flex', gap: 12 }}>
@@ -368,7 +362,7 @@ export default function CommandPalette() {
             <span>↵ Select</span>
             <span>esc Dismiss</span>
           </div>
-          <span style={{ color: 'var(--accent-primary)', fontWeight: 500 }}>TaskForge ⌘K</span>
+          <span style={{ color: 'var(--color-primary)', fontWeight: 500 }}>Karyoflow ⌘K</span>
         </div>
       </DialogContent>
     </Dialog>

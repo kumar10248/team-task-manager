@@ -48,27 +48,27 @@ export default function PageAccessModal({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto border border-border/80 bg-[#0f1018]/95 p-6 shadow-2xl backdrop-blur-2xl sm:max-w-[520px]">
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto p-6 sm:max-w-[520px]">
         <DialogHeader className="pr-8">
-          <DialogTitle className="flex items-center gap-2 font-display text-[21px] text-foreground">
-            <Layers size={19} color="#38bdf8" />
+          <DialogTitle className="flex items-center gap-2 text-xl font-semibold text-foreground">
+            <Layers size={18} className="text-primary" />
             Page-Wise Access Control
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
+          <DialogDescription className="text-sm text-muted-foreground">
             Choose which workspace pages <strong className="text-foreground">{editingUser.name}</strong> ({editingUser.email}) can access.
           </DialogDescription>
         </DialogHeader>
 
-        <Alert className="border-sky-400/25 bg-sky-400/10 py-2.5 text-sky-200">
-          <ShieldCheck className="size-4 text-sky-400" />
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-100">
+        <Alert className="border-primary/20 bg-primary/8 py-2 text-foreground">
+          <ShieldCheck className="size-4 text-primary" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground">
             <span>Unlocks selected pages only • Never activates a subscription</span>
             {getSubBadge(editingUser.subscription, editingUser.accessScope)}
           </AlertDescription>
         </Alert>
 
         <div className="space-y-2">
-          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <Label className="text-sm font-medium text-foreground">
             Access Mode
           </Label>
           <div className="tf-grid-2 gap-2">
@@ -81,14 +81,14 @@ export default function PageAccessModal({
               }}
               className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3 text-left font-normal transition-colors ${
                 accessScope === 'all'
-                  ? 'border-2 border-emerald-400 bg-emerald-400/15 text-emerald-400'
-                  : 'border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20'
+                  ? 'border-primary bg-primary/8 text-primary ring-1 ring-primary hover:bg-primary/8'
+                  : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
               }`}
             >
-              <div className="flex items-center gap-1.5 text-[13px] font-bold">
+              <div className="flex items-center gap-1.5 text-sm font-medium">
                 <Sparkles size={14} /> Everything (All Pages)
               </div>
-              <div className="mt-1 text-[11px] text-muted-foreground">
+              <div className="mt-1 text-xs text-muted-foreground">
                 Full access to all {ALL_PAGE_KEYS.length} workspace pages
               </div>
             </Button>
@@ -99,14 +99,14 @@ export default function PageAccessModal({
               onClick={() => setAccessScope('custom')}
               className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3 text-left font-normal transition-colors ${
                 accessScope === 'custom'
-                  ? 'border-2 border-sky-400 bg-sky-400/15 text-sky-400'
-                  : 'border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20'
+                  ? 'border-primary bg-primary/8 text-primary ring-1 ring-primary hover:bg-primary/8'
+                  : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
               }`}
             >
-              <div className="flex items-center gap-1.5 text-[13px] font-bold">
+              <div className="flex items-center gap-1.5 text-sm font-medium">
                 <Layers size={14} /> Page-Wise Custom
               </div>
-              <div className="mt-1 text-[11px] text-muted-foreground">
+              <div className="mt-1 text-xs text-muted-foreground">
                 {accessScope === 'custom'
                   ? `${allowedPages.length} of ${ALL_PAGE_KEYS.length} pages enabled`
                   : 'Select specific pages individually'}
@@ -116,40 +116,38 @@ export default function PageAccessModal({
         </div>
 
         {accessScope === 'custom' && (
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-xl border border-border bg-page p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   onClick={() => {
                     setAccessScope('all');
                     setAllowedPages([...ALL_PAGE_KEYS]);
                   }}
-                  className="border-emerald-400/30 bg-emerald-400/10 text-emerald-400"
                 >
                   Grant Everything
                 </Button>
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   onClick={() => setAllowedPages(['dashboard', 'projects', 'tasks'])}
-                  className="border-indigo-400/30 bg-indigo-400/10 text-indigo-300"
                 >
                   Core Work Only
                 </Button>
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   onClick={() => setAllowedPages([])}
                 >
                   Clear All
                 </Button>
               </div>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {allowedPages.length}/{ALL_PAGE_KEYS.length} selected
               </span>
             </div>
@@ -162,8 +160,8 @@ export default function PageAccessModal({
                     key={page.key}
                     className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-left font-normal leading-normal transition-colors ${
                       checked
-                        ? 'border-sky-400/40 bg-sky-400/10 text-foreground'
-                        : 'border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20'
+                        ? 'border-primary/30 bg-primary/8 text-foreground'
+                        : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
                     }`}
                   >
                     <Checkbox
@@ -172,8 +170,8 @@ export default function PageAccessModal({
                       className="mt-0.5"
                     />
                     <span className="min-w-0">
-                      <span className="block text-xs font-semibold">{page.label}</span>
-                      <span className="block text-[10px] leading-tight text-muted-foreground">{page.href}</span>
+                      <span className="block text-sm font-medium">{page.label}</span>
+                      <span className="block text-xs leading-tight text-muted-foreground">{page.href}</span>
                     </span>
                   </Label>
                 );
@@ -181,7 +179,7 @@ export default function PageAccessModal({
             </div>
 
             {allowedPages.length === 0 && (
-              <div className="mt-2 text-[11px] text-amber-400">
+              <div className="mt-2 text-xs text-warning-strong">
                 0 pages selected — user will see the Page Access Restricted notice until you enable pages or select Everything.
               </div>
             )}
@@ -201,7 +199,6 @@ export default function PageAccessModal({
               })
             }
             disabled={actionLoading !== null}
-            style={{ background: 'linear-gradient(135deg, #0ea5e9, #6366f1)' }}
           >
             Save Page Access
           </Button>

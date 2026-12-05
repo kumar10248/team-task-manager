@@ -258,17 +258,17 @@ export default function MeetingsClient({
 
   if (authLoading || (!user && loading)) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-canvas)' }}>
+      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
         <Sidebar />
         <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px' }}>
-          <Card className="glass-panel" style={{ height: 260, animation: 'pulse 1.5s infinite', opacity: 0.5 }} />
+          <Card className="skeleton" style={{ height: 260 }} />
         </main>
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-canvas)' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
       <Sidebar />
 
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflowY: 'auto' }}>
@@ -285,43 +285,24 @@ export default function MeetingsClient({
         >
           <div>
             <Badge
+              variant="default"
               className="h-auto"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '4px 10px',
-                borderRadius: 20,
-                background: 'rgba(129, 140, 248, 0.1)',
-                border: '1px solid rgba(129, 140, 248, 0.2)',
-                color: 'var(--accent-primary)',
-                fontSize: 12,
-                fontFamily: 'Outfit, sans-serif',
-                fontWeight: 500,
-                marginBottom: 10,
-              }}
+              style={{ marginBottom: 8 }}
             >
-              <Video size={13} />
-              COLLABORATION & SYNC
+              <Video size={12} />
+              Collaboration & sync
             </Badge>
             <h1
-              style={{
-                fontFamily: 'Fraunces, serif',
-                fontSize: 36,
-                fontWeight: 500,
-                color: 'var(--text-primary)',
-                letterSpacing: '-0.02em',
-                margin: 0,
-              }}
+              className="tf-page-title"
+              style={{ margin: 0 }}
             >
               Meetings & Video Calls
             </h1>
             <p
               style={{
-                color: 'var(--text-secondary)',
+                color: 'var(--color-text-muted)',
                 fontSize: 14,
-                fontFamily: 'Outfit, sans-serif',
-                marginTop: 6,
+                marginTop: 4,
               }}
             >
               Schedule video rooms, manage live agendas, and turn action items into project tasks.
@@ -330,11 +311,16 @@ export default function MeetingsClient({
 
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" onClick={handleInstantMeeting} className="gap-2">
-              <Sparkles className="w-4 h-4 text-amber-400" />
+              <Sparkles className="w-4 h-4 text-muted-foreground" />
               Instant Meet
             </Button>
 
-            <Button onClick={() => setShowScheduleModal(true)} className="gap-2">
+            {/* While a meeting is live, "Join" is the screen's primary action */}
+            <Button
+              variant={activeHeroMeeting?.status === 'ongoing' ? 'outline' : 'default'}
+              onClick={() => setShowScheduleModal(true)}
+              className="gap-2"
+            >
               <Plus className="w-4 h-4" />
               Schedule Meeting
             </Button>
@@ -343,14 +329,13 @@ export default function MeetingsClient({
 
         {/* ── Live / Upcoming Hero Banner ── */}
         {activeHeroMeeting && (
-          <Card className="relative mb-8 overflow-hidden border-emerald-500/35 bg-gradient-to-br from-emerald-500/15 to-indigo-500/10 p-6 shadow-lg">
-            <div className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-emerald-500 opacity-15 blur-3xl" />
+          <Card className="relative mb-8 overflow-hidden border border-border p-6 ring-0" style={{ borderLeft: '3px solid var(--color-primary)' }}>
 
-            <div className="flex flex-wrap items-center justify-between gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="mb-2 flex items-center gap-2.5">
-                  <Badge className="gap-1.5 border-emerald-500/40 bg-emerald-500/20 text-emerald-300 uppercase tracking-wider text-[11px]">
-                    <Radio className="w-3 h-3 animate-pulse" />
+                <div className="mb-2 flex items-center gap-2">
+                  <Badge variant="default" className="gap-1.5">
+                    <Radio className="w-3 h-3 animate-pulse text-success" />
                     {activeHeroMeeting.status === 'ongoing' ? 'Meeting Live Now' : 'Starts In <15 Mins'}
                   </Badge>
                   {activeHeroMeeting.project && (
@@ -364,7 +349,7 @@ export default function MeetingsClient({
                   )}
                 </div>
 
-                <h2 className="mb-1.5 font-serif text-2xl font-medium text-foreground">
+                <h2 className="mb-1 text-xl font-semibold text-ink">
                   {activeHeroMeeting.title}
                 </h2>
 
@@ -390,7 +375,7 @@ export default function MeetingsClient({
                         {activeHeroMeeting.participants.slice(0, 3).map((p, idx) => (
                           <Avatar key={p._id || idx} title={p.name} className="h-5 w-5 border border-background">
                             {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
-                            <AvatarFallback className="text-[9px] bg-indigo-500/30 text-indigo-100">
+                            <AvatarFallback className="text-[12px] bg-brand text-white">
                               {p.name?.[0]?.toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
@@ -417,7 +402,8 @@ export default function MeetingsClient({
                       rel="noopener noreferrer"
                     />
                   }
-                  className="gap-2 bg-emerald-600 text-white hover:bg-emerald-500 shadow-lg shadow-emerald-500/25"
+                  variant={activeHeroMeeting.status === 'ongoing' ? 'default' : 'outline'}
+                  className="gap-2"
                 >
                   <Video className="w-4 h-4" />
                   Join Video Call Now
@@ -429,8 +415,8 @@ export default function MeetingsClient({
         )}
 
         {/* ── Tabs & Filter Controls ── */}
-        <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-4">
-          <div className="flex flex-wrap gap-2">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border">
+          <div className="flex flex-wrap gap-1">
             {(
               [
                 { id: 'upcoming', label: 'Upcoming' },
@@ -442,8 +428,7 @@ export default function MeetingsClient({
               return (
                 <Button
                   key={t.id}
-                  variant={active ? 'secondary' : 'ghost'}
-                  size="sm"
+                  variant="ghost"
                   render={
                     <Link
                       href={buildUrlWithParams('/meetings', searchParams?.toString() || '', {
@@ -451,7 +436,11 @@ export default function MeetingsClient({
                       })}
                     />
                   }
-                  className={active ? 'border border-border bg-muted/70 text-foreground' : 'text-muted-foreground'}
+                  className={`-mb-px h-10 rounded-none border-0 border-b-2 px-4 text-sm font-medium ${
+                    active
+                      ? 'border-primary text-primary hover:bg-transparent hover:text-primary'
+                      : 'border-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'
+                  }`}
                 >
                   {t.label}
                 </Button>
@@ -459,7 +448,7 @@ export default function MeetingsClient({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 pb-3">
             <div className="relative flex items-center">
               <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 pointer-events-none" />
               <Input
@@ -498,19 +487,19 @@ export default function MeetingsClient({
         {/* ── Meeting Cards Grid ── */}
         <SmoothFilterContainer filterKey={`${scope}|${selectedProjectId}|${urlSearch}`} loading={filtering}>
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1, 2, 3].map((i) => (
                 <Skeleton key={i} className="h-[210px] rounded-xl" />
               ))}
             </div>
           ) : filteredMeetings.length === 0 ? (
-            <Card className="p-8 border-dashed bg-card/40">
+            <Card className="p-8 border border-dashed border-border ring-0">
               <Empty className="py-10 border-0">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
-                    <Video className="w-6 h-6 text-indigo-400" />
+                    <Video className="w-6 h-6 text-muted-foreground" />
                   </EmptyMedia>
-                  <EmptyTitle className="font-serif text-xl font-normal">
+                  <EmptyTitle className="text-base font-semibold text-ink">
                     No {scope === 'upcoming' ? 'upcoming' : ''} meetings found
                   </EmptyTitle>
                   <EmptyDescription>
@@ -518,14 +507,14 @@ export default function MeetingsClient({
                   </EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
-                  <Button onClick={() => setShowScheduleModal(true)} className="gap-2">
+                  <Button variant="outline" onClick={() => setShowScheduleModal(true)} className="gap-2">
                     <Plus className="w-4 h-4" /> Schedule First Meeting
                   </Button>
                 </EmptyContent>
               </Empty>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredMeetings.map((m) => (
                 <MeetingCard
                   key={m._id}
@@ -578,7 +567,7 @@ export default function MeetingsClient({
         message={
           <>
             Are you sure you want to delete{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>
+            <strong style={{ color: 'var(--color-text)' }}>
               {typeof deleteMeetingTarget === 'object' && deleteMeetingTarget
                 ? deleteMeetingTarget.title
                 : 'this meeting'}

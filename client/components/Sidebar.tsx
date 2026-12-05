@@ -9,16 +9,18 @@ import { getSubscriptionDisplayMeta } from '../lib/subscriptionMeta';
 import { useRealtimeEvent } from '../lib/realtime-context';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Settings, LogOut,
-  Zap, Bell, LucideIcon, Search, Video, CreditCard,
+  Bell, LucideIcon, Search, Video, CreditCard,
   Sparkles, ArrowRight, Menu, X, Clock
 } from 'lucide-react';
 import NotificationsPanel from './NotificationsPanel';
 import CommandPalette from './CommandPalette';
 import { Button } from '@/components/ui/button';
+import Logo from '@/components/brand/Logo';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
 interface NavItem { key: AppPageKey; label: string; href: string; icon: LucideIcon }
 
@@ -31,6 +33,16 @@ const nav: NavItem[] = [
   { key: 'billing',    label: 'Billing',    href: '/billing',    icon: CreditCard },
   { key: 'settings',   label: 'Settings',   href: '/settings',   icon: Settings },
 ];
+
+const NAV_GROUPS: Array<{ label: string; keys: AppPageKey[] }> = [
+  { label: 'Workspace', keys: ['dashboard', 'projects', 'tasks'] },
+  { label: 'Team',      keys: ['attendance', 'meetings'] },
+  { label: 'Account',   keys: ['billing', 'settings'] },
+];
+
+/** Destinations eligible for the phone bottom bar, in priority order. */
+const TAB_KEYS: AppPageKey[] = ['dashboard', 'projects', 'tasks', 'meetings', 'attendance'];
+const TAB_LABELS: Record<string, string> = { '/dashboard': 'Home', '/tasks': 'Tasks' };
 
 export default function Sidebar() {
   const { user, logout, setUser, subscription, isCoveredByAdmin, ownedProjectsCount, isImpersonating } = useAuth();
@@ -105,122 +117,152 @@ export default function Sidebar() {
     durationStr = hours >= 14 ? '14h cap' : `${hours}h ${mins}m`;
   }
 
+  const visibleNav = nav.filter((item) => hasPageAccess(user, item.key));
+  const isActive = (href: string) => pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
+  const unreadLabel = unreadCount > 9 ? '9+' : String(unreadCount);
+  const openSearch = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }));
+
+  // Phone bottom bar: the first four allowed primary destinations, plus "More" for the full drawer.
+  const tabItems = TAB_KEYS
+    .map((key) => visibleNav.find((item) => item.key === key))
+    .filter((item): item is NavItem => Boolean(item))
+    .slice(0, 4);
+
+  const toggleClock = async () => {
+    try {
+      const res = user?.isClockedIn ? await authApi.clockOut() : await authApi.clockIn();
+      if (res.success && setUser) {
+        setUser(res.user);
+      }
+    } catch {}
+  };
+
+  const bellButton = (onDark: boolean, onClick: () => void) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={onClick}
+      aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
+      className={cn(
+        'relative',
+        onDark ? 'text-slate-300 hover:bg-white/10 hover:text-white' : 'text-ink-muted hover:bg-page hover:text-ink',
+      )}
+    >
+      <Bell size={18} />
+      {unreadCount > 0 && (
+        <span
+          className={cn(
+            'absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-white ring-2',
+            onDark ? 'ring-navy' : 'ring-surface',
+          )}
+        >
+          {unreadLabel}
+        </span>
+      )}
+    </Button>
+  );
+
+  const userAvatar = (className?: string) => (
+    <Avatar className={cn('after:hidden', className)}>
+      {user?.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+      <AvatarFallback className="bg-brand text-sm font-medium text-white">
+        {user?.name?.[0]?.toUpperCase() ?? 'U'}
+      </AvatarFallback>
+    </Avatar>
+  );
+
   const sidebarBody = (isDrawer: boolean) => (
     <>
-      {/* Logo */}
-      <div style={{ padding: isDrawer ? '20px 20px 14px' : '18px 18px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Logo + notifications */}
+      <div className="flex items-center justify-between gap-2 px-4 pt-5 pb-4">
         <Link
-          href="/"
+          href="/dashboard"
           onClick={() => isDrawer && setMobileOpen(false)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            textDecoration: 'none',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease',
-          }}
-          title="Go to TaskForge Home"
+          className="rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:outline-none"
+          title="Karyoflow dashboard"
         >
-          <div style={{ width:32, height:32, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 0 15px var(--accent-glow)' }}>
-            <Zap size={16} color="#fff" fill="#fff" />
-          </div>
-          <span style={{ fontFamily:'Fraunces, serif', fontSize:20, fontWeight:500, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>TaskForge</span>
+          <Logo size={28} tone="dark" />
         </Link>
 
-        {isDrawer && (
+        {isDrawer ? (
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             onClick={() => setMobileOpen(false)}
             aria-label="Close navigation menu"
-            className="border-white/10 bg-white/5 text-[var(--text-secondary)] dark:border-white/10 dark:bg-white/5"
+            className="text-slate-300 hover:bg-white/10 hover:text-white"
           >
             <X size={18} />
           </Button>
+        ) : (
+          bellButton(true, () => setNotifsOpen(true))
         )}
       </div>
 
       {/* ⌘K Command Palette Quick Launcher */}
-      <div style={{ padding: '0 12px 10px' }}>
-        <Button
+      <div className="px-3 pb-2">
+        <button
           type="button"
-          variant="outline"
           onClick={() => {
             if (isDrawer) setMobileOpen(false);
-            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }));
+            openSearch();
           }}
-          className="h-auto w-full justify-between border-white/[0.06] bg-white/[0.025] px-3 py-2 text-xs font-normal text-[var(--text-muted)] dark:border-white/[0.06] dark:bg-white/[0.025]"
-          style={{ fontFamily: 'Outfit, sans-serif' }}
+          className="flex h-9 w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 text-[13px] text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none"
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Search size={14} color="var(--accent-primary)" />
+          <span className="flex items-center gap-2">
+            <Search size={14} />
             <span>Search…</span>
-          </div>
-          <kbd style={{ fontSize: 10, padding: '2px 5px', borderRadius: 4, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>⌘K</kbd>
-        </Button>
+          </span>
+          <kbd className="rounded border border-white/10 px-1.5 py-px text-[11px] text-slate-400">⌘K</kbd>
+        </button>
       </div>
 
-      {/* Nav */}
-      <nav style={{ flex:1, padding:'6px 12px', display:'flex', flexDirection:'column', gap:2, overflowY: 'auto' }}>
-        {nav.filter((item) => hasPageAccess(user, item.key)).map(({ label, href, icon: Icon }) => {
-          const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
+      {/* Nav, grouped */}
+      <nav className="flex flex-1 flex-col overflow-y-auto px-3 pb-3" aria-label="Main">
+        {NAV_GROUPS.map((group) => {
+          const items = visibleNav.filter((item) => group.keys.includes(item.key));
+          if (items.length === 0) return null;
           return (
-            <Button
-              key={href}
-              variant="ghost"
-              render={<Link href={href} />}
-              onClick={() => isDrawer && setMobileOpen(false)}
-              aria-current={active ? 'page' : undefined}
-              className={`h-auto w-full justify-start gap-3 rounded-[10px] border-0 border-l-[3px] px-3.5 py-2 text-sm no-underline ${
-                active
-                  ? 'border-l-indigo-400 bg-indigo-400/10 font-medium text-[var(--text-primary)] hover:bg-indigo-400/10 dark:hover:bg-indigo-400/10'
-                  : 'border-l-transparent font-normal text-[var(--text-secondary)] hover:bg-white/[0.03] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.03]'
-              }`}
-              style={{ fontFamily: 'Outfit, sans-serif' }}
-            >
-              <Icon size={18} color={active ? 'var(--accent-primary)' : 'currentColor'} />
-              {label}
-            </Button>
+            <div key={group.label} className="pt-4">
+              <div className="px-3 pb-1.5 text-xs font-medium text-slate-400">{group.label}</div>
+              <div className="flex flex-col gap-0.5">
+                {items.map(({ label, href, icon: Icon }) => {
+                  const active = isActive(href);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => isDrawer && setMobileOpen(false)}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none',
+                        active
+                          ? 'bg-white/10 font-medium text-white'
+                          : 'font-normal text-slate-300 hover:bg-white/5 hover:text-white',
+                      )}
+                    >
+                      {active && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-teal" />}
+                      <Icon size={18} className={active ? 'text-white' : 'text-slate-400'} />
+                      {label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
-
       </nav>
 
       {/* Persistent Free Trial Card */}
       {isTrialing && (
-        <div style={{
-          margin: '0 12px 10px',
-          padding: '10px 12px',
-          borderRadius: 12,
-          background: isUrgent
-            ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.14), rgba(220, 38, 38, 0.06))'
-            : 'linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(245, 158, 11, 0.04))',
-          border: isUrgent
-            ? '1px solid rgba(239, 68, 68, 0.4)'
-            : '1px solid rgba(251, 191, 36, 0.35)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{
-              fontSize: 10,
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              fontWeight: 700,
-              color: isUrgent ? '#f87171' : '#fbbf24',
-              fontFamily: 'Outfit, sans-serif',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-            }}>
-              <Sparkles size={11} /> 14-Day Free Trial
+        <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-white/5 p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="flex items-center gap-1 text-xs font-medium text-white">
+              <Sparkles size={12} /> Free trial
             </span>
-            <span style={{
-              fontSize: 11,
-              fontWeight: 700,
-              color: isUrgent ? '#f87171' : '#fbbf24',
-              fontFamily: 'Outfit, sans-serif',
-            }}>
+            <span className={`rounded-full px-2 py-px text-xs font-medium ${isUrgent ? 'bg-danger-soft text-danger-strong' : 'bg-warning-soft text-warning-strong'}`}>
               {daysRemaining}d left
             </span>
           </div>
@@ -228,112 +270,76 @@ export default function Sidebar() {
           <Progress
             value={percentUsed}
             aria-label="Trial period used"
-            className={`mb-2 **:data-[slot=progress-track]:h-1 **:data-[slot=progress-track]:rounded-[2px] **:data-[slot=progress-track]:bg-white/[0.08] **:data-[slot=progress-indicator]:rounded-[2px] ${
-              isUrgent
-                ? '**:data-[slot=progress-indicator]:bg-[#ef4444]'
-                : '**:data-[slot=progress-indicator]:bg-linear-to-r **:data-[slot=progress-indicator]:from-[#f59e0b] **:data-[slot=progress-indicator]:to-[#fbbf24]'
+            className={`mb-2 **:data-[slot=progress-track]:h-1 **:data-[slot=progress-track]:rounded-full **:data-[slot=progress-track]:bg-white/10 **:data-[slot=progress-indicator]:rounded-full ${
+              isUrgent ? '**:data-[slot=progress-indicator]:bg-danger' : '**:data-[slot=progress-indicator]:bg-warning'
             }`}
           />
 
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', marginBottom: 10, lineHeight: 1.4 }}>
-            Ends on <strong style={{ color: 'var(--text-primary)' }}>{formattedEndDate}</strong>
+          <div className="mb-3 text-xs leading-snug text-slate-400">
+            Ends on <strong className="font-medium text-slate-200">{formattedEndDate}</strong>
           </div>
 
-          <Button
-            render={<Link href="/billing" />}
+          <Link
+            href="/billing"
             onClick={() => isDrawer && setMobileOpen(false)}
-            className="h-auto w-full px-3 py-2 text-xs font-semibold text-white no-underline hover:brightness-110"
-            style={{
-              fontFamily: 'Outfit, sans-serif',
-              background: isUrgent
-                ? 'linear-gradient(135deg, #ef4444, #dc2626)'
-                : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-            }}
+            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-white text-xs font-medium text-navy no-underline transition-colors hover:bg-slate-100 focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:outline-none"
           >
             <CreditCard size={13} />
-            <span>Pay for Subscription</span>
+            <span>Upgrade plan</span>
             <ArrowRight size={13} />
-          </Button>
+          </Link>
         </div>
       )}
 
-      {/* User & Controls */}
-      <Separator className="bg-[var(--bg-border)]" />
-      <div style={{ padding:'12px 14px' }}>
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'8px 10px', borderRadius:12, marginBottom:10, background:'rgba(255,255,255,0.02)', border:'1px solid rgba(255,255,255,0.05)' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:10, overflow:'hidden' }}>
-            <Avatar className="after:hidden">
-              {user?.avatar && (
-                <AvatarImage
-                  src={user.avatar}
-                  alt={user.name}
-                  className="border-[1.5px] border-[rgba(129,140,248,0.5)]"
-                />
-              )}
-              <AvatarFallback
-                className="bg-linear-135 from-[var(--accent-primary)] to-[var(--accent-secondary)] text-sm font-medium text-white"
-                style={{ fontFamily: 'Outfit, sans-serif' }}
-              >
-                {user?.name?.[0]?.toUpperCase() ?? 'U'}
-              </AvatarFallback>
-            </Avatar>
-            <div style={{ overflow:'hidden' }}>
-              <div style={{ fontSize:13, color:'var(--text-primary)', fontWeight:500, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis', fontFamily:'Outfit, sans-serif' }}>{user?.name}</div>
-              <div style={{ fontSize:11, color:'var(--text-muted)', fontFamily:'Outfit, sans-serif', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{user?.email}</div>
-            </div>
+      {/* Clock status */}
+      <div className="mx-3 mb-3 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 py-2 pr-2 pl-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn('size-2 shrink-0 rounded-full', user?.isClockedIn ? 'bg-teal ring-4 ring-teal/20' : 'bg-slate-500')}
+          />
+          <div className="min-w-0 leading-tight">
+            <div className="truncate text-[13px] font-medium text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
+            <div className="truncate text-xs text-slate-400">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
           </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => {
-              if (isDrawer) setMobileOpen(false);
-              setNotifsOpen(true);
-            }}
-            aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
-            className="relative text-[var(--text-secondary)]"
-          >
-            <Bell size={18} />
-            {unreadCount > 0 && (
-              <span style={{ position:'absolute', top:1, right:2, minWidth:8, height:8, borderRadius:'50%', background:'var(--amber)', boxShadow:'0 0 8px var(--amber)' }} />
-            )}
-          </Button>
         </div>
+        <button
+          type="button"
+          onClick={toggleClock}
+          className={cn(
+            'h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:outline-none',
+            user?.isClockedIn ? 'border border-white/15 text-white hover:bg-white/10' : 'bg-white text-navy hover:bg-slate-100',
+          )}
+        >
+          {user?.isClockedIn ? 'Clock out' : 'Clock in'}
+        </button>
+      </div>
 
-        <div style={{ display:'flex', gap: 8, marginBottom: 8 }}>
-          <Button
-            type="button"
-            variant={user?.isClockedIn ? 'secondary' : 'default'}
-            className={`h-auto flex-1 px-2.5 py-2 text-xs font-medium ${
-              user?.isClockedIn
-                ? ''
-                : 'bg-linear-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] text-white hover:brightness-110'
-            }`}
-            style={{ fontFamily: 'Outfit, sans-serif' }}
-            onClick={async () => {
-              try {
-                const res = user?.isClockedIn ? await authApi.clockOut() : await authApi.clockIn();
-                if (res.success && setUser) {
-                  setUser(res.user);
-                }
-              } catch {}
-            }}
-          >
-            {user?.isClockedIn && (
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#4ade80', boxShadow: '0 0 8px #4ade80', display: 'inline-block', flexShrink: 0 }} />
-            )}
-            {user?.isClockedIn ? `Clock Out (${durationStr || '0h 0m'})` : 'Clock In'}
-          </Button>
-        </div>
-
+      {/* User */}
+      <Separator className="bg-white/10" />
+      <div className="flex items-center justify-between gap-2 p-3">
+        <Link
+          href="/settings"
+          onClick={() => isDrawer && setMobileOpen(false)}
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 no-underline transition-colors hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none"
+          title="Account settings"
+        >
+          {userAvatar()}
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-medium text-white">{user?.name}</div>
+            <div className="truncate text-xs text-slate-400">{user?.email}</div>
+          </div>
+        </Link>
         <Button
           type="button"
-          variant="outline"
-          className="h-10 w-full border-white/10 bg-white/[0.03] text-[13px] text-[var(--text-secondary)] dark:border-white/10 dark:bg-white/[0.03]"
+          variant="ghost"
+          size="icon"
           onClick={() => logout()}
+          aria-label="Log out"
+          title="Log out"
+          className="shrink-0 text-slate-400 hover:bg-white/10 hover:text-white"
         >
-          <LogOut size={16} /> Logout
+          <LogOut size={17} />
         </Button>
       </div>
     </>
@@ -343,56 +349,71 @@ export default function Sidebar() {
     <>
       {/* Mobile / Tablet Sticky Header Bar (< 1024px) */}
       <header className="tf-mobile-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-lg"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
-            className="rounded-[9px] border-white/10 bg-white/[0.04] text-[var(--text-primary)] dark:border-white/10 dark:bg-white/[0.04]"
-          >
-            <Menu size={19} />
-          </Button>
-          <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
-            <div style={{ width: 28, height: 28, background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Zap size={14} color="#fff" fill="#fff" />
-            </div>
-            <span style={{ fontFamily: 'Fraunces, serif', fontSize: 18, fontWeight: 500, color: 'var(--text-primary)' }}>TaskForge</span>
-          </Link>
-        </div>
+        <Link href="/dashboard" className="no-underline" title="Karyoflow dashboard">
+          <Logo size={26} />
+        </Link>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="flex items-center gap-1">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
-            onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
+            onClick={openSearch}
             aria-label="Quick search"
-            className="border-white/[0.08] bg-white/[0.04] text-[var(--text-secondary)] dark:border-white/[0.08] dark:bg-white/[0.04]"
+            className="text-ink-muted hover:bg-page hover:text-ink"
           >
-            <Search size={17} />
+            <Search size={18} />
           </Button>
-          <Button
+          {bellButton(false, () => setNotifsOpen(true))}
+          <button
             type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setNotifsOpen(true)}
-            aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
-            className="relative border-white/[0.08] bg-white/[0.04] text-[var(--text-secondary)] dark:border-white/[0.08] dark:bg-white/[0.04]"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open account and navigation menu"
+            className="ml-1 rounded-full focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
           >
-            <Bell size={17} />
-            {unreadCount > 0 && (
-              <span style={{ position: 'absolute', top: 4, right: 5, width: 7, height: 7, borderRadius: '50%', background: 'var(--amber)' }} />
-            )}
-          </Button>
+            {userAvatar('size-8')}
+          </button>
         </div>
       </header>
+
+      {/* Phone / Tablet Bottom Tab Bar (< 1024px) */}
+      <nav className="tf-bottom-nav" aria-label="Primary">
+        {tabItems.map(({ label, href, icon: Icon }) => {
+          const active = isActive(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'flex flex-1 flex-col items-center justify-center gap-1 text-[11px] no-underline transition-colors',
+                active ? 'font-medium text-brand' : 'text-ink-muted hover:text-ink',
+              )}
+            >
+              <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand/10')}>
+                <Icon size={20} />
+              </span>
+              {TAB_LABELS[href] ?? label}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Open navigation menu"
+          className="flex flex-1 flex-col items-center justify-center gap-1 text-[11px] text-ink-muted transition-colors hover:text-ink"
+        >
+          <span className="flex h-7 w-12 items-center justify-center rounded-full">
+            <Menu size={20} />
+          </span>
+          More
+        </button>
+      </nav>
 
       {/* Desktop & Laptop Fixed Sidebar (>= 1024px) */}
       <div className="tf-sidebar-spacer" aria-hidden="true" />
       <aside
-        className="tf-sidebar-desktop"
+        className="tf-sidebar-desktop flex-col bg-navy"
         style={{
           width: 240,
           position: 'fixed',
@@ -400,11 +421,6 @@ export default function Sidebar() {
           left: 0,
           bottom: 0,
           overflowY: 'auto',
-          background: 'rgba(10, 10, 16, 0.88)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          borderRight: '1px solid var(--bg-border)',
-          flexDirection: 'column',
           flexShrink: 0,
           zIndex: 70,
         }}
@@ -418,7 +434,7 @@ export default function Sidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Navigation menu"
-          className="gap-0 overflow-y-auto border-r-[var(--bg-border)] bg-[rgba(12,12,18,0.98)] text-[var(--text-primary)] shadow-[20px_0_50px_rgba(0,0,0,0.65)] outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw]"
+          className="gap-0 overflow-y-auto border-r-0 bg-navy text-white outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw]"
         >
           <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           {sidebarBody(true)}

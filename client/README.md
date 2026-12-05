@@ -1,3 +1,15 @@
+# Karyoflow — web client
+
+The Next.js front end for [Karyoflow](https://karyoflow.com), the co-operative CRM and project management workspace.
+
+## Design system
+
+All colours, radii, spacing and type sizes are defined once as CSS variables at the top of `app/globals.css`
+(`--color-navy`, `--color-primary`, `--color-accent`, `--color-bg`, `--color-surface`, `--color-border`, `--color-text`,
+`--color-text-muted`, and the success / warning / danger pairs). shadcn/ui variables and the Tailwind theme
+(`bg-navy`, `text-ink-muted`, `bg-success-soft`, …) are mapped onto those tokens — don't add raw hex values in components.
+The logo lives in `components/brand/Logo.tsx`; app icons are in `app/icon.svg` and `public/`.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

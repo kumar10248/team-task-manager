@@ -132,15 +132,15 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="gap-0 border-l-white/[0.06] bg-[rgba(10,10,15,0.9)] text-[var(--text-primary)] shadow-[-20px_0_40px_rgba(0,0,0,0.5)] backdrop-blur-[40px] outline-none data-[side=right]:w-[400px] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[400px]"
+        className="gap-0 border-l-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-popover)] outline-none data-[side=right]:w-[400px] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[400px]"
       >
         {/* Header */}
-        <SheetHeader className="flex-row items-center justify-between gap-0 px-8 py-6">
+        <SheetHeader className="flex-row items-center justify-between gap-0 px-6 py-4">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(129, 140, 248, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Bell size={16} color="var(--accent-primary)" />
+            <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Bell size={16} color="var(--color-primary)" />
             </div>
-            <SheetTitle style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', fontWeight: 500 }}>Activity Feed</SheetTitle>
+            <SheetTitle style={{ fontSize: 16, color: 'var(--color-text)', fontWeight: 600 }}>Activity Feed</SheetTitle>
           </div>
           <SheetClose
             render={
@@ -149,57 +149,56 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                 variant="ghost"
                 size="icon"
                 aria-label="Close activity feed"
-                className="text-[var(--text-muted)]"
+                className="text-[var(--color-text-muted)]"
               />
             }
           >
-            <X size={20} />
+            <X size={18} />
           </SheetClose>
         </SheetHeader>
-        <Separator className="bg-white/[0.05]" />
+        <Separator className="bg-[var(--color-border)]" />
 
         {/* Content */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, padding: '0 8px' }}>
-            <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Recent</span>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, padding: '0 8px' }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)' }}>Recent</span>
             {notifications.some(n => !n.isRead) && (
               <Button
                 type="button"
                 variant="link"
                 size="xs"
                 onClick={handleMarkAllRead}
-                className="h-auto px-0 text-xs font-normal text-[var(--accent-primary)]"
-                style={{ fontFamily: 'Outfit, sans-serif' }}
+                className="h-auto px-0 text-xs font-medium text-[var(--color-primary)]"
               >
                 Mark all as read
               </Button>
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {loading ? (
-              <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: 14 }}>Loading...</div>
+              <div style={{ textAlign: 'center', padding: '24px', color: 'var(--color-text-muted)', fontSize: 14 }}>Loading...</div>
             ) : notifications.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: 14 }}>You&apos;re all caught up!</div>
+              <div className="tf-empty"><Bell size={40} strokeWidth={1.5} color="var(--color-text-muted)" />You&apos;re all caught up!</div>
             ) : notifications.map((n) => {
               const userName = n.sender?.name || 'System';
               let Icon = Bell;
-              let color = 'var(--text-muted)';
-              if (n.type === 'mention') { Icon = AtSign; color = 'var(--accent-primary)'; }
-              if (n.type === 'assignment') { Icon = Plus; color = 'var(--amber)'; }
-              if (n.type === 'status') { Icon = CheckCircle2; color = '#4ade80'; }
-              if (n.type === 'comment') { Icon = MessageSquare; color = 'var(--text-muted)'; }
-              if (n.type === 'invitation') { Icon = UserPlus; color = '#c084fc'; }
+              let color = 'var(--color-text-muted)';
+              if (n.type === 'mention') { Icon = AtSign; color = 'var(--color-primary)'; }
+              if (n.type === 'assignment') { Icon = Plus; color = 'var(--color-warning)'; }
+              if (n.type === 'status') { Icon = CheckCircle2; color = 'var(--color-success)'; }
+              if (n.type === 'comment') { Icon = MessageSquare; color = 'var(--color-text-muted)'; }
+              if (n.type === 'invitation') { Icon = UserPlus; color = 'var(--color-primary)'; }
               if (n.type === 'system') {
                 if (n.text.includes('removed')) {
                   Icon = UserMinus;
-                  color = '#f87171';
+                  color = 'var(--color-danger)';
                 } else if (n.text.includes('joined') || n.text.includes('accepted') || n.text.includes('added')) {
                   Icon = UserCheck;
-                  color = '#4ade80';
+                  color = 'var(--color-success)';
                 } else {
                   Icon = Bell;
-                  color = 'var(--accent-primary)';
+                  color = 'var(--color-primary)';
                 }
               }
 
@@ -227,57 +226,51 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                   key={n._id} 
                   onClick={() => handleNotificationClick(n)}
                   style={{ 
-                    display: 'flex', gap: 16, padding: 16, borderRadius: 16, cursor: 'pointer', transition: 'all 0.2s',
-                    background: !n.isRead ? 'rgba(255,255,255,0.03)' : 'transparent',
-                    border: !n.isRead ? '1px solid rgba(255,255,255,0.05)' : '1px solid transparent'
+                    display: 'flex', gap: 12, padding: 12, borderRadius: 8, cursor: 'pointer', transition: 'background-color 0.15s ease',
+                    background: !n.isRead ? 'var(--color-primary-soft)' : 'var(--color-surface)',
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = !n.isRead ? 'rgba(255,255,255,0.03)' : 'transparent'; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = !n.isRead ? 'var(--color-primary-soft)' : 'var(--color-bg)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = !n.isRead ? 'var(--color-primary-soft)' : 'var(--color-surface)'; }}
                 >
                   <div style={{ position: 'relative', flexShrink: 0, alignSelf: 'flex-start' }}>
                     <Avatar size="lg" className="after:hidden">
                       {n.sender?.avatar && <AvatarImage src={n.sender.avatar} alt={userName} />}
                       <AvatarFallback
-                        className="bg-linear-135 from-white/10 to-white/[0.02] text-base font-medium text-white"
-                        style={{ fontFamily: 'Outfit, sans-serif' }}
+                        className="bg-[var(--color-neutral-soft)] text-sm font-semibold text-[var(--color-navy)]"
                       >
                         {n.sender?.name?.[0]?.toUpperCase() || 'S'}
                       </AvatarFallback>
                     </Avatar>
-                    <div style={{ position: 'absolute', bottom: -4, right: -4, width: 20, height: 20, borderRadius: '50%', background: '#0a0a0f', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #0a0a0f' }}>
+                    <div style={{ position: 'absolute', bottom: -4, right: -4, width: 20, height: 20, borderRadius: '50%', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--color-border)' }}>
                       <Icon size={10} color={color} />
                     </div>
                   </div>
 
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, fontFamily: 'Outfit, sans-serif', color: !n.isRead ? 'var(--text-primary)' : 'var(--text-secondary)', lineHeight: 1.4 }}>
-                      <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{userName}</span>{' '}
+                    <div style={{ fontSize: 14, color: !n.isRead ? 'var(--color-text)' : 'var(--color-text-muted)', lineHeight: 1.5 }}>
+                      <span style={{ fontWeight: 600, color: 'var(--color-text)' }}>{userName}</span>{' '}
                       {isJoined && n.text ? n.text.replace(/\s*Please accept or decline the invitation\.?/gi, '').trim() : n.text}
                     </div>
 
                     {n.type === 'invitation' && (
-                      <div style={{ marginTop: 10 }}>
+                      <div style={{ marginTop: 8 }}>
                         {isJoined ? (
                           <Badge
-                            variant="outline"
-                            className="h-auto gap-1.5 rounded-md border-green-400/30 bg-green-400/12 px-2.5 py-1 text-xs font-semibold text-green-400"
-                            style={{ fontFamily: 'Outfit, sans-serif' }}
+                            variant="success"
+                            className="gap-1"
                           >
-                            <Check size={13} strokeWidth={2.5} /> Joined
+                            <Check size={12} strokeWidth={2.5} /> Joined
                           </Badge>
                         ) : isDeclined ? (
                           <Badge
-                            variant="outline"
-                            className="h-auto gap-[5px] rounded-md border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs font-normal text-[var(--text-muted)]"
-                            style={{ fontFamily: 'Outfit, sans-serif' }}
+                            variant="neutral"
+                            className="gap-1"
                           >
                             <X size={12} /> Invitation declined
                           </Badge>
                         ) : isExpired ? (
                           <Badge
-                            variant="outline"
-                            className="h-auto rounded-md border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs font-normal text-[var(--text-muted)]"
-                            style={{ fontFamily: 'Outfit, sans-serif' }}
+                            variant="neutral"
                           >
                             Invitation no longer active
                           </Badge>
@@ -285,15 +278,13 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                           <div style={{ display: 'flex', gap: 8 }}>
                             <Button
                               type="button"
-                              variant="outline"
                               size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleAcceptInvite(invId, n._id);
                               }}
-                              className="px-3.5 text-xs font-semibold border-green-400/30 bg-green-400/15 text-green-400 hover:bg-green-400/25 hover:text-green-300 dark:border-green-400/30 dark:bg-green-400/15 dark:hover:bg-green-400/25"
                             >
-                              <Check size={13} strokeWidth={2.5} /> Accept &amp; Join
+                              <Check size={14} strokeWidth={2.5} /> Accept &amp; Join
                             </Button>
                             <Button
                               type="button"
@@ -303,18 +294,17 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                                 e.stopPropagation();
                                 handleDeclineInvite(invId, n._id);
                               }}
-                              className="px-3 text-xs font-normal border-white/[0.08] bg-white/[0.04] text-[var(--text-muted)] dark:border-white/[0.08] dark:bg-white/[0.04]"
                             >
-                              <X size={13} /> Decline
+                              <X size={14} /> Decline
                             </Button>
                           </div>
                         ) : null}
                       </div>
                     )}
 
-                    <div style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
                       {new Date(n.createdAt).toLocaleDateString('en-IN')}
-                      {!n.isRead && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-primary)', boxShadow: '0 0 10px var(--accent-primary)' }} />}
+                      {!n.isRead && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-primary)' }} />}
                     </div>
                   </div>
                 </div>
@@ -324,13 +314,13 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
         </div>
 
         {/* Footer */}
-        <Separator className="bg-white/[0.05]" />
-        <div style={{ padding: 24, textAlign: 'center' }}>
+        <Separator className="bg-[var(--color-border)]" />
+        <div style={{ padding: 16, textAlign: 'center' }}>
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="h-11 w-full border-white/10 bg-white/[0.03] text-sm text-[var(--text-secondary)] dark:border-white/10 dark:bg-white/[0.03]"
+            className="w-full"
           >
             View Notification Settings
           </Button>

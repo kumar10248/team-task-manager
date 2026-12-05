@@ -277,9 +277,10 @@ export default function DocsTab({
     <Card
       className="overflow-visible ring-0"
       style={{
-        background: 'rgba(255, 255, 255, 0.02)',
-        border: '1px solid rgba(255, 255, 255, 0.06)',
-        borderRadius: 14,
+        background: 'var(--color-surface)',
+        border: '1px solid var(--color-border)',
+        borderRadius: 12,
+        boxShadow: 'var(--shadow-card)',
         padding: 16,
         display: 'flex',
         flexDirection: 'column',
@@ -290,17 +291,13 @@ export default function DocsTab({
     >
       {/* Search input */}
       <div style={{ position: 'relative' }}>
-        <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+        <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
         <Input
           type="text"
           placeholder="Search docs, tags, content..."
           value={docSearch}
           onChange={(e) => onDocSearchChange(e.target.value)}
           className="pr-7 pl-[30px]"
-          style={{
-            fontSize: 12,
-            fontFamily: 'Outfit, sans-serif',
-          }}
         />
         {docSearch && (
           <Button
@@ -309,17 +306,16 @@ export default function DocsTab({
             size="icon-xs"
             onClick={() => onDocSearchChange('')}
             aria-label="Clear doc search"
-            className="absolute top-1/2 right-1 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2"
-            style={{ color: 'var(--text-muted)' }}
+            className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground active:not-aria-[haspopup]:-translate-y-1/2"
           >
-            <X size={13} />
+            <X size={14} />
           </Button>
         )}
       </div>
 
       {/* Sort & Count row */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+        <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
           {sortedDocs.length} {sortedDocs.length === 1 ? 'document' : 'documents'}
         </span>
         <NativeSelect
@@ -328,8 +324,8 @@ export default function DocsTab({
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSortMode(e.target.value as SortMode)}
           aria-label="Sort documents"
           style={{
-            fontSize: 11,
-            color: 'var(--text-secondary)',
+            fontSize: 12,
+            color: 'var(--color-text)',
           }}
         >
           <NativeSelectOption value="pinned">Pinned &amp; Recent</NativeSelectOption>
@@ -340,18 +336,18 @@ export default function DocsTab({
 
       {/* Tag filter pills */}
       {allDocTags.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingBottom: 8, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingBottom: 12, borderBottom: '1px solid var(--color-border)' }}>
           {buildDocTagHref ? (
             <Link
               href={buildDocTagHref('')}
               style={{
                 textDecoration: 'none',
                 padding: '2px 8px',
-                borderRadius: 10,
-                fontSize: 11,
-                fontFamily: 'Outfit, sans-serif',
-                background: !docTagFilter ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
-                color: !docTagFilter ? '#38bdf8' : 'var(--text-secondary)',
+                borderRadius: 999,
+                fontSize: 12,
+                fontWeight: 500,
+                background: !docTagFilter ? 'var(--color-primary-soft)' : 'var(--color-neutral-soft)',
+                color: !docTagFilter ? 'var(--color-primary)' : '#334155',
                 cursor: 'pointer',
               }}
             >
@@ -363,12 +359,11 @@ export default function DocsTab({
               variant="ghost"
               size="xs"
               onClick={() => onDocTagFilterChange('')}
-              className="h-auto rounded-[10px] px-2 py-0.5 font-normal"
+              className="h-auto rounded-full px-2 py-0.5 font-medium"
               style={{
-                fontSize: 11,
-                fontFamily: 'Outfit, sans-serif',
-                background: !docTagFilter ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
-                color: !docTagFilter ? '#38bdf8' : 'var(--text-secondary)',
+                fontSize: 12,
+                background: !docTagFilter ? 'var(--color-primary-soft)' : 'var(--color-neutral-soft)',
+                color: !docTagFilter ? 'var(--color-primary)' : '#334155',
               }}
             >
               All
@@ -382,11 +377,11 @@ export default function DocsTab({
                 style={{
                   textDecoration: 'none',
                   padding: '2px 8px',
-                  borderRadius: 10,
-                  fontSize: 11,
-                  fontFamily: 'Outfit, sans-serif',
-                  background: docTagFilter === t ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.04)',
-                  color: docTagFilter === t ? '#38bdf8' : 'var(--text-secondary)',
+                  borderRadius: 999,
+                  fontSize: 12,
+                  fontWeight: 500,
+                  background: docTagFilter === t ? 'var(--color-primary-soft)' : 'var(--color-neutral-soft)',
+                  color: docTagFilter === t ? 'var(--color-primary)' : '#334155',
                   cursor: 'pointer',
                 }}
               >
@@ -399,12 +394,11 @@ export default function DocsTab({
                 variant="ghost"
                 size="xs"
                 onClick={() => onDocTagFilterChange(t === docTagFilter ? '' : t)}
-                className="h-auto rounded-[10px] px-2 py-0.5 font-normal"
+                className="h-auto rounded-full px-2 py-0.5 font-medium"
                 style={{
-                  fontSize: 11,
-                  fontFamily: 'Outfit, sans-serif',
-                  background: docTagFilter === t ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.04)',
-                  color: docTagFilter === t ? '#38bdf8' : 'var(--text-secondary)',
+                  fontSize: 12,
+                  background: docTagFilter === t ? 'var(--color-primary-soft)' : 'var(--color-neutral-soft)',
+                  color: docTagFilter === t ? 'var(--color-primary)' : '#334155',
                 }}
               >
                 #{t}
@@ -432,30 +426,30 @@ export default function DocsTab({
               className="ring-0"
               onClick={buildDocHref ? undefined : () => onSelectDoc(d)}
               style={{
-                padding: '12px 14px',
-                borderRadius: 10,
-                background: isSelected ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255,255,255,0.02)',
-                border: isSelected ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid rgba(255,255,255,0.05)',
+                padding: '12px 16px',
+                borderRadius: 8,
+                background: isSelected ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                border: isSelected ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
+                boxShadow: 'none',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'border-color 0.15s ease, background-color 0.15s ease',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 6,
+                gap: 4,
               }}
               onMouseEnter={(e) => {
-                if (!isSelected) e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)';
+                if (!isSelected) e.currentTarget.style.background = 'var(--color-bg)';
               }}
               onMouseLeave={(e) => {
-                if (!isSelected) e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)';
+                if (!isSelected) e.currentTarget.style.background = 'var(--color-surface)';
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <span
                   style={{
                     fontWeight: isSelected ? 600 : 500,
-                    fontSize: 13,
-                    color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    fontFamily: 'Outfit, sans-serif',
+                    fontSize: 14,
+                    color: isSelected ? 'var(--color-primary)' : 'var(--color-text)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -463,9 +457,9 @@ export default function DocsTab({
                 >
                   {d.title}
                 </span>
-                {d.isPinned && <Pin size={12} color="#facc15" style={{ flexShrink: 0 }} />}
+                {d.isPinned && <Pin size={12} color="var(--color-warning)" style={{ flexShrink: 0 }} />}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: 'var(--color-text-muted)' }}>
                 <span>{d.lastEditedBy?.name || d.createdBy?.name || 'Member'}</span>
                 <span>
                   {docWords}w • {new Date(d.updatedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
@@ -474,12 +468,12 @@ export default function DocsTab({
               {d.tags && d.tags.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
                   {d.tags.slice(0, 3).map((tg) => (
-                    <Badge key={tg} variant="outline" className="h-auto border-transparent font-normal" style={{ fontSize: 10, color: 'var(--text-muted)', background: 'rgba(255,255,255,0.04)', padding: '1px 5px', borderRadius: 4 }}>
+                    <Badge key={tg} variant="outline" className="h-auto border-transparent font-normal" style={{ fontSize: 12, color: '#334155', background: 'var(--color-neutral-soft)', padding: '0 8px', borderRadius: 999 }}>
                       #{tg}
                     </Badge>
                   ))}
                   {d.tags.length > 3 && (
-                    <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>+{d.tags.length - 3}</span>
+                    <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>+{d.tags.length - 3}</span>
                   )}
                 </div>
               )}
@@ -500,8 +494,8 @@ export default function DocsTab({
           return <div key={d._id}>{cardContent}</div>;
         })}
         {sortedDocs.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--text-muted)', fontSize: 12 }}>
-            <p style={{ marginBottom: 10 }}>No docs matching filter</p>
+          <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--color-text-muted)', fontSize: 14 }}>
+            <p style={{ marginBottom: 8 }}>No docs matching filter</p>
             {(docSearch || docTagFilter) && (
               resetDocFiltersHref ? (
                 <Button
@@ -541,17 +535,17 @@ export default function DocsTab({
   );
 
   const editorPane = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, height: isFullscreen ? '100%' : undefined }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, height: isFullscreen ? '100%' : undefined }}>
       {/* Formatting toolbar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', background: 'rgba(255,255,255,0.03)', padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
-        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('# ', '', 'doc-editor-textarea')} className="font-bold" title="Heading 1">H1</Button>
-        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('## ', '', 'doc-editor-textarea')} className="font-bold" title="Heading 2">H2</Button>
-        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('### ', '', 'doc-editor-textarea')} className="font-bold" title="Heading 3">H3</Button>
-        <Separator orientation="vertical" className="mx-[3px] bg-white/10 data-vertical:h-4 data-vertical:self-center" />
-        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('**', '**', 'doc-editor-textarea')} className="font-bold" title="Bold">Bold</Button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', background: 'var(--color-bg)', padding: '4px 8px', borderRadius: 8, border: '1px solid var(--color-border)' }}>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('# ', '', 'doc-editor-textarea')} className="font-semibold" title="Heading 1">H1</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('## ', '', 'doc-editor-textarea')} className="font-semibold" title="Heading 2">H2</Button>
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('### ', '', 'doc-editor-textarea')} className="font-semibold" title="Heading 3">H3</Button>
+        <Separator orientation="vertical" className="mx-1 bg-border data-vertical:h-4 data-vertical:self-center" />
+        <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('**', '**', 'doc-editor-textarea')} className="font-semibold" title="Bold">Bold</Button>
         <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('*', '*', 'doc-editor-textarea')} className="italic" title="Italic">Italic</Button>
         <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('`', '`', 'doc-editor-textarea')} className="font-mono" title="Inline Code">Code</Button>
-        <Separator orientation="vertical" className="mx-[3px] bg-white/10 data-vertical:h-4 data-vertical:self-center" />
+        <Separator orientation="vertical" className="mx-1 bg-border data-vertical:h-4 data-vertical:self-center" />
         <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('- ', '', 'doc-editor-textarea')} title="Bullet List"><List size={12} /> List</Button>
         <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('1. ', '', 'doc-editor-textarea')} title="Numbered List"><ListOrdered size={12} /> Ordered</Button>
         <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('- [ ] ', '', 'doc-editor-textarea')} title="Checklist Item"><CheckSquare size={12} /> Task</Button>
@@ -563,9 +557,9 @@ export default function DocsTab({
       </div>
 
       {/* Editable Tags & Pin bar */}
-      <Card size="sm" className="flex-row ring-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, flex: 1, minWidth: 200 }}>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>Tags:</span>
+      <Card size="sm" className="flex-row ring-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, padding: '8px 12px', borderRadius: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', boxShadow: 'none' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, flex: 1, minWidth: 200 }}>
+          <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500 }}>Tags:</span>
           {docTags.map((tg) => (
             <Badge
               key={tg}
@@ -575,11 +569,12 @@ export default function DocsTab({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4,
-                fontSize: 11,
-                background: 'rgba(56, 189, 248, 0.14)',
-                color: '#38bdf8',
+                fontSize: 12,
+                fontWeight: 500,
+                background: 'var(--color-primary-soft)',
+                color: 'var(--color-primary)',
                 padding: '2px 8px',
-                borderRadius: 12,
+                borderRadius: 999,
               }}
             >
               #{tg}
@@ -589,9 +584,9 @@ export default function DocsTab({
                 size="icon-xs"
                 onClick={() => onDocTagsChange(docTags.filter((t) => t !== tg))}
                 aria-label={`Remove tag ${tg}`}
-                className="size-4 text-[#38bdf8] hover:bg-transparent hover:text-[#38bdf8]"
+                className="size-4 text-brand hover:bg-transparent hover:text-brand-hover"
               >
-                <X size={10} />
+                <X size={12} />
               </Button>
             </Badge>
           ))}
@@ -606,16 +601,16 @@ export default function DocsTab({
                 addEditTag(editTagInput);
               }
             }}
-            className="h-7 w-[140px] px-2"
-            style={{ fontSize: 11 }}
+            className="h-8 w-[140px] px-2"
+            style={{ fontSize: 12 }}
           />
         </div>
-        <Label className="cursor-pointer gap-1.5 font-normal whitespace-nowrap" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+        <Label className="cursor-pointer gap-1.5 font-normal whitespace-nowrap" style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
           <Checkbox
             checked={docIsPinned}
             onCheckedChange={(checked) => onDocIsPinnedChange(checked === true)}
           />
-          <Pin size={12} color="#facc15" />
+          <Pin size={12} color="var(--color-warning)" />
           Pin to top
         </Label>
       </Card>
@@ -651,12 +646,11 @@ export default function DocsTab({
               height: isFullscreen ? '100%' : undefined,
               minHeight: isFullscreen ? '55vh' : 420,
               padding: 16,
-              background: 'rgba(0,0,0,0.32)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 10,
-              color: 'var(--text-primary)',
-              fontSize: 13.5,
-              fontFamily: 'DM Mono, monospace',
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 8,
+              color: 'var(--color-text)',
+              fontSize: 14,
               lineHeight: 1.65,
               resize: isFullscreen ? 'none' : 'vertical',
               outline: 'none',
@@ -667,27 +661,27 @@ export default function DocsTab({
         {editorMode !== 'write' && (
           <div
             style={{
-              padding: 20,
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: 10,
+              padding: 24,
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 8,
               minHeight: isFullscreen ? '55vh' : 420,
               maxHeight: isFullscreen ? 'calc(100vh - 250px)' : 540,
               overflowY: 'auto',
             }}
           >
-            <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#38bdf8', fontWeight: 600, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
               <Eye size={12} /> Live Preview
             </div>
             {docTitle.trim() && (
-              <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', margin: '0 0 8px' }}>
+              <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-navy)', margin: '0 0 8px' }}>
                 {docTitle}
               </h1>
             )}
             {docTags.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
                 {docTags.map((tg) => (
-                  <span key={tg} style={{ fontSize: 11, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.1)', padding: '2px 8px', borderRadius: 8 }}>
+                  <span key={tg} style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-primary)', background: 'var(--color-primary-soft)', padding: '2px 8px', borderRadius: 999 }}>
                     #{tg}
                   </span>
                 ))}
@@ -697,7 +691,7 @@ export default function DocsTab({
               {docContent.trim() ? (
                 renderMarkdownWithAnchors(docContent, 'doc-prev')
               ) : (
-                <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '48px 0', textAlign: 'center' }}>
+                <div style={{ color: 'var(--color-text-muted)', fontSize: 14, padding: '48px 0', textAlign: 'center' }}>
                   Start typing Markdown to see the live rendered preview here.
                 </div>
               )}
@@ -718,9 +712,10 @@ export default function DocsTab({
         }
       }}
       style={{
-        background: isFullscreen ? 'rgba(255, 255, 255, 0.015)' : 'rgba(255, 255, 255, 0.02)',
-        border: '1px solid rgba(255, 255, 255, 0.06)',
-        borderRadius: 14,
+        background: 'var(--color-surface)',
+        border: '1px solid var(--color-border)',
+        borderRadius: 12,
+        boxShadow: 'var(--shadow-card)',
         minHeight: isFullscreen ? 0 : 420,
         height: isFullscreen ? '100%' : undefined,
         minWidth: 0,
@@ -731,9 +726,9 @@ export default function DocsTab({
       }}
     >
       {/* Canvas Header & Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: 14, flexWrap: 'wrap', gap: 12, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--color-border)', paddingBottom: 16, flexWrap: 'wrap', gap: 12, flexShrink: 0 }}>
         {isEditingDoc ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 240px', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 240px', minWidth: 0 }}>
             <Input
               type="text"
               value={docTitle}
@@ -743,41 +738,41 @@ export default function DocsTab({
               style={{
                 flex: 1,
                 minWidth: 0,
-                fontFamily: 'Fraunces, serif',
-                fontSize: 'clamp(18px, 3vw, 22px)',
-                color: 'var(--text-primary)',
+                fontSize: 20,
+                fontWeight: 600,
+                color: 'var(--color-text)',
                 background: 'transparent',
                 border: 'none',
-                borderBottom: '1px solid var(--accent-primary)',
+                borderBottom: '1px solid var(--color-primary)',
                 borderRadius: 0,
                 outline: 'none',
                 padding: '4px 0',
               }}
             />
             {isDirty && (
-              <Badge variant="outline" className="border-transparent" style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, background: 'rgba(250, 204, 21, 0.14)', color: '#facc15', fontWeight: 600, whiteSpace: 'nowrap' }}>
+              <Badge variant="outline" className="badge badge-warning border-transparent">
                 Unsaved
               </Badge>
             )}
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, flex: '1 1 220px', minWidth: 0 }}>
-            <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(20px, 3vw, 24px)', color: 'var(--text-primary)', margin: 0, overflowWrap: 'anywhere' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12, flex: '1 1 220px', minWidth: 0 }}>
+            <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', margin: 0, overflowWrap: 'anywhere' }}>
               {activeDoc.title}
             </h2>
             {activeDoc.isPinned && (
-              <Badge variant="outline" className="border-transparent" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(250, 204, 21, 0.15)', color: '#facc15', fontSize: 11, padding: '2px 8px', borderRadius: 12, fontWeight: 500 }}>
-                <Pin size={11} /> Pinned
+              <Badge variant="outline" className="badge badge-warning border-transparent">
+                <Pin size={12} /> Pinned
               </Badge>
             )}
           </div>
         )}
 
         {/* Action buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           {/* Write / Split / Preview switcher when editing */}
           {isEditingDoc && (
-            <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, padding: 2, marginRight: 4 }}>
+            <div style={{ display: 'inline-flex', background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 8, padding: 2, marginRight: 4 }}>
               {(
                 [
                   { id: 'write', label: 'Write', Icon: Pencil },
@@ -795,11 +790,11 @@ export default function DocsTab({
                     aria-pressed={active}
                     onClick={() => setEditorMode(id)}
                     style={{
-                      fontSize: 11,
-                      fontFamily: 'Outfit, sans-serif',
-                      fontWeight: active ? 600 : 400,
-                      background: active ? 'rgba(56, 189, 248, 0.2)' : undefined,
-                      color: active ? '#38bdf8' : 'var(--text-secondary)',
+                      fontSize: 12,
+                      fontWeight: 500,
+                      background: active ? 'var(--color-surface)' : undefined,
+                      boxShadow: active ? 'var(--shadow-card)' : undefined,
+                      color: active ? 'var(--color-primary)' : 'var(--color-text-muted)',
                     }}
                   >
                     <Icon size={12} />
@@ -819,8 +814,9 @@ export default function DocsTab({
               onClick={() => setShowOutline((prev) => !prev)}
               aria-pressed={showOutline}
               style={{
-                color: showOutline ? '#38bdf8' : 'var(--text-secondary)',
-                borderColor: showOutline ? 'rgba(56, 189, 248, 0.35)' : undefined,
+                color: showOutline ? 'var(--color-primary)' : 'var(--color-text)',
+                background: showOutline ? 'var(--color-primary-soft)' : undefined,
+                borderColor: showOutline ? 'var(--color-primary)' : undefined,
               }}
               title="Toggle Table of Contents"
             >
@@ -834,7 +830,7 @@ export default function DocsTab({
               variant="outline"
               size="sm"
               onClick={() => onTogglePinDoc(activeDoc)}
-              style={{ color: activeDoc.isPinned ? '#facc15' : 'var(--text-secondary)' }}
+              style={{ color: activeDoc.isPinned ? 'var(--color-warning-text)' : 'var(--color-text)' }}
               title={activeDoc.isPinned ? 'Unpin doc' : 'Pin doc to top'}
             >
               {activeDoc.isPinned ? <PinOff size={14} /> : <Pin size={14} />}
@@ -847,7 +843,7 @@ export default function DocsTab({
             variant="outline"
             size="sm"
             onClick={() => handleCopyMarkdown(activeDoc)}
-            style={{ color: copiedDoc ? '#4ade80' : undefined }}
+            style={{ color: copiedDoc ? 'var(--color-success-text)' : undefined }}
             title="Copy Markdown to clipboard"
           >
             {copiedDoc ? <Check size={14} /> : <Copy size={14} />}
@@ -884,8 +880,9 @@ export default function DocsTab({
             onClick={() => setIsFullscreen((prev) => !prev)}
             aria-pressed={isFullscreen}
             style={{
-              color: isFullscreen ? '#38bdf8' : 'var(--text-secondary)',
-              borderColor: isFullscreen ? 'rgba(56, 189, 248, 0.35)' : undefined,
+              color: isFullscreen ? 'var(--color-primary)' : 'var(--color-text)',
+              background: isFullscreen ? 'var(--color-primary-soft)' : undefined,
+              borderColor: isFullscreen ? 'var(--color-primary)' : undefined,
             }}
             title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Enter Full Screen'}
           >
@@ -910,8 +907,6 @@ export default function DocsTab({
                     size="sm"
                     onClick={onSaveDoc}
                     disabled={submittingDoc || !docTitle.trim()}
-                    className="px-4"
-                    style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
                     title="Save Changes (⌘S / Ctrl+S)"
                   >
                     {submittingDoc ? 'Saving…' : 'Save Changes'}
@@ -930,8 +925,9 @@ export default function DocsTab({
               {canDeleteActive && (
                 <Button
                   type="button"
-                  variant="destructive"
+                  variant="ghost"
                   size="icon-sm"
+                  className="text-danger hover:bg-danger-soft hover:text-danger-strong"
                   onClick={() => onDeleteDoc(activeDoc)}
                   title="Delete document"
                   aria-label="Delete document"
@@ -961,16 +957,16 @@ export default function DocsTab({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* Metadata bar */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, fontSize: 12, color: 'var(--text-secondary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, fontSize: 12, color: 'var(--color-text-muted)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                   <span>
-                    Created by <strong style={{ color: 'var(--text-primary)' }}>{activeDoc.createdBy?.name || 'Member'}</strong>
+                    Created by <strong style={{ color: 'var(--color-text)', fontWeight: 500 }}>{activeDoc.createdBy?.name || 'Member'}</strong>
                   </span>
                   {activeDoc.lastEditedBy?.name && activeDoc.lastEditedBy?._id !== activeDoc.createdBy?._id && (
                     <>
                       <span>•</span>
                       <span>
-                        Edited by <strong style={{ color: 'var(--text-primary)' }}>{activeDoc.lastEditedBy.name}</strong>
+                        Edited by <strong style={{ color: 'var(--color-text)', fontWeight: 500 }}>{activeDoc.lastEditedBy.name}</strong>
                       </span>
                     </>
                   )}
@@ -979,12 +975,12 @@ export default function DocsTab({
                     Updated {new Date(activeDoc.updatedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </span>
                   <span>•</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-muted)' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--color-text-muted)' }}>
                     <Clock size={12} /> {stats.words} words (~{stats.minutes} min read)
                   </span>
                 </div>
                 {activeDoc.tags && activeDoc.tags.length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {activeDoc.tags.map((tg) => (
                       <Button
                         key={tg}
@@ -992,11 +988,12 @@ export default function DocsTab({
                         variant="ghost"
                         size="xs"
                         onClick={() => onDocTagFilterChange(tg === docTagFilter ? '' : tg)}
-                        className="h-auto rounded-lg px-2 py-0.5 font-normal"
+                        className="h-auto rounded-full px-2 py-0.5 font-medium"
                         style={{
-                          fontSize: 11,
-                          color: '#38bdf8',
-                          background: docTagFilter === tg ? 'rgba(56, 189, 248, 0.25)' : 'rgba(56, 189, 248, 0.1)',
+                          fontSize: 12,
+                          color: 'var(--color-primary)',
+                          background: 'var(--color-primary-soft)',
+                          boxShadow: docTagFilter === tg ? 'inset 0 0 0 1px var(--color-primary)' : undefined,
                         }}
                       >
                         #{tg}
@@ -1017,7 +1014,7 @@ export default function DocsTab({
                 {activeDoc.content ? (
                   renderMarkdownWithAnchors(activeDoc.content, 'doc-view')
                 ) : (
-                  <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '40px 0', textAlign: 'center' }}>
+                  <div style={{ color: 'var(--color-text-muted)', fontSize: 14, padding: '48px 0', textAlign: 'center' }}>
                     This document is empty. Click &quot;Edit Spec&quot; above to add requirements and notes.
                   </div>
                 )}
@@ -1034,9 +1031,10 @@ export default function DocsTab({
             style={{
               width: 220,
               flexShrink: 0,
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid rgba(255,255,255,0.06)',
-              borderRadius: 10,
+              background: 'var(--color-bg)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 8,
+              boxShadow: 'none',
               padding: 12,
               position: 'sticky',
               top: 0,
@@ -1044,8 +1042,8 @@ export default function DocsTab({
               overflowY: 'auto',
             }}
           >
-            <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ListTree size={12} color="#38bdf8" /> Outline
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <ListTree size={12} color="var(--color-text-muted)" /> Outline
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {headings.map((h) => (
@@ -1057,10 +1055,10 @@ export default function DocsTab({
                   onClick={() => jumpToHeading(h.slug)}
                   className="block h-auto w-full truncate py-1 pr-1.5 text-left"
                   style={{
-                    paddingLeft: (h.level - 1) * 10 + 6,
-                    fontSize: h.level === 1 ? 12 : 11,
-                    fontWeight: h.level === 1 ? 600 : 400,
-                    color: h.level === 1 ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    paddingLeft: (h.level - 1) * 12 + 8,
+                    fontSize: 12,
+                    fontWeight: h.level === 1 ? 500 : 400,
+                    color: h.level === 1 ? 'var(--color-text)' : 'var(--color-text-muted)',
                   }}
                 >
                   {h.text}
@@ -1072,7 +1070,7 @@ export default function DocsTab({
       </div>
     </Card>
   ) : (
-    <div style={{ padding: 48, textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
+    <div className="tf-empty">
       Select a document from the left to view or edit.
     </div>
   );
@@ -1086,15 +1084,15 @@ export default function DocsTab({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '12px 20px',
-            borderBottom: '1px solid rgba(255,255,255,0.08)',
-            background: '#0c0d14',
+            padding: '12px 24px',
+            borderBottom: '1px solid var(--color-border)',
+            background: 'var(--color-surface)',
             gap: 12,
             flexShrink: 0,
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Button
               type="button"
               variant="outline"
@@ -1105,11 +1103,11 @@ export default function DocsTab({
               <PanelLeft size={14} />
               <span>{showSidebarInFs ? 'Hide Sidebar' : 'Docs List'}</span>
             </Button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: 13 }}>
-              <BookOpen size={15} color="#38bdf8" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-muted)', fontSize: 14 }}>
+              <BookOpen size={16} color="var(--color-primary)" />
               <span>Project Docs</span>
-              <span style={{ color: 'var(--text-muted)' }}>/</span>
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+              <span style={{ color: 'var(--color-text-muted)' }}>/</span>
+              <span style={{ color: 'var(--color-text)', fontWeight: 600 }}>
                 {isEditingDoc ? (docTitle || 'Untitled') : (activeDoc?.title || 'Workspace')}
               </span>
             </div>
@@ -1120,9 +1118,8 @@ export default function DocsTab({
               <Button
                 type="button"
                 size="sm"
+                variant={isEditingDoc ? 'outline' : 'default'}
                 onClick={onCreateDoc}
-                className="px-3.5"
-                style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
               >
                 <Plus size={14} /> New Document
               </Button>
@@ -1154,10 +1151,10 @@ export default function DocsTab({
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 24, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <BookOpen size={22} color="#38bdf8" /> Project Docs &amp; Specifications
+          <h3 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <BookOpen size={20} color="var(--color-primary)" /> Project Docs &amp; Specifications
           </h3>
-          <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif' }}>
+          <p style={{ margin: '4px 0 0', color: 'var(--color-text-muted)', fontSize: 14 }}>
             Centralize product requirements (PRDs), meeting notes, architecture specs, and client briefs with live Markdown preview.
           </p>
         </div>
@@ -1167,20 +1164,17 @@ export default function DocsTab({
               <Button
                 type="button"
                 variant="outline"
-                size="lg"
                 onClick={() => setIsFullscreen(true)}
               >
-                <Maximize2 size={14} /> Full Screen
+                <Maximize2 size={16} /> Full Screen
               </Button>
             )}
             <Button
               type="button"
-              size="lg"
+              variant={isEditingDoc ? 'outline' : 'default'}
               onClick={onCreateDoc}
-              className="px-4"
-              style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
             >
-              <Plus size={15} /> New Document
+              <Plus size={16} /> New Document
             </Button>
           </div>
         )}
@@ -1189,9 +1183,9 @@ export default function DocsTab({
       {docs.length === 0 ? (
         <div
           style={{
-            background: 'rgba(255,255,255,0.02)',
-            border: '1px dashed rgba(255,255,255,0.1)',
-            borderRadius: 14,
+            background: 'var(--color-surface)',
+            border: '1px dashed var(--color-border)',
+            borderRadius: 12,
             padding: '48px 24px',
             textAlign: 'center',
             maxWidth: 540,
@@ -1200,33 +1194,30 @@ export default function DocsTab({
         >
           <div
             style={{
-              width: 54,
-              height: 54,
-              borderRadius: 14,
-              background: 'rgba(56, 189, 248, 0.12)',
+              width: 48,
+              height: 48,
+              borderRadius: 12,
+              background: 'var(--color-primary-soft)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               margin: '0 auto 16px',
             }}
           >
-            <BookOpen size={26} color="#38bdf8" />
+            <BookOpen size={24} color="var(--color-primary)" />
           </div>
-          <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', margin: '0 0 8px' }}>
+          <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', margin: '0 0 8px' }}>
             No Documents Yet
           </h4>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', lineHeight: 1.5, margin: '0 0 20px' }}>
+          <p style={{ fontSize: 14, color: 'var(--color-text-muted)', lineHeight: 1.5, margin: '0 0 24px' }}>
             Write PRDs, engineering plans, meeting notes, and knowledge base articles right inside your project with live Markdown preview and full-screen focus mode.
           </p>
           {!isLocked && (
             <Button
               type="button"
-              size="lg"
               onClick={onCreateDoc}
-              className="px-5"
-              style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
             >
-              <Plus size={15} /> Create First Document
+              <Plus size={16} /> Create First Document
             </Button>
           )}
         </div>

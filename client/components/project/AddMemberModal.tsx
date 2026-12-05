@@ -59,17 +59,17 @@ export default function AddMemberModal({
   return (
     <Modal title="Add Member to Project" onClose={onClose} width={480}>
       <form onSubmit={onSubmit}>
-        <div style={{ marginBottom: 20, position: 'relative' }} ref={candidateDropdownRef}>
+        <div style={{ marginBottom: 16, position: 'relative' }} ref={candidateDropdownRef}>
           <FieldLabel>Member Email or Name</FieldLabel>
           <div style={{ position: 'relative' }}>
             <Search
-              size={15}
+              size={16}
               style={{
                 position: 'absolute',
                 left: 12,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: 'var(--text-muted)',
+                color: 'var(--color-text-muted)',
                 pointerEvents: 'none',
               }}
             />
@@ -95,7 +95,7 @@ export default function AddMemberModal({
               style={{
                 paddingLeft: 36,
                 paddingRight: memberSearchQuery ? 36 : 12,
-                borderColor: activeMatchedCandidate?.projectAddPrivacy === 'nobody' ? '#ef4444' : undefined,
+                borderColor: activeMatchedCandidate?.projectAddPrivacy === 'nobody' ? 'var(--color-danger)' : undefined,
               }}
             />
             {memberSearchQuery && (
@@ -128,26 +128,26 @@ export default function AddMemberModal({
                 left: 0,
                 right: 0,
                 zIndex: 200,
-                background: '#121318',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
                 borderRadius: 12,
-                boxShadow: '0 12px 36px rgba(0,0,0,0.7)',
+                boxShadow: 'var(--shadow-popover)',
                 maxHeight: 250,
                 overflowY: 'auto',
-                padding: 6,
+                padding: 4,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
               }}
             >
               {(isSearchingCandidates || loadingCandidates) ? (
-                <div style={{ padding: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
-                  <Clock size={13} className="animate-spin" />
+                <div style={{ padding: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--color-text-muted)', fontSize: 12 }}>
+                  <Clock size={12} className="animate-spin" />
                   <span>Searching team members…</span>
                 </div>
               ) : memberCandidates.length === 0 ? (
-                <div style={{ padding: '16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
-                  No members found matching &ldquo;<strong style={{ color: 'var(--text-primary)' }}>{debouncedSearchQuery || memberSearchQuery}</strong>&rdquo;
+                <div style={{ padding: '16px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 12 }}>
+                  No members found matching &ldquo;<strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{debouncedSearchQuery || memberSearchQuery}</strong>&rdquo;
                 </div>
               ) : (
                 memberCandidates.map((c) => {
@@ -184,29 +184,27 @@ export default function AddMemberModal({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: 10,
+                        gap: 12,
                         cursor: isDisabled ? 'not-allowed' : 'pointer',
-                        opacity: isDisabled ? (isNobody ? 0.75 : 0.45) : 1,
+                        opacity: isDisabled ? (isNobody ? 1 : 0.6) : 1,
                         background: isNobody
-                          ? 'rgba(239, 68, 68, 0.05)'
+                          ? 'var(--color-danger-bg)'
                           : 'transparent',
-                        border: isNobody
-                          ? '1px dashed rgba(239, 68, 68, 0.35)'
-                          : '1px solid transparent',
-                        transition: 'all 0.15s ease',
+                        border: '1px solid transparent',
+                        transition: 'background-color 0.15s ease',
                       }}
                       onMouseEnter={(e) => {
                         if (!isDisabled) {
-                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
+                          e.currentTarget.style.background = 'var(--color-bg)';
                         } else if (isNobody) {
-                          e.currentTarget.style.background = 'rgba(239, 68, 68, 0.12)';
+                          e.currentTarget.style.background = 'var(--color-danger-bg)';
                         }
                       }}
                       onMouseLeave={(e) => {
                         if (!isDisabled) {
                           e.currentTarget.style.background = 'transparent';
                         } else if (isNobody) {
-                          e.currentTarget.style.background = 'rgba(239, 68, 68, 0.05)';
+                          e.currentTarget.style.background = 'var(--color-danger-bg)';
                         }
                       }}
                       title={
@@ -220,16 +218,16 @@ export default function AddMemberModal({
                       }
                     >
                       {/* User Avatar & Info */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                         <Avatar className="size-8 after:hidden">
                           {c.avatar && <AvatarImage src={c.avatar} alt={c.name} />}
                           <AvatarFallback
-                            className="text-[13px] font-semibold"
+                            className="text-xs font-semibold"
                             style={{
                               background: isNobody
-                                ? 'rgba(239, 68, 68, 0.2)'
-                                : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                              color: isNobody ? '#f87171' : '#fff',
+                                ? 'var(--color-surface)'
+                                : 'var(--color-primary)',
+                              color: isNobody ? 'var(--color-danger-text)' : '#fff',
                             }}
                           >
                             {c.name.charAt(0).toUpperCase()}
@@ -238,9 +236,9 @@ export default function AddMemberModal({
                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                           <span
                             style={{
-                              fontSize: 13,
+                              fontSize: 14,
                               fontWeight: 500,
-                              color: isNobody ? '#fca5a5' : 'var(--text-primary)',
+                              color: isNobody ? 'var(--color-danger-text)' : 'var(--color-text)',
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
@@ -250,8 +248,8 @@ export default function AddMemberModal({
                           </span>
                           <span
                             style={{
-                              fontSize: 11,
-                              color: isNobody ? '#f87171' : 'var(--text-secondary)',
+                              fontSize: 12,
+                              color: isNobody ? 'var(--color-danger-text)' : 'var(--color-text-muted)',
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
@@ -265,95 +263,24 @@ export default function AddMemberModal({
                       {/* Privacy / Membership Badge */}
                       <div style={{ flexShrink: 0 }}>
                         {isMember ? (
-                          <Badge
-                            variant="outline"
-                            className="border-transparent font-normal"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10,
-                              color: 'var(--text-muted)',
-                              background: 'rgba(255,255,255,0.06)',
-                              padding: '2px 8px',
-                              borderRadius: 12,
-                              cursor: 'not-allowed',
-                            }}
-                          >
+                          <Badge variant="outline" className="badge badge-neutral border-0" style={{ cursor: 'not-allowed' }}>
                             Already Member
                           </Badge>
                         ) : isPending ? (
-                          <Badge
-                            variant="outline"
-                            className="border-transparent font-normal"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10,
-                              color: '#facc15',
-                              background: 'rgba(234, 179, 8, 0.15)',
-                              padding: '2px 8px',
-                              borderRadius: 12,
-                              cursor: 'not-allowed',
-                            }}
-                          >
+                          <Badge variant="outline" className="badge badge-warning border-0" style={{ cursor: 'not-allowed' }}>
                             Invite Pending
                           </Badge>
                         ) : isNobody ? (
-                          <Badge
-                            variant="outline"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10,
-                              fontWeight: 600,
-                              color: '#f87171',
-                              background: 'rgba(239, 68, 68, 0.2)',
-                              border: '1px solid rgba(239, 68, 68, 0.4)',
-                              padding: '2px 8px',
-                              borderRadius: 12,
-                              cursor: 'not-allowed',
-                            }}
-                          >
-                            <Ban size={11} color="#f87171" /> Blocked (Nobody)
+                          <Badge variant="outline" className="badge badge-danger border-0" style={{ cursor: 'not-allowed' }}>
+                            <Ban size={12} /> Blocked (Nobody)
                           </Badge>
                         ) : isRequest ? (
-                          <Badge
-                            variant="outline"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10,
-                              fontWeight: 500,
-                              color: '#fb923c',
-                              background: 'rgba(249, 115, 22, 0.15)',
-                              border: '1px solid rgba(249, 115, 22, 0.3)',
-                              padding: '2px 8px',
-                              borderRadius: 12,
-                            }}
-                          >
-                            <Mail size={11} color="#fb923c" /> Requires Request
+                          <Badge variant="outline" className="badge badge-warning border-0">
+                            <Mail size={12} /> Requires Request
                           </Badge>
                         ) : (
-                          <Badge
-                            variant="outline"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 10,
-                              fontWeight: 500,
-                              color: '#34d399',
-                              background: 'rgba(16, 185, 129, 0.15)',
-                              border: '1px solid rgba(16, 185, 129, 0.3)',
-                              padding: '2px 8px',
-                              borderRadius: 12,
-                            }}
-                          >
-                            <Check size={11} color="#34d399" /> Direct Add
+                          <Badge variant="outline" className="badge badge-success border-0">
+                            <Check size={12} /> Direct Add
                           </Badge>
                         )}
                       </div>
@@ -366,42 +293,40 @@ export default function AddMemberModal({
 
           {/* Selected User Feedback / Callout Banner */}
           {activeMatchedCandidate && (
-            <div style={{ marginTop: 10 }}>
+            <div style={{ marginTop: 8 }}>
               {activeMatchedCandidate.projectAddPrivacy === 'nobody' ? (
                 <div
                   style={{
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: 'var(--color-danger-bg)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    color: '#f87171',
+                    gap: 8,
+                    color: 'var(--color-danger-text)',
                     fontSize: 12,
                     lineHeight: 1.4,
                   }}
                 >
-                  <Ban size={18} color="#ef4444" style={{ flexShrink: 0 }} />
+                  <Ban size={16} color="var(--color-danger)" style={{ flexShrink: 0 }} />
                   <div>
-                    <strong style={{ color: '#fca5a5' }}>Cannot be added:</strong> {activeMatchedCandidate.name}&apos;s privacy preference is set to <strong>Nobody</strong>. They do not allow anyone to add them to projects.
+                    <strong style={{ fontWeight: 600 }}>Cannot be added:</strong> {activeMatchedCandidate.name}&apos;s privacy preference is set to <strong>Nobody</strong>. They do not allow anyone to add them to projects.
                   </div>
                 </div>
               ) : activeMatchedCandidate.isAlreadyMember ? (
                 <div
                   style={{
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: 'var(--color-neutral-soft)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    color: 'var(--text-secondary)',
+                    gap: 8,
+                    color: '#334155',
                     fontSize: 12,
                   }}
                 >
-                  <Users size={16} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+                  <Users size={16} color="var(--color-text-muted)" style={{ flexShrink: 0 }} />
                   <div>
                     {activeMatchedCandidate.name} is already a member of this project.
                   </div>
@@ -409,18 +334,17 @@ export default function AddMemberModal({
               ) : activeMatchedCandidate.isPendingInvitation ? (
                 <div
                   style={{
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(234, 179, 8, 0.1)',
-                    border: '1px solid rgba(234, 179, 8, 0.3)',
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: 'var(--color-warning-bg)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    color: '#facc15',
+                    gap: 8,
+                    color: 'var(--color-warning-text)',
                     fontSize: 12,
                   }}
                 >
-                  <Mail size={16} color="#facc15" style={{ flexShrink: 0 }} />
+                  <Mail size={16} color="var(--color-warning)" style={{ flexShrink: 0 }} />
                   <div>
                     An invitation request is already pending for {activeMatchedCandidate.name}.
                   </div>
@@ -428,40 +352,38 @@ export default function AddMemberModal({
               ) : activeMatchedCandidate.projectAddPrivacy === 'request' ? (
                 <div
                   style={{
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(249, 115, 22, 0.1)',
-                    border: '1px solid rgba(249, 115, 22, 0.3)',
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: 'var(--color-warning-bg)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    color: '#fb923c',
+                    gap: 8,
+                    color: 'var(--color-warning-text)',
                     fontSize: 12,
                     lineHeight: 1.4,
                   }}
                 >
-                  <Mail size={16} color="#fb923c" style={{ flexShrink: 0 }} />
+                  <Mail size={16} color="var(--color-warning)" style={{ flexShrink: 0 }} />
                   <div>
-                    <strong>Invitation Required:</strong> {activeMatchedCandidate.name} requires approval. Submitting will send an invitation request to their notifications.
+                    <strong style={{ fontWeight: 600 }}>Invitation Required:</strong> {activeMatchedCandidate.name} requires approval. Submitting will send an invitation request to their notifications.
                   </div>
                 </div>
               ) : (
                 <div
                   style={{
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(16, 185, 129, 0.08)',
-                    border: '1px solid rgba(16, 185, 129, 0.25)',
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: 'var(--color-success-bg)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    color: '#34d399',
+                    gap: 8,
+                    color: 'var(--color-success-text)',
                     fontSize: 12,
                   }}
                 >
-                  <Check size={16} color="#34d399" style={{ flexShrink: 0 }} />
+                  <Check size={16} color="var(--color-success)" style={{ flexShrink: 0 }} />
                   <div>
-                    <strong>Direct Addition:</strong> {activeMatchedCandidate.name} will be added directly to this project.
+                    <strong style={{ fontWeight: 600 }}>Direct Addition:</strong> {activeMatchedCandidate.name} will be added directly to this project.
                   </div>
                 </div>
               )}
@@ -469,7 +391,7 @@ export default function AddMemberModal({
           )}
         </div>
 
-        <div style={{ marginBottom: 32 }}>
+        <div style={{ marginBottom: 24 }}>
           <FieldLabel>Role</FieldLabel>
           <NativeSelect className="w-full" value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value as 'admin' | 'member' })}>
             {ROLES.map((r) => <NativeSelectOption key={r} value={r}>{r}</NativeSelectOption>)}
@@ -480,16 +402,12 @@ export default function AddMemberModal({
           <Button
             type="button"
             variant="outline"
-            size="lg"
             onClick={onClose}
-            className="px-5"
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            size="lg"
-            className="px-6"
             disabled={
               saving ||
               !memberForm.email.trim() ||
@@ -497,28 +415,6 @@ export default function AddMemberModal({
               activeMatchedCandidate?.isAlreadyMember ||
               activeMatchedCandidate?.isPendingInvitation
             }
-            style={{
-              cursor:
-                activeMatchedCandidate?.projectAddPrivacy === 'nobody' ||
-                activeMatchedCandidate?.isAlreadyMember ||
-                activeMatchedCandidate?.isPendingInvitation
-                  ? 'not-allowed'
-                  : 'pointer',
-              background:
-                activeMatchedCandidate?.projectAddPrivacy === 'nobody'
-                  ? 'rgba(239, 68, 68, 0.2)'
-                  : activeMatchedCandidate?.projectAddPrivacy === 'request'
-                  ? 'linear-gradient(135deg, #f97316, #ea580c)'
-                  : undefined,
-              border:
-                activeMatchedCandidate?.projectAddPrivacy === 'nobody'
-                  ? '1px solid rgba(239, 68, 68, 0.4)'
-                  : undefined,
-              color:
-                activeMatchedCandidate?.projectAddPrivacy === 'nobody'
-                  ? '#f87171'
-                  : undefined,
-            }}
           >
             {saving
               ? 'Processing…'

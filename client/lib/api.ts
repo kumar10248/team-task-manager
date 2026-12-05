@@ -719,15 +719,15 @@ export const meetingsApi = {
 };
 
 /**
- * Generates an internal TaskForge meeting room URL (e.g. /room/taskforge-sync-xxx).
- * The user's browser URL bar will show our domain fully, keeping all video meetings under TaskForge branding.
+ * Generates an internal Karyoflow meeting room URL (e.g. /room/karyoflow-sync-xxx).
+ * The user's browser URL bar will show our domain fully, keeping all video meetings under Karyoflow branding.
  */
 export function generateTaskForgeRoomUrl(title: string = 'sync'): string {
   const slug = (title || 'sync')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '-')
     .slice(0, 16);
-  const roomId = `taskforge-${slug}-${Date.now().toString(36)}`;
+  const roomId = `karyoflow-${slug}-${Date.now().toString(36)}`;
   if (typeof window !== 'undefined' && window.location.origin) {
     return `${window.location.origin}/room/${roomId}`;
   }
@@ -736,7 +736,7 @@ export function generateTaskForgeRoomUrl(title: string = 'sync'): string {
 
 /**
  * Normalizes any meeting link (internal /room/ or external legacy mirotalk)
- * to an internal TaskForge /room/<roomId> URL, pre-filling user display name and avatar,
+ * to an internal Karyoflow /room/<roomId> URL, pre-filling user display name and avatar,
  * ensuring our application URL shows fully in the browser address bar.
  */
 export function getPersonalizedMeetLink(meetLink: string, userName?: string, userAvatar?: string | null): string {

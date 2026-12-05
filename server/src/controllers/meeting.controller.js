@@ -2,6 +2,26 @@ const Meeting = require('../models/Meeting');
 const ProjectMember = require('../models/ProjectMember');
 const { createNotification } = require('./notification.controller');
 
+const idStr = (v) => (v && v._id ? v._id.toString() : v ? v.toString() : '');
+
+/**
+ * Returns the set of user ids (as strings) who share at least one project with `userId`,
+ * always including `userId` itself. This is the boundary of a user's "workspace":
+ * there is no global directory of users — people only see teammates they share a project with.
+ */
+async function getTeammateIds(userId) {
+  const memberships = await ProjectMember.find({ user: userId }).lean();
+  const projectIds = memberships.map((m) => m.project);
+  const ids = new Set([idStr(userId)]);
+  if (projectIds.length > 0) {
+    const teamMemberships = await ProjectMember.find({ project: { $in: projectIds } }).lean();
+    teamMemberships.forEach((m) => {
+      if (m.user) ids.add(idStr(m.user));
+    });
+  }
+  return ids;
+}
+
 /**
  * GET /api/meetings
  * List meetings relevant to the authenticated user.
@@ -15,19 +35,25 @@ exports.getMeetings = async (req, res) => {
     let baseFilter = {};
 
     if (req.query.projectId) {
+      const isMember = projectIds.some((pid) => idStr(pid) === String(req.query.projectId));
+      if (!isMember && !req.user.isSuperAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You are not a member of this project',
+        });
+      }
       baseFilter.project = req.query.projectId;
     } else {
-      // Find all meetings relevant to the user:
+      // Meetings relevant to the user:
       // 1. Created by user
       // 2. User is listed in participants
-      // 3. Meeting is linked to user's projects
-      // 4. Meeting is a workspace sync (project is null)
+      // 3. Meeting is linked to one of the user's projects
+      // Workspace meetings (project: null) are only visible via 1 or 2 — never to everyone.
       baseFilter = {
         $or: [
           { createdBy: req.user._id },
           { participants: req.user._id },
           { project: { $in: projectIds } },
-          { project: null },
         ],
       };
     }
@@ -54,7 +80,7 @@ exports.getMeetings = async (req, res) => {
 
     const clientUrl = (process.env.CLIENT_URL || '').trim().replace(/\/+$/, '');
 
-    // Dynamically mark ongoing if within time window and normalize meetLink to internal TaskForge /room/ URL
+    // Dynamically mark ongoing if within time window and normalize meetLink to internal Karyoflow /room/ URL
     const updated = meetings.map((m) => {
       const start = new Date(m.startTime);
       const end = new Date(m.endTime);
@@ -114,6 +140,16 @@ exports.createMeeting = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Start and end time are required' });
     }
 
+    if (project && !req.user.isSuperAdmin) {
+      const membership = await ProjectMember.exists({ project, user: req.user._id });
+      if (!membership) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You are not a member of this project',
+        });
+      }
+    }
+
     if (project) {
       const { verifyProjectSubscription } = require('./subscription.controller');
       const subCoverage = await verifyProjectSubscription(project);
@@ -134,7 +170,7 @@ exports.createMeeting = async (req, res) => {
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '-')
         .slice(0, 16);
-      finalLink = `${roomPrefix}/taskforge-${slug}-${Date.now().toString(36)}`;
+      finalLink = `${roomPrefix}/karyoflow-${slug}-${Date.now().toString(36)}`;
     } else if (finalLink.includes('mirotalk.com')) {
       try {
         const u = new URL(finalLink);
@@ -150,8 +186,13 @@ exports.createMeeting = async (req, res) => {
       } catch {}
     }
 
-    // Determine final participants list:
-    let finalParticipants = Array.isArray(participants) ? [...participants] : [];
+    // Determine final participants list. Invitees must be teammates (share a project with the host);
+    // ids outside that boundary are dropped so the API can't be used to invite/notify arbitrary users.
+    const teammateIds = await getTeammateIds(req.user._id);
+    let finalParticipants = (Array.isArray(participants) ? participants : [])
+      .map(idStr)
+      .filter((pid, i, arr) => pid && arr.indexOf(pid) === i)
+      .filter((pid) => req.user.isSuperAdmin || teammateIds.has(pid));
 
     // Always include the host
     if (!finalParticipants.some((p) => p && p.toString() === req.user._id.toString())) {
@@ -167,27 +208,13 @@ exports.createMeeting = async (req, res) => {
         }
       });
     } else {
-      // Workspace meeting: include all workspace teammates
-      const userMemberships = await ProjectMember.find({ user: req.user._id }).lean();
-      const userProjectIds = userMemberships.map((m) => m.project);
-      const teamMemberships = await ProjectMember.find({ project: { $in: userProjectIds } }).lean();
-      const allTeammates = [...new Set(teamMemberships.map((m) => m.user.toString()))];
-
-      if (allTeammates.length > 0) {
-        allTeammates.forEach((uid) => {
-          if (!finalParticipants.some((p) => p && p.toString() === uid)) {
-            finalParticipants.push(uid);
-          }
-        });
-      } else {
-        const User = require('../models/User');
-        const allUsers = await User.find({ isActive: true, isSuperAdmin: { $ne: true } }).select('_id').lean();
-        allUsers.forEach((u) => {
-          if (!finalParticipants.some((p) => p && p.toString() === u._id.toString())) {
-            finalParticipants.push(u._id);
-          }
-        });
-      }
+      // Workspace meeting: include the host's teammates (people sharing a project with them).
+      // A host with no teammates gets a meeting with just themselves — never every user on the platform.
+      teammateIds.forEach((uid) => {
+        if (!finalParticipants.some((p) => p && p.toString() === uid)) {
+          finalParticipants.push(uid);
+        }
+      });
     }
 
     const meeting = await Meeting.create({
@@ -233,7 +260,6 @@ exports.createMeeting = async (req, res) => {
  */
 exports.getTeammates = async (req, res) => {
   try {
-    const User = require('../models/User');
     const memberships = await ProjectMember.find({ user: req.user._id }).lean();
     const projectIds = memberships.map((m) => m.project);
     const teamMemberships = await ProjectMember.find({ project: { $in: projectIds } })
@@ -255,13 +281,7 @@ exports.getTeammates = async (req, res) => {
       avatar: req.user.avatar,
     });
 
-    // If still just 1 user, include all active users in system
-    if (userMap.size <= 1) {
-      const allUsers = await User.find({ isActive: true, isSuperAdmin: { $ne: true } })
-        .select('name email avatar isClockedIn')
-        .lean();
-      allUsers.forEach((u) => userMap.set(u._id.toString(), u));
-    }
+    // No fallback to "all users": someone without teammates only sees themselves.
 
     res.json({ success: true, teammates: Array.from(userMap.values()) });
   } catch (err) {
@@ -311,11 +331,8 @@ async function getMeetingAccess(meeting, userId, isSuperAdmin) {
         isProjectAdmin = true;
       }
     }
-  } else {
-    // Workspace-level meeting (not tied to a specific project)
-    const hasAnyMembership = await ProjectMember.exists({ user: userId });
-    isProjectMember = Boolean(hasAnyMembership || isHost || isParticipant);
   }
+  // Workspace-level meetings (no project) are visible only to the host and invited participants.
 
   const canManage = isHost || isProjectAdmin;
   const canView = isHost || isParticipant || isProjectMember;
@@ -381,6 +398,16 @@ exports.updateMeeting = async (req, res) => {
         success: false,
         message: 'Forbidden: Only the meeting host or a project admin can modify meeting details or participants',
       });
+    }
+
+    // Participants may only be the host's teammates (plus people already on the meeting).
+    if (Array.isArray(req.body.participants) && !req.user.isSuperAdmin) {
+      const hostId = idStr(meeting.createdBy) || idStr(req.user._id);
+      const allowedIds = await getTeammateIds(hostId);
+      (meeting.participants || []).forEach((p) => allowedIds.add(idStr(p)));
+      req.body.participants = req.body.participants
+        .map(idStr)
+        .filter((pid, i, arr) => pid && arr.indexOf(pid) === i && allowedIds.has(pid));
     }
 
     // Apply allowed updates

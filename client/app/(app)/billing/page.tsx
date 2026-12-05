@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import BillingClient from '@/components/pages/BillingClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { Subscription } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Billing' };
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +18,7 @@ export default async function BillingPage() {
   return (
     <BillingClient
       initialSubscription={res?.subscription || null}
-      initialIsConfigured={Boolean(res?.isConfigured)}
+      initialIsConfigured={res ? Boolean(res.isConfigured) : null}
       initialRazorpayKeyId={res?.razorpayKeyId || ''}
     />
   );

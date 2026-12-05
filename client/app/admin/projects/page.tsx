@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import AdminProjectsClient from '@/components/pages/AdminProjectsClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AdminProject } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Admin projects' };
 
 export const dynamic = 'force-dynamic';
 

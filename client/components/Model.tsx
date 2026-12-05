@@ -18,11 +18,11 @@ export default function Modal({ title, onClose, children, width = 480 }: ModalPr
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
-        className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto border border-border/80 bg-[#0e0e14]/95 p-6 shadow-2xl backdrop-blur-2xl sm:max-w-none"
+        className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-popover)] sm:max-w-none"
         style={{ maxWidth: width }}
       >
-        <DialogHeader className="border-b border-border/70 pb-4 pr-8">
-          <DialogTitle className="font-display text-lg font-medium tracking-tight text-foreground">
+        <DialogHeader className="border-b border-[var(--color-border)] pb-4 pr-8">
+          <DialogTitle className="text-lg font-semibold text-[var(--color-text)]">
             {title}
           </DialogTitle>
         </DialogHeader>

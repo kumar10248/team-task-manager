@@ -32,17 +32,15 @@ export default function ActiveTimerWidget() {
         className="active-timer-pill animate-fade-in"
         style={{
           position: 'fixed',
-          bottom: 24,
+          bottom: 'calc(24px + var(--tf-bottom-offset, 0px))',
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 99999,
-          background: 'rgba(15, 23, 42, 0.92)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          border: '1px solid rgba(56, 189, 248, 0.4)',
-          boxShadow: '0 16px 40px -4px rgba(0, 0, 0, 0.6), 0 0 24px -2px rgba(56, 189, 248, 0.3)',
-          borderRadius: 16,
-          padding: '10px 18px',
+          background: 'var(--color-surface)',
+          border: '1px solid var(--color-border)',
+          boxShadow: 'var(--shadow-popover)',
+          borderRadius: 12,
+          padding: '8px 16px',
           display: 'flex',
           alignItems: 'center',
           gap: 16,
@@ -53,21 +51,20 @@ export default function ActiveTimerWidget() {
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <span
             style={{
-              width: 10,
-              height: 10,
+              width: 8,
+              height: 8,
               borderRadius: '50%',
-              background: '#ef4444',
-              boxShadow: '0 0 10px #ef4444',
+              background: 'var(--color-success)',
             }}
           />
           <span
             style={{
               position: 'absolute',
-              width: 18,
-              height: 18,
+              width: 16,
+              height: 16,
               borderRadius: '50%',
-              border: '2px solid #ef4444',
-              opacity: 0.6,
+              border: '2px solid var(--color-success)',
+              opacity: 0.4,
               animation: 'ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite',
             }}
           />
@@ -78,12 +75,9 @@ export default function ActiveTimerWidget() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span
               style={{
-                fontSize: 10,
-                fontFamily: 'Outfit, sans-serif',
-                fontWeight: 600,
-                color: '#38bdf8',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
+                fontSize: 12,
+                fontWeight: 500,
+                color: 'var(--color-text-muted)',
               }}
             >
               Tracking Time
@@ -91,10 +85,9 @@ export default function ActiveTimerWidget() {
           </div>
           <div
             style={{
-              fontSize: 13,
-              fontFamily: 'Outfit, sans-serif',
+              fontSize: 14,
               fontWeight: 500,
-              color: 'var(--text-primary)',
+              color: 'var(--color-text)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -109,7 +102,7 @@ export default function ActiveTimerWidget() {
         {/* Stopwatch display */}
         <Badge
           variant="outline"
-          className="h-auto rounded-md border-sky-400/20 bg-sky-400/10 px-2 py-1 font-mono text-[15px] font-bold tracking-[0.05em] text-sky-400"
+          className="h-auto rounded-lg border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-base font-semibold tabular-nums text-[var(--color-text)]"
         >
           {formatStopwatch(elapsedSeconds)}
         </Badge>
@@ -117,14 +110,14 @@ export default function ActiveTimerWidget() {
         {/* Stop & Log Action Button */}
         <Button
           type="button"
+          variant="outline"
           size="sm"
           disabled={submitting}
           onClick={handleStopAndLogDirect}
-          className="bg-linear-to-br from-red-500 to-red-600 px-3 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(239,68,68,0.35)] hover:opacity-90"
-          style={{ fontFamily: 'Outfit, sans-serif' }}
+          className="text-[var(--color-danger)] hover:text-[var(--color-danger-text)]"
           title="Stop timer and log elapsed time to task"
         >
-          <Square size={11} fill="#fff" />
+          <Square size={12} fill="currentColor" />
           <span>Stop & Log</span>
         </Button>
 
@@ -134,7 +127,7 @@ export default function ActiveTimerWidget() {
           variant="ghost"
           size="icon-sm"
           onClick={() => setShowDiscardConfirm(true)}
-          className="text-[var(--text-muted)] hover:text-red-400"
+          className="text-[var(--color-text-muted)] hover:text-[var(--color-danger)]"
           title="Discard timer"
           aria-label="Discard timer"
         >
@@ -157,7 +150,7 @@ export default function ActiveTimerWidget() {
         message={
           <>
             Are you sure you want to discard the current running timer for{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>{activeTimer.taskTitle}</strong>?
+            <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{activeTimer.taskTitle}</strong>?
             The elapsed time ({formatStopwatch(elapsedSeconds)}) will not be logged.
           </>
         }

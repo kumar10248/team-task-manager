@@ -70,37 +70,27 @@ function ProjectCard({ project, currentUserId, onDelete, onArchive, onRestore, o
 
   return (
     <Card
-      className="relative overflow-hidden border-border/70 bg-card/70 p-0 transition-all duration-300 hover:-translate-y-1 hover:border-border"
-      style={{ boxShadow: `0 6px 24px -14px ${baseColor}55` }}
+      className="relative gap-0 overflow-hidden rounded-xl border border-line bg-surface p-0 ring-0 transition-colors duration-150 hover:border-slate-300"
+      style={{ boxShadow: 'var(--shadow-card)' }}
     >
-      {/* Top accent line */}
-      <div style={{ height: 4, background: baseColor, boxShadow: `0 0 10px ${baseColor}` }} />
-
-      {/* Ambient background glow inside the card */}
-      <div
-        className="pointer-events-none absolute -top-12 -right-12 h-28 w-28 rounded-full opacity-10 blur-2xl"
-        style={{ background: baseColor }}
-      />
+      {/* Top accent line (project colour) */}
+      <div style={{ height: 4, background: baseColor }} />
 
       <CardContent className="p-6">
         <div className="mb-4 flex items-start justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-page">
               <FolderKanban size={16} color={baseColor} />
             </div>
-            <span className="truncate font-serif text-lg font-medium tracking-tight text-foreground">
+            <span className="truncate text-base font-semibold text-ink">
               {project.name}
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-2">
             {status !== 'active' && (
               <Badge
-                variant="outline"
-                className={
-                  status === 'completed'
-                    ? 'border-purple-500/35 bg-purple-500/15 text-purple-300 text-[10px] uppercase'
-                    : 'border-amber-500/35 bg-amber-500/15 text-amber-300 text-[10px] uppercase'
-                }
+                variant={status === 'completed' ? 'success' : 'neutral'}
+                className="capitalize"
               >
                 {status}
               </Badge>
@@ -109,28 +99,29 @@ function ProjectCard({ project, currentUserId, onDelete, onArchive, onRestore, o
               {isOwner ? 'owner' : project.myRole}
             </Badge>
             {project.hasActiveSubscription === false && (
-              <Badge variant="destructive" className="gap-1 text-[10px] uppercase">
-                <Lock className="w-2.5 h-2.5" /> Locked
+              <Badge variant="danger" className="gap-1">
+                <Lock className="w-3 h-3" /> Locked
               </Badge>
             )}
           </div>
         </div>
 
         {project.description && (
-          <p className="mb-5 text-sm leading-relaxed text-muted-foreground">{project.description}</p>
+          <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{project.description}</p>
         )}
 
-        <div className="mb-5 space-y-2">
+        <div className="mb-4 space-y-2">
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">{done}/{total} tasks</span>
             <span className="font-medium text-foreground">{pct}%</span>
           </div>
-          <Progress value={pct} trackClassName="h-1.5 bg-muted/60" indicatorStyle={{ background: baseColor }} />
+          <Progress value={pct} trackClassName="h-1.5 bg-slate-100" indicatorStyle={{ background: baseColor }} />
         </div>
 
         <div className="flex items-center justify-between gap-2">
           <Button
             size="sm"
+            variant="outline"
             render={<Link href={`/projects/${project._id}`} />}
             className="gap-1.5"
           >
@@ -144,7 +135,7 @@ function ProjectCard({ project, currentUserId, onDelete, onArchive, onRestore, o
                   variant="ghost"
                   size="icon-sm"
                   onClick={(e) => { e.preventDefault(); onComplete(project); }}
-                  className="text-muted-foreground hover:bg-emerald-500/10 hover:text-emerald-400"
+                  className="text-muted-foreground hover:bg-success-soft hover:text-success-strong"
                   title="Mark project completed"
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -156,7 +147,7 @@ function ProjectCard({ project, currentUserId, onDelete, onArchive, onRestore, o
                   variant="ghost"
                   size="icon-sm"
                   onClick={(e) => { e.preventDefault(); onRestore(project); }}
-                  className="text-muted-foreground hover:bg-indigo-500/10 hover:text-indigo-400"
+                  className="text-muted-foreground hover:bg-primary/10 hover:text-brand"
                   title="Restore project from archive"
                 >
                   <ArchiveRestore className="w-4 h-4" />
@@ -167,7 +158,7 @@ function ProjectCard({ project, currentUserId, onDelete, onArchive, onRestore, o
                   variant="ghost"
                   size="icon-sm"
                   onClick={(e) => { e.preventDefault(); onArchive(project); }}
-                  className="text-muted-foreground hover:bg-amber-500/10 hover:text-amber-400"
+                  className="text-muted-foreground hover:bg-warning-soft hover:text-warning-strong"
                   title="Archive project"
                 >
                   <Archive className="w-4 h-4" />
@@ -179,7 +170,7 @@ function ProjectCard({ project, currentUserId, onDelete, onArchive, onRestore, o
                   variant="ghost"
                   size="icon-sm"
                   onClick={(e) => { e.preventDefault(); onDelete(project); }}
-                  className="text-muted-foreground hover:bg-red-500/10 hover:text-red-400"
+                  className="text-muted-foreground hover:bg-danger-soft hover:text-danger"
                   title="Delete project"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -440,7 +431,7 @@ export default function ProjectsClient({
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)' }}>
+      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
         <Sidebar />
         <ProjectsSkeleton />
       </div>
@@ -448,51 +439,48 @@ export default function ProjectsClient({
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)', position: 'relative' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position: 'relative' }}>
       <Sidebar />
-      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
-        
-        {/* Subtle background glow */}
-        <div style={{ position:'absolute', top:'-10%', left:'50%', transform:'translateX(-50%)', width:'60vw', height:'40vw', background:'radial-gradient(circle, rgba(129, 140, 248, 0.05) 0%, transparent 60%)', filter:'blur(80px)', zIndex:-1, pointerEvents:'none' }} />
+      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
 
         <div className="animate-fade-in">
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-widest text-indigo-400">Workspace</p>
-              <h1 className="font-serif text-4xl font-normal tracking-tight text-foreground">Projects</h1>
+              <p className="mb-1 text-xs font-medium text-muted-foreground">Workspace</p>
+              <h1 className="tf-page-title">Projects</h1>
             </div>
-            <Button onClick={() => setShowModal(true)} className="gap-2 px-5">
+            <Button onClick={() => setShowModal(true)} className="gap-2 px-4">
               <Plus className="w-4 h-4" /> New Project
             </Button>
           </div>
 
           {/* ── Pending Project Invitations Banner ── */}
           {invitations.length > 0 && (
-            <Alert className="mb-7 border-indigo-500/30 bg-indigo-500/10 p-5">
-              <UserPlus className="h-4 w-4 text-indigo-300" />
-              <AlertTitle className="text-sm font-semibold text-indigo-100">
+            <Alert className="mb-6 border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+              <UserPlus className="h-4 w-4 text-brand" />
+              <AlertTitle className="text-sm font-semibold text-ink">
                 Pending Project Invitations ({invitations.length})
               </AlertTitle>
               <AlertDescription className="mt-3 w-full">
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-2">
                   {invitations.map((inv) => {
                     const projName = typeof inv.project === 'object' && inv.project ? inv.project.name : 'Project';
-                    const projColor = (typeof inv.project === 'object' && inv.project && inv.project.color) || '#6366f1';
+                    const projColor = (typeof inv.project === 'object' && inv.project && inv.project.color) || 'var(--color-primary)';
                     const inviterName = typeof inv.invitedBy === 'object' && inv.invitedBy ? inv.invitedBy.name : 'A team member';
                     const isActing = respondingId === inv._id;
 
                     return (
-                      <Card key={inv._id} className="border-border/60 bg-slate-950/60 p-3.5">
+                      <Card key={inv._id} className="gap-0 rounded-lg border border-line bg-page p-3 shadow-none ring-0">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-3">
                             <span
                               className="h-2.5 w-2.5 rounded-full shrink-0"
-                              style={{ background: projColor, boxShadow: `0 0 8px ${projColor}` }}
+                              style={{ background: projColor }}
                             />
                             <div>
                               <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                                 <span>{projName}</span>
-                                <Badge variant="secondary" className="capitalize text-[11px]">
+                                <Badge variant={inv.role === 'admin' ? 'default' : 'neutral'} className="capitalize">
                                   Role: {inv.role}
                                 </Badge>
                               </div>
@@ -505,18 +493,19 @@ export default function ProjectsClient({
                           <div className="flex items-center gap-2">
                             <Button
                               size="sm"
+                              variant="outline"
                               onClick={() => handleAcceptInvite(inv._id)}
                               disabled={isActing}
-                              className="bg-emerald-600 text-white hover:bg-emerald-500 gap-1.5"
+                              className="gap-1.5 text-success-strong"
                             >
                               <Check className="w-3.5 h-3.5" /> Accept & Join
                             </Button>
                             <Button
                               size="sm"
-                              variant="destructive"
+                              variant="outline"
                               onClick={() => handleDeclineInvite(inv._id)}
                               disabled={isActing}
-                              className="gap-1.5"
+                              className="gap-1.5 text-danger hover:bg-danger-soft hover:text-danger-strong"
                             >
                               <X className="w-3.5 h-3.5" /> Decline
                             </Button>
@@ -532,41 +521,41 @@ export default function ProjectsClient({
 
           {/* ── Sent Project Invitations Banner (Admin / Inviter View) ── */}
           {sentInvitations.length > 0 && (
-            <Alert className="mb-7 border-orange-500/30 bg-orange-500/10 p-5">
-              <Send className="h-4 w-4 text-orange-300" />
-              <AlertTitle className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-orange-200 w-full">
+            <Alert className="mb-6 border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+              <Send className="h-4 w-4 text-ink-muted" />
+              <AlertTitle className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-ink w-full">
                 <span>Sent Project Invitations ({sentInvitations.length})</span>
                 <span className="text-xs font-normal text-muted-foreground">Awaiting member acceptance</span>
               </AlertTitle>
               <AlertDescription className="mt-3 w-full">
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-2">
                   {sentInvitations.map((inv) => {
                     const projName = typeof inv.project === 'object' && inv.project ? inv.project.name : 'Project';
-                    const projColor = (typeof inv.project === 'object' && inv.project && inv.project.color) || '#f97316';
+                    const projColor = (typeof inv.project === 'object' && inv.project && inv.project.color) || 'var(--color-text-muted)';
                     const inviteeName = typeof inv.user === 'object' && inv.user ? inv.user.name : 'User';
                     const inviteeEmail = typeof inv.user === 'object' && inv.user ? inv.user.email : '';
                     const isActing = respondingSentId === inv._id;
 
                     return (
-                      <Card key={inv._id} className="border-border/60 bg-slate-950/60 p-3.5">
+                      <Card key={inv._id} className="gap-0 rounded-lg border border-line bg-page p-3 shadow-none ring-0">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-3">
                             <span
                               className="h-2.5 w-2.5 rounded-full shrink-0"
-                              style={{ background: projColor, boxShadow: `0 0 8px ${projColor}` }}
+                              style={{ background: projColor }}
                             />
                             <div>
                               <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
                                 <span>
-                                  Invited <strong className="text-orange-200">{inviteeName}</strong>{' '}
+                                  Invited <strong className="text-ink">{inviteeName}</strong>{' '}
                                   {inviteeEmail && `(${inviteeEmail})`} to {projName}
                                 </span>
-                                <Badge variant="secondary" className="capitalize text-[11px]">
+                                <Badge variant={inv.role === 'admin' ? 'default' : 'neutral'} className="capitalize">
                                   Role: {inv.role}
                                 </Badge>
                               </div>
                               <p className="mt-0.5 text-xs text-muted-foreground">
-                                Status: <span className="text-yellow-400">Pending Acceptance</span> • Sent on{' '}
+                                Status: <span className="font-medium text-warning-strong">Pending Acceptance</span> • Sent on{' '}
                                 {new Date(inv.createdAt).toLocaleDateString('en-IN', {
                                   month: 'short',
                                   day: 'numeric',
@@ -583,17 +572,17 @@ export default function ProjectsClient({
                               variant="outline"
                               onClick={() => handleResendInvite(inv._id)}
                               disabled={isActing}
-                              className="border-orange-500/30 bg-orange-500/15 text-orange-300 hover:bg-orange-500/20 gap-1.5"
+                              className="gap-1.5"
                               title="Resend invitation notification to user"
                             >
                               <RefreshCw className={`w-3.5 h-3.5 ${isActing ? 'animate-spin' : ''}`} /> Resend Reminder
                             </Button>
                             <Button
                               size="sm"
-                              variant="destructive"
+                              variant="outline"
                               onClick={() => setCancelInviteTarget(inv)}
                               disabled={isActing}
-                              className="gap-1.5"
+                              className="gap-1.5 text-danger hover:bg-danger-soft hover:text-danger-strong"
                               title="Revoke / cancel this invitation"
                             >
                               <Trash2 className="w-3.5 h-3.5" /> Cancel Invitation
@@ -609,7 +598,7 @@ export default function ProjectsClient({
           )}
 
           {/* ── Status Lifecycle Tabs ── */}
-          <div className="mb-8 flex flex-wrap gap-2 border-b border-border/60 pb-3">
+          <div className="tf-tabs-bar mb-6 flex flex-wrap gap-2 border-b border-line">
             {(
               [
                 { key: 'active', label: 'Active', count: activeCount },
@@ -622,17 +611,17 @@ export default function ProjectsClient({
               return (
                 <Button
                   key={t.key}
-                  variant={active ? 'secondary' : 'ghost'}
+                  variant="ghost"
                   size="sm"
                   render={<Link href={t.key === 'active' ? '/projects' : `/projects?status=${t.key}`} />}
                   className={
                     active
-                      ? 'border border-indigo-400/45 bg-indigo-500/15 text-foreground'
-                      : 'border border-transparent text-muted-foreground hover:text-foreground'
+                      ? '-mb-px h-10 rounded-none border-0 border-b-2 border-brand px-3 text-sm font-medium text-brand hover:bg-transparent hover:text-brand'
+                      : '-mb-px h-10 rounded-none border-0 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-ink'
                   }
                 >
                   <span>{t.label}</span>
-                  <Badge variant={active ? 'default' : 'secondary'} className="ml-1 h-4 px-1.5 text-[11px]">
+                  <Badge variant={active ? 'default' : 'neutral'} className="ml-1 h-5 px-2 text-xs">
                     {t.count}
                   </Badge>
                 </Button>
@@ -642,13 +631,13 @@ export default function ProjectsClient({
 
           <SmoothFilterContainer filterKey={statusTab}>
             {filteredProjects.length === 0 ? (
-              <Card className="p-8 bg-card/60 border-border/70">
+              <Card className="rounded-xl border border-line bg-surface p-8 shadow-[var(--shadow-card)] ring-0">
                 <Empty className="py-12 border-0">
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
-                      <FolderKanban className="w-6 h-6 text-muted-foreground" />
+                      <FolderKanban className="w-6 h-6 text-ink-muted" />
                     </EmptyMedia>
-                    <EmptyTitle className="font-serif text-2xl font-normal">
+                    <EmptyTitle className="text-base font-semibold text-ink">
                       {statusTab === 'archived'
                         ? 'No archived projects'
                         : statusTab === 'completed'
@@ -663,7 +652,7 @@ export default function ProjectsClient({
                   </EmptyHeader>
                   {statusTab !== 'archived' && (
                     <EmptyContent>
-                      <Button onClick={() => setShowModal(true)} className="gap-2">
+                      <Button variant="outline" onClick={() => setShowModal(true)} className="gap-2">
                         <Plus className="w-4 h-4" /> New Project
                       </Button>
                     </EmptyContent>
@@ -691,10 +680,10 @@ export default function ProjectsClient({
 
       {showModal && (
         <Modal title="Create Project" onClose={() => setShowModal(false)}>
-          <form onSubmit={create} className="space-y-5">
+          <form onSubmit={create} className="space-y-4">
             {FORM_FIELDS.map(({ key, label, ph }) => (
               <div key={key} className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground">{label}</Label>
+                <Label className="text-sm font-medium text-ink">{label}</Label>
                 {key === 'description' ? (
                   <Textarea
                     placeholder={ph}
@@ -715,18 +704,18 @@ export default function ProjectsClient({
               </div>
             ))}
             <div className="space-y-3 pb-2">
-              <Label className="text-xs uppercase tracking-wider text-muted-foreground">Colour</Label>
+              <Label className="text-sm font-medium text-ink">Colour</Label>
               <div className="flex flex-wrap gap-3">
                 {COLORS.map((c) => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => setForm({ ...form, color: c })}
-                    className="h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-110"
+                    className="h-8 w-8 rounded-full cursor-pointer"
                     style={{
                       background: c,
-                      border: form.color === c ? '3px solid white' : '3px solid transparent',
-                      boxShadow: form.color === c ? `0 0 15px ${c}80` : 'none',
+                      border: '2px solid #fff',
+                      boxShadow: form.color === c ? '0 0 0 2px var(--color-primary)' : '0 0 0 1px var(--color-border)',
                     }}
                     aria-label={`Select color ${c}`}
                   />
@@ -734,7 +723,7 @@ export default function ProjectsClient({
               </div>
             </div>
             <div className="flex justify-end gap-3 pt-2">
-              <Button type="button" variant="ghost" onClick={() => setShowModal(false)}>
+              <Button type="button" variant="outline" onClick={() => setShowModal(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={saving}>
@@ -757,7 +746,7 @@ export default function ProjectsClient({
         message={
           <>
             Are you sure you want to permanently delete{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>{deleteTarget?.name}</strong>?
+            <strong style={{ color: 'var(--color-text)' }}>{deleteTarget?.name}</strong>?
             This action will permanently delete the project, task boards, and all associated collaboration data.
           </>
         }
@@ -775,12 +764,12 @@ export default function ProjectsClient({
         message={
           <>
             Are you sure you want to cancel the invitation sent to{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>
+            <strong style={{ color: 'var(--color-text)' }}>
               {typeof cancelInviteTarget?.user === 'object' && cancelInviteTarget.user
                 ? (cancelInviteTarget.user.name || cancelInviteTarget.user.email)
                 : 'this user'}
             </strong>{' '}
-            for <strong style={{ color: 'var(--text-primary)' }}>{typeof cancelInviteTarget?.project === 'object' ? cancelInviteTarget.project?.name : 'the project'}</strong>?
+            for <strong style={{ color: 'var(--color-text)' }}>{typeof cancelInviteTarget?.project === 'object' ? cancelInviteTarget.project?.name : 'the project'}</strong>?
             They will no longer be able to accept or join using this invitation.
           </>
         }

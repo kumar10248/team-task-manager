@@ -128,15 +128,15 @@ export default function MeetingDetailsModal({
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               {meeting.project && (
                 <span
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
+                    gap: 8,
                     fontSize: 12,
-                    color: 'var(--text-secondary)',
+                    color: 'var(--color-text-muted)',
                   }}
                 >
                   <span
@@ -152,26 +152,33 @@ export default function MeetingDetailsModal({
               )}
 
               <span
+                className="badge capitalize"
                 style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
+                  background:
+                    meeting.status === 'ongoing'
+                      ? 'var(--color-primary-soft)'
+                      : meeting.status === 'cancelled'
+                      ? 'var(--color-danger-bg)'
+                      : 'var(--color-neutral-soft)',
                   color:
                     meeting.status === 'ongoing'
-                      ? '#22c55e'
-                      : meeting.status === 'completed'
-                      ? 'var(--text-muted)'
-                      : '#818cf8',
+                      ? 'var(--color-primary)'
+                      : meeting.status === 'cancelled'
+                      ? 'var(--color-danger-text)'
+                      : '#334155',
                 }}
               >
-                ● {meeting.status}
+                {meeting.status === 'ongoing' && (
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-success)' }} />
+                )}
+                {meeting.status}
               </span>
             </div>
 
             <div
               style={{
-                fontSize: 13,
-                color: 'var(--text-muted)',
+                fontSize: 12,
+                color: 'var(--color-text-muted)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,
@@ -186,7 +193,7 @@ export default function MeetingDetailsModal({
                 })}
               </span>
               <span>•</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {meeting.createdBy?.avatar ? (
                   <Avatar className="size-[18px] after:hidden">
                     <AvatarImage src={meeting.createdBy.avatar} alt={meeting.createdBy.name} />
@@ -199,7 +206,7 @@ export default function MeetingDetailsModal({
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Button variant="outline" size="sm" onClick={() => onCopyLink(meeting)}>
-              <Copy size={13} />
+              <Copy size={14} />
               Copy Link
             </Button>
 
@@ -218,14 +225,14 @@ export default function MeetingDetailsModal({
             </Button>
           </div>
         </div>
-        <Separator className="bg-white/[0.06]" style={{ marginBottom: 20 }} />
+        <Separator className="bg-border" style={{ marginBottom: 16 }} />
 
         {/* Description */}
         {meeting.description && (
           <p
             style={{
               fontSize: 14,
-              color: 'var(--text-secondary)',
+              color: 'var(--color-text-muted)',
               lineHeight: 1.6,
               marginBottom: 16,
             }}
@@ -236,8 +243,8 @@ export default function MeetingDetailsModal({
 
         {/* Participants list */}
         {meeting.participants && meeting.participants.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 24 }}>
+            <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
               Participants ({meeting.participants.length}):
             </span>
             <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -248,13 +255,12 @@ export default function MeetingDetailsModal({
                   className="size-[26px] overflow-hidden after:hidden"
                   style={{
                     marginLeft: idx > 0 ? -6 : 0,
-                    border: '2px solid #0f111a',
+                    border: '2px solid var(--color-surface)',
                   }}
                 >
                   {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
                   <AvatarFallback
-                    className="text-[11px] font-semibold text-white"
-                    style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                    className="bg-brand text-[12px] font-semibold text-white"
                   >
                     {p.name?.[0]?.toUpperCase()}
                   </AvatarFallback>
@@ -265,7 +271,7 @@ export default function MeetingDetailsModal({
         )}
 
         {/* Live Agenda Checklist */}
-        <div style={{ marginBottom: 28 }}>
+        <div style={{ marginBottom: 24 }}>
           <div
             style={{
               display: 'flex',
@@ -276,17 +282,14 @@ export default function MeetingDetailsModal({
           >
             <span
               style={{
-                fontSize: 12,
-                fontFamily: 'Outfit, sans-serif',
-                letterSpacing: '0.06em',
-                color: 'var(--text-secondary)',
-                textTransform: 'uppercase',
+                fontSize: 14,
+                color: 'var(--color-text)',
                 fontWeight: 600,
               }}
             >
               Meeting Agenda & Discussion Topics
             </span>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
               Click to check off discussed items
             </span>
           </div>
@@ -300,29 +303,26 @@ export default function MeetingDetailsModal({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 12,
-                  padding: '10px 14px',
+                  padding: '8px 12px',
                   borderRadius: 8,
                   background: item.completed
-                    ? 'rgba(34, 197, 94, 0.05)'
-                    : 'rgba(255, 255, 255, 0.02)',
-                  border: item.completed
-                    ? '1px solid rgba(34, 197, 94, 0.2)'
-                    : '1px solid rgba(255, 255, 255, 0.05)',
+                    ? 'var(--color-bg)'
+                    : 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
                   cursor: 'pointer',
-                  transition: 'all 0.2s',
+                  transition: 'background-color 0.15s',
                 }}
               >
                 {item.completed ? (
-                  <CheckCircle2 size={16} color="#4ade80" />
+                  <CheckCircle2 size={16} color="var(--color-success)" />
                 ) : (
-                  <Circle size={16} color="var(--text-muted)" />
+                  <Circle size={16} color="var(--color-text-muted)" />
                 )}
                 <span
                   style={{
                     fontSize: 14,
-                    color: item.completed ? 'var(--text-muted)' : 'var(--text-primary)',
+                    color: item.completed ? 'var(--color-text-muted)' : 'var(--color-text)',
                     textDecoration: item.completed ? 'line-through' : 'none',
-                    fontFamily: 'Outfit, sans-serif',
                     flex: 1,
                   }}
                 >
@@ -333,7 +333,7 @@ export default function MeetingDetailsModal({
           </div>
 
           {/* Add Topic Inline */}
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <Input
               type="text"
               placeholder="Add a new agenda topic…"
@@ -360,19 +360,19 @@ export default function MeetingDetailsModal({
             style={{
               padding: 16,
               borderRadius: 12,
-              background: 'rgba(129, 140, 248, 0.04)',
-              border: '1px solid rgba(129, 140, 248, 0.15)',
-              marginBottom: 20,
+              background: 'var(--color-bg)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'none',
+              marginBottom: 24,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <Sparkles size={14} color="var(--accent-primary)" />
+              <Sparkles size={14} color="var(--color-primary)" />
               <span
                 style={{
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: 500,
-                  color: 'var(--text-primary)',
-                  fontFamily: 'Outfit, sans-serif',
+                  color: 'var(--color-text)',
                 }}
               >
                 Add Action Item to {meeting.project.name}
@@ -380,7 +380,7 @@ export default function MeetingDetailsModal({
             </div>
             <form
               onSubmit={handleCreateTaskFromMeeting}
-              style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+              style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
             >
               <Input
                 type="text"
@@ -389,7 +389,7 @@ export default function MeetingDetailsModal({
                 onChange={(e) => setQuickTaskTitle(e.target.value)}
                 className="flex-1 min-w-[200px]"
               />
-              <Button type="submit" disabled={creatingTask}>
+              <Button type="submit" variant="outline" disabled={creatingTask}>
                 {creatingTask ? 'Adding…' : '+ Create Task'}
               </Button>
             </form>
@@ -397,7 +397,7 @@ export default function MeetingDetailsModal({
         )}
 
         {/* Modal Bottom Actions */}
-        <Separator className="bg-white/[0.06]" />
+        <Separator className="bg-border" />
         <div
           style={{
             display: 'flex',
@@ -413,7 +413,7 @@ export default function MeetingDetailsModal({
                 variant="outline"
                 size="sm"
                 onClick={() => handleUpdateStatus('completed')}
-                className="border-green-500/20 bg-green-500/10 text-green-400 hover:bg-green-500/20 hover:text-green-400 dark:border-green-500/20 dark:bg-green-500/10 dark:hover:bg-green-500/20"
+                className="text-success-strong"
               >
                 ✓ Mark as Completed
               </Button>
@@ -421,9 +421,10 @@ export default function MeetingDetailsModal({
             {meeting.status !== 'cancelled' && (
               <Button
                 type="button"
-                variant="destructive"
+                variant="outline"
                 size="sm"
                 onClick={() => handleUpdateStatus('cancelled')}
+                className="text-danger hover:bg-danger-soft hover:text-danger"
               >
                 Cancel Meeting
               </Button>

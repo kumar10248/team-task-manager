@@ -105,28 +105,20 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
 
 /* ================= STAT CARD ================= */
 
-function StatCard({ icon: Icon, label, value, sub, color = 'var(--accent-primary)' }: StatCardProps): ReactElement {
+function StatCard({ icon: Icon, label, value, sub }: StatCardProps): ReactElement {
   return (
-    <Card className="relative overflow-hidden border-border/80 bg-card/60 backdrop-blur-xl">
-      <div
-        className="pointer-events-none absolute -right-5 -top-5 size-20 rounded-full opacity-15 blur-2xl"
-        style={{ background: color }}
-      />
-      <CardContent className="relative z-10 flex flex-col gap-4 p-6">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            {label}
-          </span>
-          <div className="flex size-9 items-center justify-center rounded-xl border border-white/5 bg-white/[0.03]">
-            <Icon size={18} color={color} />
-          </div>
+    <div className="tf-stat">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="tf-stat-label">{label}</div>
+          <div className="tf-stat-value">{value}</div>
         </div>
-        <div className="font-display text-[42px] font-light leading-none text-foreground">
-          {value}
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/8">
+          <Icon size={16} color="var(--color-primary)" />
         </div>
-        {sub && <div className="text-[13px] text-muted-foreground">{sub}</div>}
-      </CardContent>
-    </Card>
+      </div>
+      {sub && <div className="mt-2 text-xs text-muted-foreground">{sub}</div>}
+    </div>
   );
 }
 
@@ -257,7 +249,7 @@ export default function DashboardClient({
 
   if (authLoading || loading) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)' }}>
+      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
         <Sidebar />
         <DashboardSkeleton />
       </div>
@@ -279,54 +271,49 @@ export default function DashboardClient({
   const completion = totalTasks ? Math.round((doneCount / totalTasks) * 100) : 0;
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)', position:'relative' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position:'relative' }}>
       <Sidebar />
-      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflow: 'auto', position:'relative', zIndex:1 }}>
+      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflow: 'auto', position:'relative', zIndex:1 }}>
         
-        {/* Subtle background glow for the main area */}
-        <div style={{ position:'absolute', top:'-10%', left:'50%', transform:'translateX(-50%)', width:'60vw', height:'40vw', background:'radial-gradient(circle, rgba(129, 140, 248, 0.05) 0%, transparent 60%)', filter:'blur(80px)', zIndex:-1, pointerEvents:'none' }} />
-
         <div className="animate-fade-in">
 
           {/* Header */}
-          <div style={{ marginBottom: 40, display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap: 'wrap', gap: 16 }}>
+          <div style={{ marginBottom: 32, display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap: 'wrap', gap: 16 }}>
             <div>
-              <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 13, fontWeight:500, color: 'var(--accent-primary)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
-                Overview
-              </p>
-              <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 36, fontWeight: 400, color: 'var(--text-primary)', letterSpacing:'-0.01em' }}>
+              <h1 className="tf-page-title">
                 Good day, {user?.name?.split(' ')[0]}
               </h1>
+              <p style={{ fontSize: 14, color: 'var(--color-text-muted)', marginTop: 4 }}>
+                Overview
+              </p>
             </div>
             <Button
               render={<Link href="/tasks" />}
               size="lg"
-              className="px-6 shadow-[0_0_20px_rgba(129,140,248,0.3)]"
-              style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
             >
               New Task <ArrowRight className="size-3.5" />
             </Button>
           </div>
 
-          <div className="mb-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard icon={Layers} label="Total Tasks" value={totalTasks} sub={`${completion}% complete`} color="var(--accent-secondary)" />
-            <StatCard icon={CheckCircle2} label="Done" value={doneCount} color="#4ade80" />
-            <StatCard icon={Clock} label="In Progress" value={tasksByStatus.in_progress ?? 0} color="#60a5fa" />
-            <StatCard icon={AlertTriangle} label="Overdue" value={overdueCount} color="#f87171" />
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <StatCard icon={Layers} label="Total Tasks" value={totalTasks} sub={`${completion}% complete`} />
+            <StatCard icon={CheckCircle2} label="Done" value={doneCount} />
+            <StatCard icon={Clock} label="In Progress" value={tasksByStatus.in_progress ?? 0} />
+            <StatCard icon={AlertTriangle} label="Overdue" value={overdueCount} />
           </div>
 
           <div className="tf-grid-2-1 mb-6">
-            <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-              <CardContent className="p-8">
-                <div className="mb-6 flex items-center justify-between">
-                  <h2 className="font-display text-[22px] font-normal text-foreground">Projects</h2>
-                  <Link href="/projects" className="text-[13px] font-medium text-primary hover:text-purple-400">
+            <Card className="border-border bg-surface shadow-[var(--shadow-card)]">
+              <CardContent className="p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-base font-semibold text-foreground">Projects</h2>
+                  <Link href="/projects" className="text-sm font-medium text-primary hover:text-brand-hover">
                     View all →
                   </Link>
                 </div>
 
                 {projectSummaries.length === 0 ? (
-                  <Empty className="border border-dashed border-border bg-white/[0.02] py-10">
+                  <Empty className="border border-dashed border-border bg-page py-10">
                     <EmptyHeader>
                       <EmptyTitle className="text-sm font-normal text-muted-foreground">No projects yet.</EmptyTitle>
                     </EmptyHeader>
@@ -338,28 +325,28 @@ export default function DashboardClient({
                       const pct = Math.round(((p.taskStats.done ?? 0) / total) * 100);
                       return (
                         <Link key={p._id} href={`/projects/${p._id}`} className="block no-underline">
-                          <div className="cursor-pointer rounded-xl border border-white/5 bg-white/[0.02] p-4 transition-colors hover:border-white/10 hover:bg-white/[0.04]">
+                          <div className="cursor-pointer rounded-lg border border-border bg-surface p-4 transition-colors hover:bg-page">
                             <div className="mb-3 flex items-center justify-between">
                               <div className="flex items-center gap-3">
                                 <div
                                   className="size-2.5 shrink-0 rounded-full"
-                                  style={{ background: p.color ?? 'var(--accent-primary)', boxShadow: `0 0 8px ${p.color ?? 'var(--accent-primary)'}` }}
+                                  style={{ background: p.color ?? 'var(--color-primary)' }}
                                 />
-                                <span className="text-[15px] font-medium text-foreground">{p.name}</span>
+                                <span className="text-sm font-medium text-foreground">{p.name}</span>
                               </div>
-                              <span className="text-[13px] font-medium text-muted-foreground">{pct}%</span>
+                              <span className="text-xs font-medium text-muted-foreground">{pct}%</span>
                             </div>
 
                             <Progress
                               value={pct}
                               className="mb-2"
                               trackClassName="h-1.5"
-                              indicatorStyle={{ background: p.color ?? 'var(--accent-primary)' }}
+                              indicatorStyle={{ background: p.color ?? 'var(--color-primary)' }}
                             />
 
                             <div className="flex items-center justify-between text-xs text-muted-foreground">
                               <span>{p.taskStats.done ?? 0} of {p.taskStats.total ?? 0} tasks completed</span>
-                              <Badge variant="secondary" className={`badge-${p.myRole}`}>{p.myRole}</Badge>
+                              <Badge variant="neutral" className={`badge-${p.myRole}`}>{p.myRole}</Badge>
                             </div>
                           </div>
                         </Link>
@@ -370,13 +357,13 @@ export default function DashboardClient({
               </CardContent>
             </Card>
 
-            <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-              <CardContent className="p-8">
-                <div className="mb-6 flex items-center gap-2.5">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-white/5">
-                    <Users size={16} color="var(--accent-secondary)" />
+            <Card className="border-border bg-surface shadow-[var(--shadow-card)]">
+              <CardContent className="p-6">
+                <div className="mb-4 flex items-center gap-2">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary/8">
+                    <Users size={16} color="var(--color-primary)" />
                   </div>
-                  <h2 className="font-display text-xl font-normal text-foreground">By Member</h2>
+                  <h2 className="text-base font-semibold text-foreground">By Member</h2>
                 </div>
 
                 {tasksPerUser.length === 0 ? (
@@ -384,12 +371,11 @@ export default function DashboardClient({
                 ) : (
                   <div className="flex flex-col gap-2">
                     {tasksPerUser.slice(0, 6).map((u) => (
-                      <div key={u.userId} className="flex items-center gap-3 rounded-xl border border-transparent bg-white/[0.02] p-3 transition-colors hover:border-white/5">
+                      <div key={u.userId} className="flex items-center gap-3 rounded-lg p-3 transition-colors hover:bg-page">
                         <Avatar className="size-8">
                           {u.avatar && <AvatarImage src={u.avatar} alt={u.name} />}
                           <AvatarFallback
-                            className="text-[13px] font-semibold text-white"
-                            style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                            className="bg-brand text-xs font-semibold text-white"
                           >
                             {u.name?.[0]?.toUpperCase()}
                           </AvatarFallback>
@@ -397,7 +383,7 @@ export default function DashboardClient({
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm text-foreground">{u.name}</div>
                         </div>
-                        <div className="text-[15px] font-medium text-foreground">{u.count}</div>
+                        <div className="text-sm font-semibold text-foreground">{u.count}</div>
                       </div>
                     ))}
                   </div>
@@ -407,17 +393,17 @@ export default function DashboardClient({
           </div>
 
           <div className="tf-grid-2">
-            <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-              <CardContent className="p-8">
-                <div className="mb-6 flex items-center gap-2.5">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-white/5">
-                    <TrendingUp size={16} color="var(--accent-primary)" />
+            <Card className="border-border bg-surface shadow-[var(--shadow-card)]">
+              <CardContent className="p-6">
+                <div className="mb-4 flex items-center gap-2">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary/8">
+                    <TrendingUp size={16} color="var(--color-primary)" />
                   </div>
-                  <h2 className="font-display text-xl font-normal text-foreground">Recent Activity</h2>
+                  <h2 className="text-base font-semibold text-foreground">Recent Activity</h2>
                 </div>
 
                 {recentTasks.length === 0 ? (
-                  <Empty className="border border-dashed border-border bg-white/[0.02] py-8">
+                  <Empty className="border border-dashed border-border bg-page py-8">
                     <EmptyHeader>
                       <EmptyTitle className="text-sm font-normal text-muted-foreground">No recent tasks.</EmptyTitle>
                     </EmptyHeader>
@@ -425,14 +411,14 @@ export default function DashboardClient({
                 ) : (
                   <div className="flex flex-col gap-2">
                     {recentTasks.slice(0, 5).map((t) => (
-                      <div key={t._id} className="flex items-center gap-3 rounded-xl bg-white/[0.02] px-4 py-3.5">
+                      <div key={t._id} className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
                         <div className="min-w-0 flex-1">
                           <div className="mb-1 text-sm font-medium text-foreground">{t.title}</div>
                           <div className="text-xs text-muted-foreground">
                             {typeof t.project === 'string' ? t.project : t.project?.name}
                           </div>
                         </div>
-                        <Badge variant="outline" className={`badge-${t.status === 'in_progress' ? 'progress' : t.status}`}>
+                        <Badge variant="outline" className={`border-transparent badge-${t.status === 'in_progress' ? 'progress' : t.status}`}>
                           {STATUS_LABEL[t.status] ?? t.status}
                         </Badge>
                       </div>
@@ -442,17 +428,17 @@ export default function DashboardClient({
               </CardContent>
             </Card>
 
-            <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-              <CardContent className="p-8">
-                <div className="mb-6 flex items-center gap-2.5">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-red-400/10">
-                    <AlertTriangle size={16} color="#f87171" />
+            <Card className="border-border bg-surface shadow-[var(--shadow-card)]">
+              <CardContent className="p-6">
+                <div className="mb-4 flex items-center gap-2">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-danger-soft">
+                    <AlertTriangle size={16} color="var(--color-danger)" />
                   </div>
-                  <h2 className="font-display text-xl font-normal text-foreground">Overdue</h2>
+                  <h2 className="text-base font-semibold text-foreground">Overdue</h2>
                 </div>
 
                 {overdueTasks.length === 0 ? (
-                  <Empty className="border border-dashed border-border bg-white/[0.02] py-8">
+                  <Empty className="border border-dashed border-border bg-page py-8">
                     <EmptyHeader>
                       <EmptyTitle className="text-sm font-normal text-muted-foreground">No overdue tasks 🎉</EmptyTitle>
                     </EmptyHeader>
@@ -460,7 +446,7 @@ export default function DashboardClient({
                 ) : (
                   <div className="flex flex-col gap-2">
                     {overdueTasks.slice(0, 5).map((t) => (
-                      <div key={t._id} className="flex items-center gap-3 rounded-xl border border-red-400/10 bg-red-400/5 px-4 py-3.5">
+                      <div key={t._id} className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
                         <div className="min-w-0 flex-1">
                           <div className="mb-1 text-sm font-medium text-foreground">{t.title}</div>
                           {t.dueDate && (
@@ -469,7 +455,7 @@ export default function DashboardClient({
                             </div>
                           )}
                         </div>
-                        <Badge variant="outline" className={`badge-${t.priority}`}>{t.priority}</Badge>
+                        <Badge variant="outline" className={`border-transparent badge-${t.priority}`}>{t.priority}</Badge>
                       </div>
                     ))}
                   </div>
@@ -480,37 +466,35 @@ export default function DashboardClient({
         </div>
 
         {teamAttendance.length > 0 && (
-          <Card className="mt-6 border-border/80 bg-card/60 backdrop-blur-xl">
-            <CardContent className="p-8">
-              <div className="mb-6 flex items-center gap-2.5">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-white/5">
-                  <Users size={16} color="var(--accent-primary)" />
+          <Card className="mt-6 border-border bg-surface shadow-[var(--shadow-card)]">
+            <CardContent className="p-6">
+              <div className="mb-4 flex items-center gap-2">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-primary/8">
+                  <Users size={16} color="var(--color-primary)" />
                 </div>
-                <h2 className="font-display text-xl font-normal text-foreground">Team Attendance</h2>
+                <h2 className="text-base font-semibold text-foreground">Team Attendance</h2>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {teamAttendance.map((member) => (
-                  <div key={member._id} className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-4">
+                  <div key={member._id} className="flex items-center gap-3 rounded-lg border border-border p-4">
                     <div className="relative">
                       <Avatar className="size-10">
                         {member.avatar && <AvatarImage src={member.avatar} alt={member.name} />}
                         <AvatarFallback
-                          className="text-base font-semibold text-white"
-                          style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                          className="bg-brand text-sm font-semibold text-white"
                         >
                           {member.name?.[0]?.toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <span
-                        className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-[#0a0a0f]"
+                        className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white"
                         style={{
-                          background: member.isClockedIn ? '#4ade80' : 'var(--text-muted)',
-                          boxShadow: member.isClockedIn ? '0 0 8px #4ade80' : 'none',
+                          background: member.isClockedIn ? 'var(--color-success)' : '#94A3B8',
                         }}
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[15px] font-medium text-foreground">{member.name}</div>
+                      <div className="truncate text-sm font-medium text-foreground">{member.name}</div>
                       <div className="text-xs text-muted-foreground">
                         {member.isClockedIn
                           ? `Clocked in at ${member.lastClockIn ? new Date(member.lastClockIn).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Unknown'}`
@@ -527,24 +511,24 @@ export default function DashboardClient({
         )}
 
         {attendanceLogs.length > 0 && (
-          <Card className="mt-6 border-border/80 bg-card/60 backdrop-blur-xl">
-            <CardContent className="p-8">
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Card className="mt-6 border-border bg-surface shadow-[var(--shadow-card)]">
+            <CardContent className="p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-white/5">
-                    <Clock size={16} color="var(--accent-primary)" />
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary/8">
+                    <Clock size={16} color="var(--color-primary)" />
                   </div>
                   <div>
-                    <h2 className="font-display text-xl font-normal text-foreground">Attendance History</h2>
+                    <h2 className="text-base font-semibold text-foreground">Attendance History</h2>
                     <p className="text-xs text-muted-foreground">Recent shift records across your project teams</p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button render={<Link href="/attendance" />} variant="outline" size="sm">
                     Full Attendance <ArrowRight className="size-3.5" />
                   </Button>
-                  <Button type="button" variant="secondary" size="sm" onClick={exportAttendanceCSV}>
+                  <Button type="button" variant="outline" size="sm" onClick={exportAttendanceCSV}>
                     <Download className="size-3.5" />
                     Export CSV
                   </Button>
@@ -554,7 +538,7 @@ export default function DashboardClient({
               <div className="max-h-[360px] overflow-y-auto pr-2">
                 <Table className="min-w-[720px] text-sm">
                   <TableHeader>
-                    <TableRow className="border-white/5 hover:bg-transparent">
+                    <TableRow className="hover:bg-transparent">
                       <TableHead className="px-4 font-medium text-muted-foreground">User</TableHead>
                       <TableHead className="px-4 font-medium text-muted-foreground">Clock In</TableHead>
                       <TableHead className="px-4 font-medium text-muted-foreground">Clock Out</TableHead>
@@ -570,20 +554,19 @@ export default function DashboardClient({
                       const userEmail = log.user?.email || '';
 
                       return (
-                        <TableRow key={log._id} className="border-white/[0.03]">
+                        <TableRow key={log._id}>
                           <TableCell className="flex items-center gap-3 px-4">
                             <Avatar className="size-8">
                               {log.user?.avatar && <AvatarImage src={log.user.avatar} alt={userName} />}
                               <AvatarFallback
-                                className="text-[13px] font-semibold text-white"
-                                style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                                className="bg-brand text-xs font-semibold text-white"
                               >
                                 {userInitial}
                               </AvatarFallback>
                             </Avatar>
                             <div>
                               <div className="text-sm font-medium text-foreground">{userName}</div>
-                              {userEmail && <div className="text-[11px] text-muted-foreground">{userEmail}</div>}
+                              {userEmail && <div className="text-xs text-muted-foreground">{userEmail}</div>}
                             </div>
                           </TableCell>
                           <TableCell className="px-4 text-muted-foreground">{new Date(log.clockIn).toLocaleString('en-IN')}</TableCell>
@@ -597,14 +580,13 @@ export default function DashboardClient({
                           <TableCell className="px-4 text-right">
                             {log.autoClockedOut ? (
                               <Badge
-                                variant="outline"
-                                className="border-amber-400/25 bg-amber-400/10 text-[11px] text-amber-400"
+                                variant="warning"
                                 title="Session exceeded 14h threshold and was automatically capped"
                               >
                                 Auto (14h cap)
                               </Badge>
                             ) : (
-                              <Badge variant="outline" className="border-emerald-400/25 bg-emerald-400/10 text-[11px] text-emerald-400">
+                              <Badge variant="neutral">
                                 Standard
                               </Badge>
                             )}

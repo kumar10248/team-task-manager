@@ -24,7 +24,7 @@ export default function AppRouteError({
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
-        background: 'var(--bg-base)',
+        background: 'var(--color-bg)',
       }}
     >
       <div
@@ -32,34 +32,30 @@ export default function AppRouteError({
         style={{
           maxWidth: 480,
           width: '100%',
-          padding: '32px 28px',
+          padding: 32,
           textAlign: 'center',
-          border: '1px solid rgba(239, 68, 68, 0.28)',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
         }}
       >
         <div
           style={{
-            width: 52,
-            height: 52,
-            borderRadius: 14,
-            background: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
+            width: 48,
+            height: 48,
+            borderRadius: 12,
+            background: 'var(--color-danger-bg)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            margin: '0 auto 18px',
+            margin: '0 auto 16px',
           }}
         >
-          <AlertTriangle size={24} color="#f87171" />
+          <AlertTriangle size={24} color="var(--color-danger)" />
         </div>
 
         <h2
           style={{
-            fontFamily: 'Fraunces, serif',
-            fontSize: 22,
-            fontWeight: 500,
-            color: 'var(--text-primary)',
+            fontSize: 20,
+            fontWeight: 600,
+            color: 'var(--color-text)',
             marginBottom: 8,
           }}
         >
@@ -68,22 +64,22 @@ export default function AppRouteError({
 
         <p
           style={{
-            fontSize: 13.5,
-            color: 'var(--text-secondary)',
-            lineHeight: 1.55,
-            marginBottom: 22,
+            fontSize: 14,
+            color: 'var(--color-text-muted)',
+            lineHeight: 1.5,
+            marginBottom: 24,
             wordBreak: 'break-word',
           }}
         >
           {error?.message || 'An unexpected error occurred while loading this page.'}
         </p>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <Button type="button" size="lg" onClick={() => reset()} className="gap-2 px-4.5">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Button type="button" size="lg" onClick={() => reset()} className="gap-2">
             <RotateCcw size={14} /> Try Again
           </Button>
 
-          <Button variant="outline" size="lg" render={<Link href="/dashboard" />} className="gap-2 px-4.5">
+          <Button variant="outline" size="lg" render={<Link href="/dashboard" />} className="gap-2">
             <LayoutDashboard size={14} /> Dashboard
           </Button>
         </div>

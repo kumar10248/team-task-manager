@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { authApi, tokenHelpers } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/Toast';
-import { Zap, Eye, EyeOff, ArrowLeft, KeyRound, Mail, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Mail, RefreshCw } from 'lucide-react';
+import { LogoMark } from '@/components/brand/Logo';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -118,60 +119,37 @@ function ForgotPasswordContent() {
 
   if (user || (authLoading && tokenHelpers.get())) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#050505] p-4">
+      <div className="flex min-h-screen items-center justify-center bg-page p-4">
         <div className="text-center">
-          <div
-            className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl"
-            style={{
-              background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-              boxShadow: '0 0 30px rgba(129, 140, 248, 0.4)',
-            }}
-          >
-            <Zap size={28} color="#ffffff" fill="#ffffff" />
-          </div>
-          <h2 className="mb-2 font-display text-2xl text-foreground">Redirecting to Dashboard…</h2>
+          <LogoMark size={40} className="mx-auto mb-4" />
+          <h2 className="mb-2 text-2xl font-semibold text-navy">Redirecting to Dashboard…</h2>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-4">
-      <div
-        className="pointer-events-none absolute inset-0 z-0"
-        style={{ background: 'radial-gradient(circle at 50% 10%, rgba(129, 140, 248, 0.08) 0%, transparent 60%)' }}
-      />
-      <div className="animate-orb-1 pointer-events-none absolute left-[25%] top-[15%] z-0 size-[300px] rounded-full bg-indigo-400/15 blur-[100px]" />
-      <div className="animate-orb-2 pointer-events-none absolute right-[20%] top-[55%] z-0 size-[400px] rounded-full bg-purple-400/10 blur-[120px]" />
-
-      <div className="animate-slide-up relative z-10 w-full max-w-[440px]">
-        <div className="mb-9 text-center">
-          <div
-            className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl"
-            style={{
-              background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-              boxShadow: '0 0 30px rgba(129, 140, 248, 0.4)',
-            }}
-          >
-            <KeyRound size={26} color="#ffffff" />
-          </div>
-          <h1 className="mb-2 font-display text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
+    <div className="flex min-h-screen items-center justify-center bg-page p-4">
+      <div className="animate-slide-up w-full max-w-[440px]">
+        <div className="mb-6 text-center">
+          <LogoMark size={40} className="mx-auto mb-4" />
+          <h1 className="mb-2 text-2xl font-semibold text-navy">
             {step === 'request' ? 'Reset your password' : 'Create new password'}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-ink-muted">
             {step === 'request'
               ? 'Enter your account email to receive a password reset code'
               : 'Enter the 6-digit code sent to your email and set a new password'}
           </p>
         </div>
 
-        <Card className="auth-glass-card rounded-3xl border border-white/10 bg-card/70 shadow-2xl backdrop-blur-2xl">
-          <CardContent className="p-8 sm:p-10">
+        <Card className="rounded-xl border border-line bg-surface shadow-[var(--shadow-card)]">
+          <CardContent className="p-6 sm:p-8">
             {step === 'request' ? (
-              <form onSubmit={handleRequestCode} className="space-y-6">
+              <form onSubmit={handleRequestCode} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="forgot-email" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Registered Email Address
+                  <Label htmlFor="forgot-email" className="text-sm font-medium text-ink">
+                    Registered email address
                   </Label>
                   <Input
                     id="forgot-email"
@@ -181,32 +159,32 @@ function ForgotPasswordContent() {
                     placeholder="you@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-12 bg-black/25 px-4 text-[15px]"
+                    className="h-[38px]"
                   />
                 </div>
 
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="h-12 w-full text-[15px] font-medium shadow-[0_0_20px_rgba(129,140,248,0.35)]"
-                  style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                  size="lg"
+                  className="w-full"
                 >
                   {submitting ? 'Sending Code…' : 'Send Verification Code'}
                 </Button>
               </form>
             ) : (
-              <form onSubmit={handleResetPassword} className="space-y-5">
-                <Alert className="border-indigo-400/25 bg-indigo-500/10 text-muted-foreground">
-                  <Mail className="size-4 text-indigo-400" />
-                  <AlertDescription className="text-[13px] leading-relaxed text-muted-foreground">
-                    A verification code was sent to <strong className="text-foreground">{email}</strong>. Check your inbox and spam folder.
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <Alert className="border-0 bg-[var(--color-primary-soft)] text-ink-muted">
+                  <Mail className="size-4 text-brand" />
+                  <AlertDescription className="text-sm leading-relaxed text-ink-muted">
+                    A verification code was sent to <strong className="font-medium text-ink">{email}</strong>. Check your inbox and spam folder.
                   </AlertDescription>
                 </Alert>
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="reset-code" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      6-Digit Verification Code
+                    <Label htmlFor="reset-code" className="text-sm font-medium text-ink">
+                      6-digit verification code
                     </Label>
                     <Button
                       type="button"
@@ -228,7 +206,7 @@ function ForgotPasswordContent() {
                     placeholder="• • • • • •"
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                    className="h-12 bg-black/25 px-4 text-center text-xl font-semibold tracking-[0.25em]"
+                    className="h-10 text-center text-xl font-semibold tracking-[0.25em]"
                   />
                   <div className="flex justify-end">
                     <Button
@@ -237,7 +215,7 @@ function ForgotPasswordContent() {
                       size="xs"
                       onClick={handleResendCode}
                       disabled={countdown > 0 || resending}
-                      className="h-auto gap-1 p-0 text-xs text-primary disabled:text-muted-foreground"
+                      className="h-auto gap-1 p-0 text-xs text-brand disabled:text-ink-muted"
                     >
                       <RefreshCw className={`size-3 ${resending ? 'animate-spin' : ''}`} />
                       {countdown > 0 ? `Resend code in ${countdown}s` : resending ? 'Resending…' : 'Resend code'}
@@ -246,8 +224,8 @@ function ForgotPasswordContent() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="reset-password" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    New Password
+                  <Label htmlFor="reset-password" className="text-sm font-medium text-ink">
+                    New password
                   </Label>
                   <div className="relative">
                     <Input
@@ -258,23 +236,23 @@ function ForgotPasswordContent() {
                       placeholder="Min. 6 characters"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="h-12 bg-black/25 px-4 pr-12 text-[15px]"
+                      className="h-[38px] pr-11"
                     />
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => setShowPass(!showPass)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                     >
                       {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </Button>
                   </div>
                 </div>
 
-                <div className="space-y-2 pb-2">
-                  <Label htmlFor="reset-confirm" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Confirm New Password
+                <div className="space-y-2">
+                  <Label htmlFor="reset-confirm" className="text-sm font-medium text-ink">
+                    Confirm new password
                   </Label>
                   <div className="relative">
                     <Input
@@ -286,36 +264,36 @@ function ForgotPasswordContent() {
                       placeholder="Re-enter new password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="h-12 bg-black/25 px-4 pr-12 text-[15px]"
+                      className="h-[38px] pr-11"
                     />
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => setShowConfirm(!showConfirm)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                     >
                       {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </Button>
                   </div>
                   {isMismatch && (
-                    <p className="text-xs text-destructive">Passwords do not match</p>
+                    <p className="text-xs text-danger">Passwords do not match</p>
                   )}
                 </div>
 
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="h-12 w-full text-[15px] font-medium shadow-[0_0_20px_rgba(129,140,248,0.35)]"
-                  style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                  size="lg"
+                  className="w-full"
                 >
                   {submitting ? 'Resetting Password…' : 'Reset Password'}
                 </Button>
               </form>
             )}
 
-            <div className="mt-6 text-center text-sm text-muted-foreground">
-              <Link href="/login" className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
+            <div className="mt-6 text-center text-sm text-ink-muted">
+              <Link href="/login" className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink">
                 <ArrowLeft className="size-4" /> Back to Sign in
               </Link>
             </div>
@@ -330,8 +308,8 @@ export default function ForgotPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#050505]">
-          <Spinner className="size-8 text-primary" />
+        <div className="flex min-h-screen items-center justify-center bg-page">
+          <Spinner className="size-8 text-brand" />
         </div>
       }
     >

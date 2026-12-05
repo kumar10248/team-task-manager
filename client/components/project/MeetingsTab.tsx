@@ -35,15 +35,15 @@ export default function MeetingsTab({
 }: MeetingsTabProps) {
   return (
     <div style={{ maxWidth: 1000, ...(isLocked ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : {}) }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 24 }}>
         <div>
-          <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', margin: 0 }}>Project Video Syncs</h3>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', marginTop: 4 }}>
+          <h3 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', margin: 0 }}>Project Video Syncs</h3>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: 14, marginTop: 4 }}>
             Schedule video calls, share instant rooms, and review agendas for this project.
           </p>
         </div>
         {!isLocked && (
-          <Button onClick={onScheduleMeeting} size="lg" className="gap-2 px-5 text-[13px]">
+          <Button onClick={onScheduleMeeting} className="gap-2">
             <Plus size={16} /> Schedule Sync
           </Button>
         )}
@@ -52,24 +52,24 @@ export default function MeetingsTab({
       {loadingMeetings ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
           {[1, 2].map((i) => (
-            <Card key={i} className="border-border/80 bg-card/60 backdrop-blur-xl" style={{ height: 180, opacity: 0.5, animation: 'pulse 1.5s infinite' }} />
+            <Card key={i} className="skeleton" style={{ height: 180 }} />
           ))}
         </div>
       ) : projectMeetings.length === 0 ? (
-        <Card className="block gap-0 py-0 ring-0" style={{ padding: '60px 20px', textAlign: 'center', background: 'rgba(255,255,255,0.01)', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: 16 }}>
-          <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(129, 140, 248, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <Video size={22} color="var(--accent-primary)" />
+        <Card className="block gap-0 py-0 ring-0" style={{ padding: '48px 24px', textAlign: 'center', background: 'var(--color-surface)', border: '1px dashed var(--color-border)', borderRadius: 12 }}>
+          <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+            <Video size={24} color="var(--color-primary)" />
           </div>
-          <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', marginBottom: 6 }}>No meetings scheduled yet</h4>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, maxWidth: 360, margin: '0 auto 20px' }}>
+          <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', marginBottom: 8 }}>No meetings scheduled yet</h4>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: 14, maxWidth: 360, margin: '0 auto 24px' }}>
             Keep everyone aligned on deliverables by setting up a quick standup or review call.
           </p>
-          <Button onClick={onScheduleMeeting} size="lg" className="px-5 text-[13px]">
+          <Button onClick={onScheduleMeeting} variant="outline">
             Schedule First Sync
           </Button>
         </Card>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
           {projectMeetings.map((m) => {
             const start = new Date(m.startTime);
             const end = new Date(m.endTime);
@@ -80,42 +80,37 @@ export default function MeetingsTab({
             return (
               <Card
                 key={m._id}
-                className="gap-0 border border-border/80 bg-card/60 py-0 ring-0 backdrop-blur-xl"
+                className="gap-0 border border-border py-0 ring-0"
                 style={{
-                  padding: 20,
+                  padding: 16,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   position: 'relative',
-                  borderColor: isOngoing ? 'rgba(34, 197, 94, 0.4)' : undefined,
+                  borderColor: isOngoing ? 'var(--color-primary)' : undefined,
                 }}
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                     <Badge
                       variant="secondary"
-                      className="h-auto"
+                      className="h-auto capitalize"
                       style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        color: isOngoing ? '#4ade80' : m.status === 'completed' ? 'var(--text-muted)' : '#818cf8',
-                        background: isOngoing ? '#22c55e15' : 'rgba(255,255,255,0.04)',
-                        padding: '3px 8px',
-                        borderRadius: 6,
+                        color: isOngoing ? 'var(--color-primary)' : m.status === 'completed' ? '#334155' : 'var(--color-primary)',
+                        background: isOngoing ? 'var(--color-primary-soft)' : m.status === 'completed' ? 'var(--color-neutral-soft)' : 'var(--color-primary-soft)',
                       }}
                     >
-                      ● {m.status}
+                      <span style={{ color: isOngoing ? 'var(--color-success)' : 'inherit' }}>●</span> {m.status}
                     </Badge>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{durMin}m duration</span>
+                    <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{durMin}m duration</span>
                   </div>
 
-                  <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 17, color: 'var(--text-primary)', margin: '0 0 8px 0' }}>
+                  <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', margin: '0 0 8px 0' }}>
                     {m.title}
                   </h4>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-muted)', fontSize: 12 }}>
                       <Calendar size={13} />
                       <span>{start.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', weekday: 'short' })}</span>
                       <span>•</span>
@@ -131,13 +126,12 @@ export default function MeetingsTab({
                             className="size-5 overflow-hidden"
                             style={{
                               marginLeft: idx > 0 ? -6 : 0,
-                              border: '1.5px solid #0f111a',
+                              border: '2px solid var(--color-surface)',
                             }}
                           >
                             {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
                             <AvatarFallback
-                              className="text-[9px] font-semibold text-white"
-                              style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                              className="bg-brand text-[12px] font-semibold text-white"
                             >
                               {p.name?.[0]?.toUpperCase()}
                             </AvatarFallback>
@@ -149,13 +143,13 @@ export default function MeetingsTab({
 
                   {m.agenda && m.agenda.length > 0 && (
                     <div style={{ marginBottom: 16 }}>
-                      <span style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                      <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500, display: 'block', marginBottom: 8 }}>
                         Agenda ({m.agenda.filter(a => a.completed).length}/{m.agenda.length})
                       </span>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         {m.agenda.slice(0, 3).map((a, i) => (
-                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: a.completed ? 'var(--text-muted)' : 'var(--text-secondary)' }}>
-                            <span style={{ color: a.completed ? '#4ade80' : 'var(--text-muted)' }}>•</span>
+                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: a.completed ? 'var(--color-text-muted)' : 'var(--color-text)' }}>
+                            <span style={{ color: a.completed ? 'var(--color-success)' : 'var(--color-text-muted)' }}>•</span>
                             <span style={{ textDecoration: a.completed ? 'line-through' : 'none' }}>{a.title}</span>
                           </div>
                         ))}
@@ -164,13 +158,13 @@ export default function MeetingsTab({
                   )}
                 </div>
 
-                <div style={{ paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ paddingTop: 12, borderTop: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <Button
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => onCopyLink(m)}
-                      style={{ color: copiedMeetingId === m._id ? '#4ade80' : 'var(--text-muted)' }}
+                      style={{ color: copiedMeetingId === m._id ? 'var(--color-success)' : 'var(--color-text-muted)' }}
                       title="Copy link"
                     >
                       {copiedMeetingId === m._id ? <Check size={14} /> : <Copy size={14} />}
@@ -180,7 +174,7 @@ export default function MeetingsTab({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => onDeleteMeeting(m._id)}
-                        className="text-muted-foreground hover:text-destructive"
+                        className="text-muted-foreground hover:bg-danger-soft hover:text-danger"
                         title="Cancel meeting"
                       >
                         <Trash2 size={14} />
@@ -192,21 +186,10 @@ export default function MeetingsTab({
                     href={getPersonalizedMeetLink(m.meetLink, currentUserName, currentUserAvatar)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '6px 14px',
-                      background: isOngoing ? 'linear-gradient(135deg, #22c55e, #16a34a)' : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                      borderRadius: 8,
-                      color: '#fff',
-                      fontSize: 12,
-                      fontWeight: 500,
-                      textDecoration: 'none',
-                      boxShadow: isOngoing ? '0 0 15px rgba(34, 197, 94, 0.4)' : '0 0 10px var(--accent-glow)',
-                    }}
+                    className={isOngoing ? 'btn-primary' : 'btn-secondary'}
+                    style={{ height: 32, padding: '0 12px', fontSize: 12, textDecoration: 'none' }}
                   >
-                    <Video size={13} /> Join Call
+                    <Video size={14} /> Join Call
                   </a>
                 </div>
               </Card>

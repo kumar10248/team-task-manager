@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import ProjectWorkspaceClient from '@/components/pages/ProjectWorkspaceClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { Project, ProjectMember, Task, Cycle, Module, Doc, IntakeTicket } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Project' };
 
 export const dynamic = 'force-dynamic';
 

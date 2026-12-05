@@ -1,4 +1,7 @@
+import type { Metadata } from 'next';
 import IntakeClient from '@/components/pages/IntakeClient';
+
+export const metadata: Metadata = { title: 'Client intake' };
 
 export const dynamic = 'force-dynamic';
 

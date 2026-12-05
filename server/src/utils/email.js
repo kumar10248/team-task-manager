@@ -79,7 +79,7 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
     body: JSON.stringify({
       from: fromEmail,
       to: [to],
-      subject: `${code} is your TaskForge verification code`,
+      subject: `${code} is your Karyoflow verification code`,
       html: htmlContent,
       text: textContent,
     }),
@@ -117,21 +117,21 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
             body: JSON.stringify({
               from: fromEmail,
               to: [ownerEmail],
-              subject: `[TaskForge Code for ${to}]: ${code}`,
+              subject: `[Karyoflow Code for ${to}]: ${code}`,
               html: `
-                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #f3f4f6; padding: 28px; border-radius: 12px; max-width: 500px;">
-                  <h2 style="color: #818cf8; margin-top: 0;">TaskForge Verification Code</h2>
-                  <p style="color: #9ca3af; font-size: 14px; line-height: 1.5;">
-                    A password reset was requested for: <strong style="color: #ffffff;">${to}</strong>.
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FFFFFF; color: #0F172A; border: 1px solid #E3E8EF; padding: 28px; border-radius: 12px; max-width: 500px;">
+                  <h2 style="color: #2547D0; margin-top: 0;">Karyoflow Verification Code</h2>
+                  <p style="color: #64748B; font-size: 14px; line-height: 1.5;">
+                    A password reset was requested for: <strong style="color: #0F172A;">${to}</strong>.
                   </p>
-                  <p style="color: #9ca3af; font-size: 13px; line-height: 1.5;">
-                    Because your Resend account is in testing sandbox mode, Resend forwarded this email to your verified account address (<strong style="color: #e5e7eb;">${ownerEmail}</strong>):
+                  <p style="color: #64748B; font-size: 13px; line-height: 1.5;">
+                    Because your Resend account is in testing sandbox mode, Resend forwarded this email to your verified account address (<strong style="color: #0F172A;">${ownerEmail}</strong>):
                   </p>
-                  <div style="background: #111827; border: 1px solid rgba(129, 140, 248, 0.4); padding: 18px; border-radius: 8px; font-size: 32px; font-weight: bold; letter-spacing: 8px; text-align: center; color: #818cf8; margin: 20px 0;">
+                  <div style="background: #F6F8FB; border: 1px solid #E3E8EF; padding: 18px; border-radius: 8px; font-size: 32px; font-weight: bold; letter-spacing: 8px; text-align: center; color: #2547D0; margin: 20px 0;">
                     ${code}
                   </div>
-                  <p style="font-size: 12px; color: #6b7280; line-height: 1.4;">
-                    To deliver directly to any recipient without forwarding, verify a domain at <a href="https://resend.com/domains" style="color: #818cf8;">resend.com/domains</a> or use Brevo.
+                  <p style="font-size: 12px; color: #64748B; line-height: 1.4;">
+                    To deliver directly to any recipient without forwarding, verify a domain at <a href="https://resend.com/domains" style="color: #2547D0;">resend.com/domains</a> or use Brevo.
                   </p>
                 </div>
               `,
@@ -186,9 +186,9 @@ async function sendViaBrevo({ to, name, code, htmlContent, textContent }) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      sender: { name: 'TaskForge Security', email: senderEmail },
+      sender: { name: 'Karyoflow Security', email: senderEmail },
       to: [{ email: to, name: name || to }],
-      subject: `${code} is your TaskForge verification code`,
+      subject: `${code} is your Karyoflow verification code`,
       htmlContent,
       textContent,
     }),
@@ -221,11 +221,11 @@ async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
     if (!rawUser) {
       throw new Error('SMTP sender email is not configured (set SMTP_USER in .env).');
     }
-    fromAddress = `"TaskForge Security" <${rawUser}>`;
+    fromAddress = `"Karyoflow Security" <${rawUser}>`;
   } else if (fromEnv) {
     fromAddress = fromEnv;
   } else if (rawUser) {
-    fromAddress = `"TaskForge Security" <${rawUser}>`;
+    fromAddress = `"Karyoflow Security" <${rawUser}>`;
   } else {
     throw new Error('SMTP sender email is not configured (set EMAIL_FROM or SMTP_USER in .env).');
   }
@@ -233,7 +233,7 @@ async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
   const mailOptions = {
     from: fromAddress,
     to,
-    subject: `${code} is your TaskForge verification code`,
+    subject: `${code} is your Karyoflow verification code`,
     text: textContent,
     html: htmlContent,
   };
@@ -258,46 +258,46 @@ async function sendPasswordResetEmail({ to, name, code }) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reset Your Password - TaskForge</title>
+  <title>Reset Your Password - Karyoflow</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #050505; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #f3f4f6;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #050505; padding: 40px 16px;">
+<body style="margin: 0; padding: 0; background-color: #F6F8FB; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F6F8FB; padding: 40px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" style="max-width: 520px; background-color: #0d1117; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.6);" cellspacing="0" cellpadding="0">
+        <table role="presentation" width="100%" style="max-width: 520px; background-color: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(15,23,42,0.06);" cellspacing="0" cellpadding="0">
           
           <!-- Header Banner -->
           <tr>
-            <td style="padding: 32px 32px 24px; text-align: center; background: radial-gradient(circle at 50% 0%, rgba(129, 140, 248, 0.15), transparent 70%); border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
-              <div style="display: inline-block; width: 44px; height: 44px; background: linear-gradient(135deg, #6366f1, #a855f7); border-radius: 12px; line-height: 44px; text-align: center; color: #ffffff; font-weight: 700; font-size: 20px; margin-bottom: 12px;">
-                ⚡
+            <td style="padding: 32px 32px 24px; text-align: center; background-color: #0F1E3D;">
+              <div style="display: inline-block; width: 44px; height: 44px; background-color: #2547D0; border-radius: 10px; line-height: 44px; text-align: center; color: #ffffff; font-weight: 600; font-size: 22px; margin-bottom: 12px;">
+                K
               </div>
-              <h1 style="margin: 0; font-size: 22px; font-weight: 600; color: #ffffff; letter-spacing: -0.01em;">TaskForge</h1>
-              <p style="margin: 4px 0 0; font-size: 13px; color: #9ca3af;">Account Security Verification</p>
+              <h1 style="margin: 0; font-size: 22px; font-weight: 600; color: #ffffff; letter-spacing: -0.01em;">Karyoflow</h1>
+              <p style="margin: 4px 0 0; font-size: 13px; color: #CBD5E1;">Account Security Verification</p>
             </td>
           </tr>
 
           <!-- Body Content -->
           <tr>
             <td style="padding: 32px 32px 28px;">
-              <h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 600; color: #f9fafb;">Password Reset Request</h2>
-              <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #9ca3af;">
+              <h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 600; color: #0F172A;">Password Reset Request</h2>
+              <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #64748B;">
                 Hello ${name ? name : 'there'},<br><br>
-                We received a request to reset the password for your TaskForge account (<strong style="color: #e5e7eb;">${to}</strong>). Use the verification code below to complete the reset:
+                We received a request to reset the password for your Karyoflow account (<strong style="color: #0F172A;">${to}</strong>). Use the verification code below to complete the reset:
               </p>
 
               <!-- Verification Code Display -->
-              <div style="background: rgba(17, 24, 39, 0.8); border: 1px solid rgba(129, 140, 248, 0.3); border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
-                <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #818cf8; font-weight: 600; margin-bottom: 8px;">6-Digit Verification Code</span>
-                <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 700; letter-spacing: 12px; color: #ffffff; text-shadow: 0 0 15px rgba(129, 140, 248, 0.5);">${code}</span>
+              <div style="background: #F6F8FB; border: 1px solid #E3E8EF; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
+                <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #2547D0; font-weight: 600; margin-bottom: 8px;">6-Digit Verification Code</span>
+                <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 700; letter-spacing: 12px; color: #0F172A; ">${code}</span>
               </div>
 
-              <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: #9ca3af;">
-                ⏱ This code will expire in <strong style="color: #f3f4f6;">15 minutes</strong>.
+              <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: #64748B;">
+                ⏱ This code will expire in <strong style="color: #0F172A;">15 minutes</strong>.
               </p>
 
-              <div style="padding: 14px 16px; background: rgba(255, 255, 255, 0.03); border-left: 3px solid #f59e0b; border-radius: 6px; margin: 20px 0;">
-                <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #d1d5db;">
+              <div style="padding: 14px 16px; background: #FEF3C7; border-left: 3px solid #D97706; border-radius: 6px; margin: 20px 0;">
+                <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #92400E;">
                   <strong>Didn't request this?</strong> If you did not ask for a password reset, you can safely ignore this email. Your current password remains active and secure.
                 </p>
               </div>
@@ -306,9 +306,9 @@ async function sendPasswordResetEmail({ to, name, code }) {
 
           <!-- Footer -->
           <tr>
-            <td style="padding: 20px 32px; background-color: #07090e; border-top: 1px solid rgba(255, 255, 255, 0.05); text-align: center;">
-              <p style="margin: 0; font-size: 11px; color: #6b7280; line-height: 1.5;">
-                This automated message was sent by TaskForge.<br>
+            <td style="padding: 20px 32px; background-color: #F6F8FB; border-top: 1px solid #E3E8EF; text-align: center;">
+              <p style="margin: 0; font-size: 11px; color: #64748B; line-height: 1.5;">
+                This automated message was sent by Karyoflow.<br>
                 Please do not reply directly to this email.
               </p>
             </td>
@@ -323,7 +323,7 @@ async function sendPasswordResetEmail({ to, name, code }) {
 `;
 
   const textContent = `
-TaskForge - Password Reset Verification Code
+Karyoflow - Password Reset Verification Code
 
 Hello ${name ? name : 'there'},
 
@@ -335,7 +335,7 @@ This code will expire in 15 minutes.
 
 If you did not request this, you can safely ignore this email.
 
-— TaskForge Security Team
+— Karyoflow Security Team
 `;
 
   // 1. Try Resend HTTPS API (Recommended for Render, uses port 443)

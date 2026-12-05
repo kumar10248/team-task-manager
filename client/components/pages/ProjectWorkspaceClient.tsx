@@ -45,7 +45,7 @@ import {
 } from 'lucide-react';
 
 const TabSkeleton = () => (
-  <Card className="glass-panel" style={{ height: 280, animation: 'pulse 1.5s infinite', opacity: 0.5 }} />
+  <Card className="skeleton" style={{ height: 280 }} />
 );
 
 const CommentsPanel = dynamic(() => import('@/components/project/CommentsPanel'), { ssr: false });
@@ -1745,7 +1745,7 @@ export default function ProjectWorkspaceClient({
   const isSuperAdminView = isAuthorizedSuperAdminAccount(user);
 
   if (loading) return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
       {isSuperAdminView ? <AdminSidebar /> : <Sidebar />}
       <BoardSkeleton />
     </div>
@@ -1754,28 +1754,25 @@ export default function ProjectWorkspaceClient({
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)', position: 'relative' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position: 'relative' }}>
       {isSuperAdminView ? <AdminSidebar /> : <Sidebar />}
-      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflowX: 'clip', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
-        
-        {/* Subtle background glow */}
-        <div style={{ position:'absolute', top:'-10%', left:'50%', transform:'translateX(-50%)', width:'60vw', height:'40vw', background:`radial-gradient(circle, ${project?.color || 'var(--accent-primary)'}20 0%, transparent 60%)`, filter:'blur(80px)', zIndex:-1, pointerEvents:'none' }} />
+      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflowX: 'clip', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
 
         <div className="animate-fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
 
           {/* ── Header ── */}
-          <div style={{ marginBottom: 28 }}>
-            <Link href={isSuperAdminView ? '/admin/projects' : '/projects'} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 500, color: 'var(--text-muted)', textDecoration: 'none', marginBottom: 20, transition: 'color 0.2s' }}
-              onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-primary)')}
-              onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-muted)')}>
+          <div style={{ marginBottom: 24 }}>
+            <Link href={isSuperAdminView ? '/admin/projects' : '/projects'} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 500, color: 'var(--color-text-muted)', textDecoration: 'none', marginBottom: 16, transition: 'color 0.15s' }}
+                        onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--color-text)')}
+                        onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--color-text-muted)')}>
               <ArrowLeft size={14} /> {isSuperAdminView ? 'Back to Workspaces' : 'Back to Projects'}
             </Link>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
-                <div style={{ width: 16, height: 16, borderRadius: '50%', background: project?.color ?? 'var(--accent-primary)', flexShrink: 0, boxShadow: `0 0 15px ${project?.color ?? 'var(--accent-primary)'}` }} />
-                <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 'clamp(24px, 4vw, 36px)', fontWeight: 400, color: 'var(--text-primary)', letterSpacing: '-0.01em', lineHeight: 1.15 }}>{project?.name}</h1>
-                <Badge variant="secondary" className={`badge badge-${myRole} h-auto`} style={{ fontSize: 13 }}>
+                <div style={{ width: 12, height: 12, borderRadius: '50%', background: project?.color ?? 'var(--color-primary)', flexShrink: 0 }} />
+                <h1 className="tf-page-title">{project?.name}</h1>
+                <Badge variant="secondary" className={`badge badge-${myRole} h-auto`}>
                   {project && (typeof project.createdBy === 'object' ? project.createdBy?._id : project.createdBy) === user?._id ? 'Owner' : myRole}
                 </Badge>
                 {project?.hasActiveSubscription === false && (
@@ -1784,14 +1781,14 @@ export default function ProjectWorkspaceClient({
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: 6,
+                      gap: 4,
                       fontSize: 12,
-                      fontWeight: 600,
-                      padding: '4px 10px',
-                      borderRadius: 8,
-                      background: 'rgba(239, 68, 68, 0.15)',
-                      color: '#f87171',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                      fontWeight: 500,
+                      padding: '2px 10px',
+                      borderRadius: 999,
+                      background: 'var(--color-danger-bg)',
+                      color: 'var(--color-danger-text)',
+                      border: 'none',
                     }}
                   >
                     <Lock size={12} /> Subscription Inactive
@@ -1802,9 +1799,9 @@ export default function ProjectWorkspaceClient({
                 {project?.hasActiveSubscription === false && myRole === 'admin' && (
                   <Button
                     render={<Link href="/billing" />}
+                    variant="outline"
                     size="lg"
-                    className="gap-2 px-5 text-[13px] text-white no-underline hover:opacity-90"
-                    style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}
+                    className="gap-2 px-4 no-underline"
                   >
                     <Lock size={14} /> Upgrade to Unlock
                   </Button>
@@ -1814,18 +1811,18 @@ export default function ProjectWorkspaceClient({
                     variant="outline"
                     size="lg"
                     onClick={exportTasksCSV}
-                    className="gap-2 px-4 text-[13px]"
+                    className="gap-2 px-4"
                     title="Export all project tasks to CSV"
                   >
-                    <Download size={15} /> Export CSV
+                    <Download size={16} /> Export CSV
                   </Button>
                 )}
                 {myRole === 'admin' && project?.hasActiveSubscription !== false && (
                   <>
-                    <Button variant="outline" size="lg" onClick={openAddMemberModal} className="gap-2 px-5">
+                    <Button variant="outline" size="lg" onClick={openAddMemberModal} className="gap-2 px-4">
                       <UserPlus size={16} /> Add Member
                     </Button>
-                    <Button size="lg" onClick={openCreateTask} className="gap-2 px-6">
+                    <Button size="lg" onClick={openCreateTask} className="gap-2 px-4">
                       <Plus size={16} /> Add Task
                     </Button>
                   </>
@@ -1833,7 +1830,7 @@ export default function ProjectWorkspaceClient({
               </div>
             </div>
             {project?.description && (
-              <p style={{ marginTop: 12, color: 'var(--text-secondary)', fontSize: 14, fontFamily: 'Outfit, sans-serif', lineHeight: 1.6, maxWidth: 800 }}>{project.description}</p>
+              <p style={{ marginTop: 8, color: 'var(--color-text-muted)', fontSize: 14, lineHeight: 1.6, maxWidth: 800 }}>{project.description}</p>
             )}
           </div>
 
@@ -1856,42 +1853,32 @@ export default function ProjectWorkspaceClient({
                   className="tf-tab-btn"
                   style={{
                     textDecoration: 'none',
-                    fontFamily: 'Outfit, sans-serif',
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: 500,
-                    letterSpacing: '0.06em',
-                    textTransform: 'uppercase',
-                    color: tab === t ? 'var(--accent-primary)' : 'var(--text-muted)',
-                    borderBottom: tab === t ? '2px solid var(--accent-primary)' : '2px solid transparent',
+                    textTransform: 'capitalize',
+                    color: tab === t ? 'var(--color-primary)' : 'var(--color-text-muted)',
+                    borderBottom: tab === t ? '2px solid var(--color-primary)' : '2px solid transparent',
                     marginBottom: -1,
-                    transition: 'all 0.2s',
+                    transition: 'color 0.15s, border-color 0.15s',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
+                    gap: 8,
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {t === 'cycles' && <Zap size={13} color={tab === t ? '#facc15' : 'currentColor'} />}
-                  {t === 'modules' && <Package size={13} color={tab === t ? '#c084fc' : 'currentColor'} />}
-                  {t === 'docs' && <BookOpen size={13} color={tab === t ? '#38bdf8' : 'currentColor'} />}
-                  {t === 'triage' && <Inbox size={13} color={tab === t ? '#f97316' : 'currentColor'} />}
+                  {t === 'cycles' && <Zap size={14} color="currentColor" />}
+                  {t === 'modules' && <Package size={14} color="currentColor" />}
+                  {t === 'docs' && <BookOpen size={14} color="currentColor" />}
+                  {t === 'triage' && <Inbox size={14} color="currentColor" />}
                   <span>{t}</span>
                   {activeCount !== null && activeCount > 0 && (
                     <span style={{
-                      fontSize: 10,
-                      padding: '1px 6px',
-                      borderRadius: 8,
-                      background: t === 'cycles'
-                        ? 'rgba(234, 179, 8, 0.2)'
-                        : t === 'modules'
-                        ? 'rgba(168, 85, 247, 0.2)'
-                        : 'rgba(249, 115, 22, 0.2)',
-                      color: t === 'cycles'
-                        ? '#facc15'
-                        : t === 'modules'
-                        ? '#c084fc'
-                        : '#fb923c',
-                      fontWeight: 600
+                      fontSize: 12,
+                      padding: '0 8px',
+                      borderRadius: 999,
+                      background: t === 'triage' ? 'var(--color-warning-bg)' : 'var(--color-primary-soft)',
+                      color: t === 'triage' ? 'var(--color-warning-text)' : 'var(--color-primary)',
+                      fontWeight: 500
                     }}>
                       {activeCount}
                     </span>
@@ -1912,10 +1899,10 @@ export default function ProjectWorkspaceClient({
                 flexWrap: 'wrap',
                 marginBottom: 24,
                 padding: '12px 16px',
-                background: 'rgba(255,255,255,0.015)',
-                border: '1px solid rgba(255,255,255,0.05)',
-                borderRadius: 14,
-                backdropFilter: 'blur(16px)',
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 12,
+                boxShadow: 'var(--shadow-card)',
               }}
             >
               {/* Search input */}
@@ -1924,25 +1911,25 @@ export default function ProjectWorkspaceClient({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
-                  background: 'rgba(255,255,255,0.03)',
-                  border: '1px solid rgba(255,255,255,0.06)',
-                  borderRadius: 10,
-                  padding: '6px 12px',
+                  background: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 8,
+                  padding: '8px 12px',
                   minWidth: 0,
                   width: '100%',
                   flex: '1 1 200px',
                   maxWidth: 340,
                 }}
               >
-                <Search size={15} color="var(--text-muted)" />
+                <Search size={16} color="var(--color-text-muted)" />
                 <Input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search tasks by title or details…"
                   aria-label="Search tasks"
-                  className="h-auto w-full border-0 bg-transparent p-0 text-[13px] md:text-[13px] shadow-none focus-visible:ring-0 dark:bg-transparent"
-                  style={{ fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}
+                  className="h-auto w-full border-0 bg-transparent p-0 text-sm md:text-sm shadow-none focus-visible:ring-0"
+                  style={{ color: 'var(--color-text)' }}
                 />
                 {searchQuery && (
                   <Button
@@ -1967,18 +1954,16 @@ export default function ProjectWorkspaceClient({
                   textDecoration: 'none',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 7,
-                  padding: '7px 14px',
-                  borderRadius: 10,
-                  fontSize: 12,
-                  fontFamily: 'Outfit, sans-serif',
+                  gap: 8,
+                  padding: '6px 12px',
+                  borderRadius: 8,
+                  fontSize: 14,
                   fontWeight: 500,
                   cursor: 'pointer',
-                  transition: 'all 0.2s',
-                  background: onlyMyTasks ? 'rgba(129, 140, 248, 0.15)' : 'rgba(255,255,255,0.03)',
-                  border: onlyMyTasks ? '1px solid var(--accent-primary)' : '1px solid rgba(255,255,255,0.06)',
-                  color: onlyMyTasks ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  boxShadow: onlyMyTasks ? '0 0 12px rgba(129, 140, 248, 0.25)' : 'none',
+                  transition: 'background-color 0.15s, border-color 0.15s, color 0.15s',
+                  background: onlyMyTasks ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                  border: onlyMyTasks ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
+                  color: onlyMyTasks ? 'var(--color-primary)' : 'var(--color-text-muted)',
                 }}
               >
                 {user?.avatar ? (
@@ -1986,7 +1971,7 @@ export default function ProjectWorkspaceClient({
                     <AvatarImage src={user.avatar} alt="Me" />
                   </Avatar>
                 ) : (
-                  <User size={13} color={onlyMyTasks ? 'var(--accent-primary)' : 'currentColor'} />
+                  <User size={14} color="currentColor" />
                 )}
                 My Tasks
               </Link>
@@ -1998,11 +1983,10 @@ export default function ProjectWorkspaceClient({
                 onChange={(e) => updateProjectUrl({ priority: e.target.value || null })}
                 aria-label="Filter by priority"
                 style={{
-                  fontSize: 12,
-                  fontFamily: 'Outfit, sans-serif',
-                  background: filterPriority ? 'rgba(129, 140, 248, 0.1)' : 'rgba(255,255,255,0.03)',
-                  borderColor: filterPriority ? 'rgba(129, 140, 248, 0.4)' : 'rgba(255,255,255,0.06)',
-                  color: filterPriority ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  fontSize: 14,
+                  background: filterPriority ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                  borderColor: filterPriority ? 'var(--color-primary)' : 'var(--color-border)',
+                  color: filterPriority ? 'var(--color-primary)' : 'var(--color-text-muted)',
                   cursor: 'pointer',
                 }}
               >
@@ -2022,11 +2006,10 @@ export default function ProjectWorkspaceClient({
                   onChange={(e) => updateProjectUrl({ assignee: e.target.value || null })}
                   aria-label="Filter by assignee"
                   style={{
-                    fontSize: 12,
-                    fontFamily: 'Outfit, sans-serif',
-                    background: filterAssignee ? 'rgba(129, 140, 248, 0.1)' : 'rgba(255,255,255,0.03)',
-                    borderColor: filterAssignee ? 'rgba(129, 140, 248, 0.4)' : 'rgba(255,255,255,0.06)',
-                    color: filterAssignee ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    fontSize: 14,
+                    background: filterAssignee ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                    borderColor: filterAssignee ? 'var(--color-primary)' : 'var(--color-border)',
+                    color: filterAssignee ? 'var(--color-primary)' : 'var(--color-text-muted)',
                     cursor: 'pointer',
                   }}
                 >
@@ -2048,11 +2031,10 @@ export default function ProjectWorkspaceClient({
                   onChange={(e) => updateProjectUrl({ cycle: e.target.value || null })}
                   aria-label="Filter by sprint"
                   style={{
-                    fontSize: 12,
-                    fontFamily: 'Outfit, sans-serif',
-                    background: filterCycle ? 'rgba(234, 179, 8, 0.15)' : 'rgba(255,255,255,0.03)',
-                    borderColor: filterCycle ? 'rgba(234, 179, 8, 0.4)' : 'rgba(255,255,255,0.06)',
-                    color: filterCycle ? '#facc15' : 'var(--text-secondary)',
+                    fontSize: 14,
+                    background: filterCycle ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                    borderColor: filterCycle ? 'var(--color-primary)' : 'var(--color-border)',
+                    color: filterCycle ? 'var(--color-primary)' : 'var(--color-text-muted)',
                     cursor: 'pointer',
                   }}
                 >
@@ -2074,11 +2056,10 @@ export default function ProjectWorkspaceClient({
                   onChange={(e) => updateProjectUrl({ module: e.target.value || null })}
                   aria-label="Filter by module"
                   style={{
-                    fontSize: 12,
-                    fontFamily: 'Outfit, sans-serif',
-                    background: filterModule ? 'rgba(168, 85, 247, 0.15)' : 'rgba(255,255,255,0.03)',
-                    borderColor: filterModule ? 'rgba(168, 85, 247, 0.4)' : 'rgba(255,255,255,0.06)',
-                    color: filterModule ? '#c084fc' : 'var(--text-secondary)',
+                    fontSize: 14,
+                    background: filterModule ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                    borderColor: filterModule ? 'var(--color-primary)' : 'var(--color-border)',
+                    color: filterModule ? 'var(--color-primary)' : 'var(--color-text-muted)',
                     cursor: 'pointer',
                   }}
                 >
@@ -2094,8 +2075,8 @@ export default function ProjectWorkspaceClient({
 
               {/* Clear filters & match count */}
               {isFiltering && (
-                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
+                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                     Showing {filteredTasks.length} of {tasks.length}
                   </span>
                   <Link
@@ -2105,13 +2086,13 @@ export default function ProjectWorkspaceClient({
                       textDecoration: 'none',
                       cursor: 'pointer',
                       fontSize: 12,
-                      fontFamily: 'Outfit, sans-serif',
-                      color: 'var(--accent-primary)',
+                      fontWeight: 500,
+                      color: 'var(--color-primary)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 4,
                       padding: '4px 8px',
-                      borderRadius: 6,
+                      borderRadius: 8,
                     }}
                   >
                     <X size={12} /> Clear filters
@@ -2125,36 +2106,36 @@ export default function ProjectWorkspaceClient({
           {project?.hasActiveSubscription === false && (
             <Card className="flex-row ring-0" style={{
               marginBottom: 24,
-              padding: '28px 24px',
-              borderRadius: 16,
-              background: 'rgba(239, 68, 68, 0.05)',
-              border: '1px solid rgba(239, 68, 68, 0.25)',
+              padding: 24,
+              borderRadius: 12,
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 20,
+              gap: 24,
               flexWrap: 'wrap',
-              boxShadow: '0 8px 30px -10px rgba(239, 68, 68, 0.2)',
+              boxShadow: 'var(--shadow-card)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                 <div style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: 'rgba(239, 68, 68, 0.12)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  width: 40,
+                  height: 40,
+                  borderRadius: 8,
+                  background: 'var(--color-danger-bg)',
+                  border: 'none',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
                 }}>
-                  <Lock size={20} color="#f87171" />
+                  <Lock size={18} color="var(--color-danger)" />
                 </div>
                 <div>
-                  <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: 0 }}>
+                  <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', margin: 0 }}>
                     Project Data Masked & Locked
                   </h4>
-                  <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 13, color: 'var(--text-secondary)', margin: '4px 0 0', maxWidth: 640 }}>
+                  <p style={{ fontSize: 14, color: 'var(--color-text-muted)', margin: '4px 0 0', maxWidth: 640 }}>
                     {myRole === 'admin'
                       ? 'This project requires an active subscription from a project admin or owner. Task descriptions and editing capabilities are masked until upgraded.'
                       : 'This project is currently locked because neither the project owner nor any administrator has an active subscription. Please ask the project administrator to renew.'}
@@ -2165,8 +2146,7 @@ export default function ProjectWorkspaceClient({
                 <Button
                   render={<Link href="/billing" />}
                   size="lg"
-                  className="gap-2 px-5 text-[13px] text-white no-underline hover:opacity-90"
-                  style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}
+                  className="gap-2 px-4 no-underline"
                 >
                   Upgrade Subscription <ArrowRight size={14} />
                 </Button>
@@ -2483,19 +2463,19 @@ export default function ProjectWorkspaceClient({
       {editingMember && (
         <Modal title="Edit Role" onClose={() => setEditingMember(null)} width={400}>
           <form onSubmit={saveRoleChange}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 0', marginBottom: 24, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <Avatar className="size-11">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 0', marginBottom: 24, borderBottom: '1px solid var(--color-border)' }}>
+              <Avatar className="size-10">
                 {editingMember.user?.avatar && <AvatarImage src={editingMember.user.avatar} alt={editingMember.user.name} />}
                 <AvatarFallback
                   className="text-base font-semibold text-white"
-                  style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', fontFamily: 'Outfit, sans-serif' }}
+                  style={{ background: 'var(--color-primary)' }}
                 >
                   {editingMember.user?.name?.[0]?.toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 500, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}>{editingMember.user?.name}</div>
-                <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>{editingMember.user?.email}</div>
+                <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--color-text)' }}>{editingMember.user?.name}</div>
+                <div style={{ fontSize: 14, color: 'var(--color-text-muted)' }}>{editingMember.user?.email}</div>
               </div>
             </div>
             <div style={{ marginBottom: 32 }}>
@@ -2509,8 +2489,8 @@ export default function ProjectWorkspaceClient({
               </NativeSelect>
             </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <Button type="button" variant="outline" size="lg" className="px-5" onClick={() => setEditingMember(null)}>Cancel</Button>
-              <Button type="submit" size="lg" className="px-6" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
+              <Button type="button" variant="outline" size="lg" className="px-4" onClick={() => setEditingMember(null)}>Cancel</Button>
+              <Button type="submit" size="lg" className="px-4" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
             </div>
           </form>
         </Modal>
@@ -2528,7 +2508,7 @@ export default function ProjectWorkspaceClient({
         onConfirm={confirmDeleteTask}
         message={
           <>
-            Are you sure you want to delete <strong style={{ color: 'var(--text-primary)' }}>{deleteTaskTarget?.title}</strong>? This action cannot be undone.
+            Are you sure you want to delete <strong style={{ color: 'var(--color-text)' }}>{deleteTaskTarget?.title}</strong>? This action cannot be undone.
           </>
         }
       />
@@ -2541,7 +2521,7 @@ export default function ProjectWorkspaceClient({
           width={520}
         >
           <form onSubmit={handleCreateProjectMeeting}>
-            <div style={{ marginBottom: 18 }}>
+            <div style={{ marginBottom: 16 }}>
               <FieldLabel>Meeting Title *</FieldLabel>
               <Input
                 type="text"
@@ -2552,11 +2532,11 @@ export default function ProjectWorkspaceClient({
               />
             </div>
 
-            <div className="tf-grid-title-priority" style={{ gap: 14, marginBottom: 18 }}>
+            <div className="tf-grid-title-priority" style={{ gap: 16, marginBottom: 16 }}>
               <div>
                 <FieldLabel>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <Calendar size={13} color="var(--accent-primary)" /> Start Date & Time *
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Calendar size={14} color="var(--color-text-muted)" /> Start Date & Time *
                   </span>
                 </FieldLabel>
                 <Input
@@ -2569,14 +2549,14 @@ export default function ProjectWorkspaceClient({
                       e.currentTarget.showPicker?.();
                     } catch {}
                   }}
-                  className="cursor-pointer [color-scheme:dark]"
+                  className="cursor-pointer [color-scheme:light]"
                 />
               </div>
 
               <div>
                 <FieldLabel>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <Clock size={13} color="var(--accent-primary)" /> Duration
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Clock size={14} color="var(--color-text-muted)" /> Duration
                   </span>
                 </FieldLabel>
                 <NativeSelect
@@ -2592,7 +2572,7 @@ export default function ProjectWorkspaceClient({
               </div>
             </div>
 
-            <div style={{ marginBottom: 18 }}>
+            <div style={{ marginBottom: 16 }}>
               <FieldLabel>Video Call Link</FieldLabel>
               <Input
                 type="url"
@@ -2636,7 +2616,7 @@ export default function ProjectWorkspaceClient({
                 size="xs"
                 onClick={() => setMeetingAgenda([...meetingAgenda, ''])}
                 className="h-auto p-0 text-xs"
-                style={{ color: 'var(--accent-primary)' }}
+                style={{ color: 'var(--color-primary)' }}
               >
                 + Add another topic
               </Button>
@@ -2647,7 +2627,7 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-5"
+                className="px-4"
                 onClick={() => setShowProjectMeetingModal(false)}
               >
                 Cancel
@@ -2656,7 +2636,7 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingMeeting}
                 size="lg"
-                className="px-6"
+                className="px-4"
               >
                 {submittingMeeting ? 'Scheduling…' : 'Schedule Sync'}
               </Button>
@@ -2673,7 +2653,7 @@ export default function ProjectWorkspaceClient({
           width={500}
         >
           <form onSubmit={saveCycle}>
-            <div style={{ marginBottom: 18 }}>
+            <div style={{ marginBottom: 16 }}>
               <FieldLabel>Sprint Name *</FieldLabel>
               <Input
                 type="text"
@@ -2684,7 +2664,7 @@ export default function ProjectWorkspaceClient({
               />
             </div>
 
-            <div style={{ marginBottom: 18 }}>
+            <div style={{ marginBottom: 16 }}>
               <FieldLabel>Description</FieldLabel>
               <Textarea
                 placeholder="Key sprint deliverables, milestones, and velocity goals…"
@@ -2696,44 +2676,41 @@ export default function ProjectWorkspaceClient({
             </div>
 
             {/* Quick Presets */}
-            <div style={{ marginBottom: 18 }}>
+            <div style={{ marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <FieldLabel>Duration Presets</FieldLabel>
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div style={{ display: 'flex', gap: 8 }}>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="xs"
                     onClick={() => setCyclePresetDuration(7)}
-                    className="border-yellow-500/25 bg-yellow-500/10 text-[11px] text-yellow-400 hover:bg-yellow-500/20 hover:text-yellow-300 dark:hover:bg-yellow-500/20"
-                    style={{ fontFamily: 'Outfit, sans-serif' }}
+                    className="text-xs"
                   >
                     1 Week
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="xs"
                     onClick={() => setCyclePresetDuration(14)}
-                    className="border-yellow-500/25 bg-yellow-500/10 text-[11px] text-yellow-400 hover:bg-yellow-500/20 hover:text-yellow-300 dark:hover:bg-yellow-500/20"
-                    style={{ fontFamily: 'Outfit, sans-serif' }}
+                    className="text-xs"
                   >
                     2 Weeks
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="xs"
                     onClick={() => setCyclePresetDuration(30)}
-                    className="border-yellow-500/25 bg-yellow-500/10 text-[11px] text-yellow-400 hover:bg-yellow-500/20 hover:text-yellow-300 dark:hover:bg-yellow-500/20"
-                    style={{ fontFamily: 'Outfit, sans-serif' }}
+                    className="text-xs"
                   >
                     1 Month
                   </Button>
                 </div>
               </div>
 
-              <div className="tf-grid-2" style={{ gap: 14 }}>
+              <div className="tf-grid-2" style={{ gap: 16 }}>
                 <div>
                   <FieldLabel>Start Date *</FieldLabel>
                   <Input
@@ -2741,7 +2718,7 @@ export default function ProjectWorkspaceClient({
                     required
                     value={cycleStartDate}
                     onChange={(e) => setCycleStartDate(e.target.value)}
-                    className="cursor-pointer [color-scheme:dark]"
+                    className="cursor-pointer [color-scheme:light]"
                   />
                 </div>
                 <div>
@@ -2751,7 +2728,7 @@ export default function ProjectWorkspaceClient({
                     required
                     value={cycleEndDate}
                     onChange={(e) => setCycleEndDate(e.target.value)}
-                    className="cursor-pointer [color-scheme:dark]"
+                    className="cursor-pointer [color-scheme:light]"
                   />
                 </div>
               </div>
@@ -2776,7 +2753,7 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-5"
+                className="px-4"
                 onClick={() => setShowCycleModal(false)}
               >
                 Cancel
@@ -2785,8 +2762,7 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingCycle}
                 size="lg"
-                className="px-6 text-white hover:opacity-90"
-                style={{ background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
+                className="px-4"
               >
                 {submittingCycle ? 'Saving…' : editingCycle ? 'Update Sprint' : 'Create Sprint'}
               </Button>
@@ -2809,19 +2785,19 @@ export default function ProjectWorkspaceClient({
                 alignItems: 'center',
                 gap: 12,
                 padding: '12px 16px',
-                background: 'rgba(234, 179, 8, 0.08)',
-                border: '1px solid rgba(234, 179, 8, 0.25)',
-                borderRadius: 12,
-                marginBottom: 20,
+                background: 'var(--color-warning-bg)',
+                border: 'none',
+                borderRadius: 8,
+                marginBottom: 16,
               }}
             >
-              <AlertCircle size={20} color="#facc15" style={{ flexShrink: 0 }} />
-              <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <AlertCircle size={18} color="var(--color-warning)" style={{ flexShrink: 0 }} />
+              <div style={{ fontSize: 14, color: 'var(--color-warning-text)', lineHeight: 1.5 }}>
                 Marking this sprint as <strong>Completed</strong> will calculate its final burndown velocity.
               </div>
             </div>
 
-            <div style={{ marginBottom: 20 }}>
+            <div style={{ marginBottom: 16 }}>
               <FieldLabel>Where to rollover incomplete tasks?</FieldLabel>
               <NativeSelect
                 className="w-full"
@@ -2839,7 +2815,7 @@ export default function ProjectWorkspaceClient({
               </NativeSelect>
             </div>
 
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', marginBottom: 24, lineHeight: 1.4 }}>
+            <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 24, lineHeight: 1.5 }}>
               Tasks that are already marked as <strong>Done</strong> will stay in this sprint for historical reporting. Only incomplete tasks will be moved.
             </p>
 
@@ -2848,7 +2824,7 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-5"
+                className="px-4"
                 onClick={() => setRolloverModalCycle(null)}
               >
                 Cancel
@@ -2858,8 +2834,7 @@ export default function ProjectWorkspaceClient({
                 onClick={handleCompleteSprintWithRollover}
                 disabled={submittingRollover}
                 size="lg"
-                className="px-6 text-white hover:opacity-90"
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
+                className="px-4"
               >
                 {submittingRollover ? 'Completing…' : 'Complete & Rollover Tasks'}
               </Button>
@@ -2880,7 +2855,7 @@ export default function ProjectWorkspaceClient({
         onConfirm={confirmDeleteCycle}
         message={
           <>
-            Are you sure you want to delete <strong style={{ color: 'var(--text-primary)' }}>{deleteCycleTarget?.name}</strong>? Tasks assigned to this sprint will be safely returned to the project backlog.
+            Are you sure you want to delete <strong style={{ color: 'var(--color-text)' }}>{deleteCycleTarget?.name}</strong>? Tasks assigned to this sprint will be safely returned to the project backlog.
           </>
         }
       />
@@ -2893,7 +2868,7 @@ export default function ProjectWorkspaceClient({
           width={520}
         >
           <form onSubmit={saveModule}>
-            <div style={{ marginBottom: 18 }}>
+            <div style={{ marginBottom: 16 }}>
               <FieldLabel>Module / Milestone Name *</FieldLabel>
               <Input
                 type="text"
@@ -2904,7 +2879,7 @@ export default function ProjectWorkspaceClient({
               />
             </div>
 
-            <div style={{ marginBottom: 18 }}>
+            <div style={{ marginBottom: 16 }}>
               <FieldLabel>Description</FieldLabel>
               <Textarea
                 placeholder="Goals, deliverables, and technical scope of this module…"
@@ -2915,7 +2890,7 @@ export default function ProjectWorkspaceClient({
               />
             </div>
 
-            <div className="tf-grid-2" style={{ gap: 14, marginBottom: 18 }}>
+            <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
               <div>
                 <FieldLabel>Status</FieldLabel>
                 <NativeSelect
@@ -2948,14 +2923,14 @@ export default function ProjectWorkspaceClient({
               </div>
             </div>
 
-            <div className="tf-grid-2" style={{ gap: 14, marginBottom: 24 }}>
+            <div className="tf-grid-2" style={{ gap: 16, marginBottom: 24 }}>
               <div>
                 <FieldLabel>Start Date</FieldLabel>
                 <Input
                   type="date"
                   value={moduleStartDate}
                   onChange={(e) => setModuleStartDate(e.target.value)}
-                  className="cursor-pointer [color-scheme:dark]"
+                  className="cursor-pointer [color-scheme:light]"
                 />
               </div>
 
@@ -2965,7 +2940,7 @@ export default function ProjectWorkspaceClient({
                   type="date"
                   value={moduleTargetDate}
                   onChange={(e) => setModuleTargetDate(e.target.value)}
-                  className="cursor-pointer [color-scheme:dark]"
+                  className="cursor-pointer [color-scheme:light]"
                 />
               </div>
             </div>
@@ -2975,7 +2950,7 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-5"
+                className="px-4"
                 onClick={() => setShowModuleModal(false)}
               >
                 Cancel
@@ -2984,8 +2959,7 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingModule}
                 size="lg"
-                className="px-6 text-white hover:opacity-90"
-                style={{ background: 'linear-gradient(135deg, #a855f7, #7c3aed)' }}
+                className="px-4"
               >
                 {submittingModule ? 'Saving…' : editingModule ? 'Update Module' : 'Create Module'}
               </Button>
@@ -3006,7 +2980,7 @@ export default function ProjectWorkspaceClient({
         onConfirm={confirmDeleteModule}
         message={
           <>
-            Are you sure you want to delete <strong style={{ color: 'var(--text-primary)' }}>{deleteModuleTarget?.name}</strong>? Tasks assigned to this module will remain intact and will be detached from this module.
+            Are you sure you want to delete <strong style={{ color: 'var(--color-text)' }}>{deleteModuleTarget?.name}</strong>? Tasks assigned to this module will remain intact and will be detached from this module.
           </>
         }
       />
@@ -3043,7 +3017,7 @@ export default function ProjectWorkspaceClient({
         onConfirm={confirmDeleteDoc}
         message={
           <>
-            Are you sure you want to delete <strong style={{ color: 'var(--text-primary)' }}>{deleteDocTarget?.title}</strong>? This action cannot be undone.
+            Are you sure you want to delete <strong style={{ color: 'var(--color-text)' }}>{deleteDocTarget?.title}</strong>? This action cannot be undone.
           </>
         }
       />
@@ -3052,14 +3026,14 @@ export default function ProjectWorkspaceClient({
       {convertTicketTarget && (
         <Modal title="Convert Intake Ticket to Task" onClose={() => setConvertTicketTarget(null)} width={520}>
           <form onSubmit={handleConvertTicketToTask}>
-            <Card className="block ring-0" style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', marginBottom: 20 }}>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 4 }}>
+            <Card className="block shadow-none ring-0" style={{ background: 'var(--color-bg)', padding: '12px 16px', borderRadius: 8, border: '1px solid var(--color-border)', marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 4 }}>
                 Converting Client Request
               </div>
-              <div style={{ fontFamily: 'Fraunces, serif', fontSize: 16, color: 'var(--text-primary)', marginBottom: 4 }}>
+              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', marginBottom: 4 }}>
                 {convertTicketTarget.title}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                 Client: {convertTicketTarget.clientName} ({convertTicketTarget.clientEmail})
               </div>
             </Card>
@@ -3085,7 +3059,7 @@ export default function ProjectWorkspaceClient({
                   type="date"
                   value={convertDueDate}
                   onChange={(e) => setConvertDueDate(e.target.value)}
-                  className="cursor-pointer [color-scheme:dark]"
+                  className="cursor-pointer [color-scheme:light]"
                 />
               </div>
             </div>
@@ -3145,10 +3119,9 @@ export default function ProjectWorkspaceClient({
                       }}
                       className={
                         isAssigned
-                          ? 'gap-1.5 rounded-full px-3 text-xs bg-orange-500/25 text-orange-400 hover:bg-orange-500/30 hover:text-orange-300 dark:hover:bg-orange-500/30'
-                          : 'gap-1.5 rounded-full px-3 text-xs bg-white/5 text-muted-foreground'
+                          ? 'gap-1.5 rounded-full px-3 text-xs bg-primary/10 text-brand hover:bg-primary/15 hover:text-brand'
+                          : 'gap-1.5 rounded-full px-3 text-xs border border-line bg-surface text-muted-foreground'
                       }
-                      style={{ fontFamily: 'Outfit, sans-serif' }}
                     >
                       {isAssigned && <Check size={12} />}
                       <span>{m.user?.name || 'Member'}</span>
@@ -3163,7 +3136,7 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-5"
+                className="px-4"
                 onClick={() => setConvertTicketTarget(null)}
               >
                 Cancel
@@ -3172,8 +3145,7 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingConvert}
                 size="lg"
-                className="px-6 text-white hover:opacity-90"
-                style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
+                className="px-4"
               >
                 {submittingConvert ? 'Converting…' : 'Convert to Task 🚀'}
               </Button>
@@ -3186,8 +3158,8 @@ export default function ProjectWorkspaceClient({
       {declineTicketTarget && (
         <Modal title="Decline Client Ticket" onClose={() => setDeclineTicketTarget(null)} width={460}>
           <form onSubmit={handleDeclineTicket}>
-            <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', marginBottom: 16, lineHeight: 1.5 }}>
-              Are you sure you want to decline ticket from <strong style={{ color: 'var(--text-primary)' }}>{declineTicketTarget.clientName}</strong>? You can optionally provide a reason for internal reference.
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 14, marginBottom: 16, lineHeight: 1.5 }}>
+              Are you sure you want to decline ticket from <strong style={{ color: 'var(--color-text)' }}>{declineTicketTarget.clientName}</strong>? You can optionally provide a reason for internal reference.
             </p>
             <div style={{ marginBottom: 24 }}>
               <FieldLabel>Internal Decline Reason (Optional)</FieldLabel>
@@ -3196,7 +3168,7 @@ export default function ProjectWorkspaceClient({
                 placeholder="e.g. Out of current roadmap scope, duplicate request, already resolved"
                 value={declineReason}
                 onChange={(e) => setDeclineReason(e.target.value)}
-                className="w-full resize-y text-[13px] md:text-[13px]"
+                className="w-full resize-y text-sm md:text-sm"
               />
             </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
@@ -3204,7 +3176,7 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-5"
+                className="px-4"
                 onClick={() => setDeclineTicketTarget(null)}
               >
                 Cancel
@@ -3213,8 +3185,8 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingDecline}
                 size="lg"
-                className="px-6 text-white hover:opacity-90"
-                style={{ background: '#ef4444' }}
+                variant="destructive"
+                className="px-4"
               >
                 {submittingDecline ? 'Declining…' : 'Confirm Decline'}
               </Button>
@@ -3252,7 +3224,7 @@ export default function ProjectWorkspaceClient({
         onConfirm={confirmRemoveMember}
         message={
           <>
-            Are you sure you want to remove <strong style={{ color: 'var(--text-primary)' }}>{removeMemberTarget?.user?.name || removeMemberTarget?.user?.email}</strong> from <strong style={{ color: 'var(--text-primary)' }}>{project?.name}</strong>?
+            Are you sure you want to remove <strong style={{ color: 'var(--color-text)' }}>{removeMemberTarget?.user?.name || removeMemberTarget?.user?.email}</strong> from <strong style={{ color: 'var(--color-text)' }}>{project?.name}</strong>?
             They will immediately lose access to all task boards, sprint cycles, documents, and meetings in this project.
           </>
         }
@@ -3270,7 +3242,7 @@ export default function ProjectWorkspaceClient({
         onConfirm={confirmCancelProjectInvite}
         message={
           <>
-            Are you sure you want to cancel the pending invitation sent to <strong style={{ color: 'var(--text-primary)' }}>{cancelInviteTarget?.user?.name || cancelInviteTarget?.user?.email || 'this user'}</strong>?
+            Are you sure you want to cancel the pending invitation sent to <strong style={{ color: 'var(--color-text)' }}>{cancelInviteTarget?.user?.name || cancelInviteTarget?.user?.email || 'this user'}</strong>?
             They will no longer be able to join using this invitation.
           </>
         }
@@ -3305,7 +3277,7 @@ export default function ProjectWorkspaceClient({
         onConfirm={confirmDeleteTagline}
         message={
           <>
-            Are you sure you want to permanently delete the tagline <strong style={{ color: 'var(--text-primary)' }}>#{deleteTagTarget}</strong> from this project&apos;s database? It will be removed from all assigned tasks.
+            Are you sure you want to permanently delete the tagline <strong style={{ color: 'var(--color-text)' }}>#{deleteTagTarget}</strong> from this project&apos;s database? It will be removed from all assigned tasks.
           </>
         }
       />

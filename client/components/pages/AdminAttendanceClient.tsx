@@ -272,11 +272,10 @@ export default function AdminAttendanceClient({
             <Button
               type="button"
               variant="outline"
-              size="lg"
               onClick={openPolicyModal}
               className={
                 policy?.strictEnforcement
-                  ? 'border-emerald-400/35 bg-emerald-400/10 text-emerald-400'
+                  ? 'text-success-strong'
                   : undefined
               }
             >
@@ -285,8 +284,7 @@ export default function AdminAttendanceClient({
             </Button>
             <Button
               type="button"
-              variant="secondary"
-              size="lg"
+              variant="outline"
               onClick={exportAttendanceCSV}
               disabled={logs.length === 0}
             >
@@ -298,40 +296,40 @@ export default function AdminAttendanceClient({
 
       {/* Summary KPIs */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-          <CardContent className="p-4.5">
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Currently Clocked In</div>
-            <div className="mt-1.5 text-[26px] font-bold text-emerald-400">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-xs font-medium text-muted-foreground">Currently Clocked In</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
               {summary?.currentlyClockedInCount ?? 0}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">Active shifts across {usersDirectory.length} users</div>
           </CardContent>
         </Card>
 
-        <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-          <CardContent className="p-4.5">
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Filtered Shifts</div>
-            <div className="mt-1.5 text-[26px] font-bold text-foreground">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-xs font-medium text-muted-foreground">Filtered Shifts</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
               {(summary?.totalLogs ?? 0).toLocaleString('en-IN')}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">Matching completed records</div>
           </CardContent>
         </Card>
 
-        <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-          <CardContent className="p-4.5">
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Total Logged Hours</div>
-            <div className="mt-1.5 text-[26px] font-bold text-sky-400">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-xs font-medium text-muted-foreground">Total Logged Hours</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
               {formatHoursMinutes(summary?.totalMinutes)}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">Cumulative filtered duration</div>
           </CardContent>
         </Card>
 
-        <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
-          <CardContent className="p-4.5">
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Auto 14h Clock-Outs</div>
-            <div className="mt-1.5 text-[26px] font-bold text-amber-400">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-xs font-medium text-muted-foreground">Auto 14h Clock-Outs</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
               {summary?.autoClockOutCount ?? 0}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">Shifts capped automatically at 14h</div>
@@ -340,14 +338,14 @@ export default function AdminAttendanceClient({
       </div>
 
       {/* Live User Shift Status Board */}
-      <Card className="mb-6 border-border/80 bg-card/60 backdrop-blur-xl">
+      <Card className="mb-6">
         <CardContent className="tf-card-pad">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-            <h2 className="flex items-center gap-2 font-display text-lg text-foreground">
-              <Users size={18} color="#2dd4bf" /> Live User Status ({liveUsers.length})
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <Users size={18} className="text-muted-foreground" /> Live User Status ({liveUsers.length})
             </h2>
             {selectedUserId && (
-              <Button type="button" variant="outline" size="xs" onClick={resetFilters}>
+              <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
                 Show All Users
               </Button>
             )}
@@ -370,43 +368,39 @@ export default function AdminAttendanceClient({
                     key={u._id}
                     className={`rounded-xl transition-colors ${
                       isSelected
-                        ? 'border-teal-400/40 bg-teal-400/10'
+                        ? 'border-primary/40 bg-primary/8'
                         : u.isClockedIn
-                        ? 'border-emerald-400/25 bg-white/[0.025]'
-                        : 'border-white/5 bg-white/[0.025]'
+                        ? 'border-border'
+                        : 'border-border'
                     }`}
                   >
-                    <CardContent className="flex h-full flex-col gap-2.5 p-3.5">
-                      <div className="flex items-center justify-between gap-2.5">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <Avatar className="size-8.5">
+                    <CardContent className="flex h-full flex-col gap-3 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar className="size-8">
                             {u.avatar && <AvatarImage src={u.avatar} alt={u.name} />}
                             <AvatarFallback
-                              className="text-xs font-semibold text-white"
-                              style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                              className="bg-primary text-xs font-medium text-white"
+                              
                             >
                               {u.name?.[0]?.toUpperCase() || 'U'}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <div className="truncate text-[13.5px] font-semibold text-foreground">{u.name}</div>
-                            <div className="truncate text-[11px] text-muted-foreground">{u.email}</div>
+                            <div className="truncate text-sm font-medium text-foreground">{u.name}</div>
+                            <div className="truncate text-xs text-muted-foreground">{u.email}</div>
                           </div>
                         </div>
 
                         <Badge
-                          variant="outline"
-                          className={
-                            u.isClockedIn
-                              ? 'shrink-0 border-emerald-400/30 bg-emerald-400/15 text-[10.5px] font-semibold text-emerald-400'
-                              : 'shrink-0 border-white/10 bg-slate-400/10 text-[10.5px] font-semibold text-muted-foreground'
-                          }
+                          variant={u.isClockedIn ? 'success' : 'neutral'}
+                          className="shrink-0"
                         >
                           {u.isClockedIn ? '● Clocked In' : 'Clocked Out'}
                         </Badge>
                       </div>
 
-                      <div className="flex flex-col gap-1 text-[11.5px] text-muted-foreground">
+                      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                         <div>
                           {u.isClockedIn && u.lastClockIn
                             ? `Since ${new Date(u.lastClockIn).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
@@ -416,20 +410,20 @@ export default function AdminAttendanceClient({
                         </div>
                         {activeIp && (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-[11px] text-sky-400">{activeIp}</span>
+                            <span className="font-mono text-xs text-foreground">{activeIp}</span>
                             {u.policyAllowed === true && (
-                              <Badge variant="outline" className="border-emerald-400/25 bg-emerald-400/10 px-1.5 py-0 text-[10px] text-emerald-400">
+                              <Badge variant="success">
                                 In Office
                               </Badge>
                             )}
                             {u.policyAllowed === false && (
-                              <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">Outside IP</Badge>
+                              <Badge variant="danger">Outside IP</Badge>
                             )}
                           </div>
                         )}
                       </div>
 
-                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/5 pt-2">
+                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
                         <Button
                           render={
                             <Link
@@ -440,7 +434,7 @@ export default function AdminAttendanceClient({
                             />
                           }
                           variant="outline"
-                          size="xs"
+                          size="sm"
                         >
                           {isSelected ? 'Clear Filter' : 'Filter User Logs'}
                         </Button>
@@ -448,8 +442,9 @@ export default function AdminAttendanceClient({
                         {u.isClockedIn && (
                           <Button
                             type="button"
-                            size="xs"
-                            variant="destructive"
+                            size="sm"
+                            variant="outline"
+                            className="text-danger hover:bg-danger-soft hover:text-danger-strong"
                             onClick={() => setClockOutTarget(u)}
                           >
                             <LogOut className="size-3" /> Force Clock Out
@@ -466,11 +461,11 @@ export default function AdminAttendanceClient({
       </Card>
 
       {/* Attendance Shift Logs Table */}
-      <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+      <Card>
         <CardContent className="tf-card-pad">
-          <div className="mb-4.5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 font-display text-lg text-foreground">
-              <Clock size={18} color="#38bdf8" /> Completed Shift Logs
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <Clock size={18} className="text-muted-foreground" /> Completed Shift Logs
             </h2>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -539,7 +534,7 @@ export default function AdminAttendanceClient({
 
           <SmoothFilterContainer filterKey={filterKey} loading={loading}>
             {logs.length === 0 ? (
-              <Empty className="py-11">
+              <Empty className="py-12">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <Clock className="size-6 text-muted-foreground" />
@@ -552,22 +547,22 @@ export default function AdminAttendanceClient({
               </Empty>
             ) : (
               <>
-                <Table className="min-w-[960px] text-[13px]">
+                <Table className="min-w-[960px]">
                   <TableHeader>
-                    <TableRow className="border-white/10 hover:bg-transparent">
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">User</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Check In</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Check-In IP</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Check Out</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Check-Out IP</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Duration</TableHead>
-                      <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Type</TableHead>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">User</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Check In</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Check-In IP</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Check Out</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Check-Out IP</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Duration</TableHead>
+                      <TableHead className="px-4 text-xs font-medium text-muted-foreground">Type</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {logs.map((log) => (
-                      <TableRow key={log._id} className="border-white/5">
-                        <TableCell className="px-3">
+                      <TableRow key={log._id}>
+                        <TableCell className="px-4 py-3">
                           {log.user?._id ? (
                             <Link
                               href={buildUrlWithParams('/admin/attendance', searchParams?.toString() || '', {
@@ -576,67 +571,62 @@ export default function AdminAttendanceClient({
                               })}
                               className="block no-underline"
                             >
-                              <div className="text-[13px] font-semibold text-foreground">{log.user?.name || 'User'}</div>
-                              <div className="text-[11px] text-muted-foreground">{log.user?.email}</div>
+                              <div className="text-sm font-medium text-foreground">{log.user?.name || 'User'}</div>
+                              <div className="text-xs text-muted-foreground">{log.user?.email}</div>
                             </Link>
                           ) : (
                             <div>
-                              <div className="text-[13px] font-semibold text-foreground">{log.user?.name || 'User'}</div>
-                              <div className="text-[11px] text-muted-foreground">{log.user?.email}</div>
+                              <div className="text-sm font-medium text-foreground">{log.user?.name || 'User'}</div>
+                              <div className="text-xs text-muted-foreground">{log.user?.email}</div>
                             </div>
                           )}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap px-3 text-xs text-muted-foreground">
+                        <TableCell className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                           {new Date(log.clockIn).toLocaleString('en-IN')}
                         </TableCell>
-                        <TableCell className="px-3">
+                        <TableCell className="px-4 py-3">
                           {log.clockInIp ? (
                             <div className="flex flex-col items-start gap-1">
-                              <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-sky-400">
+                              <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground">
                                 <Globe size={11} /> {log.clockInIp}
                               </span>
                               {log.clockInPolicyAllowed === false && (
-                                <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">Outside IP</Badge>
+                                <Badge variant="danger">Outside IP</Badge>
                               )}
                               {log.clockInReportedIp && log.clockInReportedIp !== log.clockInIp && (
-                                <span className="text-[10px] text-amber-400">Reported: {log.clockInReportedIp}</span>
+                                <span className="text-xs text-warning-strong">Reported: {log.clockInReportedIp}</span>
                               )}
                             </div>
                           ) : (
                             <span className="text-muted-foreground">—</span>
                           )}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap px-3 text-xs text-muted-foreground">
+                        <TableCell className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                           {new Date(log.clockOut).toLocaleString('en-IN')}
                         </TableCell>
-                        <TableCell className="px-3">
+                        <TableCell className="px-4 py-3">
                           {log.clockOutIp ? (
                             <div className="flex flex-col items-start gap-1">
-                              <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-sky-400">
+                              <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground">
                                 <Globe size={11} /> {log.clockOutIp}
                               </span>
                               {log.clockOutPolicyAllowed === false && (
-                                <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">Outside IP</Badge>
+                                <Badge variant="danger">Outside IP</Badge>
                               )}
                               {log.clockOutReportedIp && log.clockOutReportedIp !== log.clockOutIp && (
-                                <span className="text-[10px] text-amber-400">Reported: {log.clockOutReportedIp}</span>
+                                <span className="text-xs text-warning-strong">Reported: {log.clockOutReportedIp}</span>
                               )}
                             </div>
                           ) : (
                             <span className="text-muted-foreground">—</span>
                           )}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap px-3 font-semibold text-emerald-400">
+                        <TableCell className="whitespace-nowrap px-4 py-3 font-medium text-foreground">
                           {formatHoursMinutes(log.durationMinutes)}
                         </TableCell>
-                        <TableCell className="px-3">
+                        <TableCell className="px-4 py-3">
                           <Badge
-                            variant="outline"
-                            className={
-                              log.autoClockedOut
-                                ? 'border-amber-400/25 bg-amber-400/15 text-[11px] font-semibold text-amber-400'
-                                : 'border-sky-400/25 bg-sky-400/10 text-[11px] font-semibold text-sky-300'
-                            }
+                            variant={log.autoClockedOut ? 'warning' : 'neutral'}
                           >
                             {log.autoClockedOut ? 'Auto 14h' : 'Standard'}
                           </Badge>
@@ -647,7 +637,7 @@ export default function AdminAttendanceClient({
                 </Table>
 
                 {pagination && (
-                  <div className="mt-4.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3.5">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                     <span className="text-xs text-muted-foreground">
                       Page {pagination.page} of {pagination.totalPages} • {pagination.total.toLocaleString('en-IN')} shifts
                     </span>
@@ -702,7 +692,7 @@ export default function AdminAttendanceClient({
       {policyModalOpen && (
         <Modal title="Global Office IP & CIDR Policy" onClose={() => setPolicyModalOpen(false)} width={520}>
           <form onSubmit={handleSavePolicy} className="space-y-4">
-            <p className="text-[13px] leading-relaxed text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               Configure allowed office IPv4/IPv6 addresses or CIDR subnets (e.g. <code>203.0.113.0/24</code>). Enable strict enforcement to block employee clock-ins from outside networks.
             </p>
 
@@ -729,8 +719,8 @@ export default function AdminAttendanceClient({
                 {policyIps.map((rule) => (
                   <Badge
                     key={rule}
-                    variant="outline"
-                    className="gap-1.5 border-sky-400/25 bg-sky-400/10 py-1 pl-2.5 pr-1.5 font-mono text-xs text-sky-300"
+                    variant="default"
+                    className="h-auto gap-1 py-1 pr-1.5 font-mono"
                   >
                     {rule}
                     <Button
@@ -739,7 +729,7 @@ export default function AdminAttendanceClient({
                       size="icon-xs"
                       onClick={() => setPolicyIps((prev) => prev.filter((r) => r !== rule))}
                       aria-label={`Remove IP rule ${rule}`}
-                      className="size-4 text-sky-300 hover:bg-transparent hover:text-white dark:hover:bg-transparent"
+                      className="size-4 text-primary hover:bg-transparent hover:text-primary"
                     >
                       <X className="size-3" />
                     </Button>
@@ -748,7 +738,7 @@ export default function AdminAttendanceClient({
               </div>
             )}
 
-            <Label className="cursor-pointer gap-2.5 text-[13px] font-normal leading-normal text-foreground">
+            <Label className="cursor-pointer gap-2 text-sm font-normal leading-normal text-foreground">
               <Checkbox
                 checked={policyStrict}
                 onCheckedChange={(checked) => setPolicyStrict(Boolean(checked))}
@@ -763,7 +753,7 @@ export default function AdminAttendanceClient({
               <Button
                 type="submit"
                 disabled={savingPolicy}
-                style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                
               >
                 {savingPolicy ? 'Saving…' : 'Save Policy'}
               </Button>
@@ -785,7 +775,7 @@ export default function AdminAttendanceClient({
         onConfirm={handleForceClockOut}
         message={
           <>
-            End the active shift for <strong style={{ color: 'var(--text-primary)' }}>{clockOutTarget?.name}</strong> ({clockOutTarget?.email})?
+            End the active shift for <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{clockOutTarget?.name}</strong> ({clockOutTarget?.email})?
             Their logged shift duration will be recorded cleanly in Attendance History.
           </>
         }

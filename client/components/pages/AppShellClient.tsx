@@ -70,7 +70,7 @@ export default function AppShellClient({
 
   if (!loading && shouldRedirectAdmin) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#050507', color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-bg)', color: 'var(--color-text-muted)', fontSize: 14 }}>
         Opening Super Admin Panel…
       </div>
     );
@@ -79,53 +79,52 @@ export default function AppShellClient({
   if (!loading && isPageBlocked) {
     const allowedOptions = ALL_APP_PAGES.filter((p) => userAllowedPages.includes(p.key));
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--bg-base)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--color-bg)' }}>
         <ImpersonationBanner />
         <div style={{ display: 'flex', flex: 1, minWidth: 0, width: '100%' }}>
           <Sidebar />
-          <main style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <main style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
             <Card
               className="tf-card-pad block"
               style={{
                 maxWidth: 520,
                 width: '100%',
-                background: 'var(--bg-surface)',
-                border: '1px solid rgba(251, 191, 36, 0.25)',
-                borderRadius: 20,
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 12,
                 textAlign: 'center',
-                boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)',
+                boxShadow: 'var(--shadow-card)',
               }}
             >
               <div
                 style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 16,
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
                   margin: '0 auto 16px',
-                  background: 'rgba(251, 191, 36, 0.14)',
-                  border: '1px solid rgba(251, 191, 36, 0.35)',
+                  background: 'var(--color-warning-bg)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#fbbf24',
+                  color: 'var(--color-warning-text)',
                 }}
               >
-                <ShieldAlert size={26} />
+                <ShieldAlert size={24} />
               </div>
 
-              <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: 24, color: 'var(--text-primary)', margin: '0 0 8px' }}>
+              <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-navy)', margin: '0 0 8px' }}>
                 {currentPageMeta ? `${currentPageMeta.label} Access Restricted` : 'Page Access Restricted'}
               </h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontFamily: 'Outfit, sans-serif', margin: '0 0 20px', lineHeight: 1.6 }}>
+              <p style={{ color: 'var(--color-text-muted)', fontSize: 14, margin: '0 0 24px', lineHeight: 1.6 }}>
                 Your account currently has page-wise access configured by the Super Admin, and{' '}
-                <strong style={{ color: 'var(--text-primary)' }}>{currentPageMeta?.label || pathname}</strong> is not enabled yet.
+                <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{currentPageMeta?.label || pathname}</strong> is not enabled yet.
                 {allowedOptions.length === 0
                   ? ' Please contact the administrator after payment to enable your workspace pages.'
                   : ' You can jump directly to any of your enabled pages below:'}
               </p>
 
               {allowedOptions.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 20 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 24 }}>
                   {allowedOptions.map((page) => (
                     <Link
                       key={page.key}
@@ -133,19 +132,18 @@ export default function AppShellClient({
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: 6,
-                        padding: '8px 14px',
-                        borderRadius: 10,
-                        background: 'rgba(129, 140, 248, 0.14)',
-                        border: '1px solid rgba(129, 140, 248, 0.35)',
-                        color: '#c7d2fe',
-                        fontSize: 13,
-                        fontWeight: 600,
+                        gap: 8,
+                        padding: '8px 12px',
+                        borderRadius: 8,
+                        background: 'var(--color-primary-soft)',
+                        color: 'var(--color-primary)',
+                        fontSize: 14,
+                        fontWeight: 500,
                         textDecoration: 'none',
                       }}
                     >
                       <span>{page.label}</span>
-                      <ArrowRight size={13} />
+                      <ArrowRight size={14} />
                     </Link>
                   ))}
                 </div>
@@ -162,7 +160,7 @@ export default function AppShellClient({
                   await refreshSubscription();
                   setCheckingAccess(false);
                 }}
-                className="gap-2 px-4.5 text-[13px] font-semibold"
+                className="gap-2"
               >
                 <RefreshCw size={14} className={checkingAccess ? 'animate-spin' : ''} />
                 {checkingAccess ? 'Checking Access…' : 'Refresh Access Permissions'}
@@ -177,7 +175,7 @@ export default function AppShellClient({
   // If user is an invited member covered by an active admin's subscription, they are NEVER blocked!
   if (isCoveredByAdmin) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', maxWidth: '100vw' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', maxWidth: '100vw', background: 'var(--color-bg)' }}>
         <ImpersonationBanner />
         <TrialBanner />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, width: '100%' }}>
@@ -203,12 +201,12 @@ export default function AppShellClient({
   // If user is logged in but subscription status is still fetching, show loading state on protected pages
   if (loading || (user && !subscription && !isExempt)) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--bg-base)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--color-bg)' }}>
         <ImpersonationBanner />
         <div style={{ display: 'flex', flex: 1, minWidth: 0, width: '100%' }}>
           <Sidebar />
           <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
+            <div style={{ color: 'var(--color-text-muted)', fontSize: 14 }}>
               Verifying workspace access…
             </div>
           </div>
@@ -220,7 +218,7 @@ export default function AppShellClient({
   // Option A: Hard Paywall (Lock Screen) for expired subscriptions (bypassed on Admin-granted pages)
   if (user && !isExempt && isExpired && !hasGrantedCurrentPage) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--color-bg)' }}>
         <ImpersonationBanner />
         <TrialExpiredPaywall />
       </div>
@@ -228,7 +226,7 @@ export default function AppShellClient({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', maxWidth: '100vw' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', maxWidth: '100vw', background: 'var(--color-bg)' }}>
       <ImpersonationBanner />
       <TrialBanner />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, width: '100%' }}>

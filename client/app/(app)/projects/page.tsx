@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import ProjectsClient from '@/components/pages/ProjectsClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { Project, ProjectInvitation } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Projects' };
 
 export const dynamic = 'force-dynamic';
 

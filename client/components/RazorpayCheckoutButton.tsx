@@ -58,7 +58,7 @@ export interface RazorpayCheckoutButtonProps {
 export default function RazorpayCheckoutButton({
   amount,
   currency = 'INR',
-  name = 'TaskForge CRM',
+  name = 'Karyoflow',
   description,
   plan,
   prefill,
@@ -124,7 +124,7 @@ export default function RazorpayCheckoutButton({
           contact: prefill?.contact || '',
         },
         theme: {
-          color: '#818cf8',
+          color: '#2547D0',
         },
         config: {
           display: {

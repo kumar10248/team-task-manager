@@ -3,555 +3,589 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
-import { Zap, CheckCircle2, Users, BarChart3, ArrowRight, Layers, Shield, Clock, LucideIcon, Check, Sparkles, CreditCard } from 'lucide-react';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import Logo from '@/components/brand/Logo';
+import { cn } from '@/lib/utils';
+import {
+  ArrowRight, BarChart3, CalendarClock, Check, Clock, CreditCard, Layers, LucideIcon,
+  Menu, ShieldCheck, Users, Video, X,
+} from 'lucide-react';
+
+/* ───────────────────────── Content ───────────────────────── */
 
 interface Feature { icon: LucideIcon; title: string; desc: string }
 
 const features: Feature[] = [
-  { icon: Layers,       title: 'Kanban Boards',    desc: 'Visual task boards with To Do, In Progress, and Done columns. Drag-and-drop clarity at a glance.' },
-  { icon: Users,        title: 'Team Roles',       desc: 'Admins manage everything. Members update their own tasks. Role-based access keeps projects clean.' },
-  { icon: BarChart3,    title: 'Live Dashboard',   desc: 'Real-time stats on task completion, overdue items, and workload per team member.' },
-  { icon: Shield,       title: 'Secure Auth',      desc: 'JWT-based authentication with encrypted passwords. Your data stays yours.' },
-  { icon: Clock,        title: 'Due Date Tracking',desc: 'Never miss a deadline. Overdue tasks are surfaced automatically across all views.' },
-  { icon: CheckCircle2, title: 'Priority Levels',  desc: 'Low, medium, high, or urgent — color-coded priorities so teams always know what matters most.' },
+  { icon: Layers,        title: 'Kanban boards',        desc: 'To Do, In Progress and Done columns with drag-and-drop, subtasks and progress at a glance.' },
+  { icon: Users,         title: 'Team roles',           desc: 'Admins manage everything, members update their own work. Role-based access keeps projects clean.' },
+  { icon: BarChart3,     title: 'Live dashboard',       desc: 'Real-time completion stats, overdue items and workload per team member.' },
+  { icon: Video,         title: 'Video meetings',       desc: 'Schedule meetings with agendas and join HD calls right from your project workspace.' },
+  { icon: Clock,         title: 'Attendance & shifts',  desc: 'Clock in and out, review shift logs and export attendance to CSV.' },
+  { icon: CalendarClock, title: 'Deadlines & priority', desc: 'Low to urgent priorities and due dates, with overdue tasks surfaced automatically.' },
 ];
 
-const stats: Array<{ value: string; label: string }> = [
-  { value: '3', label: 'Task Statuses' },
-  { value: '4', label: 'Priority Levels' },
-  { value: '2', label: 'Role Types' },
-  { value: '∞', label: 'Projects' },
+const trustPoints: Array<{ icon: LucideIcon; label: string }> = [
+  { icon: Check,       label: '14-day free trial' },
+  { icon: CreditCard,  label: 'No credit card required' },
+  { icon: Users,       label: 'Invited members are free' },
+  { icon: ShieldCheck, label: 'Secure, encrypted sign-in' },
 ];
 
 const steps = [
-  { step: '01', title: 'Create a project', desc: 'You become the Admin. Set a name, color, and description.' },
-  { step: '02', title: 'Invite your team', desc: 'Add members by email. Assign Admin or Member roles.' },
-  { step: '03', title: 'Ship tasks',       desc: 'Create tasks, set priorities, assign people, track progress.' },
+  { title: 'Create a project', desc: 'You become the admin. Set a name, colour and description.' },
+  { title: 'Invite your team', desc: 'Add members by email and assign Admin or Member roles.' },
+  { title: 'Ship tasks',       desc: 'Create tasks, set priorities, assign people and track progress.' },
 ];
+
+interface Plan {
+  name: string;
+  badge: { label: string; className: string };
+  price: string;
+  period: string;
+  blurb: string;
+  listLabel: string;
+  items: string[];
+  featured?: boolean;
+  cta: (signedIn: boolean) => { href: string; label: string };
+}
+
+const plans: Plan[] = [
+  {
+    name: 'Starter',
+    badge: { label: '14-day free', className: 'badge badge-neutral' },
+    price: '₹0',
+    period: '/ 14 days',
+    blurb: 'Full access to test drive Karyoflow with your core team. No credit card required.',
+    listLabel: 'Included in trial',
+    items: [
+      '14 days full workspace access',
+      'Up to 3 active projects',
+      'Up to 5 team members',
+      'Kanban boards & due dates',
+      'Team attendance clock-in/out',
+      'Video meetings (MiroTalk & Jitsi)',
+      'No credit card required',
+    ],
+    cta: (u) => ({ href: u ? '/dashboard' : '/signup', label: u ? 'Go to dashboard' : 'Start 14-day free trial' }),
+  },
+  {
+    name: 'Standard',
+    badge: { label: 'Most popular', className: 'badge badge-info' },
+    price: '₹2,000',
+    period: '/ month',
+    blurb: 'For growing teams that need full project tracking, subtasks, custom taglines and video meetings.',
+    listLabel: 'Everything in Starter, plus',
+    items: [
+      'Up to 15 active projects',
+      'Up to 25 team members',
+      'Drag-and-drop Kanban boards',
+      'Subtask checklists & progress bar',
+      'Project custom taglines',
+      'Video meetings (HD WebRTC & Jitsi)',
+      'Shift & attendance clock-in/out logs',
+      'CSV task & shift exports',
+      'Priority email support',
+    ],
+    featured: true,
+    cta: (u) => ({ href: u ? '/billing' : '/signup', label: u ? 'Upgrade to Standard' : 'Get started with Standard' }),
+  },
+  {
+    name: 'Pro / Enterprise',
+    badge: { label: 'Best value', className: 'badge badge-success' },
+    price: '₹3,000',
+    period: '/ month',
+    blurb: 'For high-velocity organisations that need unlimited capacity, multi-member tasks and VIP support.',
+    listLabel: 'Everything in Standard, plus',
+    items: [
+      'Unlimited active projects',
+      'Unlimited team members & collaborators',
+      'Multi-member task assignment & co-owners',
+      '14-hour shift cap & real-time attendance',
+      'Meeting agendas & Jitsi conference sync',
+      'Subtask progress tracking & instant analytics',
+      'AI face-crop avatars',
+      'Priority 24/7 VIP support',
+      'Early access to upcoming features & APIs',
+    ],
+    cta: (u) => ({ href: u ? '/billing' : '/signup', label: u ? 'Upgrade to Pro' : 'Get started with Pro' }),
+  },
+];
+
+const navLinks: Array<[string, string]> = [
+  ['Features', '#features'],
+  ['How it works', '#how-it-works'],
+  ['Pricing', '#pricing'],
+];
+
+/** Number of plan items shown on small screens before "Show all". */
+const MOBILE_VISIBLE_ITEMS = 5;
+
+/* ───────────────────────── Small pieces ───────────────────────── */
+
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return <p className="mb-3 text-sm font-medium text-brand">{children}</p>;
+}
+
+function SectionHeading({ eyebrow, title, desc }: { eyebrow: string; title: string; desc?: string }) {
+  return (
+    <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h2 className="text-[clamp(24px,3vw,32px)] font-semibold leading-tight tracking-[-0.01em] text-navy" style={{ color: "var(--color-navy)" }}>{title}</h2>
+      {desc && <p className="mt-3 text-base leading-relaxed text-ink-muted">{desc}</p>}
+    </div>
+  );
+}
+
+const PRIORITY_STYLES: Record<string, string> = {
+  High:   'bg-danger-soft text-danger-strong',
+  Medium: 'bg-warning-soft text-warning-strong',
+  Low:    'bg-[#EEF2F6] text-ink-muted',
+};
+
+/** Static product preview shown in the hero. Purely decorative. */
+function ProductPreview() {
+  const columns: Array<{ name: string; dot: string; cards: Array<{ title: string; project: string; priority: string; who: string }> }> = [
+    { name: 'To Do', dot: 'bg-slate-400', cards: [
+      { title: 'Design onboarding screens', project: 'Website', priority: 'Medium', who: 'AK' },
+      { title: 'Write API tests', project: 'Platform', priority: 'Low', who: 'RS' },
+    ] },
+    { name: 'In Progress', dot: 'bg-brand', cards: [
+      { title: 'Razorpay integration', project: 'Billing', priority: 'High', who: 'PM' },
+      { title: 'Member invite flow', project: 'Platform', priority: 'Medium', who: 'AK' },
+    ] },
+    { name: 'Done', dot: 'bg-success', cards: [
+      { title: 'Database schema', project: 'Platform', priority: 'Low', who: 'RS' },
+    ] },
+  ];
+  const stats = [
+    { label: 'Total tasks', value: '24' },
+    { label: 'Completed', value: '18' },
+    { label: 'In progress', value: '4' },
+    { label: 'Overdue', value: '2', danger: true },
+  ];
+
+  return (
+    <div aria-hidden="true" className="overflow-hidden rounded-[12px] border border-line bg-surface shadow-[0_4px_16px_rgba(15,23,42,0.08)]">
+      {/* Window chrome */}
+      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+        <span className="size-2.5 rounded-full bg-slate-300" />
+        <span className="size-2.5 rounded-full bg-slate-300" />
+        <span className="size-2.5 rounded-full bg-slate-300" />
+        <div className="ml-3 flex h-7 flex-1 items-center rounded-lg border border-line bg-page px-3 text-xs text-ink-muted">
+          karyoflow.com/dashboard
+        </div>
+      </div>
+
+      <div className="flex bg-page">
+        {/* Sidebar */}
+        <div className="hidden w-52 shrink-0 flex-col gap-1 bg-navy p-4 md:flex">
+          <div className="mb-5 px-2 py-1.5"><Logo size={22} tone="dark" /></div>
+          {['Dashboard', 'Projects', 'My Tasks', 'Meetings', 'Settings'].map((label, i) => (
+            <div
+              key={label}
+              className={cn(
+                'rounded-lg px-3 py-2 text-sm',
+                i === 0 ? 'bg-white/10 font-medium text-white' : 'text-slate-300',
+              )}
+            >
+              {label}
+            </div>
+          ))}
+        </div>
+
+        {/* Content */}
+        <div className="min-w-0 flex-1 p-4 sm:p-6">
+          <div className="mb-4 flex items-end justify-between gap-3 sm:mb-5">
+            <div>
+              <div className="text-xs text-ink-muted">Good morning, Asha</div>
+              <div className="text-lg font-semibold text-ink sm:text-xl">Dashboard</div>
+            </div>
+            <span className="badge badge-success hidden sm:inline-flex">75% complete</span>
+          </div>
+
+          <div className="mb-5 grid grid-cols-2 gap-2 sm:mb-6 sm:grid-cols-4 sm:gap-3">
+            {stats.map((s) => (
+              <div key={s.label} className="rounded-[12px] border border-line bg-surface p-3 sm:p-4">
+                <div className="mb-1 text-xs text-ink-muted">{s.label}</div>
+                <div className={cn('text-xl font-semibold leading-none sm:text-2xl', s.danger ? 'text-danger' : 'text-ink')}>{s.value}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {columns.map((col, ci) => (
+              <div key={col.name} className={cn(ci === 2 && 'hidden sm:block')}>
+                <div className="mb-2 flex items-center gap-2">
+                  <span className={cn('size-2 rounded-full', col.dot)} />
+                  <span className="text-xs font-medium text-ink-muted">{col.name}</span>
+                  <span className="text-xs text-ink-muted">· {col.cards.length}</span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {col.cards.map((card, i) => (
+                    <div key={card.title} className={cn('rounded-[12px] border border-line bg-surface p-3', i > 0 && 'hidden sm:block')}>
+                      <div className="mb-2 text-sm font-medium text-ink">{card.title}</div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', PRIORITY_STYLES[card.priority])}>{card.priority}</span>
+                        <span className="flex size-6 items-center justify-center rounded-full bg-navy text-[10px] font-semibold text-white">{card.who}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PlanCard({ plan, signedIn }: { plan: Plan; signedIn: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const cta = plan.cta(signedIn);
+  const hiddenCount = Math.max(plan.items.length - MOBILE_VISIBLE_ITEMS, 0);
+
+  return (
+    <div
+      className={cn(
+        'relative flex flex-col rounded-[12px] border bg-surface p-6 sm:p-8',
+        plan.featured ? 'border-brand ring-1 ring-brand' : 'border-line',
+      )}
+    >
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 className="text-base font-semibold text-ink">{plan.name}</h3>
+        <span className={plan.badge.className}>{plan.badge.label}</span>
+      </div>
+
+      <div className="flex items-baseline gap-2">
+        <span className="text-[40px] font-semibold leading-none tracking-[-0.01em] text-navy">{plan.price}</span>
+        <span className="text-sm text-ink-muted">{plan.period}</span>
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-ink-muted">{plan.blurb}</p>
+
+      <Button
+        render={<Link href={cta.href} />}
+        variant={plan.featured ? 'default' : 'outline'}
+        size="lg"
+        className="mt-6 w-full justify-center no-underline"
+      >
+        {cta.label} {plan.featured && <ArrowRight size={16} />}
+      </Button>
+
+      <div className="mt-6 flex-1 border-t border-line pt-6">
+        <div className="mb-3 text-xs font-medium text-ink-muted">{plan.listLabel}:</div>
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {plan.items.map((item, idx) => (
+            <li
+              key={item}
+              className={cn(
+                'flex items-start gap-2 text-sm text-ink',
+                !expanded && idx >= MOBILE_VISIBLE_ITEMS && 'max-md:hidden',
+              )}
+            >
+              <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-brand/10">
+                <Check size={11} className="text-brand" strokeWidth={3} />
+              </span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="mt-4 text-sm font-medium text-brand hover:text-brand-hover md:hidden"
+          >
+            {expanded ? 'Show less' : `Show all ${plan.items.length} features`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── Page ───────────────────────── */
 
 export default function HomePage() {
   const { user } = useAuth();
+  const signedIn = !!user;
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', onScroll);
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   return (
-    <div style={{ minHeight:'100vh', position: 'relative', overflowX:'hidden' }}>
-
-      {/* ── Dynamic Background Orbs ── */}
-      <div style={{ position:'absolute', top:'10%', left:'15%', width:'40vw', height:'40vw', background:'radial-gradient(circle, var(--accent-glow) 0%, transparent 70%)', filter:'blur(60px)', opacity:0.6, zIndex:-1, pointerEvents:'none', animation:'float 8s ease-in-out infinite' }} />
-      <div style={{ position:'absolute', top:'40%', right:'5%', width:'35vw', height:'35vw', background:'radial-gradient(circle, rgba(192, 132, 252, 0.2) 0%, transparent 70%)', filter:'blur(60px)', opacity:0.5, zIndex:-1, pointerEvents:'none', animation:'float 10s ease-in-out infinite reverse' }} />
+    <div className="relative min-h-screen overflow-x-hidden bg-page text-ink">
 
       {/* ── Navbar ── */}
-      <nav className="tf-landing-nav" style={{
-        position:'fixed', top:0, left:0, right:0, zIndex:100,
-        padding:'0 48px', height:70, display:'flex', alignItems:'center', justifyContent:'space-between',
-        background: scrolled ? 'var(--bg-surface)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(20px)' : 'none',
-        borderBottom: scrolled ? '1px solid var(--bg-border)' : '1px solid transparent',
-        transition:'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-      }}>
-        <Link
-          href="/"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            textDecoration: 'none',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.opacity = '0.85';
-            e.currentTarget.style.transform = 'scale(1.02)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.opacity = '1';
-            e.currentTarget.style.transform = 'scale(1)';
-          }}
-          title="TaskForge Home"
-        >
-          <div style={{ width:32, height:32, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 0 15px var(--accent-glow)' }}>
-            <Zap size={16} color="#fff" fill="#fff" />
-          </div>
-          <span style={{ fontFamily:'Fraunces, serif', fontSize:20, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>TaskForge</span>
-        </Link>
-        <div style={{ display:'flex', alignItems:'center', gap:14 }}>
-          <a
-            href="#features"
-            className="tf-hide-mobile"
-            style={{
-              fontFamily: 'Outfit, sans-serif',
-              fontSize: 14,
-              color: 'var(--text-secondary)',
-              textDecoration: 'none',
-              transition: 'color 0.2s',
-              fontWeight: 500,
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
-          >
-            Features
-          </a>
-          <a
-            href="#pricing"
-            className="tf-hide-mobile"
-            style={{
-              fontFamily: 'Outfit, sans-serif',
-              fontSize: 14,
-              color: 'var(--accent-primary)',
-              textDecoration: 'none',
-              transition: 'all 0.2s',
-              fontWeight: 600,
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--accent-primary)')}
-          >
-            Pricing
-          </a>
-          {user ? (
-            <Button render={<Link href="/dashboard" />} className="btn-primary h-auto no-underline" style={{ padding:'8px 20px' }}>Go to Dashboard <ArrowRight size={14} /></Button>
-          ) : (
-            <>
-              <Button render={<Link href="/login" />} variant="ghost" className="btn-ghost h-auto no-underline" style={{ padding:'8px 20px', border:'none', background:'transparent' }}>Sign In</Button>
-              <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'8px 24px' }}>Get Started</Button>
-            </>
-          )}
-        </div>
-      </nav>
+      <header
+        className={cn(
+          'sticky top-0 z-[100] border-b transition-colors duration-200',
+          scrolled || menuOpen ? 'border-line bg-surface' : 'border-transparent bg-page',
+        )}
+      >
+        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link href="/" className="flex items-center no-underline hover:opacity-85" title="Karyoflow home">
+            <Logo size={28} />
+          </Link>
 
-      {/* ── Hero ── */}
-      <section style={{ minHeight:'100vh', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'140px 24px 80px', textAlign:'center', position:'relative' }}>
-        
-        <div className="animate-slide-up" style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center' }}>
-          <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:'rgba(255,255,255,0.03)', backdropFilter:'blur(10px)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:100, padding:'6px 20px', marginBottom:32, boxShadow:'0 4px 20px rgba(0,0,0,0.2)' }}>
-            <div style={{ width:6, height:6, borderRadius:'50%', background:'var(--accent-secondary)', animation:'pulseGlow 2s ease-in-out infinite' }} />
-            <span style={{ fontFamily:'Outfit, sans-serif', fontSize:12, fontWeight:500, letterSpacing:'0.06em', color:'var(--text-primary)', textTransform:'uppercase' }}>Introducing TaskForge 2.0</span>
-          </div>
-
-          <h1 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(46px, 7vw, 90px)', fontWeight:400, color:'var(--text-primary)', lineHeight:1.05, marginBottom:28, maxWidth:860, letterSpacing:'-0.02em' }}>
-            Where teams turn{' '}
-            <em style={{ color:'var(--accent-secondary)', fontStyle:'italic', paddingRight:'6px' }}>chaos</em>{' '}
-            into execution
-          </h1>
-
-          <p style={{ fontSize:18, color:'var(--text-secondary)', maxWidth:560, margin:'0 auto 48px', lineHeight:1.6, fontWeight:300 }}>
-            Manage projects, assign tasks, and track progress — all in one breathtakingly fast, focused workspace built for modern teams.
-          </p>
-
-          <div style={{ display:'flex', gap:16, justifyContent:'center', flexWrap:'wrap' }}>
-            <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'14px 32px', fontSize:14 }}>
-              Start for free <ArrowRight size={16} />
-            </Button>
-            <Button render={<Link href="/login" />} variant="outline" className="btn-ghost h-auto no-underline" style={{ padding:'14px 32px', fontSize:14 }}>Sign in →</Button>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Stats bar ── */}
-      <section className="tf-landing-section" style={{ borderTop:'1px solid var(--bg-border)', borderBottom:'1px solid var(--bg-border)', padding:'40px 48px', background:'rgba(255,255,255,0.01)', backdropFilter:'blur(10px)' }}>
-        <div className="tf-landing-stats" style={{ maxWidth:1000, margin:'0 auto', gap: 16 }}>
-          {stats.map(({ value, label }, i) => (
-            <div key={label} style={{ textAlign:'center', padding:'12px 0', borderRight: i < 3 ? '1px solid var(--bg-border)' : 'none' }}>
-              <div style={{ fontFamily:'Fraunces, serif', fontSize:48, fontWeight:300, color:'var(--accent-primary)', lineHeight:1, marginBottom:10 }}>{value}</div>
-              <div style={{ fontFamily:'DM Mono, monospace', fontSize:12, letterSpacing:'0.06em', color:'var(--text-muted)', textTransform:'uppercase' }}>{label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Dashboard mockup ── */}
-      <section style={{ padding:'120px 48px', maxWidth:1200, margin:'0 auto' }}>
-        <div style={{ textAlign:'center', marginBottom:80 }}>
-          <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight:500, color:'var(--accent-primary)', letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:16 }}>The Interface</p>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>Immersive focus.</h2>
-        </div>
-
-        <div className="glass-panel" style={{ overflow:'hidden', padding:0, border:'1px solid rgba(255,255,255,0.15)', transform:'perspective(1000px) rotateX(2deg)', boxShadow:'0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05) inset' }}>
-          {/* Window chrome */}
-          <div style={{ padding:'16px 24px', borderBottom:'1px solid var(--bg-border)', display:'flex', alignItems:'center', gap:10, background:'rgba(255,255,255,0.02)' }}>
-            {(['#ff5f56','#ffbd2e','#27c93f'] as const).map((c) => (
-              <div key={c} style={{ width:12, height:12, borderRadius:'50%', background:c, boxShadow:`0 0 4px ${c}` }} />
+          <div className="hidden items-center gap-8 md:flex">
+            {navLinks.map(([label, href]) => (
+              <a key={href} href={href} className="text-sm font-medium text-ink-muted no-underline transition-colors hover:text-ink">
+                {label}
+              </a>
             ))}
-            <div style={{ flex:1, margin:'0 16px', background:'rgba(0,0,0,0.2)', borderRadius:8, height:28, display:'flex', alignItems:'center', paddingLeft:16, border:'1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ fontFamily:'DM Mono, monospace', fontSize:11, color:'var(--text-muted)' }}>taskforge.app/dashboard</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {signedIn ? (
+              <Button render={<Link href="/dashboard" />} variant="outline" className="hidden no-underline sm:inline-flex">
+                Go to dashboard <ArrowRight size={14} />
+              </Button>
+            ) : (
+              <>
+                <Button render={<Link href="/login" />} variant="ghost" className="hidden no-underline sm:inline-flex">Sign in</Button>
+                <Button render={<Link href="/signup" />} variant="outline" className="hidden no-underline sm:inline-flex">Get started</Button>
+              </>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </Button>
+          </div>
+        </nav>
+      </header>
+
+      {/* Mobile menu */}
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="top" className="gap-0 border-b border-line bg-surface px-4 pb-6 sm:px-6" showCloseButton={false}>
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          {/* The sheet sits above the sticky header, so it repeats the logo and a close button */}
+          <div className="mb-2 flex h-16 items-center justify-between">
+            <Link href="/" onClick={() => setMenuOpen(false)} className="flex items-center no-underline" title="Karyoflow home">
+              <Logo size={28} />
+            </Link>
+            <Button variant="ghost" size="icon" aria-label="Close menu" onClick={() => setMenuOpen(false)}>
+              <X size={20} />
+            </Button>
+          </div>
+          <div className="flex flex-col">
+            {navLinks.map(([label, href]) => (
+              <a
+                key={href}
+                href={href}
+                onClick={() => setMenuOpen(false)}
+                className="border-b border-line py-3 text-base font-medium text-ink no-underline"
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+          <div className="mt-6 grid gap-3">
+            {signedIn ? (
+              <Button render={<Link href="/dashboard" />} size="lg" className="w-full justify-center no-underline">
+                Go to dashboard <ArrowRight size={16} />
+              </Button>
+            ) : (
+              <>
+                <Button render={<Link href="/signup" />} size="lg" className="w-full justify-center no-underline">
+                  Start for free <ArrowRight size={16} />
+                </Button>
+                <Button render={<Link href="/login" />} variant="outline" size="lg" className="w-full justify-center no-underline">
+                  Sign in
+                </Button>
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* div with role=main: the app-shell `main` padding rules in globals.css would inset these full-bleed bands */}
+      <div role="main">
+        {/* ── Hero ── */}
+        <section className="relative">
+          <div className="mx-auto max-w-6xl px-4 pb-10 pt-12 text-center sm:px-6 sm:pt-20 lg:px-8">
+            <div className="animate-slide-up">
+              <span className="badge badge-info mb-6">Co-operative CRM & project management</span>
+              <h1 className="mx-auto max-w-3xl text-[clamp(32px,6vw,52px)] font-semibold leading-[1.1] tracking-[-0.02em] text-navy" style={{ color: "var(--color-navy)" }}>
+                Where teams turn <span className="text-brand">chaos</span> into execution
+              </h1>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
+                Projects, tasks, meetings and attendance in one fast, focused workspace, so everyone knows what to do next.
+              </p>
+              <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+                <Button render={<Link href={signedIn ? '/dashboard' : '/signup'} />} size="lg" className="justify-center px-6 no-underline">
+                  {signedIn ? 'Go to dashboard' : 'Start for free'} <ArrowRight size={16} />
+                </Button>
+                <Button render={<a href="#features" />} variant="outline" size="lg" className="justify-center px-6 no-underline">
+                  See features
+                </Button>
+              </div>
+              <p className="mt-4 text-xs text-ink-muted">14-day free trial · No credit card required</p>
             </div>
           </div>
 
-          <div style={{ display:'flex', background:'rgba(0,0,0,0.1)' }}>
-            {/* Fake sidebar */}
-            <div className="tf-landing-mockup-sidebar" style={{ borderRight:'1px solid var(--bg-border)', padding:'24px 16px', background:'rgba(255,255,255,0.01)' }}>
-              <div style={{ display:'flex', alignItems:'center', gap:12, padding:'8px 12px', marginBottom:24 }}>
-                <div style={{ width:24, height:24, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center' }}>
-                  <Zap size={14} color="#fff" fill="#fff" />
-                </div>
-                <span style={{ fontFamily:'Fraunces, serif', fontSize:16, color:'var(--text-primary)' }}>TaskForge</span>
-              </div>
-              {(['Dashboard', 'Projects', 'My Tasks', 'Settings'] as const).map((label, i) => (
-                <div key={label} style={{ padding:'10px 14px', borderRadius:8, marginBottom:4, background: i===0 ? 'rgba(129, 140, 248, 0.15)' : 'transparent', borderLeft:`2px solid ${i===0 ? 'var(--accent-primary)' : 'transparent'}`, display:'flex', alignItems:'center' }}>
-                  <span style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight: i===0 ? 500:400, color: i===0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>{label}</span>
+          {/* Product preview over a navy band */}
+          <div className="relative">
+            <div className="absolute inset-x-0 bottom-0 top-1/2 bg-navy" />
+            <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+              <ProductPreview />
+            </div>
+          </div>
+        </section>
+
+        {/* ── Trust strip (navy) ── */}
+        <section className="bg-navy">
+          <ul className="mx-auto grid max-w-5xl list-none grid-cols-2 gap-x-4 gap-y-4 px-4 py-10 sm:px-6 lg:grid-cols-4 lg:px-8">
+            {trustPoints.map(({ icon: Icon, label }) => (
+              <li key={label} className="flex items-center gap-3 text-sm text-slate-200 sm:justify-center">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
+                  <Icon size={16} className="text-white" />
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* ── Features ── */}
+        <section id="features" className="scroll-mt-16 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              eyebrow="Features"
+              title="Everything your team needs, in one place"
+              desc="From the first task to the weekly sync, Karyoflow keeps work, people and time connected."
+            />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+              {features.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="flex gap-4 rounded-[12px] border border-line bg-surface p-5 sm:flex-col sm:gap-0 sm:p-6">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand/10 sm:mb-4">
+                    <Icon size={20} className="text-brand" />
+                  </span>
+                  <div>
+                    <h3 className="mb-1.5 text-base font-semibold text-ink">{title}</h3>
+                    <p className="text-sm leading-relaxed text-ink-muted">{desc}</p>
+                  </div>
                 </div>
               ))}
             </div>
+          </div>
+        </section>
 
-            {/* Fake content */}
-            <div style={{ flex:1, padding:32 }}>
-              <div style={{ marginBottom:28 }}>
-                <div style={{ height:12, width:100, background:'var(--bg-border)', borderRadius:6, marginBottom:12 }} />
-                <div style={{ height:24, width:240, background:'rgba(255,255,255,0.05)', borderRadius:6 }} />
-              </div>
-              <div className="tf-grid-4" style={{ marginBottom:32 }}>
-                {(['var(--accent-primary)','#4ade80','#60a5fa','#f87171'] as const).map((color, i) => (
-                  <div key={i} className="glass-panel-elevated" style={{ padding:20 }}>
-                    <div style={{ height:8, width:60, background:'var(--bg-border)', borderRadius:4, marginBottom:16 }} />
-                    <div style={{ fontFamily:'Fraunces, serif', fontSize:32, fontWeight:300, color, lineHeight:1 }}>{[24,18,4,2][i]}</div>
+        {/* ── How it works ── */}
+        <section id="how-it-works" className="scroll-mt-16 border-y border-line bg-surface px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto max-w-5xl">
+            <SectionHeading eyebrow="How it works" title="Up and running in three steps" />
+            <ol className="relative m-0 grid list-none gap-8 p-0 md:grid-cols-3 md:gap-6">
+              {/* connector line: vertical on mobile, horizontal on desktop */}
+              <span aria-hidden="true" className="absolute bottom-4 left-5 top-4 w-px bg-line md:bottom-auto md:left-[16.66%] md:right-[16.66%] md:top-5 md:h-px md:w-auto" />
+              {steps.map(({ title, desc }, i) => (
+                <li key={title} className="relative flex gap-4 md:flex-col md:items-center md:gap-0 md:text-center">
+                  <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-sm font-semibold text-brand md:mb-5">
+                    {i + 1}
+                  </span>
+                  <div className="pt-2 md:pt-0">
+                    <h3 className="mb-1.5 text-base font-semibold text-ink">{title}</h3>
+                    <p className="text-sm leading-relaxed text-ink-muted md:mx-auto md:max-w-[260px]">{desc}</p>
                   </div>
-                ))}
-              </div>
-              <div className="tf-grid-3">
-                {([['To Do',['Design mockups','Write tests'],'var(--text-muted)'],['In Progress',['API integration','Auth flow'],'var(--accent-primary)'],['Done',['DB schema'],'#4ade80']] as Array<[string, string[], string]>).map(([col, items, color]) => (
-                  <div key={col}>
-                    <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:16 }}>
-                      <div style={{ width:8, height:8, borderRadius:'50%', background:color, boxShadow:`0 0 8px ${color}` }} />
-                      <span style={{ fontFamily:'Outfit, sans-serif', fontSize:12, fontWeight:500, color:'var(--text-secondary)', textTransform:'uppercase', letterSpacing:'0.04em' }}>{col}</span>
-                    </div>
-                    {items.map((item) => (
-                      <div key={item} className="glass-panel-elevated" style={{ padding:'14px 16px', marginBottom:12 }}>
-                        <div style={{ height:8, width:'70%', background:'var(--bg-border)', borderRadius:4, marginBottom:12 }} />
-                        <div style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-secondary)' }}>{item}</div>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* ── Pricing ── */}
+        <section id="pricing" className="scroll-mt-16 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              eyebrow="Pricing"
+              title="Simple plans for ambitious teams"
+              desc="Every plan starts with a 14-day free trial. Pay with UPI, cards or netbanking via Razorpay."
+            />
+            <div className="mx-auto grid max-w-xl items-stretch gap-4 lg:max-w-none lg:grid-cols-3 lg:gap-6">
+              {plans.map((plan) => <PlanCard key={plan.name} plan={plan} signedIn={signedIn} />)}
+            </div>
+
+            <div className="mt-8 flex flex-col items-start gap-3 rounded-[12px] border border-line bg-surface px-5 py-4 text-sm text-ink-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8">
+              <span className="flex items-center gap-2">
+                <ShieldCheck size={16} className="text-brand" />
+                Secure checkout by <strong className="font-semibold text-ink">Razorpay</strong>
+              </span>
+              <span className="flex items-center gap-2">
+                <CreditCard size={16} className="text-brand" />
+                UPI, credit/debit cards, netbanking
+              </span>
+              <span className="flex items-center gap-2">
+                <Users size={16} className="text-brand" />
+                Invited team members are <strong className="font-semibold text-ink">100% free</strong>
+              </span>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── Features ── */}
-      <section id="features" style={{ padding:'80px 48px 100px', maxWidth:1200, margin:'0 auto', position:'relative' }}>
-        <div style={{ textAlign:'center', marginBottom:80 }}>
-          <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight:500, color:'var(--accent-primary)', letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:16 }}>Powerful Features</p>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>Crafted for perfection.</h2>
-        </div>
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap:24 }}>
-          {features.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="glass-panel" style={{ padding:36, transition:'all 0.3s ease', cursor:'default' }} onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' }} onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.borderColor = 'var(--bg-border)' }}>
-              <div style={{ width:48, height:48, borderRadius:12, background:'rgba(255,255,255,0.05)', display:'flex', alignItems:'center', justifyContent:'center', marginBottom:20, border:'1px solid rgba(255,255,255,0.05)' }}>
-                <Icon size={22} color="var(--accent-primary)" />
-              </div>
-              <h3 style={{ fontFamily:'Fraunces, serif', fontSize:22, fontWeight:400, color:'var(--text-primary)', marginBottom:12 }}>{title}</h3>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize:15, color:'var(--text-secondary)', lineHeight:1.6, fontWeight:300 }}>{desc}</p>
+        {/* ── CTA ── */}
+        <section className="px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-[12px] bg-navy px-6 py-10 sm:px-10 sm:py-12 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-[clamp(22px,3vw,28px)] font-semibold leading-tight text-white" style={{ color: "#FFFFFF" }}>Ready to bring clarity to your team?</h2>
+              <p className="mt-2 text-base text-slate-300">Start today. No credit card required.</p>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Pricing & Subscription Plans ── */}
-      <section id="pricing" style={{ padding:'80px 24px 120px', maxWidth:1200, margin:'0 auto', position:'relative' }}>
-        <div style={{ textAlign:'center', marginBottom:64 }}>
-          <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:'rgba(129, 140, 248, 0.1)', border:'1px solid rgba(129, 140, 248, 0.25)', borderRadius:100, padding:'6px 18px', marginBottom:16 }}>
-            <Sparkles size={14} color="var(--accent-primary)" />
-            <span style={{ fontFamily:'Outfit, sans-serif', fontSize:12, fontWeight:600, letterSpacing:'0.08em', color:'var(--accent-primary)', textTransform:'uppercase' }}>
-              Transparent Pricing
-            </span>
-          </div>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em', marginBottom:16 }}>
-            Simple plans for ambitious teams.
-          </h2>
-          <p style={{ fontFamily:'Outfit, sans-serif', fontSize:16, color:'var(--text-secondary)', maxWidth:580, margin:'0 auto', lineHeight:1.6, fontWeight:300 }}>
-            Every plan includes our 14-day free trial. Instant setup with Razorpay — UPI, Cards, and Netbanking supported.
-          </p>
-        </div>
-
-        {/* 3 Tier Cards Grid */}
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:24, alignItems:'stretch' }}>
-          
-          {/* Card 1: 14-Day Free Trial */}
-          <div className="glass-panel" style={{
-            padding:'36px 30px',
-            borderRadius:20,
-            display:'flex',
-            flexDirection:'column',
-            position:'relative',
-            transition:'all 0.3s ease',
-            border:'1px solid rgba(255,255,255,0.08)',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; }}
-          >
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <span style={{ fontSize:13, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--text-muted)', fontFamily:'Outfit, sans-serif' }}>
-                Starter
-              </span>
-              <span style={{ fontSize:11, padding:'3px 10px', borderRadius:20, background:'rgba(255,255,255,0.06)', color:'var(--text-secondary)', border:'1px solid rgba(255,255,255,0.1)', fontWeight:500 }}>
-                14-Day Free
-              </span>
-            </div>
-
-            <div style={{ marginBottom:20 }}>
-              <div style={{ display:'flex', alignItems:'baseline', gap:6 }}>
-                <span style={{ fontFamily:'Fraunces, serif', fontSize:44, fontWeight:400, color:'var(--text-primary)' }}>₹0</span>
-                <span style={{ fontFamily:'Outfit, sans-serif', fontSize:14, color:'var(--text-muted)' }}>/ 14 days</span>
-              </div>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-secondary)', marginTop:8, lineHeight:1.5 }}>
-                Full access to test drive TaskForge with your core team. No credit card required.
-              </p>
-            </div>
-
-            <div style={{ borderTop:'1px solid rgba(255,255,255,0.06)', paddingTop:22, marginBottom:32, flex:1 }}>
-              <div style={{ fontSize:11, textTransform:'uppercase', letterSpacing:'0.06em', color:'var(--text-muted)', fontWeight:600, marginBottom:14 }}>
-                Included in trial:
-              </div>
-              <ul style={{ listStyle:'none', padding:0, margin:0, display:'flex', flexDirection:'column', gap:12 }}>
-                {[
-                  '14 Days Full Workspace Access',
-                  'Up to 3 Active Projects',
-                  'Up to 5 Team Members',
-                  'Kanban Boards & Due Dates',
-                  'Team Attendance Clock-In/Out',
-                  'Video Meetings (MiroTalk & Jitsi)',
-                  'No Credit Card Required',
-                ].map((item, idx) => (
-                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:10, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-                    <div style={{ width:18, height:18, borderRadius:'50%', background:'rgba(255,255,255,0.08)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                      <Check size={11} color="var(--text-primary)" />
-                    </div>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <Button render={<Link href={user ? '/dashboard' : '/signup'} />} variant="outline" className="btn-ghost h-auto w-full justify-center no-underline" style={{ padding:'12px 20px', fontSize:14 }}>
-              {user ? 'Go to Dashboard' : 'Start 14-Day Free Trial'}
-            </Button>
-          </div>
-
-          {/* Card 2: Standard Plan (2,000 / mo) */}
-          <div className="glass-panel" style={{
-            padding:'36px 30px',
-            borderRadius:20,
-            display:'flex',
-            flexDirection:'column',
-            position:'relative',
-            transition:'all 0.3s ease',
-            border:'1.5px solid var(--accent-primary)',
-            boxShadow:'0 0 35px rgba(129, 140, 248, 0.25)',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 0 45px rgba(129, 140, 248, 0.4)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 0 35px rgba(129, 140, 248, 0.25)'; }}
-          >
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <span style={{ fontSize:13, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--accent-primary)', fontFamily:'Outfit, sans-serif' }}>
-                Standard Tier
-              </span>
-              <span style={{ fontSize:11, padding:'3px 10px', borderRadius:20, background:'rgba(129, 140, 248, 0.2)', color:'#c7d2fe', border:'1px solid rgba(129, 140, 248, 0.4)', fontWeight:600 }}>
-                Most Popular
-              </span>
-            </div>
-
-            <div style={{ marginBottom:20 }}>
-              <div style={{ display:'flex', alignItems:'baseline', gap:6 }}>
-                <span style={{ fontFamily:'Fraunces, serif', fontSize:44, fontWeight:400, color:'var(--text-primary)' }}>₹2,000</span>
-                <span style={{ fontFamily:'Outfit, sans-serif', fontSize:14, color:'var(--text-muted)' }}>/ month</span>
-              </div>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-secondary)', marginTop:8, lineHeight:1.5 }}>
-                Ideal for growing teams needing full project tracking, subtasks, custom taglines & video meetings.
-              </p>
-            </div>
-
-            <div style={{ borderTop:'1px solid rgba(255,255,255,0.06)', paddingTop:22, marginBottom:32, flex:1 }}>
-              <div style={{ fontSize:11, textTransform:'uppercase', letterSpacing:'0.06em', color:'var(--accent-primary)', fontWeight:600, marginBottom:14 }}>
-                Everything in Starter, plus:
-              </div>
-              <ul style={{ listStyle:'none', padding:0, margin:0, display:'flex', flexDirection:'column', gap:12 }}>
-                {[
-                  'Up to 15 Active Projects',
-                  'Up to 25 Team Members',
-                  'Drag-and-Drop Kanban Boards',
-                  'Subtask Checklists & Progress Bar',
-                  'Project Custom Taglines with DB sync',
-                  'Video Meetings (HD WebRTC & Jitsi)',
-                  'Shift & Attendance Clock-In/Out logs',
-                  'CSV Task & Shift Exports',
-                  'Priority Email Support',
-                ].map((item, idx) => (
-                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:10, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-                    <div style={{ width:18, height:18, borderRadius:'50%', background:'rgba(129, 140, 248, 0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                      <Check size={11} color="var(--accent-primary)" />
-                    </div>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <Button render={<Link href={user ? '/billing' : '/signup'} />} className="btn-primary h-auto w-full justify-center no-underline" style={{ padding:'12px 20px', fontSize:14, boxShadow:'0 0 20px rgba(129, 140, 248, 0.4)' }}>
-              {user ? 'Upgrade to Standard' : 'Get Started with Standard'} <ArrowRight size={15} />
-            </Button>
-          </div>
-
-          {/* Card 3: Pro Plan (3,000 / mo) */}
-          <div className="glass-panel" style={{
-            padding:'36px 30px',
-            borderRadius:20,
-            display:'flex',
-            flexDirection:'column',
-            position:'relative',
-            transition:'all 0.3s ease',
-            border:'1.5px solid rgba(192, 132, 252, 0.4)',
-            boxShadow:'0 0 35px rgba(192, 132, 252, 0.2)',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 0 50px rgba(192, 132, 252, 0.4)'; e.currentTarget.style.borderColor = '#c084fc'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 0 35px rgba(192, 132, 252, 0.2)'; e.currentTarget.style.borderColor = 'rgba(192, 132, 252, 0.4)'; }}
-          >
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <span style={{ fontSize:13, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.08em', color:'#c084fc', fontFamily:'Outfit, sans-serif' }}>
-                Pro / Enterprise
-              </span>
-              <span style={{ fontSize:11, padding:'3px 10px', borderRadius:20, background:'linear-gradient(135deg, rgba(129, 140, 248, 0.25), rgba(192, 132, 252, 0.25))', color:'#f0abfc', border:'1px solid rgba(192, 132, 252, 0.5)', fontWeight:600 }}>
-                ★ Best Value
-              </span>
-            </div>
-
-            <div style={{ marginBottom:20 }}>
-              <div style={{ display:'flex', alignItems:'baseline', gap:6 }}>
-                <span style={{ fontFamily:'Fraunces, serif', fontSize:44, fontWeight:400, color:'var(--text-primary)' }}>₹3,000</span>
-                <span style={{ fontFamily:'Outfit, sans-serif', fontSize:14, color:'var(--text-muted)' }}>/ month</span>
-              </div>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-secondary)', marginTop:8, lineHeight:1.5 }}>
-                For high-velocity organizations requiring unlimited capacity, multi-member tasks & VIP support.
-              </p>
-            </div>
-
-            <div style={{ borderTop:'1px solid rgba(255,255,255,0.06)', paddingTop:22, marginBottom:32, flex:1 }}>
-              <div style={{ fontSize:11, textTransform:'uppercase', letterSpacing:'0.06em', color:'#c084fc', fontWeight:600, marginBottom:14 }}>
-                Everything in Standard, plus:
-              </div>
-              <ul style={{ listStyle:'none', padding:0, margin:0, display:'flex', flexDirection:'column', gap:12 }}>
-                {[
-                  'Unlimited Active Projects (No Limits)',
-                  'Unlimited Team Members & Collaborators',
-                  'Multi-Member Task Assignment & Co-owners',
-                  '14-Hour Shift Cap & Real-time Attendance',
-                  'Meeting Agendas & Jitsi Conference Sync',
-                  'Subtask Progress Tracking & Instant Analytics',
-                  'Cloudinary AI Face-Crop Avatars',
-                  'Priority 24/7 VIP Customer Support',
-                  'Early Access to Upcoming Features & APIs',
-                ].map((item, idx) => (
-                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:10, fontSize:13, color:'var(--text-primary)', fontFamily:'Outfit, sans-serif' }}>
-                    <div style={{ width:18, height:18, borderRadius:'50%', background:'rgba(192, 132, 252, 0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                      <Check size={11} color="#c084fc" />
-                    </div>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
             <Button
-              render={<Link href={user ? '/billing' : '/signup'} />}
-              className="h-auto w-full gap-2 px-5 py-3 text-sm font-semibold text-white no-underline hover:brightness-110"
-              style={{
-                background:'linear-gradient(135deg, #a855f7, #ec4899)',
-                fontFamily:'Outfit, sans-serif',
-                boxShadow:'0 0 25px rgba(168, 85, 247, 0.4)',
-              }}
+              render={<Link href={signedIn ? '/dashboard' : '/signup'} />}
+              variant="outline"
+              size="lg"
+              className="w-full justify-center border-white bg-white px-6 text-navy no-underline hover:bg-slate-100 sm:w-auto"
             >
-              {user ? 'Upgrade to Pro' : 'Get Started with Pro'} <ArrowRight size={15} />
+              {signedIn ? 'Go to dashboard' : 'Create free account'} <ArrowRight size={16} />
             </Button>
           </div>
-
-        </div>
-
-        {/* Razorpay Trust Badge & Coverage Note */}
-        <div style={{
-          marginTop:40,
-          padding:'16px 24px',
-          borderRadius:14,
-          background:'rgba(255,255,255,0.02)',
-          border:'1px solid rgba(255,255,255,0.05)',
-          display:'flex',
-          alignItems:'center',
-          justifyContent:'center',
-          flexWrap:'wrap',
-          gap:24,
-          textAlign:'center',
-        }}>
-          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-            <Shield size={16} color="var(--accent-primary)" />
-            <span>Secure Checkout powered by <strong>Razorpay</strong></span>
-          </div>
-          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-            <CreditCard size={16} color="#c084fc" />
-            <span>UPI, Credit/Debit Cards, Netbanking</span>
-          </div>
-          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-            <Users size={16} color="#4ade80" />
-            <span>Invited team members are <strong>100% free</strong></span>
-          </div>
-        </div>
-      </section>
-
-      {/* ── How it works ── */}
-      <section className="tf-landing-section" style={{ padding:'100px 48px', position:'relative' }}>
-        <div style={{ position:'absolute', inset:0, background:'rgba(255,255,255,0.01)', backdropFilter:'blur(20px)', borderTop:'1px solid var(--bg-border)', borderBottom:'1px solid var(--bg-border)', zIndex:-1 }} />
-        <div style={{ maxWidth:1000, margin:'0 auto' }}>
-          <div style={{ textAlign:'center', marginBottom:80 }}>
-            <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight:500, color:'var(--accent-secondary)', letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:16 }}>Workflow</p>
-            <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>Three steps to clarity.</h2>
-          </div>
-          <div className="tf-grid-3" style={{ gap:32 }}>
-            {steps.map(({ step, title, desc }, i) => (
-              <div key={step} style={{ padding:'16px', position:'relative' }}>
-                {i < 2 && <div className="tf-hide-mobile" style={{ position:'absolute', top:40, right:-16, width:32, height:1, background:'var(--bg-border)' }} />}
-                <div style={{ fontFamily:'Fraunces, serif', fontSize:72, fontWeight:300, color:'rgba(255,255,255,0.05)', lineHeight:1, marginBottom:20, userSelect:'none' }}>{step}</div>
-                <h3 style={{ fontFamily:'Fraunces, serif', fontSize:22, fontWeight:400, color:'var(--text-primary)', marginBottom:12 }}>{title}</h3>
-                <p style={{ fontFamily:'Outfit, sans-serif', fontSize:15, color:'var(--text-secondary)', lineHeight:1.6, fontWeight:300 }}>{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA ── */}
-      <section style={{ padding:'140px 24px', textAlign:'center', position:'relative', overflow:'hidden' }}>
-        <div style={{ position:'absolute', top:'50%', left:'50%', transform:'translate(-50%,-50%)', width:'50vw', height:'50vw', background:'radial-gradient(circle, var(--accent-glow) 0%, transparent 50%)', filter:'blur(80px)', pointerEvents:'none', opacity:0.6 }} />
-        <div style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center' }}>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(40px, 6vw, 64px)', fontWeight:400, color:'var(--text-primary)', marginBottom:20, maxWidth:700, margin:'0 auto 20px', letterSpacing:'-0.02em', lineHeight:1.1 }}>
-            Ready to experience clarity?
-          </h2>
-          <p style={{ color:'var(--text-secondary)', fontSize:18, marginBottom:48, fontFamily:'Outfit, sans-serif', fontWeight:300 }}>Start today. No credit card required.</p>
-          <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'16px 40px', fontSize:15 }}>
-            Create free account <ArrowRight size={18} />
-          </Button>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* ── Footer ── */}
-      <footer className="tf-landing-nav" style={{ borderTop:'1px solid var(--bg-border)', padding:'40px 48px', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:16, background:'rgba(0,0,0,0.2)' }}>
-        <Link href="/" style={{ display:'flex', alignItems:'center', gap:10, textDecoration:'none', cursor:'pointer' }} title="TaskForge Home">
-          <div style={{ width:24, height:24, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <Zap size={12} color="#fff" fill="#fff" />
-          </div>
-          <span style={{ fontFamily:'Fraunces, serif', fontSize:16, color:'var(--text-secondary)', letterSpacing:'-0.02em' }}>TaskForge</span>
-        </Link>
-        <div style={{ display:'flex', gap:32, flexWrap:'wrap' }}>
-          {([['Features', '#features'], ['Pricing', '#pricing'], ['Login', '/login'], ['Sign up', '/signup'], ['Dashboard', '/dashboard']] as const).map(([label, href]) => (
-            <Link key={label} href={href}
-              style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-muted)', textDecoration:'none', transition:'color 0.2s', fontWeight:400 }}
-              onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.color='var(--text-primary)')}
-              onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.color='var(--text-muted)')}>
-              {label}
+      <footer className="border-t border-line bg-surface">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[1.5fr_1fr_1fr] sm:px-6 lg:px-8">
+          <div>
+            <Link href="/" className="inline-flex items-center no-underline" title="Karyoflow home">
+              <Logo size={24} />
             </Link>
-          ))}
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">
+              Co-operative CRM and project management for teams that ship.
+            </p>
+          </div>
+          <div>
+            <div className="mb-3 text-xs font-medium text-ink-muted">Product</div>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {navLinks.map(([label, href]) => (
+                <li key={href}><a href={href} className="text-sm text-ink no-underline hover:text-brand">{label}</a></li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <div className="mb-3 text-xs font-medium text-ink-muted">Account</div>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {([['Sign in', '/login'], ['Sign up', '/signup'], ['Dashboard', '/dashboard']] as const).map(([label, href]) => (
+                <li key={href}><Link href={href} className="text-sm text-ink no-underline hover:text-brand">{label}</Link></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-line">
+          <div className="mx-auto max-w-6xl px-4 py-5 text-xs text-ink-muted sm:px-6 lg:px-8">
+            © {new Date().getFullYear()} Karyoflow · karyoflow.com
+          </div>
         </div>
       </footer>
     </div>

@@ -138,8 +138,8 @@ export default function ScheduleMeetingModal({
     <Modal title="Schedule Video Meeting" onClose={onClose} width={540}>
       <form onSubmit={handleSubmit}>
         {/* Title */}
-        <div style={{ marginBottom: 18 }}>
-          <Label className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-secondary)] mb-2">
+        <div style={{ marginBottom: 16 }}>
+          <Label className="text-sm font-medium text-ink mb-2">
             Meeting Topic / Title *
           </Label>
           <Input
@@ -152,8 +152,8 @@ export default function ScheduleMeetingModal({
         </div>
 
         {/* Project Picker */}
-        <div style={{ marginBottom: 18 }}>
-          <Label className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-secondary)] mb-2">
+        <div style={{ marginBottom: 16 }}>
+          <Label className="text-sm font-medium text-ink mb-2">
             Linked Project (Optional)
           </Label>
           <NativeSelect
@@ -171,10 +171,10 @@ export default function ScheduleMeetingModal({
         </div>
 
         {/* Date/Time & Duration */}
-        <div className="tf-grid-title-priority" style={{ gap: 14, marginBottom: 18 }}>
+        <div className="tf-grid-title-priority" style={{ gap: 16, marginBottom: 16 }}>
           <div>
-            <Label className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-secondary)] mb-2 gap-1.5">
-              <Calendar size={13} color="var(--accent-primary)" />
+            <Label className="text-sm font-medium text-ink mb-2 gap-1.5">
+              <Calendar size={14} color="var(--color-text-muted)" />
               Start Date & Time *
             </Label>
             <Input
@@ -187,13 +187,13 @@ export default function ScheduleMeetingModal({
                   e.currentTarget.showPicker?.();
                 } catch {}
               }}
-              style={{ colorScheme: 'dark', cursor: 'pointer' }}
+              style={{ colorScheme: 'light', cursor: 'pointer' }}
             />
           </div>
 
           <div>
-            <Label className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-secondary)] mb-2 gap-1.5">
-              <Clock size={13} color="var(--accent-primary)" />
+            <Label className="text-sm font-medium text-ink mb-2 gap-1.5">
+              <Clock size={14} color="var(--color-text-muted)" />
               Duration
             </Label>
             <NativeSelect
@@ -211,7 +211,7 @@ export default function ScheduleMeetingModal({
         </div>
 
         {/* Video Call Link */}
-        <div style={{ marginBottom: 18 }}>
+        <div style={{ marginBottom: 16 }}>
           <div
             style={{
               display: 'flex',
@@ -220,7 +220,7 @@ export default function ScheduleMeetingModal({
               marginBottom: 8,
             }}
           >
-            <Label className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+            <Label className="text-sm font-medium text-ink">
               Video Call Link
             </Label>
             <Button
@@ -228,7 +228,7 @@ export default function ScheduleMeetingModal({
               variant="link"
               size="xs"
               onClick={() => setFormMeetLink(generateTaskForgeRoomUrl(formTitle))}
-              className="h-auto px-0 text-[var(--accent-primary)]"
+              className="h-auto px-0 text-brand"
             >
               <Sparkles size={12} /> Auto-generate room (No login required)
             </Button>
@@ -242,8 +242,8 @@ export default function ScheduleMeetingModal({
         </div>
 
         {/* Agenda Topics */}
-        <div style={{ marginBottom: 18 }}>
-          <Label className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-secondary)] mb-2">
+        <div style={{ marginBottom: 16 }}>
+          <Label className="text-sm font-medium text-ink mb-2">
             Agenda Topics
           </Label>
           {formAgenda.map((item, idx) => (
@@ -265,7 +265,7 @@ export default function ScheduleMeetingModal({
                   size="icon"
                   aria-label="Remove topic"
                   onClick={() => setFormAgenda(formAgenda.filter((_, i) => i !== idx))}
-                  className="text-[var(--text-muted)]"
+                  className="text-muted-foreground hover:bg-danger-soft hover:text-danger"
                 >
                   <Trash2 size={14} />
                 </Button>
@@ -277,7 +277,7 @@ export default function ScheduleMeetingModal({
             variant="link"
             size="xs"
             onClick={() => setFormAgenda([...formAgenda, ''])}
-            className="mt-1 h-auto px-0 text-[var(--accent-primary)]"
+            className="mt-1 h-auto px-0 text-brand"
           >
             + Add another topic
           </Button>
@@ -287,10 +287,10 @@ export default function ScheduleMeetingModal({
         {projectMembers.length > 0 && (
           <div style={{ marginBottom: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <Label className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+              <Label className="text-sm font-medium text-ink">
                 {formProject ? 'Project Teammates (Attendees)' : 'Invite Workspace Teammates'}
               </Label>
-              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                 {formParticipants.length} selected
               </span>
             </div>
@@ -302,9 +302,9 @@ export default function ScheduleMeetingModal({
                 maxHeight: 120,
                 overflowY: 'auto',
                 padding: 8,
-                background: 'rgba(255, 255, 255, 0.02)',
+                background: 'var(--color-bg)',
                 borderRadius: 8,
-                border: '1px solid rgba(255, 255, 255, 0.05)',
+                border: '1px solid var(--color-border)',
               }}
             >
               {projectMembers.map((m) => {
@@ -326,12 +326,12 @@ export default function ScheduleMeetingModal({
                     className="gap-1.5 rounded-full px-2.5"
                     style={{
                       background: isSelected
-                        ? 'rgba(129, 140, 248, 0.2)'
-                        : 'rgba(255, 255, 255, 0.05)',
+                        ? 'var(--color-primary-soft)'
+                        : 'var(--color-surface)',
                       border: isSelected
-                        ? '1px solid var(--accent-primary)'
-                        : '1px solid rgba(255, 255, 255, 0.08)',
-                      color: isSelected ? 'var(--text-primary)' : 'var(--text-muted)',
+                        ? '1px solid var(--color-primary)'
+                        : '1px solid var(--color-border)',
+                      color: isSelected ? 'var(--color-primary)' : 'var(--color-text)',
                     }}
                   >
                     {m.avatar ? (
@@ -339,10 +339,10 @@ export default function ScheduleMeetingModal({
                         <AvatarImage src={m.avatar} alt={m.name} />
                       </Avatar>
                     ) : isSelected ? (
-                      <Check size={12} color="var(--accent-primary)" />
+                      <Check size={12} color="var(--color-primary)" />
                     ) : (
                       <Avatar className="size-4 after:hidden">
-                        <AvatarFallback className="bg-white/10 text-[9px] text-inherit">
+                        <AvatarFallback className="bg-[var(--color-neutral-soft)] text-[12px] text-navy">
                           {m.name?.[0]?.toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
@@ -356,11 +356,11 @@ export default function ScheduleMeetingModal({
         )}
 
         {/* Actions */}
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', marginTop: 28 }}>
-          <Button type="button" variant="outline" size="lg" onClick={onClose}>
+        <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', marginTop: 24 }}>
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" size="lg" disabled={submitting}>
+          <Button type="submit" disabled={submitting}>
             {submitting ? 'Scheduling…' : 'Schedule Meeting'}
           </Button>
         </div>

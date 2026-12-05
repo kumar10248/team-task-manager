@@ -61,18 +61,18 @@ export default function SubscriptionAccessModal({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto border border-border/80 bg-[#0f1018]/95 p-6 shadow-2xl backdrop-blur-2xl sm:max-w-[520px]">
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto p-6 sm:max-w-[520px]">
         <DialogHeader className="pr-8">
-          <DialogTitle className="font-display text-[21px] text-foreground">
+          <DialogTitle className="text-xl font-semibold text-foreground">
             Customize User Access
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
+          <DialogDescription className="text-sm text-muted-foreground">
             Grant a custom subscription of N days for <strong className="text-foreground">{editingUser.name}</strong> ({editingUser.email}). Logged in history as a Super Admin custom grant (₹0 — does not increase Estimated MRR) and unlocks all pages automatically.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2">
-          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <Label className="text-sm font-medium text-foreground">
             1. Plan Tier
           </Label>
           <div className="tf-grid-3 gap-2">
@@ -86,21 +86,21 @@ export default function SubscriptionAccessModal({
                 type="button"
                 variant="ghost"
                 onClick={() => setCustomPlan(p.id as 'free' | 'standard' | 'pro')}
-                className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-2.5 text-left font-normal transition-colors ${
+                className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3 text-left font-normal transition-colors ${
                   customPlan === p.id
-                    ? 'border-2 border-primary bg-indigo-400/15'
-                    : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                    ? 'border-primary bg-primary/8 ring-1 ring-primary hover:bg-primary/8'
+                    : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
                 }`}
               >
-                <div className="text-[13px] font-semibold text-foreground">{p.name}</div>
-                <div className="mt-0.5 text-[11px] text-primary">{p.price}</div>
+                <div className="text-sm font-medium text-foreground">{p.name}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{p.price}</div>
               </Button>
             ))}
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <Label className="text-sm font-medium text-foreground">
             2. Access Status
           </Label>
           <div className="tf-grid-2 gap-2">
@@ -115,10 +115,10 @@ export default function SubscriptionAccessModal({
                 type="button"
                 variant="ghost"
                 onClick={() => setCustomStatus(s.id as typeof customStatus)}
-                className={`h-auto cursor-pointer justify-start whitespace-normal rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                className={`h-auto cursor-pointer justify-start whitespace-normal rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors ${
                   customStatus === s.id
-                    ? 'border-2 border-amber-400 bg-amber-400/15 text-amber-400'
-                    : 'border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20'
+                    ? 'border-primary bg-primary/8 text-primary ring-1 ring-primary hover:bg-primary/8'
+                    : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
                 }`}
               >
                 {s.label}
@@ -128,8 +128,8 @@ export default function SubscriptionAccessModal({
         </div>
 
         {customStatus !== 'lifetime' && customStatus !== 'expired' && (
-          <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="space-y-3 rounded-xl border border-border bg-page p-4">
+            <Label className="text-sm font-medium text-foreground">
               3. Custom Duration (Number of Days)
             </Label>
 
@@ -141,7 +141,7 @@ export default function SubscriptionAccessModal({
                 onClick={() => setCustomMode('set_from_now')}
                 className={`flex-1 basis-[160px] ${
                   customMode === 'set_from_now'
-                    ? 'border-primary bg-indigo-400/15 text-foreground'
+                    ? 'border-primary bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary'
                     : 'text-muted-foreground'
                 }`}
               >
@@ -154,7 +154,7 @@ export default function SubscriptionAccessModal({
                 onClick={() => setCustomMode('add_days')}
                 className={`flex-1 basis-[160px] ${
                   customMode === 'add_days'
-                    ? 'border-primary bg-indigo-400/15 text-foreground'
+                    ? 'border-primary bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary'
                     : 'text-muted-foreground'
                 }`}
               >
@@ -167,13 +167,13 @@ export default function SubscriptionAccessModal({
                 <Button
                   key={preset}
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   onClick={() => setCustomDays(preset)}
                   className={
                     customDays === preset
-                      ? 'border-amber-400 bg-amber-400/20 font-semibold text-amber-400'
-                      : 'border-white/10 bg-white/[0.03] text-muted-foreground'
+                      ? 'border-primary bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary'
+                      : 'text-muted-foreground'
                   }
                 >
                   {preset}d
@@ -188,17 +188,17 @@ export default function SubscriptionAccessModal({
                 max={36500}
                 value={customDays}
                 onChange={(e) => setCustomDays(Math.max(1, parseInt(e.target.value || '1', 10)))}
-                className="h-9 w-28 bg-black/35 font-semibold"
+                className="h-9 w-28 font-medium"
               />
               <span className="text-xs text-muted-foreground">
-                days → Expires on <strong className="text-emerald-400">{customExpiryPreview}</strong>
+                days → Expires on <strong className="font-medium text-foreground">{customExpiryPreview}</strong>
               </span>
             </div>
           </div>
         )}
 
         <div className="space-y-1.5">
-          <Label htmlFor="custom-sub-note" className="text-xs font-semibold text-muted-foreground">
+          <Label htmlFor="custom-sub-note" className="text-sm font-medium text-foreground">
             Admin Note (optional audit reason)
           </Label>
           <Input
@@ -207,7 +207,7 @@ export default function SubscriptionAccessModal({
             placeholder="e.g. Custom 45-day enterprise trial / Partner grant"
             value={customNote}
             onChange={(e) => setCustomNote(e.target.value)}
-            className="h-9 bg-white/[0.03] text-[13px]"
+            className="h-9"
           />
         </div>
 
@@ -228,7 +228,7 @@ export default function SubscriptionAccessModal({
               })
             }
             disabled={actionLoading !== null}
-            style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+            
           >
             Apply Access Update
           </Button>

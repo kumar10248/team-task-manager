@@ -80,7 +80,7 @@ export default function AdminProjectsClient({
         onConfirm={confirmDeleteProject}
         message={
           <>
-            Permanently delete <strong style={{ color: 'var(--text-primary)' }}>{deleteTarget?.name}</strong>?
+            Permanently delete <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{deleteTarget?.name}</strong>?
             All tasks, docs, sprint cycles, modules, meetings, and tickets inside it will be permanently erased.
           </>
         }

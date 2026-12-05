@@ -241,7 +241,7 @@ export default function TasksClient({
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)' }}>
+      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
         <Sidebar />
         <TasksTableSkeleton />
       </div>
@@ -249,24 +249,21 @@ export default function TasksClient({
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--bg-base)', position: 'relative' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position: 'relative' }}>
       <Sidebar />
-      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
-        {/* Subtle background glow */}
-        <div style={{ position:'absolute', top:'-10%', left:'50%', transform:'translateX(-50%)', width:'60vw', height:'40vw', background:'radial-gradient(circle, rgba(192, 132, 252, 0.05) 0%, transparent 60%)', filter:'blur(80px)', zIndex:-1, pointerEvents:'none' }} />
-
+      <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
         <div className="animate-fade-in">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
-              <p className="text-xs font-medium uppercase tracking-widest text-indigo-300 mb-2">
-                Personal
-              </p>
-              <h1 className="font-serif text-4xl font-normal text-foreground tracking-tight">
+              <h1 className="tf-page-title">
                 My Tasks
               </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Personal
+              </p>
             </div>
-            <Card className="flex flex-row flex-wrap items-center gap-3 px-3.5 py-2 bg-card/60 border-border/70">
+            <Card className="flex flex-row flex-wrap items-center gap-3 border-border bg-surface px-3 py-2 shadow-[var(--shadow-card)]">
               <Filter className="w-4 h-4 text-muted-foreground" />
               <div className="w-px h-5 bg-border" />
               <NativeSelect
@@ -289,7 +286,7 @@ export default function TasksClient({
           </div>
 
           {/* ── Next.js Link Status Filter Tabs ── */}
-          <div className="flex flex-wrap gap-2 border-b border-border/60 mb-7 pb-3">
+          <div className="mb-6 flex flex-wrap gap-1 border-b border-border">
             {(
               [
                 { key: '', label: 'All Tasks', count: allTasks.length },
@@ -305,7 +302,7 @@ export default function TasksClient({
               return (
                 <Button
                   key={tabItem.key || 'all'}
-                  variant={active ? 'secondary' : 'ghost'}
+                  variant="ghost"
                   size="sm"
                   render={
                     <Link
@@ -316,18 +313,14 @@ export default function TasksClient({
                   }
                   className={
                     active
-                      ? 'border border-indigo-400/45 bg-indigo-500/15 text-foreground hover:bg-indigo-500/20'
-                      : 'border border-border/50 text-muted-foreground hover:text-foreground'
+                      ? '-mb-px rounded-none border-0 border-b-2 border-primary text-primary hover:bg-transparent hover:text-primary'
+                      : '-mb-px rounded-none border-0 border-b-2 border-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'
                   }
                 >
                   <span>{tabItem.label}</span>
                   <Badge
-                    variant={active ? 'default' : 'secondary'}
-                    className={
-                      active
-                        ? 'ml-1 h-4 px-1.5 text-[11px] bg-indigo-500/30 text-indigo-100 border-0'
-                        : 'ml-1 h-4 px-1.5 text-[11px]'
-                    }
+                    variant={active ? 'default' : 'neutral'}
+                    className="ml-1 h-5 px-2"
                   >
                     {tabItem.count}
                   </Badge>
@@ -339,9 +332,9 @@ export default function TasksClient({
           <SmoothFilterContainer filterKey={`${filter.status}|${filter.priority}`}>
             {/* Overdue banner */}
             {overdue.length > 0 && (
-              <Alert variant="destructive" className="mb-6 border-red-500/30 bg-red-500/10 text-red-300">
-                <AlertCircle className="h-4 w-4 text-red-400" />
-                <AlertDescription className="text-red-300 font-medium">
+              <Alert variant="destructive" className="mb-6 border-danger/30 bg-danger-soft text-danger-strong">
+                <AlertCircle className="h-4 w-4 text-danger" />
+                <AlertDescription className="font-medium text-danger-strong">
                   You have {overdue.length} task{overdue.length > 1 ? 's that are' : ' that is'} overdue!
                 </AlertDescription>
               </Alert>
@@ -349,13 +342,13 @@ export default function TasksClient({
 
             {/* Body */}
             {filtered.length === 0 ? (
-              <Card className="p-8 bg-card/60 border-border/70">
+              <Card className="border-border bg-surface p-8 shadow-[var(--shadow-card)]">
                 <Empty className="py-12 border-0">
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
-                      <CheckSquare className="w-6 h-6 text-muted-foreground" />
+                      <CheckSquare className="h-6 w-6 text-muted-foreground" />
                     </EmptyMedia>
-                    <EmptyTitle className="font-serif text-2xl font-normal">No tasks found</EmptyTitle>
+                    <EmptyTitle className="text-base font-semibold">No tasks found</EmptyTitle>
                     <EmptyDescription>
                       {allTasks.length > 0 ? 'Try adjusting your filters.' : "You're all caught up! No tasks assigned to you yet."}
                     </EmptyDescription>
@@ -363,15 +356,15 @@ export default function TasksClient({
                 </Empty>
               </Card>
             ) : (
-              <Card className="overflow-hidden bg-card/60 border-border/70">
+              <Card className="overflow-hidden border-border bg-surface shadow-[var(--shadow-card)]">
                 <div className="tf-scroll-x">
                   <Table className="min-w-[820px]">
                     <TableHeader>
-                      <TableRow className="border-border/60 hover:bg-transparent">
+                      <TableRow className="hover:bg-transparent">
                         {['Task', 'Project', 'Subtasks', 'Status', 'Priority', 'Due Date', 'Update Status'].map((h) => (
                           <TableHead
                             key={h}
-                            className="px-5 py-3.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
+                            className="px-4 py-3 text-xs font-medium text-muted-foreground"
                           >
                             {h}
                           </TableHead>
@@ -389,12 +382,12 @@ export default function TasksClient({
 
                         return (
                           <React.Fragment key={t._id}>
-                            <TableRow className={isExpanded ? 'border-b-0' : 'border-border/40'}>
-                              <TableCell className="px-5 py-4 max-w-[300px]">
+                            <TableRow className={isExpanded ? 'border-b-0' : ''}>
+                              <TableCell className="px-4 py-3 max-w-[300px]">
                                 <div className="flex items-center gap-2">
                                   <span className="text-sm font-medium text-foreground">{t.title}</span>
                                   {t.isProjectLocked && (
-                                    <Badge variant="destructive" className="text-[10px] h-4 px-1.5">
+                                    <Badge variant="danger">
                                       Locked
                                     </Badge>
                                   )}
@@ -405,10 +398,10 @@ export default function TasksClient({
                                   </p>
                                 )}
                               </TableCell>
-                              <TableCell className="px-5 py-4 text-sm text-muted-foreground">
+                              <TableCell className="px-4 py-3 text-sm text-muted-foreground">
                                 {t.projectName}
                               </TableCell>
-                              <TableCell className="px-5 py-4 min-w-[160px]">
+                              <TableCell className="px-4 py-3 min-w-[160px]">
                                 {hasChecklist ? (
                                   <div className="space-y-1.5">
                                     <Button
@@ -418,22 +411,22 @@ export default function TasksClient({
                                       onClick={() => toggleExpanded(t._id)}
                                       className={
                                         doneChecklist === totalChecklist
-                                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/15'
-                                          : 'border-border/70 bg-muted/40 text-muted-foreground'
+                                          ? 'border-transparent bg-success-soft text-success-strong hover:bg-success-soft'
+                                          : 'border-border bg-surface text-muted-foreground'
                                       }
                                       title="Click to view and check off subtasks"
                                     >
-                                      <CheckSquare className={doneChecklist === totalChecklist ? 'w-3.5 h-3.5 text-emerald-400' : 'w-3.5 h-3.5 text-indigo-400'} />
+                                      <CheckSquare className={doneChecklist === totalChecklist ? 'w-3.5 h-3.5 text-success' : 'w-3.5 h-3.5 text-primary'} />
                                       <span>{doneChecklist}/{totalChecklist} ({pctChecklist}%)</span>
                                       {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                                     </Button>
                                     <Progress
                                       value={pctChecklist}
-                                      trackClassName="bg-muted/60"
+                                      trackClassName="bg-slate-100"
                                       className={`w-24 ${
                                         doneChecklist === totalChecklist
-                                          ? '[&_[data-slot=progress-indicator]]:bg-emerald-400'
-                                          : '[&_[data-slot=progress-indicator]]:bg-indigo-400'
+                                          ? '[&_[data-slot=progress-indicator]]:bg-success'
+                                          : '[&_[data-slot=progress-indicator]]:bg-primary'
                                       }`}
                                     />
                                   </div>
@@ -443,29 +436,29 @@ export default function TasksClient({
                                     variant="ghost"
                                     size="xs"
                                     onClick={() => toggleExpanded(t._id)}
-                                    className="border border-dashed border-border/70 text-muted-foreground"
+                                    className="border border-dashed border-border text-muted-foreground"
                                     title="Add subtask checklist"
                                   >
                                     <Plus className="w-3 h-3" /> Add subtask
                                   </Button>
                                 )}
                               </TableCell>
-                              <TableCell className="px-5 py-4">
-                                <Badge variant="secondary" className={`badge badge-${t.status === 'in_progress' ? 'progress' : t.status}`}>
+                              <TableCell className="px-4 py-3">
+                                <Badge variant="neutral" className={`badge badge-${t.status === 'in_progress' ? 'progress' : t.status}`}>
                                   {STATUS_MAP[t.status]}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="px-5 py-4">
-                                <Badge variant="secondary" className={`badge badge-${t.priority}`}>
+                              <TableCell className="px-4 py-3">
+                                <Badge variant="neutral" className={`badge badge-${t.priority}`}>
                                   {t.priority}
                                 </Badge>
                               </TableCell>
-                              <TableCell className={`px-5 py-4 text-sm font-medium ${isOverdue ? 'text-red-400' : 'text-muted-foreground'}`}>
+                              <TableCell className={`px-4 py-3 text-sm font-medium ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
                                 {t.dueDate ? new Date(t.dueDate).toLocaleDateString('en-IN') : '—'}
                               </TableCell>
-                              <TableCell className="px-5 py-4">
+                              <TableCell className="px-4 py-3">
                                 {t.isProjectLocked ? (
-                                  <span className="text-xs text-muted-foreground italic">Locked</span>
+                                  <span className="text-xs text-muted-foreground">Locked</span>
                                 ) : (
                                   <NativeSelect
                                     size="sm"
@@ -488,12 +481,12 @@ export default function TasksClient({
 
                             {/* Expandable subtasks checklist row */}
                             {isExpanded && (
-                              <TableRow className="bg-muted/20 border-border/50 hover:bg-muted/20">
+                              <TableRow className="bg-page hover:bg-page">
                                 <TableCell colSpan={7} className="px-6 py-4">
-                                  <Card className="max-w-[650px] p-4 bg-card/70 border-border/70">
+                                  <Card className="max-w-[650px] border-border bg-surface p-4 shadow-[var(--shadow-card)]">
                                     <div className="flex items-center justify-between mb-3">
-                                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                                        <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
+                                      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                                        <CheckSquare className="w-3.5 h-3.5 text-primary" />
                                         Subtask Checklist {hasChecklist && `(${doneChecklist}/${totalChecklist} • ${pctChecklist}% done)`}
                                       </span>
                                       <Button
@@ -513,7 +506,7 @@ export default function TasksClient({
                                         t.checklist!.map((item, idx) => (
                                           <div
                                             key={item._id || idx}
-                                            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-muted/30 border border-border/40"
+                                            className="flex items-center gap-2 rounded-lg border border-border bg-page px-3 py-2"
                                           >
                                             <Checkbox
                                               checked={item.completed}
@@ -532,7 +525,7 @@ export default function TasksClient({
                                               variant="ghost"
                                               size="icon-xs"
                                               onClick={() => removeSubtaskItem(t, idx)}
-                                              className="text-muted-foreground hover:text-foreground"
+                                              className="text-muted-foreground hover:text-danger"
                                               title="Remove subtask"
                                             >
                                               <X className="w-3.5 h-3.5" />
@@ -563,7 +556,7 @@ export default function TasksClient({
                                       />
                                       <Button
                                         type="button"
-                                        variant="secondary"
+                                        variant="outline"
                                         size="sm"
                                         onClick={() => addSubtaskItem(t)}
                                         className="h-8 text-xs"
