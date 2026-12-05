@@ -466,7 +466,9 @@ export default function MeetingRoomPage() {
         background: 'var(--color-navy)',
         display: 'flex',
         flexDirection: 'column',
-        zIndex: 9999,
+        // Above app chrome (sidebar 70, app modals 1000) but below shadcn dialogs/sheets (1100),
+        // so the "Leave meeting?" confirmation renders on top of the room instead of behind it.
+        zIndex: 1050,
         overflow: 'hidden',
       }}
     >
