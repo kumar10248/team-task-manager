@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import MeetingsClient from '@/components/pages/MeetingsClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { Meeting, Project } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Meetings' };
 
 export const dynamic = 'force-dynamic';
 

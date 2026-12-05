@@ -54,7 +54,7 @@ exports.getMeetings = async (req, res) => {
 
     const clientUrl = (process.env.CLIENT_URL || '').trim().replace(/\/+$/, '');
 
-    // Dynamically mark ongoing if within time window and normalize meetLink to internal TaskForge /room/ URL
+    // Dynamically mark ongoing if within time window and normalize meetLink to internal Karyoflow /room/ URL
     const updated = meetings.map((m) => {
       const start = new Date(m.startTime);
       const end = new Date(m.endTime);
@@ -134,7 +134,7 @@ exports.createMeeting = async (req, res) => {
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '-')
         .slice(0, 16);
-      finalLink = `${roomPrefix}/taskforge-${slug}-${Date.now().toString(36)}`;
+      finalLink = `${roomPrefix}/karyoflow-${slug}-${Date.now().toString(36)}`;
     } else if (finalLink.includes('mirotalk.com')) {
       try {
         const u = new URL(finalLink);

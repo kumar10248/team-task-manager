@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminPaymentsClient from '@/components/pages/AdminPaymentsClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AdminMetrics, AdminPaymentGatewayFilter, AdminPaymentsResponse } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Admin payments' };
 
 export const dynamic = 'force-dynamic';
 

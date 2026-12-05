@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminUsersClient from '@/components/pages/AdminUsersClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AdminUser } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Admin users' };
 
 export const dynamic = 'force-dynamic';
 

@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import DashboardClient from '@/components/pages/DashboardClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AttendanceLog } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Dashboard' };
 
 export const dynamic = 'force-dynamic';
 

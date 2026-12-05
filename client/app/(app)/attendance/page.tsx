@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import AttendanceClient from '@/components/pages/AttendanceClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AttendanceLogsResponse } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Attendance' };
 
 export const dynamic = 'force-dynamic';
 

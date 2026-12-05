@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminActivityClient from '@/components/pages/AdminActivityClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AdminActivityResponse } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Admin activity' };
 
 export const dynamic = 'force-dynamic';
 

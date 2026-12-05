@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import TasksClient from '@/components/pages/TasksClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { TaskStatus, TaskPriority } from '@/lib/api';
+
+export const metadata: Metadata = { title: 'Tasks' };
 
 export const dynamic = 'force-dynamic';
 
