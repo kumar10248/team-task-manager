@@ -41,3 +41,55 @@ describe('sanitizeLoggedPath', () => {
     assert.equal(sanitizeLoggedPath('/api/x?token=abc'), '/api/x?token=%5Bredacted%5D');
   });
 });
+
+describe('dependency changes are described for the activity log', () => {
+  const taskController = require('../src/controllers/task.controller');
+  const Task = require('../src/models/Task');
+  const ProjectMember = require('../src/models/ProjectMember');
+  const Project = require('../src/models/Project');
+  const subscription = require('../src/controllers/subscription.controller');
+  const { runHandler, createStubRegistry, makeQuery } = require('./helpers/httpMock');
+  const stubs = createStubRegistry();
+
+  it('PATCH with new blockers adds a task-history line and an activity note', async () => {
+    const P = 'p'.repeat(24);
+    const T = 'a'.repeat(24);
+    const B = 'b'.repeat(24);
+    const C = 'c'.repeat(24);
+    const saved = {};
+    const taskDoc = {
+      _id: { toString: () => T },
+      project: P,
+      status: 'todo',
+      priority: 'medium',
+      assignedTo: [],
+      blockedBy: [C],
+      comments: [],
+      save: async function () { saved.doc = this; },
+    };
+    stubs.stub(Project, 'findById', () => makeQuery({ _id: P }));
+    stubs.stub(ProjectMember, 'findOne', () => makeQuery({ project: P, user: 'u1', role: 'admin' }));
+    stubs.stub(subscription, 'verifyProjectSubscription', async () => ({ hasActiveSubscription: true }));
+    stubs.stub(Task, 'findOne', () => makeQuery(taskDoc));
+    stubs.stub(Task, 'find', () =>
+      makeQuery([
+        { _id: T, title: 'Launch', blockedBy: [C] },
+        { _id: B, title: 'Design', blockedBy: [] },
+        { _id: C, title: 'Old dep', blockedBy: [] },
+      ]),
+    );
+    stubs.stub(Task, 'findById', () => makeQuery({ _id: T }));
+
+    const { res } = await runHandler(taskController.updateTask, {
+      user: { _id: 'u1', name: 'Admin', isSuperAdmin: true },
+      params: { projectId: P, taskId: T },
+      body: { blockedBy: [B] },
+    });
+    stubs.restoreAll();
+
+    const line = taskDoc.comments.find((c) => c.type === 'activity');
+    assert.ok(line, 'expected a task history entry');
+    assert.match(line.text, /now blocked by "Design"; no longer blocked by "Old dep"/);
+    assert.match(res.locals.activityNote, /^Dependencies: now blocked by "Design"/);
+  });
+});

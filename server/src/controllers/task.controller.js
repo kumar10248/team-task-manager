@@ -16,9 +16,10 @@ const { resolveDueFields } = require('../utils/dueDate');
  */
 async function validateBlockedBy(projectId, taskId, raw) {
   const blockedBy = normalizeBlockedBy(raw, taskId);
-  if (!blockedBy.length) return { ok: true, blockedBy };
   const projectTasks = await Task.find({ project: projectId }).select('_id title blockedBy').lean();
   const byId = new Map(projectTasks.map((t) => [String(t._id), t]));
+  const titleOf = (id) => byId.get(String(id))?.title || 'a deleted task';
+  if (!blockedBy.length) return { ok: true, blockedBy, titleOf };
   if (blockedBy.some((id) => !byId.has(id))) {
     return { ok: false, message: 'Blocking tasks must belong to this project' };
   }
@@ -29,7 +30,16 @@ async function validateBlockedBy(projectId, taskId, raw) {
       return { ok: false, message: `"${byId.get(loop).title}" already waits on this task, so it can't also block it` };
     }
   }
-  return { ok: true, blockedBy };
+  return { ok: true, blockedBy, titleOf };
+}
+
+/** Short human summary of a dependency change, for the activity log and task history. */
+function describeDependencyChange(added, removed, titleOf) {
+  const quote = (ids) => ids.map((id) => `"${titleOf(id)}"`).join(', ');
+  const parts = [];
+  if (added.length) parts.push(`now blocked by ${quote(added)}`);
+  if (removed.length) parts.push(`no longer blocked by ${quote(removed)}`);
+  return parts.join('; ');
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -191,6 +201,10 @@ exports.createTask = async (req, res) => {
 
     const due = resolveDueFields(req.body);
     if (!due.ok) return res.status(400).json({ success: false, message: due.message });
+
+    if (deps.blockedBy.length) {
+      res.locals.activityNote = `Dependencies: ${describeDependencyChange(deps.blockedBy, [], deps.titleOf)}`.slice(0, 500);
+    }
 
     const task = await Task.create({
       blockedBy: deps.blockedBy,
@@ -453,6 +467,15 @@ exports.updateTask = async (req, res) => {
       const deps = await validateBlockedBy(projectId, task._id.toString(), updates.blockedBy);
       if (!deps.ok) return res.status(400).json({ success: false, message: deps.message });
       updates.blockedBy = deps.blockedBy;
+
+      const before = (task.blockedBy || []).map(String);
+      const added = deps.blockedBy.filter((id) => !before.includes(id));
+      const removed = before.filter((id) => !deps.blockedBy.includes(id));
+      if (added.length || removed.length) {
+        const summary = describeDependencyChange(added, removed, deps.titleOf);
+        task.comments.push({ user: req.user._id, text: `marked this task as ${summary}`.slice(0, 1000), type: 'activity' });
+        res.locals.activityNote = `Dependencies: ${summary}`.slice(0, 500);
+      }
     }
 
     // Validate new assignees are project members
