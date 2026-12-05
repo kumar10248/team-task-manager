@@ -9,9 +9,9 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Fraunces', 'serif'],
-        mono: ['"DM Mono"', 'monospace'],
-        sans: ['Outfit', '"DM Sans"', 'sans-serif'],
+        display: ['var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        sans: ['var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -52,35 +52,24 @@ module.exports = {
           DEFAULT: 'var(--card)',
           foreground: 'var(--card-foreground)',
         },
-        bg: {
-          base: '#0d0d0f',
-          surface: '#131316',
-          elevated: '#1a1a1f',
-          border: '#252529',
-        },
-        amber: {
-          glow: '#f59e0b',
-          dim: '#92400e',
-          soft: '#fbbf24',
-        },
-        text: {
-          primary: '#f0ede8',
-          secondary: '#9b9693',
-          muted: '#5a5856',
-        },
+        navy: '#0F1E3D',
+        brand: { DEFAULT: '#2547D0', hover: '#1D39A8' },
+        teal: { DEFAULT: '#0EA5A4' },
+        page: '#F6F8FB',
+        surface: '#FFFFFF',
+        line: '#E3E8EF',
+        ink: { DEFAULT: '#0F172A', muted: '#64748B' },
+        success: { DEFAULT: '#16A34A', soft: '#DCFCE7', strong: '#166534' },
+        warning: { DEFAULT: '#D97706', soft: '#FEF3C7', strong: '#92400E' },
+        danger: { DEFAULT: '#DC2626', soft: '#FEE2E2', strong: '#991B1B' },
       },
       animation: {
         'fade-in': 'fadeIn 0.4s ease forwards',
-        'slide-up': 'slideUp 0.4s ease forwards',
-        'pulse-glow': 'pulseGlow 2s ease-in-out infinite',
+        'slide-up': 'slideUp 0.3s ease forwards',
       },
       keyframes: {
         fadeIn: { from: { opacity: 0 }, to: { opacity: 1 } },
-        slideUp: { from: { opacity: 0, transform: 'translateY(12px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
-        pulseGlow: {
-          '0%, 100%': { boxShadow: '0 0 0 0 rgba(245,158,11,0)' },
-          '50%': { boxShadow: '0 0 16px 2px rgba(245,158,11,0.18)' },
-        },
+        slideUp: { from: { opacity: 0, transform: 'translateY(8px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
       },
     },
   },

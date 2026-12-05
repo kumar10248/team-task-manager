@@ -7,10 +7,10 @@ import { TimerProvider } from '../lib/timer-context';
 import { RealtimeProvider } from '../lib/realtime-context';
 import TopLoader from '../components/TopLoader';
 import { getServerSession } from '../lib/serverApi';
-import { Geist } from "next/font/google";
+import { Inter } from "next/font/google";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'TaskForge — Team Task Manager',
@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialSession = await getServerSession();
 
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    <html lang="en" className={cn("font-sans", inter.variable)}>
       <body>
         <Suspense fallback={null}>
           <TopLoader />
