@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const softDeletePlugin = require('./plugins/softDelete');
+const { generateTrackingToken } = require('../utils/ticketStatus');
 
 const intakeTicketSchema = new mongoose.Schema(
   {
@@ -73,6 +74,11 @@ const intakeTicketSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Secret for the client's public status page (/intake/status/:token)
+    trackingToken: {
+      type: String,
+      default: generateTrackingToken,
+    },
   },
   {
     timestamps: true,
@@ -82,6 +88,7 @@ const intakeTicketSchema = new mongoose.Schema(
 );
 
 intakeTicketSchema.index({ project: 1, status: 1, createdAt: -1 });
+intakeTicketSchema.index({ trackingToken: 1 }, { unique: true, sparse: true });
 intakeTicketSchema.plugin(softDeletePlugin);
 
 module.exports = mongoose.model('IntakeTicket', intakeTicketSchema);

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 export default function ActiveTimerWidget() {
-  const { activeTimer, elapsedSeconds, stopAndLog, cancelTimer } = useTimer();
+  const { activeTimer, elapsedSeconds, stopAndLog, cancelTimer, focusUntil, extendFocus, endFocus } = useTimer();
   const [showLogModal, setShowLogModal] = useState(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [customDesc, setCustomDesc] = useState('');
@@ -96,6 +96,25 @@ export default function ActiveTimerWidget() {
             title={activeTimer.taskTitle}
           >
             {activeTimer.taskTitle}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 }}>
+            {focusUntil ? (
+              <>
+                <span title="Comments, mentions and status updates are held until focus ends">
+                  🎧 Focusing until {new Date(focusUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                </span>
+                <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[11px]" onClick={() => void extendFocus(30)}>
+                  +30m
+                </Button>
+                <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[11px] text-muted-foreground" onClick={() => void endFocus()}>
+                  End focus
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[11px]" onClick={() => void extendFocus(60)}>
+                🎧 Focus for 1h
+              </Button>
+            )}
           </div>
         </div>
 

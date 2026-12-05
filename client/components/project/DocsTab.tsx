@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useScrollLock } from '@/hooks/use-scroll-lock';
 import ReactMarkdown from 'react-markdown';
 import { Doc } from '@/lib/api';
+import KudosButton, { useKudos } from '@/components/KudosButton';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -765,6 +766,7 @@ export default function DocsTab({
                 <Pin size={12} /> Pinned
               </Badge>
             )}
+            <DocKudos doc={activeDoc} currentUserId={currentUserId || ''} />
           </div>
         )}
 
@@ -1228,5 +1230,24 @@ export default function DocsTab({
         </div>
       )}
     </div>
+  );
+}
+
+function DocKudos({ doc, currentUserId }: { doc: Doc; currentUserId: string }) {
+  const projectId = typeof doc.project === 'string' ? doc.project : (doc.project as { _id: string })?._id;
+  const { kudos, add, remove } = useKudos(projectId, { doc: doc._id });
+  const idOf = (u: unknown) => (typeof u === 'string' ? u : (u as { _id?: string } | null)?._id);
+  const authors = [...new Set([idOf(doc.createdBy), idOf(doc.lastEditedBy)].filter((id): id is string => Boolean(id)))];
+  return (
+    <KudosButton
+      projectId={projectId}
+      targetType="doc"
+      targetId={doc._id}
+      kudos={kudos}
+      currentUserId={currentUserId}
+      recipientIds={authors}
+      onAdded={add}
+      onRemoved={remove}
+    />
   );
 }

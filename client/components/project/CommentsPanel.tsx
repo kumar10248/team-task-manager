@@ -17,6 +17,8 @@ import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { formatTimeAgo } from '@/lib/format';
+import { formatDue } from '@/lib/timezone';
+import KudosButton, { useKudos } from '@/components/KudosButton';
 import { STATUS_COLS, formatMinutes, getTaskAssignees } from './projectShared';
 import {
   Plus, Trash2, Pencil, MessageSquare, CornerDownLeft, X, CheckSquare,
@@ -73,6 +75,10 @@ export default function CommentsPanel({
   const [editText, setEditText] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const commentListRef = useRef<HTMLDivElement>(null);
+  const { kudos, add: addKudos, remove: removeKudos } = useKudos(projectId, { task: task._id });
+  const taskAssigneeIds = (Array.isArray(task.assignedTo) ? task.assignedTo : task.assignedTo ? [task.assignedTo] : [])
+    .map((a) => (typeof a === 'string' ? a : a?._id))
+    .filter((id): id is string => Boolean(id));
 
   const onCommentsUpdateRef = useRef(onCommentsUpdate);
   const onChecklistUpdateRef = useRef(onChecklistUpdate);
@@ -478,7 +484,7 @@ export default function CommentsPanel({
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
           {task.dueDate && (
             <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-              Due: {new Date(task.dueDate).toLocaleDateString('en-IN')}
+              {formatDue(task).detail}
             </span>
           )}
           <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
@@ -486,6 +492,37 @@ export default function CommentsPanel({
           </span>
         </div>
       </div>
+
+      {taskStatus === 'done' && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            flexWrap: 'wrap',
+            marginBottom: 12,
+            padding: '8px 12px',
+            borderRadius: 8,
+            background: 'var(--color-success-bg)',
+            fontSize: 12,
+            color: 'var(--color-success-text)',
+          }}
+        >
+          <span>✅ Finished — thank the people who did it</span>
+          <KudosButton
+            projectId={projectId}
+            targetType="task"
+            targetId={task._id}
+            kudos={kudos.filter((k) => k.targetType === 'task')}
+            currentUserId={currentUserId}
+            recipientIds={taskAssigneeIds}
+            onAdded={addKudos}
+            onRemoved={removeKudos}
+            label="Give kudos"
+          />
+        </div>
+      )}
       <Separator className="mb-4 bg-border" />
 
       {/* Agile Sprint & Feature Module Quick Selectors */}
@@ -1076,6 +1113,21 @@ export default function CommentsPanel({
                       >
                         {c.text.replace(/(?<!\(|\[)(https?:\/\/[^\s<]+[^<.,:;"')\]\s])/g, '[$1]($1)')}
                       </ReactMarkdown>
+                    </div>
+                  )}
+                  {editingCommentId !== c._id && (
+                    <div style={{ marginTop: 6 }}>
+                      <KudosButton
+                        projectId={projectId}
+                        targetType="comment"
+                        targetId={task._id}
+                        commentId={c._id}
+                        kudos={kudos.filter((k) => k.targetType === 'comment' && k.commentId === c._id)}
+                        currentUserId={currentUserId}
+                        recipientIds={author.id ? [author.id] : []}
+                        onAdded={addKudos}
+                        onRemoved={removeKudos}
+                      />
                     </div>
                   )}
                 </div>

@@ -139,6 +139,18 @@ const taskSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Optional exact deadline: wall-clock "HH:MM" in an IANA zone. When set,
+    // dueDate holds the precise UTC instant; when null, dueDate is a calendar day.
+    dueTime: {
+      type: String,
+      match: /^([01]\d|2[0-3]):[0-5]\d$/,
+      default: null,
+    },
+    dueTimezone: {
+      type: String,
+      maxlength: 64,
+      default: null,
+    },
     estimatedHours: {
       type: Number,
       default: 0,
@@ -166,6 +178,13 @@ const taskSchema = new mongoose.Schema(
       ref: 'Module',
       default: null,
     },
+    // Tasks in the same project that must finish before this one can.
+    blockedBy: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Task',
+      },
+    ],
     checklist: [checklistItemSchema],
     timeLogs: [timeLogSchema],
     comments: [commentSchema],

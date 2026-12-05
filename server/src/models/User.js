@@ -118,6 +118,23 @@ const userSchema = new mongoose.Schema(
       default: 0,
       select: false,
     },
+    // Focus mode: while set and in the future, non-urgent notifications are held.
+    focusUntil: {
+      type: Date,
+      default: null,
+    },
+    focusTask: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Task',
+      default: null,
+    },
+    // IANA zone (e.g. "Asia/Kolkata"), detected from the browser; used for deadlines.
+    timezone: {
+      type: String,
+      trim: true,
+      maxlength: 64,
+      default: null,
+    },
   },
   {
     timestamps: true,

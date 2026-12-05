@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
+import { browserTimeZone, dueDayKey } from '@/lib/timezone';
 import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
 import { projectsApi, tasksApi, meetingsApi, generateTaskForgeRoomUrl, cyclesApi, modulesApi, docsApi, intakeApi } from '@/lib/api';
 import type {
@@ -40,7 +41,7 @@ import {
 } from '@/components/project/projectShared';
 import {
   Plus, ArrowLeft, ArrowRight, Trash2, Search, X, Clock,
-  Calendar, Check, Lock, Zap, Package,
+  Calendar, Check, Lock, Zap, Package, GitBranch,
   Inbox, Download, UserPlus, BookOpen, User, AlertCircle
 } from 'lucide-react';
 
@@ -52,6 +53,7 @@ const CommentsPanel = dynamic(() => import('@/components/project/CommentsPanel')
 const BoardTab = dynamic(() => import('@/components/project/BoardTab'), { loading: TabSkeleton, ssr: false });
 const ListTab = dynamic(() => import('@/components/project/ListTab'), { loading: TabSkeleton, ssr: false });
 const CalendarTab = dynamic(() => import('@/components/project/CalendarTab'), { loading: TabSkeleton, ssr: false });
+const GraphTab = dynamic(() => import('@/components/project/GraphTab'), { loading: TabSkeleton, ssr: false });
 const CyclesTab = dynamic(() => import('@/components/project/CyclesTab'), { loading: TabSkeleton, ssr: false });
 const ModulesTab = dynamic(() => import('@/components/project/ModulesTab'), { loading: TabSkeleton, ssr: false });
 const DocsTab = dynamic(() => import('@/components/project/DocsTab'), { loading: TabSkeleton, ssr: false });
@@ -65,8 +67,8 @@ const AdminSidebar = dynamic(() => import('@/components/super-admin/AdminSidebar
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
-type ProjectTabKey = 'board' | 'list' | 'calendar' | 'cycles' | 'modules' | 'docs' | 'triage' | 'meetings' | 'members';
-const VALID_PROJECT_TABS: ProjectTabKey[] = ['board', 'list', 'calendar', 'cycles', 'modules', 'docs', 'triage', 'meetings', 'members'];
+type ProjectTabKey = 'board' | 'list' | 'calendar' | 'graph' | 'cycles' | 'modules' | 'docs' | 'triage' | 'meetings' | 'members';
+const VALID_PROJECT_TABS: ProjectTabKey[] = ['board', 'list', 'calendar', 'graph', 'cycles', 'modules', 'docs', 'triage', 'meetings', 'members'];
 
 export default function ProjectWorkspaceClient({
   initialProject = null,
@@ -116,6 +118,9 @@ export default function ProjectWorkspaceClient({
   const [members, setMembers]   = useState<ProjectMember[]>(initialMembers || []);
   const [tasks, setTasks]       = useState<Task[]>(initialTasks || []);
   const [myRole, setMyRole]     = useState<'admin' | 'member'>(initialProject?.myRole ?? 'member');
+  // Read by the 30s background refresh, which only admins may use for invitations.
+  const myRoleRef = useRef(myRole);
+  useEffect(() => { myRoleRef.current = myRole; }, [myRole]);
   const [loading, setLoading]   = useState(!initialProject);
   const skipInitialFetchRef     = useRef<boolean>(Boolean(initialProject));
   const rawTab = searchParams?.get('tab') as ProjectTabKey | null;
@@ -438,11 +443,13 @@ export default function ProjectWorkspaceClient({
             }
           })
           .catch(console.error);
-        projectsApi.getProjectInvitations(id)
-          .then((invRes) => {
-            if (active && invRes.invitations) setProjectInvitations(invRes.invitations);
-          })
-          .catch(console.error);
+        if (myRoleRef.current === 'admin') {
+          projectsApi.getProjectInvitations(id)
+            .then((invRes) => {
+              if (active && invRes.invitations) setProjectInvitations(invRes.invitations);
+            })
+            .catch(console.error);
+        }
       }
     }, 30000);
 
@@ -1133,7 +1140,9 @@ export default function ProjectWorkspaceClient({
       title:          task.title,
       description:    task.description ?? '',
       priority:       task.priority,
-      dueDate:        task.dueDate ? task.dueDate.slice(0, 10) : '',
+      dueDate:        dueDayKey(task),
+      dueTime:        task.dueTime || '',
+      dueTimezone:    task.dueTimezone || '',
       assignedTo:     getTaskAssignees(task).map((u) => u._id),
       status:         task.status,
       tags:           task.tags ? [...task.tags] : [],
@@ -1141,6 +1150,7 @@ export default function ProjectWorkspaceClient({
       estimatedHours: task.estimatedHours ?? 0,
       cycle:          typeof task.cycle === 'object' && task.cycle ? task.cycle._id : (typeof task.cycle === 'string' ? task.cycle : ''),
       module:         typeof task.module === 'object' && task.module ? task.module._id : (typeof task.module === 'string' ? task.module : ''),
+      blockedBy:      (task.blockedBy || []).map((b) => (typeof b === 'string' ? b : (b as { _id: string })._id)),
     });
     setNewChecklistTitle('');
     setNewTagInput('');
@@ -1435,6 +1445,12 @@ export default function ProjectWorkspaceClient({
     toast('Tasks exported to CSV');
   };
 
+  /** Deadline zone default: the first assignee's zone, else the viewer's. */
+  const defaultDueZone = (assigneeIds: string[]) => {
+    const first = members.find((m) => assigneeIds.includes(m.user._id) && m.user.timezone);
+    return first?.user.timezone || browserTimeZone();
+  };
+
   const saveTask = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
@@ -1442,6 +1458,10 @@ export default function ProjectWorkspaceClient({
       ...taskForm,
       assignedTo: taskForm.assignedTo.length > 0 ? taskForm.assignedTo : undefined,
       dueDate:    taskForm.dueDate    || undefined,
+      dueTime:    taskForm.dueDate && taskForm.dueTime ? taskForm.dueTime : null,
+      dueTimezone: taskForm.dueDate && taskForm.dueTime
+        ? (taskForm.dueTimezone || defaultDueZone(taskForm.assignedTo))
+        : null,
       cycle:      taskForm.cycle      || null,
       module:     taskForm.module     || null,
     };
@@ -1836,7 +1856,7 @@ export default function ProjectWorkspaceClient({
 
           {/* ── Tabs ── */}
           <div className="tf-tabs-bar">
-            {(['board', 'list', 'calendar', 'cycles', 'modules', 'docs', 'triage', 'meetings', 'members'] as const).map((t) => {
+            {(['board', 'list', 'calendar', 'graph', 'cycles', 'modules', 'docs', 'triage', 'meetings', 'members'] as const).map((t) => {
               const activeCount = t === 'cycles'
                 ? cycles.filter(c => c.status === 'current').length
                 : t === 'modules'
@@ -1866,6 +1886,7 @@ export default function ProjectWorkspaceClient({
                     whiteSpace: 'nowrap',
                   }}
                 >
+                  {t === 'graph' && <GitBranch size={14} color="currentColor" />}
                   {t === 'cycles' && <Zap size={14} color="currentColor" />}
                   {t === 'modules' && <Package size={14} color="currentColor" />}
                   {t === 'docs' && <BookOpen size={14} color="currentColor" />}
@@ -2209,6 +2230,15 @@ export default function ProjectWorkspaceClient({
               />
             )}
 
+            {/* ══ Dependency graph ══ */}
+            {tab === 'graph' && (
+              <GraphTab
+                tasks={tasks}
+                onOpenTask={setCommentTask}
+                canEdit={myRole === 'admin'}
+              />
+            )}
+
             {/* ══ Sprint Cycles view ══ */}
             {tab === 'cycles' && (
               <CyclesTab
@@ -2382,6 +2412,8 @@ export default function ProjectWorkspaceClient({
       {/* ══ Create / Edit Task Modal ══ */}
       {showTaskModal && (
         <TaskFormModal
+          projectId={id}
+          projectTasks={tasks}
           editingTask={editingTask}
           taskForm={taskForm}
           setTaskForm={setTaskForm}

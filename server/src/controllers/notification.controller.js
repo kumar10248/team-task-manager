@@ -3,6 +3,7 @@ const ProjectMember = require('../models/ProjectMember');
 const ProjectInvitation = require('../models/ProjectInvitation');
 const Project = require('../models/Project');
 const User = require('../models/User');
+const { shouldHold, isFocusing, endFocus, HOLDABLE_TYPES } = require('../utils/focus');
 
 /**
  * GET /api/notifications
@@ -10,8 +11,13 @@ const User = require('../models/User');
  */
 exports.getNotifications = async (req, res) => {
   try {
+    // A focus session that ran out without an explicit stop is released now.
+    if (req.user.focusUntil && !isFocusing(req.user)) {
+      await endFocus(req.user._id);
+    }
+
     const [notifications, memberships, createdProjects, userInvitations] = await Promise.all([
-      Notification.find({ recipient: req.user._id })
+      Notification.find({ recipient: req.user._id, held: { $ne: true } })
         .populate('sender', 'name avatar')
         .populate('project', 'name color')
         .populate('invitation', 'status role project')
@@ -125,7 +131,7 @@ exports.getNotifications = async (req, res) => {
 exports.markAsRead = async (req, res) => {
   try {
     const { notificationIds } = req.body;
-    let query = { recipient: req.user._id, isRead: false };
+    let query = { recipient: req.user._id, isRead: false, held: { $ne: true } };
     
     if (notificationIds && notificationIds.length > 0) {
       query._id = { $in: notificationIds };
@@ -146,8 +152,46 @@ exports.markAsRead = async (req, res) => {
 exports.createNotification = async ({ recipient, sender, type, project, task, invitation, text }) => {
   try {
     if (sender && recipient && recipient.toString() === sender.toString()) return; // don't notify self
-    await Notification.create({ recipient, sender, type, project, task, invitation, text });
+    let held = false;
+    if (HOLDABLE_TYPES.has(type)) {
+      const recipientUser = await User.findById(recipient).select('focusUntil').lean();
+      held = shouldHold(type, recipientUser);
+    }
+    await Notification.create({ recipient, sender, type, project, task, invitation, text, held });
   } catch (err) {
     console.error('Failed to create notification', err);
+  }
+};
+
+/**
+ * POST /api/notifications/focus  { minutes?, taskId? }
+ * Starts (or extends) focus mode for the caller.
+ */
+exports.startFocus = async (req, res) => {
+  try {
+    const { clampFocusMinutes } = require('../utils/focus');
+    const minutes = clampFocusMinutes(req.body?.minutes);
+    const focusUntil = new Date(Date.now() + minutes * 60 * 1000);
+    const update = { focusUntil };
+    if (req.body?.taskId && /^[a-f0-9]{24}$/i.test(String(req.body.taskId))) update.focusTask = req.body.taskId;
+    await User.updateOne({ _id: req.user._id }, { $set: update });
+    res.json({ success: true, focusUntil });
+  } catch (err) {
+    console.error('Start focus error:', err);
+    res.status(500).json({ success: false, message: 'Failed to start focus mode' });
+  }
+};
+
+/**
+ * DELETE /api/notifications/focus
+ * Ends focus mode and delivers held notifications.
+ */
+exports.stopFocus = async (req, res) => {
+  try {
+    const released = await endFocus(req.user._id);
+    res.json({ success: true, released });
+  } catch (err) {
+    console.error('Stop focus error:', err);
+    res.status(500).json({ success: false, message: 'Failed to end focus mode' });
   }
 };

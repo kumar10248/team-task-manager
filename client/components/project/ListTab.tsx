@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Task, TaskStatus } from '@/lib/api';
+import { formatDue, isDueOverdue } from '@/lib/timezone';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -83,7 +84,7 @@ export default function ListTab({
               </TableCell>
             </TableRow>
           ) : filteredTasks.map((t) => {
-            const isOverdue = !!t.dueDate && t.status !== 'done' && t.status !== 'canceled' && new Date() > new Date(t.dueDate);
+            const isOverdue = isDueOverdue(t);
             const assignees = getTaskAssignees(t);
             const isAssignedToMe = currentUserId ? (assignees.length === 0 || assignees.some((u) => u._id === currentUserId)) : true;
             const canUpdateStatus = myRole === 'admin' || isAssignedToMe;
@@ -203,7 +204,7 @@ export default function ListTab({
                   )}
                 </TableCell>
                 <TableCell style={{ padding: '12px 16px', fontSize: 14, fontWeight: 500, color: isOverdue ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
-                  {t.dueDate ? new Date(t.dueDate).toLocaleDateString('en-IN') : '—'}
+                  <span title={formatDue(t).detail}>{formatDue(t).short}</span>
                 </TableCell>
                 <TableCell style={{ padding: '12px 16px' }}>
                   <Button

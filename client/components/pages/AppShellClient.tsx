@@ -10,6 +10,9 @@ import Sidebar from '@/components/Sidebar';
 import TrialExpiredPaywall from '@/components/TrialExpiredPaywall';
 import TrialBanner from '@/components/TrialBanner';
 import ActiveTimerWidget from '@/components/ActiveTimerWidget';
+import CheckInPrompt from '@/components/CheckInPrompt';
+import { authApi } from '@/lib/api';
+import { browserTimeZone } from '@/lib/timezone';
 import ImpersonationBanner from '@/components/ImpersonationBanner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -59,8 +62,18 @@ export default function AppShellClient({
     }
   }, [loading, shouldRedirectAdmin, router]);
 
-  // Always refresh subscription and page permissions on navigation to prevent stale cache
+  // Remember each person's time zone so deadlines can be shown "for the assignee".
   const userId = user?._id;
+  const savedTimezone = user?.timezone;
+  useEffect(() => {
+    if (!userId || isImpersonating) return;
+    const tz = browserTimeZone();
+    if (tz && tz !== savedTimezone) {
+      authApi.updateMe({ timezone: tz }).catch(() => {});
+    }
+  }, [userId, savedTimezone, isImpersonating]);
+
+  // Always refresh subscription and page permissions on navigation to prevent stale cache
   useEffect(() => {
     if (userId) {
       void refreshUser();
@@ -182,6 +195,7 @@ export default function AppShellClient({
           {children}
         </div>
         <ActiveTimerWidget />
+        <CheckInPrompt />
       </div>
     );
   }
@@ -233,6 +247,7 @@ export default function AppShellClient({
         {children}
       </div>
       <ActiveTimerWidget />
+      <CheckInPrompt />
     </div>
   );
 }

@@ -71,6 +71,12 @@ export default function Sidebar() {
     setUnreadCount((prev) => prev + 1);
   });
 
+  // Notifications held during focus mode arrive together.
+  useRealtimeEvent('notifications:released', (payload) => {
+    const count = Number(payload.count) || 0;
+    if (count > 0) setUnreadCount((prev) => prev + count);
+  });
+
   const subMeta = getSubscriptionDisplayMeta(subscription, user?.accessScope);
   const isTrialing = Boolean(
     subscription?.status === 'trialing' &&

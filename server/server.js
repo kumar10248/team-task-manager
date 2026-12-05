@@ -13,3 +13,9 @@ if (!PORT) {
 app.listen(PORT, () => {
     console.log(`Server is running at PORT ${PORT}`);
 });
+// Deliver held notifications for focus sessions that expired without an explicit stop.
+const { releaseExpiredFocus } = require('./src/utils/focus');
+const focusSweep = setInterval(() => {
+  releaseExpiredFocus().catch((err) => console.error('Focus sweep error:', err.message));
+}, 60 * 1000);
+focusSweep.unref();

@@ -1,7 +1,10 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
 import Modal from '@/components/Model';
-import { Cycle, Module, ProjectMember, Task, TaskPriority, TaskStatus } from '@/lib/api';
+import { Cycle, EstimateInsights, Module, ProjectMember, Task, TaskPriority, TaskStatus, tasksApi } from '@/lib/api';
+import { getEstimateSuggestions } from '@/lib/estimateHint';
+import { browserTimeZone, formatDue, tzShortName, zoneChoices } from '@/lib/timezone';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,10 +14,13 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Calendar, Check, Clock, Package, Trash2, Users, X, Zap } from 'lucide-react';
+import { Calendar, Check, Clock, Lightbulb, Link2, Package, Trash2, Users, X, Zap } from 'lucide-react';
 import { FieldLabel, PRIORITIES, TaskFormState } from './projectShared';
 
 interface TaskFormModalProps {
+  projectId: string;
+  /** All tasks in the project, for the "Blocked by" picker. */
+  projectTasks?: Task[];
   editingTask: Task | null;
   taskForm: TaskFormState;
   setTaskForm: React.Dispatch<React.SetStateAction<TaskFormState>>;
@@ -42,6 +48,8 @@ interface TaskFormModalProps {
 }
 
 export default function TaskFormModal({
+  projectId,
+  projectTasks = [],
   editingTask,
   taskForm,
   setTaskForm,
@@ -67,6 +75,23 @@ export default function TaskFormModal({
   onAddChecklistItem,
   onRemoveChecklistItem,
 }: TaskFormModalProps) {
+  const [estimateInsights, setEstimateInsights] = useState<EstimateInsights | null>(null);
+
+  useEffect(() => {
+    if (!projectId) return;
+    let cancelled = false;
+    tasksApi
+      .estimateInsights(projectId)
+      .then((res) => { if (!cancelled) setEstimateInsights(res.insights); })
+      .catch(() => { /* hint is optional — fail silently */ });
+    return () => { cancelled = true; };
+  }, [projectId]);
+
+  const estimateSuggestions = useMemo(
+    () => getEstimateSuggestions(estimateInsights, taskForm.assignedTo, taskForm.tags, taskForm.estimatedHours),
+    [estimateInsights, taskForm.assignedTo, taskForm.tags, taskForm.estimatedHours],
+  );
+
   return (
     <Modal
       title={editingTask ? `Edit — ${editingTask.title}` : 'Create Task'}
@@ -145,6 +170,114 @@ export default function TaskFormModal({
               style={{ colorScheme: 'light', cursor: 'pointer' }}
             />
           </div>
+        </div>
+
+        {taskForm.dueDate && (
+          <DueTimeFields taskForm={taskForm} setTaskForm={setTaskForm} members={members} />
+        )}
+
+        {estimateInsights && estimateSuggestions.length === 0 && taskForm.assignedTo.length > 0 &&
+          taskForm.assignedTo.every((uid) => !estimateInsights.users[uid]?.overall) && (
+          <div style={{ marginTop: -6, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--color-text-muted)' }}>
+            <Lightbulb size={13} style={{ flexShrink: 0 }} />
+            Estimate tips appear after an assignee finishes {estimateInsights.minSamples} tasks that have an estimate and logged time.
+          </div>
+        )}
+
+        {estimateSuggestions.length > 0 && (
+          <div
+            style={{
+              marginTop: -6,
+              marginBottom: 16,
+              padding: '10px 12px',
+              borderRadius: 8,
+              background: 'var(--color-primary-soft)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              fontSize: 12,
+              color: 'var(--color-text)',
+            }}
+          >
+            {estimateSuggestions.map((s) => {
+              const name = members.find((m) => m.user._id === s.userId)?.user.name || 'This member';
+              const isSelf = s.userId === currentUserId;
+              const who = isSelf ? 'You usually' : `${name} usually`;
+              const pct = Math.round(Math.abs(s.ratio - 1) * 100);
+              const habit = s.ratio > 1 ? `takes ${s.ratio}× the estimate` : `finishes ${pct}% under the estimate`;
+              return (
+                <div key={s.userId} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <Lightbulb size={14} color="var(--color-primary)" style={{ flexShrink: 0 }} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    {who} {habit}
+                    {s.tag ? <> on <strong>#{s.tag}</strong> tasks</> : null}
+                    <span style={{ color: 'var(--color-text-muted)' }}> · based on {s.sampleSize} finished tasks</span>
+                  </span>
+                  {s.suggestedHours !== null && s.suggestedHours !== taskForm.estimatedHours && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setTaskForm((prev) => ({ ...prev, estimatedHours: s.suggestedHours ?? prev.estimatedHours }))}
+                    >
+                      Use {s.suggestedHours}h
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Dependencies */}
+        <div style={{ marginBottom: 16 }}>
+          <FieldLabel>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Link2 size={14} color="var(--color-text-muted)" /> Blocked by
+            </span>
+          </FieldLabel>
+          {(taskForm.blockedBy || []).length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+              {(taskForm.blockedBy || []).map((bid) => {
+                const t = projectTasks.find((x) => x._id === bid);
+                return (
+                  <Badge key={bid} variant="outline" className="h-auto max-w-full gap-1 font-normal" style={{ padding: '2px 4px 2px 8px' }}>
+                    <span className="truncate" style={{ maxWidth: 260, textDecoration: t?.status === 'done' ? 'line-through' : undefined }}>
+                      {t ? t.title : 'Deleted task'}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      className="size-4 rounded-full text-muted-foreground"
+                      onClick={() => setTaskForm((prev) => ({ ...prev, blockedBy: (prev.blockedBy || []).filter((x) => x !== bid) }))}
+                      title="Remove"
+                    >
+                      ×
+                    </Button>
+                  </Badge>
+                );
+              })}
+            </div>
+          )}
+          <NativeSelect
+            className="w-full"
+            value=""
+            onChange={(e) => {
+              const v = e.target.value;
+              if (!v) return;
+              setTaskForm((prev) => ({ ...prev, blockedBy: [...new Set([...(prev.blockedBy || []), v])] }));
+            }}
+          >
+            <NativeSelectOption value="">Add a task that must finish first…</NativeSelectOption>
+            {projectTasks
+              .filter((t) => t._id !== editingTask?._id && !(taskForm.blockedBy || []).includes(t._id) && t.status !== 'canceled')
+              .map((t) => (
+                <NativeSelectOption key={t._id} value={t._id}>
+                  {t.status === 'done' ? '✓ ' : ''}{t.title}
+                </NativeSelectOption>
+              ))}
+          </NativeSelect>
         </div>
 
         <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
@@ -641,5 +774,81 @@ export default function TaskFormModal({
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Optional exact due time, set in the assignee's time zone by default. */
+function DueTimeFields({
+  taskForm,
+  setTaskForm,
+  members,
+}: {
+  taskForm: TaskFormState;
+  setTaskForm: React.Dispatch<React.SetStateAction<TaskFormState>>;
+  members: ProjectMember[];
+}) {
+  const viewerTz = browserTimeZone();
+  const assignees = members.filter((m) => taskForm.assignedTo.includes(m.user._id));
+  const zones = zoneChoices(assignees.map((m) => m.user.timezone), viewerTz);
+  const zone = taskForm.dueTimezone || zones[0];
+  const zoneOwner = (tz: string) => {
+    const names = assignees.filter((m) => m.user.timezone === tz).map((m) => m.user.name.split(' ')[0]);
+    if (names.length) return names.join(', ');
+    return tz === viewerTz ? 'you' : '';
+  };
+
+  let preview = '';
+  if (taskForm.dueTime) {
+    // Rough preview using the zone's current offset (exact conversion happens on the server).
+    const [y, mo, d] = taskForm.dueDate.split('-').map(Number);
+    const [h, mi] = taskForm.dueTime.split(':').map(Number);
+    const guess = Date.UTC(y, mo - 1, d, h, mi);
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(new Date(guess));
+    const g = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    const offset = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - guess;
+    const instant = new Date(guess - offset).toISOString();
+    preview = formatDue({ dueDate: instant, dueTime: taskForm.dueTime, dueTimezone: zone }, viewerTz).detail;
+  }
+
+  return (
+    <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
+      <div>
+        <FieldLabel>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Clock size={14} color="var(--color-text-muted)" /> Due time (optional)
+          </span>
+        </FieldLabel>
+        <Input
+          type="time"
+          value={taskForm.dueTime || ''}
+          onChange={(e) => setTaskForm((prev) => ({ ...prev, dueTime: e.target.value, dueTimezone: prev.dueTimezone || zone }))}
+          style={{ colorScheme: 'light' }}
+        />
+        {!taskForm.dueTime && (
+          <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 4 }}>No time = due by end of that day.</div>
+        )}
+      </div>
+      <div>
+        <FieldLabel>Time zone</FieldLabel>
+        <NativeSelect
+          className="w-full"
+          value={zone}
+          disabled={!taskForm.dueTime}
+          onChange={(e) => setTaskForm((prev) => ({ ...prev, dueTimezone: e.target.value }))}
+        >
+          {zones.map((tz) => {
+            const owner = zoneOwner(tz);
+            return (
+              <NativeSelectOption key={tz} value={tz}>
+                {tzShortName(tz)} — {tz.replace(/_/g, ' ')}{owner ? ` (${owner})` : ''}
+              </NativeSelectOption>
+            );
+          })}
+        </NativeSelect>
+        {preview && <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 4 }}>{preview}</div>}
+      </div>
+    </div>
   );
 }

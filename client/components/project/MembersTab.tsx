@@ -1,5 +1,6 @@
 'use client';
 import { Project, ProjectMember, ProjectInvitation } from '@/lib/api';
+import FocusBadge from '@/components/FocusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -119,6 +120,7 @@ export default function MembersTab({
                       Owner
                     </Badge>
                   )}
+                  <FocusBadge until={m.user?.focusUntil} />
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--color-text-muted)', overflowWrap: 'anywhere' }}>{m.user?.email}</div>
                 <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>

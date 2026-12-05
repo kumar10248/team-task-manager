@@ -11,6 +11,7 @@ const Cycle = require('../src/models/Cycle');
 const ModuleModel = require('../src/models/Module');
 const Doc = require('../src/models/Doc');
 const IntakeTicket = require('../src/models/IntakeTicket');
+const Kudos = require('../src/models/Kudos');
 const ProjectInvitation = require('../src/models/ProjectInvitation');
 const Notification = require('../src/models/Notification');
 const projectController = require('../src/controllers/project.controller');
@@ -93,6 +94,7 @@ describe('Soft Delete & Super Admin Restore/Purge', () => {
     stubs.stub(ProjectMember, 'deleteMany', () => makeQuery({ deletedCount: 1 }));
     stubs.stub(ProjectInvitation, 'deleteMany', () => makeQuery({ deletedCount: 0 }));
     stubs.stub(Notification, 'deleteMany', () => makeQuery({ deletedCount: 0 }));
+    stubs.stub(Kudos, 'deleteMany', () => makeQuery({ deletedCount: 0 }));
     stubs.stub(Project, 'findByIdAndDelete', (id) => {
       deletedProjectId = id;
       return makeQuery(projectDoc);

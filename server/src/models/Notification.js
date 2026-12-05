@@ -14,7 +14,7 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['mention', 'assignment', 'status', 'comment', 'system', 'invitation'],
+      enum: ['mention', 'assignment', 'status', 'comment', 'system', 'invitation', 'kudos'],
       required: true,
     },
     project: {
@@ -40,15 +40,21 @@ const notificationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Held while the recipient is in focus mode; released as a batch afterwards.
+    held: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );
 
 notificationSchema.index({ recipient: 1, createdAt: -1 });
 notificationSchema.index({ recipient: 1, isRead: 1 });
+notificationSchema.index({ recipient: 1, held: 1 });
 
 notificationSchema.post('save', (doc) => {
-  if (!doc || !doc.recipient) return;
+  if (!doc || !doc.recipient || doc.held) return;
   try {
     const { emitToUser } = require('../utils/realtime');
     emitToUser(doc.recipient, 'notification:new', {

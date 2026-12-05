@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { X, Bell, AtSign, CheckCircle2, MessageSquare, Plus, UserPlus, Check, UserMinus, UserCheck } from 'lucide-react';
+import { X, Bell, AtSign, CheckCircle2, MessageSquare, Plus, UserPlus, Check, UserMinus, UserCheck, HandHeart } from 'lucide-react';
 import { notificationsApi, projectsApi, Notification } from '../lib/api';
 import { pushWithLoader } from '../lib/urlNav';
 import { useRealtimeEvent } from '../lib/realtime-context';
@@ -60,6 +60,12 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
   }, [isOpen, onUnreadChange]);
 
   useRealtimeEvent('notification:new', () => {
+    if (isOpen) {
+      void refreshNotifications();
+    }
+  });
+
+  useRealtimeEvent('notifications:released', () => {
     if (isOpen) {
       void refreshNotifications();
     }
@@ -189,6 +195,7 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
               if (n.type === 'status') { Icon = CheckCircle2; color = 'var(--color-success)'; }
               if (n.type === 'comment') { Icon = MessageSquare; color = 'var(--color-text-muted)'; }
               if (n.type === 'invitation') { Icon = UserPlus; color = 'var(--color-primary)'; }
+              if (n.type === 'kudos') { Icon = HandHeart; color = 'var(--color-warning)'; }
               if (n.type === 'system') {
                 if (n.text.includes('removed')) {
                   Icon = UserMinus;

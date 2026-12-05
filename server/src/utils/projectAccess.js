@@ -62,6 +62,7 @@ async function permanentlyDeleteProjectCascade(projectId) {
   const IntakeTicket = require('../models/IntakeTicket');
   const Meeting = require('../models/Meeting');
   const Notification = require('../models/Notification');
+  const Kudos = require('../models/Kudos');
 
   await Promise.all([
     Project.findByIdAndDelete(projectId).setOptions({ includeDeleted: true }),
@@ -74,6 +75,7 @@ async function permanentlyDeleteProjectCascade(projectId) {
     IntakeTicket.deleteMany({ project: projectId }).setOptions({ includeDeleted: true }),
     Meeting.deleteMany({ project: projectId }).setOptions({ includeDeleted: true }),
     Notification.deleteMany({ project: projectId }),
+    Kudos.deleteMany({ project: projectId }),
   ]);
 }
 

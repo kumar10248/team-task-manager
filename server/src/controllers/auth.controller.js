@@ -342,11 +342,18 @@ exports.stopImpersonation = async (req, res) => {
  */
 exports.updateMe = async (req, res) => {
   try {
-    const allowed = ['name', 'avatar', 'projectAddPrivacy'];
+    const allowed = ['name', 'avatar', 'projectAddPrivacy', 'timezone'];
     const updates = {};
     allowed.forEach((field) => {
       if (req.body[field] !== undefined) updates[field] = req.body[field];
     });
+
+    if (updates.timezone !== undefined) {
+      const { isValidTimeZone } = require('../utils/timezone');
+      if (updates.timezone !== null && !isValidTimeZone(updates.timezone)) {
+        return res.status(400).json({ success: false, message: 'Invalid time zone' });
+      }
+    }
 
     if (updates.projectAddPrivacy && !['anyone', 'nobody', 'request'].includes(updates.projectAddPrivacy)) {
       return res.status(400).json({ success: false, message: 'Invalid privacy setting. Must be "anyone", "nobody", or "request"' });

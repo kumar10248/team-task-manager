@@ -14,6 +14,7 @@ import { getApiBaseUrl, tokenHelpers } from './api';
 export type RealtimeEventType =
   | 'connected'
   | 'notification:new'
+  | 'notifications:released'
   | 'attendance:updated'
   | 'task:updated'
   | 'comment:updated'
@@ -45,6 +46,7 @@ const RealtimeContext = createContext<RealtimeContextValue>({
 const SUBSCRIBED_EVENTS: RealtimeEventType[] = [
   'connected',
   'notification:new',
+  'notifications:released',
   'attendance:updated',
   'task:updated',
   'comment:updated',

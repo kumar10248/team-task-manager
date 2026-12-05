@@ -5,6 +5,11 @@ import { useAuth } from '@/lib/auth-context';
 import { dashboardApi, AttendanceLog } from '@/lib/api';
 import { useRealtimeEvent } from '@/lib/realtime-context';
 import Sidebar from '@/components/Sidebar';
+import WorkloadHeatmap from '@/components/dashboard/WorkloadHeatmap';
+import FocusBadge from '@/components/FocusBadge';
+import KudosRecapCard from '@/components/dashboard/KudosRecapCard';
+import MoraleCard from '@/components/dashboard/MoraleCard';
+import { formatDue } from '@/lib/timezone';
 import { DashboardSkeleton } from '@/components/Skeletons';
 import { CheckCircle2, Clock, AlertTriangle, Layers, TrendingUp, Users, LucideIcon, ArrowRight, Download } from 'lucide-react';
 import Link from 'next/link';
@@ -81,6 +86,7 @@ interface DashboardData {
     isClockedIn?: boolean;
     lastClockIn?: string | null;
     lastClockOut?: string | null;
+    focusUntil?: string | null;
   }[];
 }
 
@@ -267,6 +273,7 @@ export default function DashboardClient({
     teamAttendance   = [],
   } = data ?? {};
 
+  const isProjectAdmin = projectSummaries.some((p) => p.myRole === 'admin');
   const doneCount  = tasksByStatus.done ?? 0;
   const completion = totalTasks ? Math.round((doneCount / totalTasks) * 100) : 0;
 
@@ -451,7 +458,7 @@ export default function DashboardClient({
                           <div className="mb-1 text-sm font-medium text-foreground">{t.title}</div>
                           {t.dueDate && (
                             <div className="text-xs text-muted-foreground">
-                              Due {new Date(t.dueDate).toLocaleDateString('en-IN')}
+                              {formatDue(t).detail}
                             </div>
                           )}
                         </div>
@@ -464,6 +471,12 @@ export default function DashboardClient({
             </Card>
           </div>
         </div>
+
+        {isProjectAdmin && <WorkloadHeatmap />}
+
+        {user?._id && <KudosRecapCard currentUserId={user._id} currentUserName={user.name} />}
+
+        <MoraleCard />
 
         {teamAttendance.length > 0 && (
           <Card className="mt-6 border-border bg-surface shadow-[var(--shadow-card)]">
@@ -494,7 +507,10 @@ export default function DashboardClient({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-foreground">{member.name}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-medium text-foreground">{member.name}</span>
+                        <FocusBadge until={member.focusUntil} compact />
+                      </div>
                       <div className="text-xs text-muted-foreground">
                         {member.isClockedIn
                           ? `Clocked in at ${member.lastClockIn ? new Date(member.lastClockIn).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Unknown'}`

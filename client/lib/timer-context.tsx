@@ -1,7 +1,10 @@
 'use client';
 import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
-import { tasksApi, Task } from './api';
+import { tasksApi, notificationsApi, Task } from './api';
 import { useToast } from '@/components/Toast';
+import { useRealtimeEvent } from './realtime-context';
+
+export const DEFAULT_FOCUS_MINUTES = 60;
 
 export interface ActiveTimerData {
   taskId: string;
@@ -9,6 +12,8 @@ export interface ActiveTimerData {
   taskTitle: string;
   startTime: number; // Date.now() timestamp
   projectName?: string;
+  /** Focus mode end (ms timestamp); notifications are held until then. */
+  focusUntil?: number | null;
 }
 
 export interface TimerContextValue {
@@ -19,6 +24,11 @@ export interface TimerContextValue {
   stopAndLog: (customMinutes?: number, description?: string) => Promise<boolean>;
   cancelTimer: () => void;
   formatStopwatch: (seconds: number) => string;
+  /** Ms timestamp focus mode ends, or null when not focusing. */
+  focusUntil: number | null;
+  /** Start focus again, or push the current end time out by `minutes`. */
+  extendFocus: (minutes?: number) => Promise<void>;
+  endFocus: () => Promise<void>;
 }
 
 const STORAGE_KEY = 'taskforge_active_timer';
@@ -53,6 +63,49 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     return Math.max(0, Math.floor((Date.now() - activeTimer.startTime) / 1000));
   });
   const toast = useToast();
+
+  const persist = (timer: ActiveTimerData | null) => {
+    try {
+      if (timer) localStorage.setItem(STORAGE_KEY, JSON.stringify(timer));
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch {}
+  };
+
+  const setFocusUntil = useCallback((focusUntil: number | null) => {
+    setActiveTimer((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, focusUntil };
+      persist(next);
+      return next;
+    });
+  }, []);
+
+  const beginFocus = useCallback(async (minutes: number, taskId?: string) => {
+    try {
+      const res = await notificationsApi.startFocus({ minutes, taskId });
+      if (res.success) setFocusUntil(new Date(res.focusUntil).getTime());
+    } catch {
+      // Focus mode is a nice-to-have; the timer keeps working without it.
+    }
+  }, [setFocusUntil]);
+
+  const releaseFocus = useCallback(async () => {
+    try {
+      await notificationsApi.stopFocus();
+    } catch {}
+  }, []);
+
+  // Anything held during focus arrives as one batch (explicit stop or expiry).
+  useRealtimeEvent('notifications:released', (payload) => {
+    const count = Number(payload.count) || 0;
+    const mentions = Number(payload.mentions) || 0;
+    if (count > 0) {
+      toast(
+        `While you were focusing: ${count} notification${count === 1 ? '' : 's'}${mentions ? ` (${mentions} mention${mentions === 1 ? '' : 's'})` : ''} 🎧`,
+        'success',
+      );
+    }
+  });
 
   // Timer tick effect based on wall clock time
   useEffect(() => {
@@ -92,8 +145,9 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error('Failed to save timer to localStorage:', err);
     }
-    toast(`Timer started for "${task.title}" ⏱️`, 'success');
-  }, [toast]);
+    toast(`Timer started for "${task.title}" — focus mode on 🎧`, 'success');
+    void beginFocus(DEFAULT_FOCUS_MINUTES, task._id);
+  }, [toast, beginFocus]);
 
   const stopAndLog = useCallback(async (customMinutes?: number, description?: string): Promise<boolean> => {
     if (!activeTimer) return false;
@@ -134,6 +188,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
         try {
           localStorage.removeItem(STORAGE_KEY);
         } catch {}
+        void releaseFocus();
         return true;
       }
       return false;
@@ -141,7 +196,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       toast(err instanceof Error ? err.message : 'Failed to log timer', 'error');
       return false;
     }
-  }, [activeTimer, toast]);
+  }, [activeTimer, toast, releaseFocus]);
 
   const cancelTimer = useCallback(() => {
     if (!activeTimer) return;
@@ -151,7 +206,25 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(STORAGE_KEY);
     } catch {}
     toast('Timer cancelled');
-  }, [activeTimer, toast]);
+    void releaseFocus();
+  }, [activeTimer, toast, releaseFocus]);
+
+  const extendFocus = useCallback(async (minutes = 30) => {
+    if (!activeTimer) return;
+    const now = Date.now();
+    const base = activeTimer.focusUntil && activeTimer.focusUntil > now ? activeTimer.focusUntil : now;
+    const total = Math.round((base - now) / 60000) + minutes;
+    await beginFocus(total, activeTimer.taskId);
+  }, [activeTimer, beginFocus]);
+
+  const endFocus = useCallback(async () => {
+    setFocusUntil(null);
+    await releaseFocus();
+  }, [setFocusUntil, releaseFocus]);
+
+  // "Now" derived from the ticking stopwatch so focus expiry re-renders every second.
+  const tickNow = activeTimer ? activeTimer.startTime + elapsedSeconds * 1000 : 0;
+  const focusUntil = activeTimer?.focusUntil && activeTimer.focusUntil > tickNow ? activeTimer.focusUntil : null;
 
   return (
     <TimerContext.Provider
@@ -163,6 +236,9 @@ export function TimerProvider({ children }: { children: ReactNode }) {
         stopAndLog,
         cancelTimer,
         formatStopwatch,
+        focusUntil,
+        extendFocus,
+        endFocus,
       }}
     >
       {children}

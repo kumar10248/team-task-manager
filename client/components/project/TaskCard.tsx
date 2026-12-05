@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Task, TaskStatus, ChecklistItem } from '@/lib/api';
+import { formatDue, isDueOverdue } from '@/lib/timezone';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -46,7 +47,7 @@ export default function TaskCard({
   const [isDragging, setIsDragging] = useState(false);
   const [showChecklist, setShowChecklist] = useState(false);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
-  const isOverdue = !!task.dueDate && task.status !== 'done' && new Date() > new Date(task.dueDate);
+  const isOverdue = isDueOverdue(task);
   const pColor = PRIORITY_COLORS[task.priority] || 'var(--accent-primary)';
   const assignees = getTaskAssignees(task);
   const isAssignedToMe = currentUserId ? (assignees.length === 0 || assignees.some((u) => u._id === currentUserId)) : true;
@@ -344,8 +345,8 @@ export default function TaskCard({
           </div>
         )}
         {task.dueDate && (
-          <span style={{ fontSize: 12, fontWeight: 500, color: isOverdue ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
-            {isOverdue ? '⚠ ' : ''}{new Date(task.dueDate).toLocaleDateString('en-IN')}
+          <span title={formatDue(task).detail} style={{ fontSize: 12, fontWeight: 500, color: isOverdue ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
+            {isOverdue ? '⚠ ' : ''}{formatDue(task).short}
           </span>
         )}
         {Boolean((task.loggedMinutes && task.loggedMinutes > 0) || (task.estimatedHours && task.estimatedHours > 0)) && (

@@ -18,5 +18,7 @@ router.delete('/avatar', protect, auth.deleteAvatar);
 router.post('/change-password', protect, auth.changePassword);
 router.post('/clock-in', protect, auth.clockIn);
 router.post('/clock-out', protect, auth.clockOut);
+router.get('/check-in', protect, require('../controllers/checkin.controller').getMyCheckIn);
+router.post('/check-in', protect, require('../controllers/checkin.controller').submitCheckIn);
 
 module.exports = router;

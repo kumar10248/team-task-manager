@@ -43,6 +43,9 @@ export interface TaskFormState {
   description: string;
   priority: TaskPriority;
   dueDate: string;
+  /** Optional "HH:MM"; with dueTimezone makes the deadline an exact time. */
+  dueTime?: string;
+  dueTimezone?: string;
   assignedTo: string[];
   status: TaskStatus;
   tags: string[];
@@ -50,6 +53,7 @@ export interface TaskFormState {
   estimatedHours?: number;
   cycle?: string;
   module?: string;
+  blockedBy?: string[];
 }
 
 export const EMPTY_TASK_FORM: TaskFormState = {
@@ -57,6 +61,8 @@ export const EMPTY_TASK_FORM: TaskFormState = {
   description: '',
   priority: 'medium',
   dueDate: '',
+  dueTime: '',
+  dueTimezone: '',
   assignedTo: [],
   status: 'todo',
   tags: [],
@@ -64,6 +70,7 @@ export const EMPTY_TASK_FORM: TaskFormState = {
   estimatedHours: 0,
   cycle: '',
   module: '',
+  blockedBy: [],
 };
 
 export function FieldLabel({ children }: { children: React.ReactNode }) {

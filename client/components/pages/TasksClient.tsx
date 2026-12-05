@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { tasksApi, ChecklistItem } from '@/lib/api';
+import { formatDue, isDueOverdue } from '@/lib/timezone';
 import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
@@ -236,7 +237,7 @@ export default function TasksClient({
   });
 
   const overdue = filtered.filter(
-    (t) => t.dueDate && t.status !== 'done' && new Date() > new Date(t.dueDate)
+    (t) => isDueOverdue(t)
   );
 
   if (loading) {
@@ -373,7 +374,7 @@ export default function TasksClient({
                     </TableHeader>
                     <TableBody>
                       {filtered.map((t) => {
-                        const isOverdue = !!t.dueDate && t.status !== 'done' && t.status !== 'canceled' && new Date() > new Date(t.dueDate);
+                        const isOverdue = isDueOverdue(t);
                         const isExpanded = !!expandedTasks[t._id];
                         const hasChecklist = t.checklist && t.checklist.length > 0;
                         const totalChecklist = t.checklist ? t.checklist.length : 0;
@@ -454,7 +455,7 @@ export default function TasksClient({
                                 </Badge>
                               </TableCell>
                               <TableCell className={`px-4 py-3 text-sm font-medium ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
-                                {t.dueDate ? new Date(t.dueDate).toLocaleDateString('en-IN') : '—'}
+                                <span title={formatDue(t).detail}>{formatDue(t).short}</span>
                               </TableCell>
                               <TableCell className="px-4 py-3">
                                 {t.isProjectLocked ? (

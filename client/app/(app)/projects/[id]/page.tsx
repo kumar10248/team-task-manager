@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: 'Project' };
 
 export const dynamic = 'force-dynamic';
 
-type TabKey = 'board' | 'list' | 'calendar' | 'cycles' | 'modules' | 'docs' | 'triage' | 'meetings' | 'members';
-const VALID_TABS: TabKey[] = ['board', 'list', 'calendar', 'cycles', 'modules', 'docs', 'triage', 'meetings', 'members'];
+type TabKey = 'board' | 'list' | 'calendar' | 'graph' | 'cycles' | 'modules' | 'docs' | 'triage' | 'meetings' | 'members';
+const VALID_TABS: TabKey[] = ['board', 'list', 'calendar', 'graph', 'cycles', 'modules', 'docs', 'triage', 'meetings', 'members'];
 
 export default async function ProjectDetailPage({
   params,

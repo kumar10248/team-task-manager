@@ -42,6 +42,10 @@ export interface User {
   allowedPages?: AppPageKey[];
   pageAccessOverride?: boolean;
   isActive?: boolean;
+  /** Set while the user is in focus mode (timer running). */
+  focusUntil?: string | null;
+  /** IANA time zone, e.g. "Asia/Kolkata". */
+  timezone?: string | null;
   createdAt: string;
 }
 
@@ -161,6 +165,11 @@ export interface Task {
   comments: Comment[];
   isOverdue?: boolean;
   estimatedHours?: number;
+  /** Ids of tasks in the same project that must finish first. */
+  blockedBy?: string[];
+  /** "HH:MM" wall time; when set, dueDate is the exact instant in dueTimezone. */
+  dueTime?: string | null;
+  dueTimezone?: string | null;
   loggedMinutes?: number;
   timeLogs?: TimeLog[];
   cycle?: Cycle | string | null;
@@ -370,14 +379,21 @@ export const authApi = {
     isImpersonating?: boolean;
     impersonator?: { _id: string; name: string; email: string } | null;
   }>('/auth/me'),
-  updateMe:       (d: Partial<Pick<User, 'name' | 'avatar' | 'projectAddPrivacy'>>) => patch<{ success: boolean; user: User }>('/auth/me', d),
+  updateMe:       (d: Partial<Pick<User, 'name' | 'avatar' | 'projectAddPrivacy' | 'timezone'>>) => patch<{ success: boolean; user: User }>('/auth/me', d),
   uploadAvatar:   (image: string)                                         => post<{ success: boolean; message: string; avatar: string; user: User; isCloudinary: boolean }>('/auth/avatar', { image }),
   deleteAvatar:   ()                                                      => del<{ success: boolean; message: string; user: User }>('/auth/avatar'),
   changePassword: (d: { currentPassword: string; newPassword: string }) => post<AuthResponse>('/auth/change-password', d),
   clockIn:        async (ip?: string)                                     => {
     const resolvedIp = ip ?? (await fetchClientIp(true));
-    return post<{ success: boolean; user: User; ip?: string | null }>('/auth/clock-in', resolvedIp ? { ip: resolvedIp } : {});
+    const res = await post<{ success: boolean; user: User; ip?: string | null }>('/auth/clock-in', resolvedIp ? { ip: resolvedIp } : {});
+    // Lets the optional "energy today" check-in prompt appear after any clock-in.
+    if (res?.success && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('taskforge:clockedin'));
+    }
+    return res;
   },
+  getCheckIn:     (day: string)                                           => get<{ success: boolean; checkIn: { day: string; energy: number } | null }>(`/auth/check-in?day=${day}`),
+  checkIn:        (d: { energy: number; day: string })                    => post<{ success: boolean; checkIn: { day: string; energy: number } }>('/auth/check-in', d),
   clockOut:       async (ip?: string)                                     => {
     const resolvedIp = ip ?? (await fetchClientIp(true));
     return post<{ success: boolean; user: User; ip?: string | null }>('/auth/clock-out', resolvedIp ? { ip: resolvedIp } : {});
@@ -439,6 +455,9 @@ export interface CreateTaskPayload {
   estimatedHours?: number;
   cycle?: string | null;
   module?: string | null;
+  blockedBy?: string[];
+  dueTime?: string | null;
+  dueTimezone?: string | null;
 }
 
 export interface TaskListResponse { success: boolean; tasks: Task[]; pagination: { total: number; page: number; limit: number; pages: number } }
@@ -454,7 +473,14 @@ export interface TaskFilterParams {
   limit?: number;
 }
 
+export interface EstimateStat { sampleSize: number; ratio: number }
+export interface EstimateInsights {
+  minSamples: number;
+  users: Record<string, { overall: EstimateStat | null; tags: Record<string, EstimateStat> }>;
+}
+
 export const tasksApi = {
+  estimateInsights: (pid: string) => get<{ success: boolean; insights: EstimateInsights }>(`/projects/${pid}/estimate-insights`),
   list: (pid: string, params: TaskFilterParams = {}) => {
     const qs = new URLSearchParams(params as Record<string, string>).toString();
     return get<TaskListResponse>(`/projects/${pid}/tasks${qs ? `?${qs}` : ''}`);
@@ -569,8 +595,28 @@ export interface IntakeTicket {
   convertedToTask?: Task | { _id: string; title: string; status: TaskStatus; priority: TaskPriority } | null;
   reviewedBy?: User | null;
   reviewedAt?: string | null;
+  trackingToken?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type PublicTicketStage = 'received' | 'reviewed' | 'in_progress' | 'done';
+export interface PublicTicketStatus {
+  project: { name: string; color: string | null };
+  ticket: { reference: string; title: string; category: TicketCategory; submittedAt: string; reviewedAt: string | null };
+  stages: PublicTicketStage[];
+  stage: PublicTicketStage;
+  outcome: 'declined' | 'canceled' | null;
+  declineReason: string;
+  progress: { completed: number; total: number } | null;
+  expectedBy: string | null;
+  completedAt: string | null;
+}
+
+/** Public URL a client can bookmark to follow their ticket. */
+export function ticketStatusUrl(token: string): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  return `${origin}/intake/status/${token}`;
 }
 
 export interface CreatePublicTicketPayload {
@@ -597,7 +643,9 @@ export const intakeApi = {
   getPublicInfo: (pid: string) =>
     get<{ success: boolean; project: { _id: string; name: string; description?: string; color?: string } }>(`/intake/${pid}/info`),
   submitPublic: (pid: string, d: CreatePublicTicketPayload) =>
-    post<{ success: boolean; message: string; ticket: { _id: string; title: string; createdAt: string } }>(`/intake/${pid}`, d),
+    post<{ success: boolean; message: string; ticket: { _id: string; title: string; createdAt: string; trackingToken?: string } }>(`/intake/${pid}`, d),
+  getPublicStatus: (token: string) =>
+    get<{ success: boolean; status: PublicTicketStatus }>(`/intake/status/${encodeURIComponent(token)}`),
   list: (pid: string, params: { status?: TicketStatus; category?: TicketCategory; search?: string } = {}) => {
     const qs = new URLSearchParams(params as Record<string, string>).toString();
     return get<{ success: boolean; tickets: IntakeTicket[]; pendingCount: number }>(`/projects/${pid}/intake${qs ? `?${qs}` : ''}`);
@@ -674,7 +722,39 @@ export interface AttendanceLogsResponse {
   policy?: AttendancePolicy;
 }
 
+export type WorkloadStatus = 'overloaded' | 'busy' | 'ok' | 'idle';
+export interface WorkloadPerson {
+  user: { _id: string; name: string; avatar: string | null };
+  days: { date: string; workedHours: number; loggedHours: number }[];
+  totalWorkedHours: number;
+  totalLoggedHours: number;
+  dailyCapacity: number;
+  capacityIsDefault: boolean;
+  openTaskCount: number;
+  unestimatedCount: number;
+  overdueCount: number;
+  remainingHours: number;
+  dueSoonHours: number;
+  loadRatio: number;
+  status: WorkloadStatus;
+}
+export interface WorkloadData { days: string[]; dueSoonDays: number; people: WorkloadPerson[] }
+
+export interface MoraleDay { day: string; responses: number; average: number | null; lowShare: number | null; mine: number | null }
+export interface MoraleData {
+  minResponses: number;
+  series: MoraleDay[];
+  overallAverage: number | null;
+  weekOverWeek: number | null;
+  isTeamView: boolean;
+  teamSize: number;
+}
+
 export const dashboardApi = {
+  getMorale: (days = 30) =>
+    get<{ success: boolean; morale: MoraleData }>(`/dashboard/morale?days=${days}&tzOffset=${new Date().getTimezoneOffset()}`),
+  getWorkload: (days = 14) =>
+    get<{ success: boolean; workload: WorkloadData }>(`/dashboard/workload?days=${days}&tzOffset=${new Date().getTimezoneOffset()}`),
   get:        ()          => get<{ success: boolean; dashboard: DashboardData }>('/dashboard'),
   getProject: (pid: string) => get<{ success: boolean; stats: unknown }>(`/dashboard/project/${pid}`),
   getAttendanceLogs: (params: AttendanceQueryParams = {}) => {
@@ -701,7 +781,7 @@ export const dashboardApi = {
 
 export interface Notification {
   _id: string;
-  type: 'mention' | 'assignment' | 'status' | 'comment' | 'system' | 'invitation';
+  type: 'mention' | 'assignment' | 'status' | 'comment' | 'system' | 'invitation' | 'kudos';
   text: string;
   isRead: boolean;
   createdAt: string;
@@ -716,6 +796,49 @@ export interface Notification {
 export const notificationsApi = {
   list:       () => get<{ success: boolean; notifications: Notification[] }>('/notifications'),
   markAsRead: (notificationIds?: string[]) => patch<{ success: boolean }>('/notifications/read', { notificationIds }),
+  startFocus: (d: { minutes?: number; taskId?: string } = {}) => post<{ success: boolean; focusUntil: string }>('/notifications/focus', d),
+  stopFocus:  () => del<{ success: boolean; released: number }>('/notifications/focus'),
+};
+
+// ─── Kudos ────────────────────────────────────────────────────────────────────
+
+export type KudosTargetType = 'task' | 'comment' | 'doc';
+export interface KudosUser { _id: string; name: string; avatar?: string | null }
+export interface Kudos {
+  _id: string;
+  from: KudosUser;
+  to: KudosUser;
+  project: string | { _id: string; name: string; color?: string };
+  targetType: KudosTargetType;
+  task?: string | null;
+  commentId?: string | null;
+  doc?: string | null;
+  targetTitle: string;
+  message?: string;
+  createdAt: string;
+}
+export interface KudosRecap {
+  month: string;
+  userId: string;
+  receivedCount: number;
+  givenCount: number;
+  byType: Record<KudosTargetType, number>;
+  uniqueGivers: number;
+  topGivers: { user: KudosUser; count: number }[];
+  received: Kudos[];
+  team: { user: KudosUser; received: number; uniqueGivers: number }[] | null;
+}
+
+export const kudosApi = {
+  listForTask: (pid: string, taskId: string) => get<{ success: boolean; kudos: Kudos[] }>(`/projects/${pid}/kudos?task=${taskId}`),
+  listForDoc:  (pid: string, docId: string) => get<{ success: boolean; kudos: Kudos[] }>(`/projects/${pid}/kudos?doc=${docId}`),
+  give: (pid: string, d: { targetType: KudosTargetType; targetId: string; commentId?: string; to?: string; message?: string }) =>
+    post<{ success: boolean; kudos: Kudos[] }>(`/projects/${pid}/kudos`, d),
+  remove: (pid: string, kudosId: string) => del<{ success: boolean }>(`/projects/${pid}/kudos/${kudosId}`),
+  recap: (params: { month?: string; user?: string } = {}) => {
+    const qs = new URLSearchParams(params as Record<string, string>).toString();
+    return get<{ success: boolean; recap: KudosRecap }>(`/dashboard/kudos${qs ? `?${qs}` : ''}`);
+  },
 };
 
 // ─── Meetings ─────────────────────────────────────────────────────────────────

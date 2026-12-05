@@ -7,6 +7,7 @@ const User = require('../models/User');
 const WorkspaceSetting = require('../models/WorkspaceSetting');
 const { autoClockOutIfExceeded } = require('./auth.controller');
 const { normalizeIpRule, evaluateIpPolicy } = require('../utils/ip');
+const { computeWorkload } = require('../utils/workload');
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -152,7 +153,7 @@ exports.getDashboard = async (req, res) => {
       // 9. Team Attendance across projects user belongs to
       projectIds.length > 0
         ? ProjectMember.find({ project: { $in: projectIds } })
-            .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockInReportedIp lastClockOutIp lastClockOutReportedIp')
+            .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut lastClockInIp lastClockInReportedIp lastClockOutIp lastClockOutReportedIp focusUntil')
             .lean()
         : Promise.resolve([]),
     ]);
@@ -199,6 +200,7 @@ exports.getDashboard = async (req, res) => {
           isClockedIn: memberUser.isClockedIn,
           lastClockIn: memberUser.lastClockIn,
           lastClockOut: memberUser.lastClockOut,
+          focusUntil: memberUser.focusUntil || null,
           lastClockInIp: memberUser.lastClockInIp || null,
           lastClockInReportedIp: memberUser.lastClockInReportedIp || null,
           lastClockOutIp: memberUser.lastClockOutIp || null,
@@ -587,5 +589,68 @@ exports.updateAttendancePolicy = async (req, res) => {
   } catch (err) {
     console.error('updateAttendancePolicy error:', err);
     res.status(500).json({ success: false, message: 'Failed to update attendance policy' });
+  }
+};
+/**
+ * GET /api/dashboard/workload?days=14&tzOffset=-330
+ * Team workload heatmap across every project the caller administers:
+ * hours worked per day (attendance + task time logs) next to remaining
+ * estimated work, with an overload flag per person.
+ */
+exports.getWorkload = async (req, res) => {
+  try {
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 1), 31);
+    const rawOffset = parseInt(req.query.tzOffset, 10);
+    const tzOffsetMinutes = Number.isFinite(rawOffset) && Math.abs(rawOffset) <= 14 * 60 ? rawOffset : 0;
+    const now = new Date();
+
+    const adminMemberships = await ProjectMember.find({ user: req.user._id, role: 'admin' }).select('project').lean();
+    const activeProjects = await Project.find({
+      _id: { $in: adminMemberships.map((m) => m.project) },
+      status: { $ne: 'archived' },
+    })
+      .select('_id')
+      .lean();
+    const projectIds = activeProjects.map((p) => p._id);
+
+    if (!projectIds.length) {
+      return res.status(403).json({ success: false, message: 'Admin access to at least one project is required' });
+    }
+
+    const teamMemberships = await ProjectMember.find({ project: { $in: projectIds } })
+      .populate('user', 'name avatar isActive')
+      .lean();
+    const members = teamMemberships
+      .map((m) => m.user)
+      .filter((u) => u && u.isActive !== false);
+    const userIds = [...new Set(members.map((u) => u._id.toString()))].map((id) => new mongoose.Types.ObjectId(id));
+
+    // One extra day on each side so time-zone shifts never drop an edge day.
+    const since = new Date(now.getTime() - (days + 1) * 24 * 60 * 60 * 1000);
+
+    const [attendance, timeLogs, openTasks] = await Promise.all([
+      AttendanceLog.find({ user: { $in: userIds }, clockIn: { $gte: since } })
+        .select('user clockIn durationMinutes')
+        .lean(),
+      Task.aggregate([
+        { $match: { project: { $in: projectIds }, 'timeLogs.loggedAt': { $gte: since } } },
+        { $unwind: '$timeLogs' },
+        { $match: { 'timeLogs.loggedAt': { $gte: since }, 'timeLogs.user': { $in: userIds } } },
+        { $project: { _id: 0, user: '$timeLogs.user', minutes: '$timeLogs.minutes', loggedAt: '$timeLogs.loggedAt' } },
+      ]),
+      Task.find({
+        project: { $in: projectIds },
+        status: { $in: ['todo', 'in_progress', 'in_review'] },
+        assignedTo: { $in: userIds },
+      })
+        .select('status assignedTo estimatedHours loggedMinutes dueDate')
+        .lean(),
+    ]);
+
+    const workload = computeWorkload({ members, attendance, timeLogs, openTasks, now, days, tzOffsetMinutes });
+    res.json({ success: true, workload });
+  } catch (err) {
+    console.error('Workload error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load workload' });
   }
 };

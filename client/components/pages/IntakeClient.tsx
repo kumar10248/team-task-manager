@@ -1,11 +1,11 @@
 'use client';
 import { useEffect, useState, FormEvent } from 'react';
 import { useParams } from 'next/navigation';
-import { intakeApi } from '@/lib/api';
+import { intakeApi, ticketStatusUrl } from '@/lib/api';
 import type { TicketCategory, TicketPriority } from '@/lib/api';
 import {
   Inbox, Send, CheckCircle2, AlertCircle,
-  Sparkles, Building, Mail, User
+  Sparkles, Building, Mail, User, Radar
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -39,7 +39,7 @@ export default function PublicIntakePage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [submittedTicket, setSubmittedTicket] = useState<{ _id: string; title: string } | null>(null);
+  const [submittedTicket, setSubmittedTicket] = useState<{ _id: string; title: string; trackingToken?: string } | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -174,6 +174,17 @@ export default function PublicIntakePage() {
                   #{submittedTicket._id}
                 </div>
               </Card>
+
+              {submittedTicket.trackingToken && (
+                <div className="space-y-2">
+                  <Button variant="outline" render={<Link href={`/intake/status/${submittedTicket.trackingToken}`} />}>
+                    <Radar className="w-4 h-4" /> Track this request
+                  </Button>
+                  <p className="text-xs text-ink-muted max-w-[420px] mx-auto break-all">
+                    Bookmark this link to check progress any time: {ticketStatusUrl(submittedTicket.trackingToken)}
+                  </p>
+                </div>
+              )}
 
               <div>
                 <Button type="button" onClick={handleReset}>

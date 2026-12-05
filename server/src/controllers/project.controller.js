@@ -160,7 +160,7 @@ exports.getProject = async (req, res) => {
     const [project, members, taskStats, taskTags, subCoverage] = await Promise.all([
       Project.findById(req.params.id).populate('createdBy', 'name email avatar').lean(),
       ProjectMember.find({ project: req.params.id })
-        .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut')
+        .populate('user', 'name email avatar isClockedIn lastClockIn lastClockOut focusUntil timezone')
         .lean(),
       Task.aggregate([
         { $match: { project: projectObjectId, isDeleted: { $ne: true } } },

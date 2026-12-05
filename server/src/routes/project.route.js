@@ -6,6 +6,7 @@ const cycle = require('../controllers/cycle.controller');
 const moduleController = require('../controllers/module.controller');
 const docController = require('../controllers/doc.controller');
 const intakeController = require('../controllers/intake.controller');
+const kudosController = require('../controllers/kudos.controller');
 const { protect, requirePageAccess } = require('../middleware/auth.middleware');
 
 // All project routes require authentication
@@ -61,6 +62,9 @@ router.route('/:projectId/tasks/:taskId')
   .patch(task.updateTask)
   .delete(task.deleteTask);
 
+// Estimate accuracy (learned from completed tasks)
+router.get('/:projectId/estimate-insights', task.getEstimateInsights);
+
 // Time logs
 router.route('/:projectId/tasks/:taskId/time-logs')
   .post(task.logTime);
@@ -104,6 +108,12 @@ router.route('/:projectId/docs/:docId')
   .get(docController.getDoc)
   .patch(docController.updateDoc)
   .delete(docController.deleteDoc);
+
+// ── Kudos (recognition tied to real work) ─────────────────────────────────
+router.route('/:projectId/kudos')
+  .get(kudosController.listKudos)
+  .post(kudosController.giveKudos);
+router.delete('/:projectId/kudos/:kudosId', kudosController.removeKudos);
 
 // ── Project Triage / Client Intake Management ──────────────────────────────
 router.route('/:projectId/intake')

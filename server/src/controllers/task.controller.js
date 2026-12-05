@@ -5,6 +5,32 @@ const User = require('../models/User');
 const { verifyProjectSubscription, getProjectsSubscriptionMap } = require('./subscription.controller');
 const { getProjectAccess, stripDeletedComments } = require('../utils/projectAccess');
 const { emitToProject } = require('../utils/realtime');
+const { computeEstimateInsights } = require('../utils/estimateInsights');
+const { findMentionedUsers } = require('../utils/mentions');
+const { normalizeBlockedBy, findCycle } = require('../utils/dependencies');
+const { resolveDueFields } = require('../utils/dueDate');
+
+/**
+ * Validates blockers for a task: same project, and no dependency loops.
+ * Returns { ok, blockedBy } or { ok: false, message }.
+ */
+async function validateBlockedBy(projectId, taskId, raw) {
+  const blockedBy = normalizeBlockedBy(raw, taskId);
+  if (!blockedBy.length) return { ok: true, blockedBy };
+  const projectTasks = await Task.find({ project: projectId }).select('_id title blockedBy').lean();
+  const byId = new Map(projectTasks.map((t) => [String(t._id), t]));
+  if (blockedBy.some((id) => !byId.has(id))) {
+    return { ok: false, message: 'Blocking tasks must belong to this project' };
+  }
+  if (taskId) {
+    const edges = new Map(projectTasks.map((t) => [String(t._id), (t.blockedBy || []).map(String)]));
+    const loop = findCycle(taskId, blockedBy, edges);
+    if (loop) {
+      return { ok: false, message: `"${byId.get(loop).title}" already waits on this task, so it can't also block it` };
+    }
+  }
+  return { ok: true, blockedBy };
+}
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -135,7 +161,7 @@ exports.createTask = async (req, res) => {
       }
     }
 
-    const { title, description, assignedTo, status, priority, dueDate, tags, checklist, estimatedHours, cycle, module } = req.body;
+    const { title, description, assignedTo, status, priority, dueDate, tags, checklist, estimatedHours, cycle, module, blockedBy } = req.body;
 
     // Validate required fields
     if (!title || !title.trim()) {
@@ -160,7 +186,14 @@ exports.createTask = async (req, res) => {
       }
     }
 
+    const deps = await validateBlockedBy(projectId, null, blockedBy);
+    if (!deps.ok) return res.status(400).json({ success: false, message: deps.message });
+
+    const due = resolveDueFields(req.body);
+    if (!due.ok) return res.status(400).json({ success: false, message: due.message });
+
     const task = await Task.create({
+      blockedBy: deps.blockedBy,
       title: title.trim(),
       description: description || '',
       project: projectId,
@@ -169,6 +202,7 @@ exports.createTask = async (req, res) => {
       status: status || 'todo',
       priority: priority || 'medium',
       dueDate,
+      ...due.fields,
       tags: Array.isArray(tags) ? tags : [],
       checklist: Array.isArray(checklist) ? checklist : [],
       estimatedHours: Number(estimatedHours) > 0 ? Number(estimatedHours) : 0,
@@ -387,7 +421,7 @@ exports.updateTask = async (req, res) => {
       }
     }
 
-    const adminFields = ['title', 'description', 'assignedTo', 'priority', 'dueDate', 'tags', 'checklist', 'estimatedHours', 'cycle', 'module'];
+    const adminFields = ['title', 'description', 'assignedTo', 'priority', 'dueDate', 'tags', 'checklist', 'estimatedHours', 'cycle', 'module', 'blockedBy', 'dueTime', 'dueTimezone'];
     const memberFields = ['status', 'checklist'];
     const allowedFields = membership.role === 'admin' ? [...adminFields, 'status'] : memberFields;
 
@@ -404,6 +438,21 @@ exports.updateTask = async (req, res) => {
     }
     if (updates.module === '' || updates.module === 'null' || updates.module === 'unassigned') {
       updates.module = null;
+    }
+
+    if (updates.dueDate !== undefined || updates.dueTime !== undefined || updates.dueTimezone !== undefined) {
+      const dueInput = {};
+      ['dueDate', 'dueTime', 'dueTimezone'].forEach((k) => { if (updates[k] !== undefined) dueInput[k] = updates[k]; });
+      const due = resolveDueFields(dueInput, task);
+      if (!due.ok) return res.status(400).json({ success: false, message: due.message });
+      delete updates.dueDate; delete updates.dueTime; delete updates.dueTimezone;
+      Object.assign(updates, due.fields);
+    }
+
+    if (updates.blockedBy !== undefined) {
+      const deps = await validateBlockedBy(projectId, task._id.toString(), updates.blockedBy);
+      if (!deps.ok) return res.status(400).json({ success: false, message: deps.message });
+      updates.blockedBy = deps.blockedBy;
     }
 
     // Validate new assignees are project members
@@ -649,8 +698,21 @@ exports.addComment = async (req, res) => {
       const uid = (a._id || a).toString();
       if (uid !== req.user._id.toString()) commentRecipients.add(uid);
     });
+    // @-mentions of project members get a dedicated (holdable) mention notification.
+    const projectMembers = await ProjectMember.find({ project: projectId }).populate('user', 'name').lean();
+    const mentioned = new Set(
+      findMentionedUsers(text, projectMembers.map((m) => m.user).filter(Boolean))
+        .filter((uid) => uid !== req.user._id.toString()),
+    );
+    const { createNotification } = require('./notification.controller');
+    mentioned.forEach((recipient) => {
+      createNotification({
+        recipient, sender: req.user._id, type: 'mention', project: projectId, task: task._id, text: `mentioned you on "${task.title}"`
+      });
+    });
     commentRecipients.forEach((recipient) => {
-      require('./notification.controller').createNotification({
+      if (mentioned.has(recipient)) return;
+      createNotification({
         recipient, sender: req.user._id, type: 'comment', project: projectId, task: task._id, text: `left a comment on "${task.title}"`
       });
     });
@@ -845,5 +907,40 @@ exports.logTime = async (req, res) => {
   } catch (err) {
     console.error('Log time error:', err);
     res.status(500).json({ success: false, message: 'Failed to log time' });
+  }
+};
+/**
+ * GET /api/projects/:projectId/estimate-insights
+ * How each person's logged time compares with estimates on completed tasks.
+ * Admins see every member; members see only their own numbers.
+ */
+exports.getEstimateInsights = async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const membership = await getMembership(projectId, req.user._id, req.user);
+    if (!membership) {
+      return res.status(403).json({ success: false, message: 'Access denied' });
+    }
+
+    const tasks = await Task.find({
+      project: projectId,
+      status: 'done',
+      estimatedHours: { $gt: 0 },
+      loggedMinutes: { $gt: 0 },
+    })
+      .select('status estimatedHours loggedMinutes assignedTo tags')
+      .lean();
+
+    const insights = computeEstimateInsights(tasks);
+
+    if (membership.role !== 'admin') {
+      const self = req.user._id.toString();
+      insights.users = insights.users[self] ? { [self]: insights.users[self] } : {};
+    }
+
+    res.json({ success: true, insights });
+  } catch (err) {
+    console.error('getEstimateInsights error:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 };

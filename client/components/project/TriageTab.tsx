@@ -1,13 +1,14 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
-import { IntakeTicket } from '@/lib/api';
+import { IntakeTicket, ticketStatusUrl } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
-import { Inbox, Check, Copy, ExternalLink, Search, User, Mail, Building, CheckCircle2, ArrowUpRight, Sparkles, Trash2 } from 'lucide-react';
+import { Inbox, Check, Copy, ExternalLink, Search, User, Mail, Building, CheckCircle2, ArrowUpRight, Sparkles, Trash2, Radar } from 'lucide-react';
 
 interface TriageTabProps {
   projectId: string;
@@ -54,6 +55,18 @@ export default function TriageTab({
   onConvertTicket,
   onDeleteTicket,
 }: TriageTabProps) {
+  const [copiedStatusId, setCopiedStatusId] = useState<string | null>(null);
+  const copyStatusLink = async (ticket: IntakeTicket) => {
+    if (!ticket.trackingToken) return;
+    try {
+      await navigator.clipboard.writeText(ticketStatusUrl(ticket.trackingToken));
+      setCopiedStatusId(ticket._id);
+      setTimeout(() => setCopiedStatusId((cur) => (cur === ticket._id ? null : cur)), 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+
   return (
     <div style={{ maxWidth: 1100, ...(isLocked ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : {}) }}>
       {/* Header */}
@@ -299,6 +312,19 @@ export default function TriageTab({
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       <Building size={14} /> {t.company}
                     </span>
+                  )}
+                  {t.trackingToken && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => copyStatusLink(t)}
+                      className="ml-auto text-xs"
+                      title="Copy the public link the client can use to follow progress"
+                    >
+                      {copiedStatusId === t._id ? <Check size={12} /> : <Radar size={12} />}
+                      {copiedStatusId === t._id ? 'Copied' : 'Copy client status link'}
+                    </Button>
                   )}
                 </div>
 

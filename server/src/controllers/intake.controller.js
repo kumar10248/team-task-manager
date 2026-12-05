@@ -4,7 +4,9 @@ const ProjectMember = require('../models/ProjectMember');
 const Task = require('../models/Task');
 const { verifyProjectSubscription } = require('./subscription.controller');
 const { getProjectAccess } = require('../utils/projectAccess');
+const Cycle = require('../models/Cycle');
 const { emitToProject } = require('../utils/realtime');
+const { generateTrackingToken, buildPublicTicketStatus } = require('../utils/ticketStatus');
 
 async function getMembership(projectId, userId, userObj = null) {
   const access = await getProjectAccess(projectId, userObj || { _id: userId });
@@ -121,6 +123,7 @@ exports.submitPublicTicket = async (req, res) => {
         _id: ticket._id,
         title: ticket.title,
         createdAt: ticket.createdAt,
+        trackingToken: ticket.trackingToken,
       },
     });
   } catch (err) {
@@ -162,6 +165,20 @@ exports.getProjectTickets = async (req, res) => {
       .populate('convertedToTask', 'title status priority')
       .sort({ createdAt: -1 })
       .lean();
+
+    // Tickets created before status links existed get a token on first view.
+    const missing = tickets.filter((t) => !t.trackingToken);
+    if (missing.length) {
+      for (const t of missing) t.trackingToken = generateTrackingToken();
+      await IntakeTicket.bulkWrite(
+        missing.map((t) => ({
+          updateOne: {
+            filter: { _id: t._id, trackingToken: { $exists: false } },
+            update: { $set: { trackingToken: t.trackingToken } },
+          },
+        })),
+      );
+    }
 
     const pendingCount = await IntakeTicket.countDocuments({ project: projectId, status: 'pending_review' });
 
@@ -349,5 +366,45 @@ exports.deleteTicket = async (req, res) => {
   } catch (err) {
     console.error('Delete ticket error:', err);
     res.status(500).json({ success: false, message: 'Failed to delete ticket' });
+  }
+};
+
+/**
+ * GET /api/intake/status/:token
+ * Public, read-only progress view for the client who submitted a ticket.
+ */
+exports.getPublicTicketStatus = async (req, res) => {
+  try {
+    const token = String(req.params.token || '');
+    if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) {
+      return res.status(404).json({ success: false, message: 'Status link not found' });
+    }
+
+    const ticket = await IntakeTicket.findOne({ trackingToken: token }).lean();
+    if (!ticket) {
+      return res.status(404).json({ success: false, message: 'Status link not found' });
+    }
+
+    const project = await Project.findById(ticket.project).select('name color').lean();
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Status link not found' });
+    }
+
+    let task = null;
+    let cycle = null;
+    if (ticket.convertedToTask) {
+      task = await Task.findById(ticket.convertedToTask)
+        .select('status dueDate completedAt checklist.completed cycle')
+        .lean();
+      if (task?.cycle) {
+        cycle = await Cycle.findById(task.cycle).select('endDate').lean();
+      }
+    }
+
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, status: buildPublicTicketStatus(ticket, project, task, cycle) });
+  } catch (err) {
+    console.error('Get public ticket status error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load ticket status' });
   }
 };
