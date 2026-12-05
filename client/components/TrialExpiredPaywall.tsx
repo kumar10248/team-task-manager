@@ -65,7 +65,7 @@ export default function TrialExpiredPaywall() {
         key: razorpayKey,
         amount: orderRes.amountInPaise,
         currency: orderRes.currency || 'INR',
-        name: 'TaskForge CRM',
+        name: 'Karyoflow',
         description: `${orderRes.plan.name} - ₹${orderRes.amount.toLocaleString('en-IN')}/month`,
         order_id: orderRes.order_id || orderRes.orderId,
         prefill: {
@@ -73,7 +73,7 @@ export default function TrialExpiredPaywall() {
           email: user?.email || '',
         },
         theme: {
-          color: '#818cf8',
+          color: '#2547D0',
         },
         config: {
           display: {
@@ -138,12 +138,12 @@ export default function TrialExpiredPaywall() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-base)' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--color-bg)' }}>
       <Sidebar />
 
       <main style={{
         flex: 1,
-        padding: '48px 40px',
+        padding: '48px 32px',
         overflowY: 'auto',
         display: 'flex',
         flexDirection: 'column',
@@ -151,74 +151,43 @@ export default function TrialExpiredPaywall() {
         justifyContent: 'center',
         position: 'relative',
       }}>
-        {/* Background glow ambiance */}
-        <div style={{
-          position: 'absolute',
-          top: '20%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: 500,
-          height: 300,
-          background: 'radial-gradient(circle, rgba(239, 68, 68, 0.12) 0%, rgba(129, 140, 248, 0.05) 50%, transparent 70%)',
-          pointerEvents: 'none',
-          zIndex: 0,
-        }} />
-
-        <div style={{ maxWidth: 840, width: '100%', position: 'relative', zIndex: 1, textAlign: 'center' }}>
+        <div style={{ maxWidth: 840, width: '100%', position: 'relative', textAlign: 'center' }}>
           {/* Lock Icon */}
           <div style={{
-            width: 64,
-            height: 64,
-            borderRadius: 20,
-            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(248, 113, 113, 0.1))',
-            border: '1px solid rgba(239, 68, 68, 0.35)',
+            width: 48,
+            height: 48,
+            borderRadius: 12,
+            background: 'var(--color-danger-bg)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            margin: '0 auto 20px',
-            boxShadow: '0 0 40px rgba(239, 68, 68, 0.3)',
+            margin: '0 auto 16px',
           }}>
-            <Lock size={30} color="#f87171" />
+            <Lock size={24} color="var(--color-danger)" />
           </div>
 
           {/* Heading */}
           <h1 style={{
-            fontFamily: 'Fraunces, serif',
-            fontSize: 34,
-            fontWeight: 500,
-            color: 'var(--text-primary)',
-            letterSpacing: '-0.02em',
-            margin: '0 0 12px',
+            fontSize: 24,
+            fontWeight: 600,
+            color: 'var(--color-navy)',
+            margin: '0 0 8px',
           }}>
             Your Free Trial Has Ended
           </h1>
 
           <p style={{
-            color: 'var(--text-secondary)',
-            fontSize: 15,
-            fontFamily: 'Outfit, sans-serif',
+            color: 'var(--color-text-muted)',
+            fontSize: 14,
             maxWidth: 600,
-            margin: '0 auto 24px',
-            lineHeight: 1.6,
+            margin: '0 auto 16px',
+            lineHeight: 1.5,
           }}>
             Your 14-day free trial has expired. To unlock your workspace, task boards, meetings, and team collaboration, select a subscription plan below.
           </p>
 
           {/* Data Protection Safe Badge */}
-          <Badge className="h-auto whitespace-normal [&>svg]:size-4!" style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 10,
-            background: 'rgba(74, 222, 128, 0.08)',
-            border: '1px solid rgba(74, 222, 128, 0.25)',
-            borderRadius: 30,
-            padding: '8px 20px',
-            color: '#4ade80',
-            fontSize: 13,
-            fontWeight: 500,
-            fontFamily: 'Outfit, sans-serif',
-            marginBottom: 40,
-          }}>
+          <Badge variant="success" className="mb-8 h-auto gap-2 whitespace-normal px-3 py-1">
             <ShieldCheck size={16} />
             <span>All your existing projects, tasks, and data are safely saved</span>
           </Badge>
@@ -228,46 +197,45 @@ export default function TrialExpiredPaywall() {
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
             gap: 24,
-            marginBottom: 36,
+            marginBottom: 32,
             textAlign: 'left',
           }}>
-            {/* Standard Tier */}
+            {/* Standard Tier (recommended) */}
             <Card className="gap-0" style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--bg-border)',
-              borderRadius: 20,
-              padding: '32px 28px',
-              backdropFilter: 'blur(16px)',
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-primary)',
+              borderRadius: 12,
+              padding: 24,
               display: 'flex',
               flexDirection: 'column',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
+              boxShadow: 'var(--shadow-card)',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <span style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent-primary)', fontWeight: 600, fontFamily: 'Outfit, sans-serif' }}>
+                <span style={{ fontSize: 16, color: 'var(--color-text)', fontWeight: 600 }}>
                   Standard Tier
                 </span>
-                <Badge className="h-auto font-normal" style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, background: 'rgba(129, 140, 248, 0.12)', color: 'var(--accent-primary)', border: '1px solid rgba(129, 140, 248, 0.25)' }}>
+                <Badge variant="default">
                   Most Popular
                 </Badge>
               </div>
 
               <div style={{ marginBottom: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                  <span style={{ fontSize: 36, fontWeight: 700, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                  <span style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-text)' }}>
                     ₹2,000
                   </span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
+                  <span style={{ color: 'var(--color-text-muted)', fontSize: 14 }}>
                     / month
                   </span>
                 </div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', marginTop: 4 }}>
+                <p style={{ color: 'var(--color-text-muted)', fontSize: 14, marginTop: 4 }}>
                   Full workspace access for growing teams with project taglines and meetings.
                 </p>
               </div>
 
-              <Separator className="bg-white/[0.06]" />
-              <div style={{ paddingTop: 18, marginBottom: 24, flex: 1 }}>
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Separator />
+              <div style={{ paddingTop: 16, marginBottom: 24, flex: 1 }}>
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {[
                     'Up to 15 Active Projects',
                     'Up to 25 Team Members',
@@ -276,8 +244,8 @@ export default function TrialExpiredPaywall() {
                     'Schedule Video Meetings',
                     'CSV Data Export',
                   ].map((feat, i) => (
-                    <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif' }}>
-                      <Check size={14} color="var(--accent-primary)" />
+                    <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--color-text)' }}>
+                      <Check size={16} color="var(--color-success)" />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -289,20 +257,15 @@ export default function TrialExpiredPaywall() {
                 size="lg"
                 onClick={() => handleSubscribe('standard')}
                 disabled={subscribingPlan !== null}
-                className="h-auto w-full gap-2 rounded-[10px] px-5 py-[13px] text-sm font-semibold text-white hover:opacity-90"
-                style={{
-                  background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-                  fontFamily: 'Outfit, sans-serif',
-                  boxShadow: '0 4px 20px rgba(129, 140, 248, 0.4)',
-                }}
+                className="w-full gap-2"
               >
                 {subscribingPlan === 'standard' ? (
                   <>
-                    <RefreshCw size={15} className="animate-spin" /> Processing…
+                    <RefreshCw size={16} className="animate-spin" /> Processing…
                   </>
                 ) : (
                   <>
-                    Subscribe for ₹2,000/mo <ArrowRight size={15} />
+                    Subscribe for ₹2,000/mo <ArrowRight size={16} />
                   </>
                 )}
               </Button>
@@ -310,42 +273,41 @@ export default function TrialExpiredPaywall() {
 
             {/* Pro Tier */}
             <Card className="gap-0" style={{
-              background: 'var(--bg-surface)',
-              border: '2px solid #c084fc',
-              borderRadius: 20,
-              padding: '32px 28px',
-              backdropFilter: 'blur(16px)',
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 12,
+              padding: 24,
               display: 'flex',
               flexDirection: 'column',
-              boxShadow: '0 0 35px rgba(192, 132, 252, 0.3)',
+              boxShadow: 'var(--shadow-card)',
               position: 'relative',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <span style={{ fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#c084fc', fontWeight: 600, fontFamily: 'Outfit, sans-serif' }}>
+                <span style={{ fontSize: 16, color: 'var(--color-text)', fontWeight: 600 }}>
                   Pro / Enterprise
                 </span>
-                <Badge className="h-auto" style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, background: 'rgba(192, 132, 252, 0.2)', color: '#e879f9', border: '1px solid rgba(192, 132, 252, 0.4)', fontWeight: 600 }}>
+                <Badge variant="neutral">
                   ★ Best Value
                 </Badge>
               </div>
 
               <div style={{ marginBottom: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                  <span style={{ fontSize: 36, fontWeight: 700, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                  <span style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-text)' }}>
                     ₹3,000
                   </span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 14, fontFamily: 'Outfit, sans-serif' }}>
+                  <span style={{ color: 'var(--color-text-muted)', fontSize: 14 }}>
                     / month
                   </span>
                 </div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', marginTop: 4 }}>
+                <p style={{ color: 'var(--color-text-muted)', fontSize: 14, marginTop: 4 }}>
                   Unlimited power, multi-member task assignment & priority support.
                 </p>
               </div>
 
-              <Separator className="bg-white/[0.06]" />
-              <div style={{ paddingTop: 18, marginBottom: 24, flex: 1 }}>
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Separator />
+              <div style={{ paddingTop: 16, marginBottom: 24, flex: 1 }}>
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {[
                     'Unlimited Active Projects',
                     'Unlimited Team Members',
@@ -354,8 +316,8 @@ export default function TrialExpiredPaywall() {
                     'Meeting Agendas & Custom Rooms',
                     'Priority 24/7 VIP Support',
                   ].map((feat, i) => (
-                    <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>
-                      <Check size={14} color="#c084fc" />
+                    <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--color-text)' }}>
+                      <Check size={16} color="var(--color-success)" />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -365,22 +327,18 @@ export default function TrialExpiredPaywall() {
               <Button
                 type="button"
                 size="lg"
+                variant="outline"
                 onClick={() => handleSubscribe('pro')}
                 disabled={subscribingPlan !== null}
-                className="h-auto w-full gap-2 rounded-[10px] px-5 py-[13px] text-sm font-semibold text-white hover:opacity-90"
-                style={{
-                  background: 'linear-gradient(135deg, #818cf8, #c084fc)',
-                  fontFamily: 'Outfit, sans-serif',
-                  boxShadow: '0 4px 25px rgba(192, 132, 252, 0.4)',
-                }}
+                className="w-full gap-2"
               >
                 {subscribingPlan === 'pro' ? (
                   <>
-                    <RefreshCw size={15} className="animate-spin" /> Processing…
+                    <RefreshCw size={16} className="animate-spin" /> Processing…
                   </>
                 ) : (
                   <>
-                    Subscribe for ₹3,000/mo <ArrowRight size={15} />
+                    Subscribe for ₹3,000/mo <ArrowRight size={16} />
                   </>
                 )}
               </Button>
@@ -388,21 +346,20 @@ export default function TrialExpiredPaywall() {
           </div>
 
           {/* Footer Navigation */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, marginTop: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, marginTop: 8 }}>
             <Link
               href="/billing"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                color: 'var(--accent-primary)',
+                color: 'var(--color-primary)',
                 fontSize: 14,
-                fontFamily: 'Outfit, sans-serif',
                 textDecoration: 'none',
                 fontWeight: 500,
               }}
             >
-              <CreditCard size={15} /> View Full Billing & Payment Details →
+              <CreditCard size={16} /> View Full Billing & Payment Details →
             </Link>
           </div>
         </div>

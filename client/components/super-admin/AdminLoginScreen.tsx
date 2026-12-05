@@ -2,7 +2,7 @@
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Crown, Eye, EyeOff, Lock, LogOut, ArrowLeft, ShieldAlert } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogOut, ArrowLeft, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/Toast';
 import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { LogoMark } from '@/components/brand/Logo';
 
 interface AdminLoginScreenProps {
   onSuccess?: () => void;
@@ -62,21 +63,17 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
 
   if (user && !isAuthorizedSuperAdminAccount(user)) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050507] p-5">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{ background: 'radial-gradient(circle at 50% 15%, rgba(239, 68, 68, 0.12) 0%, transparent 55%)' }}
-        />
-        <Card className="relative z-10 w-full max-w-[480px] rounded-2xl border border-red-500/35 bg-card/70 text-center backdrop-blur-2xl">
-          <CardContent className="p-9">
-            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-red-500/35 bg-red-500/15">
-              <ShieldAlert size={28} color="#f87171" />
+      <div className="flex min-h-screen items-center justify-center bg-page p-4">
+        <Card className="w-full max-w-[480px] rounded-xl border border-line bg-surface text-center shadow-[var(--shadow-card)]">
+          <CardContent className="p-8">
+            <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-danger-soft">
+              <ShieldAlert size={24} className="text-danger" />
             </div>
-            <h1 className="mb-2.5 font-display text-2xl text-foreground">
+            <h1 className="mb-2 text-2xl font-semibold text-navy">
               Restricted Super Admin Portal
             </h1>
-            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-              You are signed in as <strong className="text-foreground">{user.email}</strong>. This account does not have permission to open the Super Admin panel.
+            <p className="mb-6 text-sm leading-relaxed text-ink-muted">
+              You are signed in as <strong className="font-medium text-ink">{user.email}</strong>. This account does not have permission to open the Super Admin panel.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button render={<Link href="/dashboard" />} variant="outline" size="lg">
@@ -86,7 +83,6 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
                 type="button"
                 size="lg"
                 onClick={() => logout('/admin/login')}
-                className="bg-amber-500 font-semibold text-zinc-950 hover:bg-amber-400"
               >
                 <LogOut className="size-3.5" /> Sign Out &amp; Switch Account
               </Button>
@@ -98,49 +94,36 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050507] p-4">
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{ background: 'radial-gradient(circle at 50% 15%, rgba(251, 191, 36, 0.1) 0%, transparent 55%)' }}
-      />
-
-      <div className="animate-slide-up relative z-10 w-full max-w-[440px]">
-        <div className="mb-8 text-center">
-          <div
-            className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-amber-400/45"
-            style={{
-              background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.25), rgba(217, 119, 6, 0.2))',
-              boxShadow: '0 0 32px rgba(251, 191, 36, 0.25)',
-            }}
-          >
-            <Crown size={28} color="#fbbf24" />
-          </div>
+    <div className="flex min-h-screen items-center justify-center bg-page p-4">
+      <div className="animate-slide-up w-full max-w-[440px]">
+        <div className="mb-6 text-center">
+          <LogoMark size={40} className="mx-auto mb-4" />
           <Badge
-            variant="outline"
-            className="mb-3 gap-1.5 border-amber-400/35 bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-400"
+            variant="default"
+            className="mb-3 gap-1.5 px-2.5 text-xs font-medium"
           >
             <Lock className="size-3" /> Standalone Admin Portal
           </Badge>
-          <h1 className="mb-2 font-display text-3xl font-normal text-foreground">
+          <h1 className="mb-2 text-2xl font-semibold text-navy">
             Super Admin Sign In
           </h1>
-          <p className="text-[13.5px] text-muted-foreground">
-            Restricted platform governance console for TaskForge
+          <p className="text-sm text-ink-muted">
+            Restricted platform governance console for Karyoflow
           </p>
         </div>
 
-        <Card className="auth-glass-card rounded-[22px] border border-amber-400/20 bg-card/70 shadow-2xl backdrop-blur-2xl">
-          <CardContent className="p-9">
+        <Card className="rounded-xl border border-line bg-surface shadow-[var(--shadow-card)]">
+          <CardContent className="p-6 sm:p-8">
             {errorMsg && (
-              <Alert variant="destructive" className="mb-5 border-red-500/35 bg-red-500/10 text-red-300">
-                <AlertDescription className="text-xs leading-relaxed text-red-200">{errorMsg}</AlertDescription>
+              <Alert variant="destructive" className="mb-4 border-0 bg-danger-soft">
+                <AlertDescription className="text-sm leading-relaxed text-danger-strong">{errorMsg}</AlertDescription>
               </Alert>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="admin-email" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Super Admin Email
+                <Label htmlFor="admin-email" className="text-sm font-medium text-ink">
+                  Super Admin email
                 </Label>
                 <Input
                   id="admin-email"
@@ -150,12 +133,12 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
                   placeholder="admin@domain.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-12 bg-black/25 px-4 text-[14.5px]"
+                  className="h-[38px]"
                 />
               </div>
 
-              <div className="space-y-2 pb-1">
-                <Label htmlFor="admin-password" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <div className="space-y-2">
+                <Label htmlFor="admin-password" className="text-sm font-medium text-ink">
                   Password
                 </Label>
                 <div className="relative">
@@ -167,7 +150,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-12 bg-black/25 px-4 pr-11 text-[14.5px]"
+                    className="h-[38px] pr-11"
                   />
                   <Button
                     type="button"
@@ -175,7 +158,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
                     size="icon-sm"
                     onClick={() => setShowPass((p) => !p)}
                     aria-label={showPass ? 'Hide password' : 'Show password'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                   >
                     {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </Button>
@@ -184,15 +167,16 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
 
               <Button
                 type="submit"
+                size="lg"
                 disabled={submitting}
-                className="h-12 w-full bg-amber-500 text-sm font-semibold text-zinc-950 shadow-[0_6px_20px_rgba(245,158,11,0.35)] hover:bg-amber-400"
+                className="w-full"
               >
                 {submitting ? 'Verifying Admin Credentials…' : 'Sign In to Admin Panel'}
               </Button>
             </form>
 
-            <div className="mt-5 border-t border-white/5 pt-4 text-center">
-              <Link href="/login" className="text-xs text-muted-foreground hover:text-foreground">
+            <div className="mt-6 border-t border-line pt-4 text-center">
+              <Link href="/login" className="text-sm font-medium text-brand hover:underline">
                 Looking for team workspace? Go to regular Login →
               </Link>
             </div>

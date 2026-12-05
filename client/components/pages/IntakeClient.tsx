@@ -102,9 +102,9 @@ export default function PublicIntakePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">
+      <div className="min-h-screen bg-page flex items-center justify-center text-ink-muted">
         <div className="text-center space-y-4">
-          <Spinner className="w-8 h-8 mx-auto text-indigo-400" />
+          <Spinner className="w-8 h-8 mx-auto text-brand" />
           <p className="text-sm">Connecting to client portal…</p>
         </div>
       </div>
@@ -113,18 +113,18 @@ export default function PublicIntakePage() {
 
   if (loadError || !projectInfo) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <Card className="max-w-[440px] w-full text-center bg-card/60 border-border/70 p-6">
+      <div className="min-h-screen bg-page flex items-center justify-center p-6">
+        <Card className="max-w-[440px] w-full text-center bg-surface border border-line rounded-xl shadow-[var(--shadow-card)] p-6">
           <CardContent className="pt-4 space-y-4">
-            <div className="w-13 h-13 rounded-full bg-red-500/10 border border-red-500/25 flex items-center justify-center mx-auto">
-              <AlertCircle className="w-6 h-6 text-red-400" />
+            <div className="w-12 h-12 rounded-full bg-danger-soft flex items-center justify-center mx-auto">
+              <AlertCircle className="w-6 h-6 text-danger" />
             </div>
-            <h3 className="font-serif text-2xl text-foreground">Portal Unavailable</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <h3 className="text-xl font-semibold text-ink">Portal Unavailable</h3>
+            <p className="text-sm text-ink-muted leading-relaxed">
               {loadError || 'This intake portal link is invalid or the project no longer exists.'}
             </p>
-            <Button variant="ghost" render={<Link href="/" />}>
-              Return to TaskForge
+            <Button variant="outline" render={<Link href="/" />}>
+              Return to Karyoflow
             </Button>
           </CardContent>
         </Card>
@@ -133,44 +133,44 @@ export default function PublicIntakePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background px-5 py-12 flex flex-col items-center">
+    <div className="min-h-screen bg-page px-4 py-12 flex flex-col items-center">
       {/* Brand Header */}
       <div className="max-w-[640px] w-full mb-8 text-center">
-        <Badge variant="outline" className="mb-4 gap-1.5 border-indigo-400/30 bg-indigo-500/10 text-indigo-300 px-3 py-1">
-          <Sparkles className="w-3.5 h-3.5" /> TaskForge Client Intake
+        <Badge variant="default" className="mb-4 gap-1.5 px-2.5 text-xs font-medium">
+          <Sparkles className="w-3.5 h-3.5" /> Karyoflow Client Intake
         </Badge>
-        <h1 className="font-serif text-3xl text-foreground mb-2.5 tracking-tight">
+        <h1 className="text-2xl font-semibold text-navy mb-2">
           {projectInfo.name}
         </h1>
         {projectInfo.description && (
-          <p className="text-sm text-muted-foreground mx-auto max-w-[520px] leading-relaxed">
+          <p className="text-sm text-ink-muted mx-auto max-w-[520px] leading-relaxed">
             {projectInfo.description}
           </p>
         )}
       </div>
 
       {/* Main Container */}
-      <Card className="max-w-[640px] w-full bg-card/70 border-border/70 p-2 sm:p-4 shadow-2xl">
+      <Card className="max-w-[640px] w-full bg-surface border border-line rounded-xl p-2 sm:p-4 shadow-[var(--shadow-card)]">
         <CardContent className="pt-4">
           {submittedTicket ? (
             /* Success Screen */
-            <div className="text-center py-6 space-y-5">
-              <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+            <div className="text-center py-6 space-y-4">
+              <div className="w-12 h-12 rounded-full bg-success-soft flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6 text-success" />
               </div>
 
               <div>
-                <h3 className="font-serif text-2xl text-foreground mb-2">Request Received!</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed max-w-[460px] mx-auto">
-                  Thank you, <strong className="text-foreground">{clientName}</strong>. Your ticket has been logged into the project triage queue. Our team has been notified and will review it shortly.
+                <h3 className="text-xl font-semibold text-ink mb-2">Request Received!</h3>
+                <p className="text-sm text-ink-muted leading-relaxed max-w-[460px] mx-auto">
+                  Thank you, <strong className="font-medium text-ink">{clientName}</strong>. Your ticket has been logged into the project triage queue. Our team has been notified and will review it shortly.
                 </p>
               </div>
 
-              <Card className="inline-block px-4 py-3 bg-muted/40 border-border/60 text-left">
-                <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">
+              <Card className="inline-block px-4 py-3 bg-page border border-line rounded-lg shadow-none text-left">
+                <div className="text-xs font-medium text-ink-muted mb-1">
                   Reference Ticket ID
                 </div>
-                <div className="text-xs text-indigo-300 font-mono font-semibold">
+                <div className="text-sm text-brand font-mono font-medium">
                   #{submittedTicket._id}
                 </div>
               </Card>
@@ -183,10 +183,10 @@ export default function PublicIntakePage() {
             </div>
           ) : (
             /* Intake Form */
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-border/60">
-                <CardTitle className="font-serif text-xl flex items-center gap-2">
-                  <Inbox className="w-5 h-5 text-indigo-400" />
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <CardHeader className="px-0 pt-0 pb-4 border-b border-line">
+                <CardTitle className="text-base font-semibold text-ink flex items-center gap-2">
+                  <Inbox className="w-4 h-4 text-brand" />
                   Submit a Request or Bug Ticket
                 </CardTitle>
                 <CardDescription>
@@ -204,11 +204,11 @@ export default function PublicIntakePage() {
               {/* Client Info Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                  <Label className="text-sm font-medium text-ink">
                     Your Name *
                   </Label>
                   <div className="relative">
-                    <User className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-3" />
+                    <User className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-3" />
                     <Input
                       type="text"
                       required
@@ -221,11 +221,11 @@ export default function PublicIntakePage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                  <Label className="text-sm font-medium text-ink">
                     Work Email *
                   </Label>
                   <div className="relative">
-                    <Mail className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-3" />
+                    <Mail className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-3" />
                     <Input
                       type="email"
                       required
@@ -239,11 +239,11 @@ export default function PublicIntakePage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                <Label className="text-sm font-medium text-ink">
                   Company / Organization (Optional)
                 </Label>
                 <div className="relative">
-                  <Building className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-3" />
+                  <Building className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-3" />
                   <Input
                     type="text"
                     placeholder="e.g. Acme Corp"
@@ -257,7 +257,7 @@ export default function PublicIntakePage() {
               {/* Category & Priority Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                  <Label className="text-sm font-medium text-ink">
                     Request Category
                   </Label>
                   <NativeSelect
@@ -273,7 +273,7 @@ export default function PublicIntakePage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                  <Label className="text-sm font-medium text-ink">
                     Urgency / Priority
                   </Label>
                   <NativeSelect
@@ -291,7 +291,7 @@ export default function PublicIntakePage() {
 
               {/* Subject */}
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                <Label className="text-sm font-medium text-ink">
                   Subject / Summary *
                 </Label>
                 <Input
@@ -305,7 +305,7 @@ export default function PublicIntakePage() {
 
               {/* Description */}
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                <Label className="text-sm font-medium text-ink">
                   Detailed Description & Expected Outcome *
                 </Label>
                 <Textarea
@@ -319,10 +319,10 @@ export default function PublicIntakePage() {
 
               {/* Submit Button */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <span className="text-xs text-muted-foreground">
-                  Powered by <strong>TaskForge CRM</strong>
+                <span className="text-xs text-ink-muted">
+                  Powered by <strong className="font-medium">Karyoflow</strong>
                 </span>
-                <Button type="submit" disabled={submitting} className="gap-2 px-6">
+                <Button type="submit" disabled={submitting} size="lg" className="gap-2">
                   {submitting ? (
                     'Submitting…'
                   ) : (

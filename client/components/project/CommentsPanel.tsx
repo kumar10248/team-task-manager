@@ -453,7 +453,7 @@ export default function CommentsPanel({
   return (
     <Modal title={`Task Details & Discussion — ${task.title}`} onClose={onClose} width={580}>
       {/* Task preview header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Badge variant="outline" className={`badge badge-${task.priority}`}>{task.priority}</Badge>
           <NativeSelect
@@ -463,8 +463,7 @@ export default function CommentsPanel({
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleStatusUpdate(e.target.value as TaskStatus)}
             style={{
               fontSize: 12,
-              color: 'var(--text-primary)',
-              fontFamily: 'Outfit, sans-serif',
+              color: 'var(--color-text)',
             }}
           >
             <NativeSelectOption value="backlog">Backlog</NativeSelectOption>
@@ -478,23 +477,23 @@ export default function CommentsPanel({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
           {task.dueDate && (
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+            <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
               Due: {new Date(task.dueDate).toLocaleDateString('en-IN')}
             </span>
           )}
-          <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+          <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
             {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
           </span>
         </div>
       </div>
-      <Separator className="mb-3.5 bg-white/6" />
+      <Separator className="mb-4 bg-border" />
 
       {/* Agile Sprint & Feature Module Quick Selectors */}
       {(cycles.length > 0 || modules.length > 0) && (
-        <Card size="sm" className="flex-row ring-0" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.04)', flexWrap: 'wrap' }}>
+        <Card size="sm" className="flex-row ring-0" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, padding: '12px 16px', background: 'var(--color-bg)', borderRadius: 8, border: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 180px', minWidth: 160 }}>
-            <Zap size={13} color="#facc15" />
-            <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', fontWeight: 500 }}>Sprint:</span>
+            <Zap size={14} color="var(--color-text-muted)" />
+            <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500 }}>Sprint:</span>
             {myRole === 'admin' ? (
               <NativeSelect
                 size="sm"
@@ -502,9 +501,8 @@ export default function CommentsPanel({
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleCycleUpdate(e.target.value)}
                 className="min-w-0 flex-1"
                 style={{
-                  fontSize: 11,
-                  color: taskCycle ? '#facc15' : 'var(--text-muted)',
-                  fontFamily: 'Outfit, sans-serif',
+                  fontSize: 12,
+                  color: taskCycle ? 'var(--color-primary)' : 'var(--color-text-muted)',
                 }}
               >
                 <NativeSelectOption value="">No Sprint (Backlog)</NativeSelectOption>
@@ -515,15 +513,15 @@ export default function CommentsPanel({
                 ))}
               </NativeSelect>
             ) : (
-              <span style={{ fontSize: 11, color: taskCycle ? '#facc15' : 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', fontWeight: 500 }}>
+              <span style={{ fontSize: 12, color: taskCycle ? 'var(--color-primary)' : 'var(--color-text-muted)', fontWeight: 500 }}>
                 {cycles.find((c) => c._id === taskCycle)?.name || 'Backlog'}
               </span>
             )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 180px', minWidth: 160 }}>
-            <Package size={13} color="#c084fc" />
-            <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)', fontWeight: 500 }}>Module:</span>
+            <Package size={14} color="var(--color-text-muted)" />
+            <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500 }}>Module:</span>
             {myRole === 'admin' ? (
               <NativeSelect
                 size="sm"
@@ -531,9 +529,8 @@ export default function CommentsPanel({
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleModuleUpdate(e.target.value)}
                 className="min-w-0 flex-1"
                 style={{
-                  fontSize: 11,
-                  color: taskModule ? '#c084fc' : 'var(--text-muted)',
-                  fontFamily: 'Outfit, sans-serif',
+                  fontSize: 12,
+                  color: taskModule ? 'var(--color-primary)' : 'var(--color-text-muted)',
                 }}
               >
                 <NativeSelectOption value="">No Module</NativeSelectOption>
@@ -544,7 +541,7 @@ export default function CommentsPanel({
                 ))}
               </NativeSelect>
             ) : (
-              <span style={{ fontSize: 11, color: taskModule ? '#c084fc' : 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', fontWeight: 500 }}>
+              <span style={{ fontSize: 12, color: taskModule ? 'var(--color-primary)' : 'var(--color-text-muted)', fontWeight: 500 }}>
                 {modules.find((m) => m._id === taskModule)?.name || 'None'}
               </span>
             )}
@@ -554,27 +551,27 @@ export default function CommentsPanel({
 
       {/* Task description if present */}
       {task.description && (
-        <Card size="sm" className="block ring-0" style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.04)' }}>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', lineHeight: 1.5, margin: 0 }}>
+        <Card size="sm" className="block ring-0" style={{ marginBottom: 16, padding: '12px 16px', background: 'var(--color-bg)', borderRadius: 8, border: '1px solid var(--color-border)' }}>
+          <p style={{ fontSize: 14, color: 'var(--color-text)', lineHeight: 1.5, margin: 0 }}>
             {task.description}
           </p>
         </Card>
       )}
 
       {/* Time Tracking Section */}
-      <Card className="block ring-0" style={{ marginBottom: 18, padding: 14, background: 'rgba(255, 255, 255, 0.025)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+      <Card className="block ring-0" style={{ marginBottom: 16, padding: 16, background: 'var(--color-surface)', borderRadius: 12, border: '1px solid var(--color-border)', boxShadow: 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-          <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Clock size={14} color="#38bdf8" />
+          <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Clock size={16} color="var(--color-primary)" />
             Time Tracking
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)', fontWeight: 500 }}>
+            <span style={{ fontSize: 12, color: 'var(--color-text)', fontWeight: 500 }}>
               {formatMinutes(loggedMinutes)}
               {estimatedHours > 0 ? ` / ${estimatedHours}h` : ''}
             </span>
             {estimatedHours > 0 && (
-              <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                 ({Math.round((loggedMinutes / (estimatedHours * 60)) * 100)}%)
               </span>
             )}
@@ -585,7 +582,7 @@ export default function CommentsPanel({
         {estimatedHours > 0 && (
           <Progress
             value={Math.min(100, Math.round((loggedMinutes / (estimatedHours * 60)) * 100))}
-            className={`mb-3 [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-white/[0.06] [&_[data-slot=progress-indicator]]:duration-300 ${loggedMinutes > estimatedHours * 60 ? '[&_[data-slot=progress-indicator]]:bg-[#f87171]' : '[&_[data-slot=progress-indicator]]:bg-linear-to-r [&_[data-slot=progress-indicator]]:from-[#38bdf8] [&_[data-slot=progress-indicator]]:to-[#818cf8]'}`}
+            className={`mb-3 [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-[var(--color-neutral-soft)] [&_[data-slot=progress-indicator]]:duration-300 ${loggedMinutes > estimatedHours * 60 ? '[&_[data-slot=progress-indicator]]:bg-[var(--color-danger)]' : '[&_[data-slot=progress-indicator]]:bg-[var(--color-primary)]'}`}
           />
         )}
 
@@ -594,9 +591,9 @@ export default function CommentsPanel({
           {/* Stopwatch Controls */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {isCurrentTaskTiming ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', padding: '4px 10px', borderRadius: 8 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444', boxShadow: '0 0 8px #ef4444' }} />
-                <span style={{ fontFamily: 'monospace', fontSize: 13, color: '#f87171', fontWeight: 600 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-danger-bg)', padding: '4px 8px', borderRadius: 8 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-danger)' }} />
+                <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 14, color: 'var(--color-danger-text)', fontWeight: 600 }}>
                   {formatStopwatch(elapsedSeconds)}
                 </span>
                 <Button
@@ -604,13 +601,8 @@ export default function CommentsPanel({
                   size="xs"
                   onClick={handleStopAndLogTimer}
                   disabled={submittingTime}
-                  className="font-semibold"
-                  style={{
-                    background: '#ef4444',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontFamily: 'Outfit, sans-serif',
-                  }}
+                  variant="destructive"
+                  className="text-xs"
                 >
                   {submittingTime ? 'Logging…' : 'Stop & Log'}
                 </Button>
@@ -619,14 +611,14 @@ export default function CommentsPanel({
                   variant="ghost"
                   size="xs"
                   onClick={cancelTimer}
-                  style={{ color: 'var(--text-muted)', fontSize: 11 }}
+                  className="text-xs text-muted-foreground"
                 >
                   Cancel
                 </Button>
               </div>
             ) : activeTimer ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+                <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                   Timing &quot;{activeTimer.taskTitle.slice(0, 15)}…&quot; ({formatStopwatch(elapsedSeconds)})
                 </span>
                 <Button
@@ -634,13 +626,7 @@ export default function CommentsPanel({
                   variant="outline"
                   size="xs"
                   onClick={() => startTimer(task, projectId)}
-                  style={{
-                    background: 'rgba(56, 189, 248, 0.1)',
-                    borderColor: 'rgba(56, 189, 248, 0.25)',
-                    color: '#38bdf8',
-                    fontSize: 11,
-                    fontFamily: 'Outfit, sans-serif',
-                  }}
+                  className="text-xs text-brand"
                 >
                   Switch timer to this task
                 </Button>
@@ -651,15 +637,9 @@ export default function CommentsPanel({
                 variant="outline"
                 size="sm"
                 onClick={() => startTimer(task, projectId)}
-                style={{
-                  background: 'rgba(56, 189, 248, 0.1)',
-                  borderColor: 'rgba(56, 189, 248, 0.25)',
-                  color: '#38bdf8',
-                  fontSize: 12,
-                  fontFamily: 'Outfit, sans-serif',
-                }}
+                className="text-brand"
               >
-                <Clock size={13} /> Start Timer
+                <Clock size={14} /> Start Timer
               </Button>
             )}
           </div>
@@ -670,14 +650,8 @@ export default function CommentsPanel({
               variant="outline"
               size="sm"
               onClick={() => setShowLogForm((prev) => !prev)}
-              className="font-normal"
-              style={{
-                color: 'var(--text-secondary)',
-                fontSize: 12,
-                fontFamily: 'Outfit, sans-serif',
-              }}
             >
-              <Plus size={13} /> {showLogForm ? 'Hide Log' : 'Manual Log'}
+              <Plus size={14} /> {showLogForm ? 'Hide Log' : 'Manual Log'}
             </Button>
             {timeLogs.length > 0 && (
               <Button
@@ -686,14 +660,9 @@ export default function CommentsPanel({
                 size="xs"
                 onClick={() => setShowLogsList((prev) => !prev)}
                 aria-expanded={showLogsList}
-                className="font-normal"
-                style={{
-                  color: 'var(--text-muted)',
-                  fontSize: 11,
-                  fontFamily: 'Outfit, sans-serif',
-                }}
+                className="text-xs font-normal text-muted-foreground"
               >
-                {timeLogs.length} logs {showLogsList ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+                {timeLogs.length} logs {showLogsList ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
               </Button>
             )}
           </div>
@@ -701,8 +670,8 @@ export default function CommentsPanel({
 
         {/* Manual Log Inputs Form */}
         {showLogForm && (
-          <Card size="sm" className="block ring-0" style={{ marginTop: 12, padding: 12, background: 'rgba(255, 255, 255, 0.02)', borderRadius: 8, border: '1px solid rgba(255, 255, 255, 0.04)' }}>
-            <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+          <Card size="sm" className="block ring-0" style={{ marginTop: 12, padding: 12, background: 'var(--color-bg)', borderRadius: 8, border: '1px solid var(--color-border)' }}>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
               {[15, 30, 45, 60, 120].map((quickMins) => (
                 <Button
                   key={quickMins}
@@ -711,13 +680,11 @@ export default function CommentsPanel({
                   size="xs"
                   onClick={() => setManualMinutes(quickMins.toString())}
                   aria-pressed={manualMinutes === quickMins.toString()}
-                  className="font-normal"
+                  className="text-xs font-normal"
                   style={{
-                    background: manualMinutes === quickMins.toString() ? 'rgba(56, 189, 248, 0.2)' : undefined,
-                    borderColor: manualMinutes === quickMins.toString() ? '#38bdf8' : undefined,
-                    color: manualMinutes === quickMins.toString() ? '#38bdf8' : 'var(--text-secondary)',
-                    fontSize: 11,
-                    fontFamily: 'Outfit, sans-serif',
+                    background: manualMinutes === quickMins.toString() ? 'var(--color-primary-soft)' : undefined,
+                    borderColor: manualMinutes === quickMins.toString() ? 'var(--color-primary)' : undefined,
+                    color: manualMinutes === quickMins.toString() ? 'var(--color-primary)' : 'var(--color-text-muted)',
                   }}
                 >
                   +{formatMinutes(quickMins)}
@@ -732,7 +699,6 @@ export default function CommentsPanel({
                 value={manualMinutes}
                 onChange={(e) => setManualMinutes(e.target.value)}
                 className="w-[130px] shrink-0"
-                style={{ fontSize: 12 }}
               />
               <Input
                 type="text"
@@ -740,14 +706,12 @@ export default function CommentsPanel({
                 value={manualDesc}
                 onChange={(e) => setManualDesc(e.target.value)}
                 className="flex-1"
-                style={{ fontSize: 12 }}
               />
               <Button
                 type="button"
                 disabled={submittingTime || !manualMinutes || parseInt(manualMinutes, 10) <= 0}
                 onClick={() => handleLogManualTime(parseInt(manualMinutes, 10), manualDesc.trim())}
-                className="px-3"
-                style={{ fontSize: 12 }}
+                variant="outline"
               >
                 {submittingTime ? 'Logging…' : 'Log'}
               </Button>
@@ -757,7 +721,7 @@ export default function CommentsPanel({
 
         {/* Time Logs History List */}
         {showLogsList && timeLogs.length > 0 && (
-          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 150, overflowY: 'auto' }}>
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 150, overflowY: 'auto' }}>
             {timeLogs.map((tl: TimeLog, i: number) => {
               const tlUser = typeof tl.user === 'object' ? tl.user : members.find((m) => m.user._id === String(tl.user))?.user;
               const name = tlUser?.name || 'Member';
@@ -768,23 +732,22 @@ export default function CommentsPanel({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '6px 10px',
-                    borderRadius: 6,
-                    background: 'rgba(255, 255, 255, 0.015)',
-                    border: '1px solid rgba(255, 255, 255, 0.03)',
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: 'var(--color-bg)',
+                    border: '1px solid var(--color-border)',
                     fontSize: 12,
-                    fontFamily: 'Outfit, sans-serif',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{name}</span>
+                    <span style={{ fontWeight: 500, color: 'var(--color-text)' }}>{name}</span>
                     {tl.description && (
-                      <span style={{ color: 'var(--text-secondary)' }}>— {tl.description}</span>
+                      <span style={{ color: 'var(--color-text-muted)' }}>— {tl.description}</span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)' }}>
-                    <span style={{ color: '#38bdf8', fontWeight: 600 }}>{formatMinutes(tl.minutes)}</span>
-                    <span style={{ fontSize: 11 }}>{new Date(tl.loggedAt).toLocaleDateString('en-IN')}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text-muted)' }}>
+                    <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>{formatMinutes(tl.minutes)}</span>
+                    <span style={{ fontSize: 12 }}>{new Date(tl.loggedAt).toLocaleDateString('en-IN')}</span>
                   </div>
                 </div>
               );
@@ -794,14 +757,14 @@ export default function CommentsPanel({
       </Card>
 
       {/* Subtasks Checklist Section */}
-      <Card className="block ring-0" style={{ marginBottom: 20, padding: 14, background: 'rgba(255, 255, 255, 0.025)', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+      <Card className="block ring-0" style={{ marginBottom: 24, padding: 16, background: 'var(--color-surface)', borderRadius: 12, border: '1px solid var(--color-border)', boxShadow: 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-          <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <CheckSquare size={14} color="var(--accent-primary)" />
+          <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CheckSquare size={16} color="var(--color-primary)" />
             Subtask Checklist {taskChecklist.length > 0 && `(${taskChecklist.filter(c => c.completed).length}/${taskChecklist.length})`}
           </span>
           {taskChecklist.length > 0 && (
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+            <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
               {Math.round((taskChecklist.filter(c => c.completed).length / taskChecklist.length) * 100)}% done
             </span>
           )}
@@ -811,24 +774,24 @@ export default function CommentsPanel({
         {taskChecklist.length > 0 && (
           <Progress
             value={Math.round((taskChecklist.filter(c => c.completed).length / taskChecklist.length) * 100)}
-            className={`mb-3 [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-white/[0.06] [&_[data-slot=progress-indicator]]:duration-300 ${taskChecklist.every(c => c.completed) ? '[&_[data-slot=progress-indicator]]:bg-[#4ade80]' : '[&_[data-slot=progress-indicator]]:bg-[var(--accent-primary)]'}`}
+            className={`mb-3 [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-[var(--color-neutral-soft)] [&_[data-slot=progress-indicator]]:duration-300 ${taskChecklist.every(c => c.completed) ? '[&_[data-slot=progress-indicator]]:bg-[var(--color-success)]' : '[&_[data-slot=progress-indicator]]:bg-[var(--color-primary)]'}`}
           />
         )}
 
         {/* Existing subtasks */}
         {taskChecklist.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: canManageChecklist ? 10 : 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: canManageChecklist ? 12 : 0 }}>
             {taskChecklist.map((item, idx) => (
               <div
                 key={item._id || idx}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 10,
-                  padding: '7px 10px',
-                  background: 'rgba(255, 255, 255, 0.02)',
+                  gap: 12,
+                  padding: '8px 12px',
+                  background: 'var(--color-bg)',
                   borderRadius: 8,
-                  border: '1px solid rgba(255, 255, 255, 0.04)',
+                  border: '1px solid var(--color-border)',
                 }}
               >
                 <Checkbox
@@ -841,9 +804,8 @@ export default function CommentsPanel({
                 <span
                   style={{
                     flex: 1,
-                    fontSize: 13,
-                    fontFamily: 'Outfit, sans-serif',
-                    color: item.completed ? 'var(--text-muted)' : 'var(--text-primary)',
+                    fontSize: 14,
+                    color: item.completed ? 'var(--color-text-muted)' : 'var(--color-text)',
                     textDecoration: item.completed ? 'line-through' : 'none',
                     lineHeight: 1.4,
                   }}
@@ -856,7 +818,7 @@ export default function CommentsPanel({
                     variant="ghost"
                     size="icon-xs"
                     onClick={() => handleRemoveChecklist(idx)}
-                    style={{ color: 'var(--text-muted)' }}
+                    className="text-muted-foreground hover:bg-danger-soft hover:text-danger-strong"
                     title="Remove subtask"
                     aria-label="Remove subtask"
                   >
@@ -867,7 +829,7 @@ export default function CommentsPanel({
             ))}
           </div>
         ) : (
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', marginBottom: canManageChecklist ? 10 : 0 }}>
+          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: canManageChecklist ? 12 : 0 }}>
             No subtasks yet. {canManageChecklist ? 'Add your first subtask checklist item below:' : ''}
           </p>
         )}
@@ -887,14 +849,11 @@ export default function CommentsPanel({
                 }
               }}
               className="flex-1"
-              style={{ fontSize: 12 }}
             />
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               onClick={handleAddChecklist}
-              className="px-3"
-              style={{ fontSize: 12 }}
             >
               + Add
             </Button>
@@ -903,8 +862,8 @@ export default function CommentsPanel({
       </Card>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingTop: 4 }}>
-        <span style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <MessageSquare size={14} color="var(--accent-primary)" />
+        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <MessageSquare size={16} color="var(--color-primary)" />
           Discussion
         </span>
       </div>
@@ -912,17 +871,17 @@ export default function CommentsPanel({
       {/* Comment list */}
       <div
         ref={commentListRef}
-        style={{ maxHeight: 320, overflowY: 'auto', marginBottom: 20, paddingRight: 6, display: 'flex', flexDirection: 'column', gap: 16 }}
+        style={{ maxHeight: 320, overflowY: 'auto', marginBottom: 16, paddingRight: 8, display: 'flex', flexDirection: 'column', gap: 16 }}
       >
         {comments.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '48px 16px', background: 'rgba(255,255,255,0.015)', borderRadius: 12, border: '1px dashed var(--bg-border)' }}>
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(129, 140, 248, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-              <MessageSquare size={22} color="var(--accent-primary)" />
+          <div style={{ textAlign: 'center', padding: '48px 16px', background: 'var(--color-bg)', borderRadius: 12, border: '1px dashed var(--color-border)' }}>
+            <div style={{ width: 40, height: 40, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+              <MessageSquare size={32} color="var(--color-text-muted)" />
             </div>
-            <p style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', marginBottom: 6 }}>
+            <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', marginBottom: 4 }}>
               No comments yet
             </p>
-            <p style={{ fontFamily: 'Outfit, sans-serif', fontSize: 13, color: 'var(--text-muted)', maxWidth: 300, margin: '0 auto' }}>
+            <p style={{ fontSize: 14, color: 'var(--color-text-muted)', maxWidth: 300, margin: '0 auto' }}>
               Share updates, discuss blockers, or ask questions with your team.
             </p>
           </div>
@@ -941,29 +900,28 @@ export default function CommentsPanel({
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    padding: '8px 14px',
+                    gap: 8,
+                    padding: '8px 12px',
                     borderRadius: 8,
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    borderLeft: '2px solid var(--accent-primary)',
+                    background: 'var(--color-bg)',
+                    borderLeft: '2px solid var(--color-primary)',
                     fontSize: 12,
-                    fontFamily: 'Outfit, sans-serif',
                   }}
                 >
-                  <Avatar className="size-[22px] after:hidden">
+                  <Avatar className="size-6 after:hidden">
                     {author.avatar && (
-                      <AvatarImage src={author.avatar} alt={author.name} className="border border-white/10" />
+                      <AvatarImage src={author.avatar} alt={author.name} className="border border-border" />
                     )}
-                    <AvatarFallback className="bg-[rgba(129,140,248,0.2)] text-[10px] font-semibold text-[var(--accent-primary)]">
+                    <AvatarFallback className="bg-[var(--color-neutral-soft)] text-xs font-semibold text-navy">
                       {userInitial}
                     </AvatarFallback>
                   </Avatar>
-                  <span style={{ color: 'var(--text-secondary)', flex: 1 }}>
-                    <strong style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{author.name}</strong>{' '}
+                  <span style={{ color: 'var(--color-text-muted)', flex: 1 }}>
+                    <strong style={{ color: 'var(--color-text)', fontWeight: 500 }}>{author.name}</strong>{' '}
                     {c.text}
                   </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>
-                    <Clock size={11} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--color-text-muted)', flexShrink: 0 }}>
+                    <Clock size={12} color="var(--color-text-muted)" style={{ flexShrink: 0 }} />
                     <span>{formatTimeAgo(c.createdAt)}</span>
                   </div>
                 </div>
@@ -976,27 +934,24 @@ export default function CommentsPanel({
                 className="flex-row ring-0"
                 style={{
                   display: 'flex',
-                  gap: 14,
-                  padding: 14,
+                  gap: 12,
+                  padding: 16,
                   borderRadius: 12,
-                  background: isMe ? 'rgba(129, 140, 248, 0.04)' : 'rgba(255,255,255,0.02)',
-                  border: isMe ? '1px solid rgba(129, 140, 248, 0.12)' : '1px solid rgba(255,255,255,0.04)',
-                  transition: 'background 0.2s',
+                  background: isMe ? 'var(--color-bg)' : 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
+                  boxShadow: 'none',
                 }}
               >
                 {/* Avatar */}
                 <Avatar
-                  className="size-[34px] after:hidden"
-                  style={{ boxShadow: isMe ? '0 0 12px rgba(129, 140, 248, 0.3)' : 'none' }}
+                  className="size-8 after:hidden"
                 >
                   {author.avatar && <AvatarImage src={author.avatar} alt={author.name} />}
                   <AvatarFallback
-                    className="text-[13px] font-semibold text-white"
+                    className="text-sm font-semibold"
                     style={{
-                      background: isMe
-                        ? 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))'
-                        : 'linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05))',
-                      fontFamily: 'Outfit, sans-serif',
+                      background: isMe ? 'var(--color-primary)' : 'var(--color-neutral-soft)',
+                      color: isMe ? '#fff' : 'var(--color-navy)',
                     }}
                   >
                     {userInitial}
@@ -1005,12 +960,12 @@ export default function CommentsPanel({
 
                 {/* Content */}
                 <div style={{ flex: 1, overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>
-                        {author.name} {isMe && <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--accent-primary)' }}>(you)</span>}
+                      <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text)' }}>
+                        {author.name} {isMe && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--color-text-muted)' }}>(you)</span>}
                       </span>
-                      <span style={{ fontSize: 11, fontFamily: 'Outfit, sans-serif', color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                         {formatTimeAgo(c.createdAt)}
                         {c.editedAt && ' • edited'}
                       </span>
@@ -1024,11 +979,11 @@ export default function CommentsPanel({
                             variant="ghost"
                             size="icon-xs"
                             onClick={() => startEditing(c)}
-                            className="text-[var(--text-muted)] hover:bg-[rgba(129,140,248,0.1)] hover:text-[var(--accent-primary)] dark:hover:bg-[rgba(129,140,248,0.1)]"
+                            className="text-muted-foreground hover:bg-[var(--color-primary-soft)] hover:text-brand"
                             title="Edit comment"
                             aria-label="Edit comment"
                           >
-                            <Pencil size={13} />
+                            <Pencil size={14} />
                           </Button>
                         )}
                         {confirmDeleteId === c._id ? (
@@ -1038,7 +993,7 @@ export default function CommentsPanel({
                               variant="destructive"
                               size="xs"
                               onClick={() => deleteComment(c._id)}
-                              style={{ color: '#f87171', fontSize: 11 }}
+                              className="text-xs"
                             >
                               Delete?
                             </Button>
@@ -1047,7 +1002,7 @@ export default function CommentsPanel({
                               variant="ghost"
                               size="xs"
                               onClick={() => setConfirmDeleteId(null)}
-                              style={{ color: 'var(--text-muted)', fontSize: 11 }}
+                              className="text-xs text-muted-foreground"
                             >
                               Cancel
                             </Button>
@@ -1058,11 +1013,11 @@ export default function CommentsPanel({
                             variant="ghost"
                             size="icon-xs"
                             onClick={() => setConfirmDeleteId(c._id)}
-                            className="text-[var(--text-muted)] hover:bg-[rgba(248,113,113,0.1)] hover:text-[#f87171] dark:hover:bg-[rgba(248,113,113,0.1)]"
+                            className="text-danger hover:bg-danger-soft hover:text-danger-strong"
                             title="Delete comment"
                             aria-label="Delete comment"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={14} />
                           </Button>
                         )}
                       </div>
@@ -1076,7 +1031,7 @@ export default function CommentsPanel({
                         onChange={(e) => setEditText(e.target.value)}
                         rows={3}
                         className="field-sizing-fixed resize-y"
-                        style={{ fontSize: 13, marginBottom: 8 }}
+                        style={{ fontSize: 14, marginBottom: 8 }}
                         onKeyDown={(e) => {
                           if (e.key === 'Escape') setEditingCommentId(null);
                           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveEdit(c._id);
@@ -1104,17 +1059,16 @@ export default function CommentsPanel({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 4,
-                                background: 'rgba(129, 140, 248, 0.1)',
-                                color: '#a5b4fc',
+                                background: 'var(--color-primary-soft)',
+                                color: 'var(--color-primary)',
                                 padding: '2px 8px',
-                                borderRadius: 6,
+                                borderRadius: 999,
                                 textDecoration: 'none',
-                                border: '1px solid rgba(129, 140, 248, 0.25)',
                                 fontSize: '0.9em',
                                 wordBreak: 'break-all',
                               }}
                             >
-                              <ExternalLink size={11} />
+                              <ExternalLink size={12} />
                               <span>{children}</span>
                             </a>
                           ),
@@ -1140,8 +1094,7 @@ export default function CommentsPanel({
             variant="outline"
             size="sm"
             onClick={() => setText((prev) => (prev ? `${prev} ${item.text}` : item.text))}
-            className="rounded-full font-normal text-[var(--text-secondary)] hover:border-[rgba(129,140,248,0.3)] hover:bg-[rgba(129,140,248,0.1)] hover:text-[var(--text-primary)] dark:hover:bg-[rgba(129,140,248,0.1)]"
-            style={{ fontSize: 12, fontFamily: 'Outfit, sans-serif' }}
+            className="rounded-full text-xs font-normal text-muted-foreground hover:bg-[var(--color-bg)] hover:text-foreground"
           >
             {item.label}
           </Button>
@@ -1158,7 +1111,7 @@ export default function CommentsPanel({
             rows={3}
             maxLength={1000}
             className="field-sizing-fixed resize-none"
-            style={{ fontSize: 13, padding: '12px 14px', lineHeight: 1.5 }}
+            style={{ fontSize: 14, padding: '8px 12px', lineHeight: 1.5 }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
@@ -1168,20 +1121,18 @@ export default function CommentsPanel({
           />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'DM Mono, monospace' }}>
+          <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
             {text.length}/1000 • Markdown supported
           </span>
           <Button
             type="submit"
-            size="lg"
             disabled={sending || !text.trim()}
-            className="px-4"
           >
             {sending ? (
               'Sending…'
             ) : (
               <>
-                Comment <CornerDownLeft size={13} />
+                Comment <CornerDownLeft size={14} />
               </>
             )}
           </Button>

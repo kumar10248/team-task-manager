@@ -37,22 +37,20 @@ export default function CyclesTab({
   return (
     <div style={{ maxWidth: 1100, ...(isLocked ? { filter: 'blur(5px)', opacity: 0.35, pointerEvents: 'none', userSelect: 'none' } : {}) }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <h3 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Zap size={22} color="#facc15" />
+          <h3 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Zap size={18} color="var(--color-primary)" />
             Sprint Cycles
           </h3>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, fontFamily: 'Outfit, sans-serif', marginTop: 4 }}>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: 14, marginTop: 4 }}>
             Timeboxed sprint iterations to prioritize, track burndown velocity, and ship deliverables on schedule.
           </p>
         </div>
         {myRole === 'admin' && !isLocked && (
           <Button
             onClick={onCreateCycle}
-            size="lg"
-            className="gap-2 px-4 text-[13px] text-white hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
+            className="gap-2"
           >
             <Plus size={16} /> New Sprint Cycle
           </Button>
@@ -75,72 +73,43 @@ export default function CyclesTab({
 
         return (
           <Card
-            className="tf-card-pad gap-0 py-0 ring-0 backdrop-blur-xl"
+            className="tf-card-pad gap-0 py-0 ring-0"
             style={{
               marginBottom: 32,
-              borderRadius: 16,
-              background: 'radial-gradient(circle at top right, rgba(234, 179, 8, 0.08), rgba(255, 255, 255, 0.015))',
-              border: '1px solid rgba(234, 179, 8, 0.35)',
-              boxShadow: '0 12px 36px -12px rgba(234, 179, 8, 0.2)',
+              borderRadius: 12,
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'var(--shadow-card)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 16 }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                  <Badge
-                    variant="outline"
-                    className="h-auto gap-[5px]"
-                    style={{
-                      fontSize: 10,
-                      fontFamily: 'Outfit, sans-serif',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.08em',
-                      padding: '3px 9px',
-                      borderRadius: 20,
-                      background: 'rgba(234, 179, 8, 0.2)',
-                      color: '#facc15',
-                      border: '1px solid rgba(234, 179, 8, 0.4)',
-                    }}
-                  >
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#facc15', boxShadow: '0 0 8px #facc15' }} />
+                  <Badge variant="default" className="h-auto gap-1.5">
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-primary)' }} />
                     Current Active Sprint
                   </Badge>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+                  <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                     {startDateStr} — {endDateStr}
                   </span>
-                  <Badge
-                    variant="outline"
-                    className="h-auto"
-                    style={{
-                      fontSize: 11,
-                      fontFamily: 'Outfit, sans-serif',
-                      padding: '2px 8px',
-                      borderRadius: 12,
-                      background: daysRemaining >= 0 ? 'rgba(74, 222, 128, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                      color: daysRemaining >= 0 ? '#4ade80' : '#f87171',
-                      border: `1px solid ${daysRemaining >= 0 ? 'rgba(74, 222, 128, 0.25)' : 'rgba(239, 68, 68, 0.25)'}`,
-                      fontWeight: 500,
-                    }}
-                  >
+                  <Badge variant={daysRemaining >= 0 ? 'neutral' : 'danger'} className="h-auto">
                     {daysRemaining > 0 ? `${daysRemaining} days remaining` : daysRemaining === 0 ? 'Ends today' : `${Math.abs(daysRemaining)} days overdue`}
                   </Badge>
                 </div>
-                <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 22, color: 'var(--text-primary)', margin: '0 0 6px' }}>
+                <h4 style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text)', margin: '0 0 4px' }}>
                   {activeCycle.name}
                 </h4>
                 {activeCycle.description && (
-                  <p style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', margin: 0, maxWidth: 680, lineHeight: 1.5 }}>
+                  <p style={{ fontSize: 14, color: 'var(--color-text-muted)', margin: 0, maxWidth: 680, lineHeight: 1.5 }}>
                     {activeCycle.description}
                   </p>
                 )}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 {buildCycleTasksHref ? (
                   <Button
                     variant="outline"
-                    className="px-3.5 text-xs"
                     render={<Link href={buildCycleTasksHref(activeCycle._id)} />}
                   >
                     View on Board <ArrowRight size={13} />
@@ -150,7 +119,6 @@ export default function CyclesTab({
                     type="button"
                     variant="outline"
                     onClick={() => onViewCycleTasks(activeCycle._id)}
-                    className="px-3.5 text-xs"
                   >
                     View on Board <ArrowRight size={13} />
                   </Button>
@@ -161,17 +129,15 @@ export default function CyclesTab({
                       type="button"
                       variant="outline"
                       onClick={() => onEditCycle(activeCycle)}
-                      className="px-3 text-xs"
                     >
                       <Pencil size={13} /> Edit
                     </Button>
                     <Button
                       type="button"
+                      variant="outline"
                       onClick={() => onCompleteAndRollover(activeCycle)}
-                      className="px-3.5 text-xs text-white hover:opacity-90"
-                      style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
                     >
-                      <CheckCircle2 size={13} /> Complete & Rollover
+                      <CheckCircle2 size={14} color="var(--color-success)" /> Complete & Rollover
                     </Button>
                   </>
                 )}
@@ -179,33 +145,33 @@ export default function CyclesTab({
             </div>
 
             {/* Burndown & Progress Section */}
-            <div style={{ marginTop: 20, paddingTop: 18, borderTop: '1px solid rgba(255, 255, 255, 0.06)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8, fontSize: 12, fontFamily: 'Outfit, sans-serif' }}>
-                <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  Sprint Progress: <strong style={{ color: 'var(--text-primary)' }}>{pct}%</strong>
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8, fontSize: 12 }}>
+                <span style={{ color: 'var(--color-text-muted)', fontWeight: 500 }}>
+                  Sprint Progress: <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{pct}%</strong>
                 </span>
-                <span style={{ color: 'var(--text-muted)' }}>
+                <span style={{ color: 'var(--color-text-muted)' }}>
                   {completed} of {total} tasks completed
                 </span>
               </div>
 
-              <div style={{ height: 8, background: 'rgba(255, 255, 255, 0.05)', borderRadius: 4, overflow: 'hidden', display: 'flex' }}>
-                <div style={{ width: `${pct}%`, background: 'linear-gradient(90deg, #4ade80, #10b981)', transition: 'width 0.4s ease' }} title={`Done: ${completed}`} />
-                <div style={{ width: `${total > 0 ? (inProgress / total) * 100 : 0}%`, background: '#818cf8', transition: 'width 0.4s ease' }} title={`In Progress: ${inProgress}`} />
-                <div style={{ width: `${total > 0 ? (todo / total) * 100 : 0}%`, background: 'rgba(255,255,255,0.1)', transition: 'width 0.4s ease' }} title={`To Do: ${todo}`} />
+              <div style={{ height: 8, background: 'var(--color-neutral-soft)', borderRadius: 999, overflow: 'hidden', display: 'flex' }}>
+                <div style={{ width: `${pct}%`, background: 'var(--color-success)', transition: 'width 0.4s ease' }} title={`Done: ${completed}`} />
+                <div style={{ width: `${total > 0 ? (inProgress / total) * 100 : 0}%`, background: 'var(--color-primary)', transition: 'width 0.4s ease' }} title={`In Progress: ${inProgress}`} />
+                <div style={{ width: `${total > 0 ? (todo / total) * 100 : 0}%`, background: '#CBD5E1', transition: 'width 0.4s ease' }} title={`To Do: ${todo}`} />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginTop: 12, fontSize: 12, fontFamily: 'Outfit, sans-serif', color: 'var(--text-secondary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginTop: 12, fontSize: 12, color: 'var(--color-text-muted)' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#4ade80' }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-success)' }} />
                   <strong>{completed}</strong> Completed
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#818cf8' }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-primary)' }} />
                   <strong>{inProgress}</strong> In Progress
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'rgba(255,255,255,0.3)' }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#CBD5E1' }} />
                   <strong>{todo}</strong> To Do
                 </span>
               </div>
@@ -218,23 +184,22 @@ export default function CyclesTab({
       {(() => {
         const upcoming = cycles.filter((c) => c.status === 'upcoming' || c.status === 'draft');
         return (
-          <div style={{ marginBottom: 36 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-              <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', margin: 0 }}>
+          <div style={{ marginBottom: 32 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+              <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', margin: 0 }}>
                 Upcoming Sprints ({upcoming.length})
               </h4>
             </div>
 
             {upcoming.length === 0 ? (
               <Card
-                className="block gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
+                className="block gap-0 py-0"
                 style={{
                   padding: 24,
                   textAlign: 'center',
                   borderRadius: 12,
-                  color: 'var(--text-muted)',
-                  fontSize: 13,
-                  fontFamily: 'Outfit, sans-serif',
+                  color: 'var(--color-text-muted)',
+                  fontSize: 14,
                 }}
               >
                 No upcoming sprints planned.{' '}
@@ -243,7 +208,7 @@ export default function CyclesTab({
                     type="button"
                     variant="link"
                     onClick={onCreateCycle}
-                    className="h-auto p-0 text-[length:inherit] text-yellow-400 underline"
+                    className="h-auto p-0 text-[length:inherit]"
                   >
                     Plan next sprint
                   </Button>
@@ -257,10 +222,10 @@ export default function CyclesTab({
                   return (
                     <Card
                       key={c._id}
-                      className="gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
+                      className="gap-0 py-0"
                       style={{
-                        padding: 20,
-                        borderRadius: 14,
+                        padding: 16,
+                        borderRadius: 12,
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'space-between',
@@ -269,45 +234,31 @@ export default function CyclesTab({
                     >
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <Badge
-                            variant="outline"
-                            className="h-auto"
-                            style={{
-                              fontSize: 10,
-                              fontFamily: 'Outfit, sans-serif',
-                              fontWeight: 600,
-                              textTransform: 'uppercase',
-                              padding: '2px 8px',
-                              borderRadius: 10,
-                              background: c.status === 'upcoming' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255, 255, 255, 0.05)',
-                              color: c.status === 'upcoming' ? '#38bdf8' : 'var(--text-muted)',
-                              border: `1px solid ${c.status === 'upcoming' ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255, 255, 255, 0.1)'}`,
-                            }}
-                          >
+                          <Badge variant="neutral" className="h-auto capitalize">
                             {c.status}
                           </Badge>
-                          <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+                          <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                             {c.totalTasks || 0} tasks
                           </span>
                         </div>
-                        <h5 style={{ fontFamily: 'Fraunces, serif', fontSize: 16, color: 'var(--text-primary)', margin: '0 0 6px' }}>
+                        <h5 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', margin: '0 0 4px' }}>
                           {c.name}
                         </h5>
-                        <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 4 }}>
                           <Calendar size={12} /> {start} — {end}
                         </p>
                         {c.description && (
-                          <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', margin: '0 0 14px', lineHeight: 1.4 }}>
+                          <p style={{ fontSize: 14, color: 'var(--color-text-muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
                             {c.description}
                           </p>
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTop: '1px solid rgba(255, 255, 255, 0.04)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingTop: 12, borderTop: '1px solid var(--color-border)' }}>
                         {buildCycleTasksHref ? (
                           <Link
                             href={buildCycleTasksHref(c._id)}
-                            style={{ textDecoration: 'none', color: 'var(--accent-primary)', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                            style={{ textDecoration: 'none', color: 'var(--color-primary)', fontSize: 12, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
                           >
                             View tasks <ArrowRight size={12} />
                           </Link>
@@ -317,23 +268,22 @@ export default function CyclesTab({
                             variant="link"
                             size="xs"
                             onClick={() => onViewCycleTasks(c._id)}
-                            className="h-auto px-0"
-                            style={{ color: 'var(--accent-primary)' }}
+                            className="h-auto px-0 text-xs text-brand"
                           >
                             View tasks <ArrowRight size={12} />
                           </Button>
                         )}
                         {myRole === 'admin' && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                             <Button
                               type="button"
                               variant="outline"
                               size="xs"
                               onClick={() => onStartSprintNow(c._id)}
                               title="Start sprint now"
-                              className="border-yellow-500/30 bg-yellow-500/15 text-[11px] font-semibold text-yellow-400 hover:bg-yellow-500/25 hover:text-yellow-300 dark:border-yellow-500/30 dark:bg-yellow-500/15 dark:hover:bg-yellow-500/25"
+                              className="text-xs"
                             >
-                              <Zap size={11} /> Start
+                              <Zap size={12} /> Start
                             </Button>
                             <Button
                               type="button"
@@ -350,7 +300,7 @@ export default function CyclesTab({
                               variant="ghost"
                               size="icon-xs"
                               onClick={() => onDeleteCycle(c)}
-                              className="text-muted-foreground hover:text-red-400"
+                              className="text-muted-foreground hover:bg-danger-soft hover:text-danger"
                               title="Delete sprint"
                             >
                               <Trash2 size={13} />
@@ -372,11 +322,11 @@ export default function CyclesTab({
         const completedCycles = cycles.filter((c) => c.status === 'completed');
         if (completedCycles.length === 0) return null;
         return (
-          <div style={{ marginBottom: 36 }}>
-            <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 18, color: 'var(--text-primary)', marginBottom: 16 }}>
+          <div style={{ marginBottom: 32 }}>
+            <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', marginBottom: 16 }}>
               Past Completed Sprints ({completedCycles.length})
             </h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {completedCycles.map((c) => {
                 const start = new Date(c.startDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
                 const end = new Date(c.endDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -384,9 +334,9 @@ export default function CyclesTab({
                 return (
                   <Card
                     key={c._id}
-                    className="gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
+                    className="gap-0 py-0"
                     style={{
-                      padding: '14px 20px',
+                      padding: '12px 16px',
                       borderRadius: 12,
                       flexDirection: 'row',
                       display: 'flex',
@@ -396,13 +346,13 @@ export default function CyclesTab({
                       flexWrap: 'wrap',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                      <CheckCircle2 size={18} color="#4ade80" />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <CheckCircle2 size={18} color="var(--color-success)" />
                       <div>
-                        <span style={{ fontFamily: 'Outfit, sans-serif', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>
                           {c.name}
                         </span>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif', marginTop: 2 }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
                           {start} — {end} • {c.completedTasks || 0} of {c.totalTasks || 0} tasks done ({pct}%)
                         </div>
                       </div>
@@ -411,13 +361,12 @@ export default function CyclesTab({
                     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                       <Progress
                         value={pct}
-                        className="w-[100px] gap-0 [&_[data-slot=progress-indicator]]:bg-[#4ade80] [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-white/[0.06]"
+                        className="w-[100px] gap-0 [&_[data-slot=progress-indicator]]:bg-success [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-[var(--color-neutral-soft)]"
                       />
                       {buildCycleTasksHref ? (
                         <Button
                           variant="outline"
                           size="sm"
-                          className="text-xs"
                           render={<Link href={buildCycleTasksHref(c._id)} />}
                         >
                           View tasks
@@ -428,7 +377,6 @@ export default function CyclesTab({
                           variant="outline"
                           size="sm"
                           onClick={() => onViewCycleTasks(c._id)}
-                          className="text-xs"
                         >
                           View tasks
                         </Button>
@@ -439,7 +387,7 @@ export default function CyclesTab({
                           variant="ghost"
                           size="icon-xs"
                           onClick={() => onDeleteCycle(c)}
-                          className="text-muted-foreground hover:text-red-400"
+                          className="text-muted-foreground hover:bg-danger-soft hover:text-danger"
                           title="Delete cycle"
                         >
                           <Trash2 size={13} />
@@ -457,42 +405,40 @@ export default function CyclesTab({
       {/* No cycles at all empty state */}
       {cycles.length === 0 && (
         <Card
-          className="tf-card-pad block gap-0 border-border/80 bg-card/60 py-0 backdrop-blur-xl"
+          className="tf-card-pad block gap-0 py-0"
           style={{
             textAlign: 'center',
-            borderRadius: 16,
+            borderRadius: 12,
             maxWidth: 500,
             margin: '32px auto',
           }}
         >
           <div
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: '50%',
-              background: 'rgba(234, 179, 8, 0.1)',
-              border: '1px solid rgba(234, 179, 8, 0.3)',
+              width: 48,
+              height: 48,
+              borderRadius: 12,
+              background: 'var(--color-primary-soft)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               margin: '0 auto 16px',
             }}
           >
-            <Zap size={26} color="#facc15" />
+            <Zap size={24} color="var(--color-primary)" />
           </div>
-          <h4 style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: 'var(--text-primary)', margin: '0 0 8px' }}>
+          <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)', margin: '0 0 8px' }}>
             No Sprint Cycles Yet
           </h4>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'Outfit, sans-serif', lineHeight: 1.5, margin: '0 0 20px' }}>
+          <p style={{ fontSize: 14, color: 'var(--color-text-muted)', lineHeight: 1.5, margin: '0 0 24px' }}>
             Organize your team work into timeboxed sprint cycles (1 week, 2 weeks, or custom) to track deliverables, calculate team velocity, and prevent sprint creep.
           </p>
           {myRole === 'admin' && !isLocked && (
             <Button
               type="button"
+              variant="outline"
               onClick={onCreateCycle}
-              size="lg"
-              className="gap-2 px-5 text-[13px] text-white hover:opacity-90"
-              style={{ background: 'linear-gradient(135deg, #eab308, #ca8a04)' }}
+              className="gap-2"
             >
               <Plus size={15} /> Create First Sprint Cycle
             </Button>

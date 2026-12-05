@@ -35,14 +35,14 @@ export default function MeetingCard({
   const totalAgenda = m.agenda?.length || 0;
   const isHost = currentUserId === m.createdBy?._id;
 
-  const statusColor =
+  const statusStyle =
     m.status === 'ongoing'
-      ? '#22c55e'
+      ? { bg: 'var(--color-primary-soft)', text: 'var(--color-primary)' }
       : m.status === 'completed'
-      ? 'var(--text-muted)'
+      ? { bg: 'var(--color-neutral-soft)', text: '#334155' }
       : m.status === 'cancelled'
-      ? '#ef4444'
-      : '#818cf8';
+      ? { bg: 'var(--color-danger-bg)', text: 'var(--color-danger-text)' }
+      : { bg: 'var(--color-neutral-soft)', text: '#334155' };
 
   return (
     <Card
@@ -52,16 +52,14 @@ export default function MeetingCard({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        transition: 'all 0.25s',
+        transition: 'border-color 0.15s',
         position: 'relative',
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.12)';
-        e.currentTarget.style.transform = 'translateY(-2px)';
+        e.currentTarget.style.borderColor = '#CBD5E1';
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.05)';
-        e.currentTarget.style.transform = 'none';
+        e.currentTarget.style.borderColor = 'var(--color-border)';
       }}
     >
       <div>
@@ -80,14 +78,9 @@ export default function MeetingCard({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 6,
-                fontSize: 12,
-                fontWeight: 500,
-                color: 'var(--text-secondary)',
-                background: 'rgba(255,255,255,0.03)',
-                padding: '3px 8px',
-                borderRadius: 6,
-                border: '1px solid rgba(255,255,255,0.06)',
+                gap: 8,
+                color: '#334155',
+                background: 'var(--color-neutral-soft)',
               }}
             >
               <span
@@ -102,13 +95,10 @@ export default function MeetingCard({
             </Badge>
           ) : (
             <Badge
-              className="h-auto font-normal"
+              className="h-auto"
               style={{
-                fontSize: 12,
-                color: 'var(--text-muted)',
-                background: 'rgba(255,255,255,0.02)',
-                padding: '3px 8px',
-                borderRadius: 6,
+                color: '#334155',
+                background: 'var(--color-neutral-soft)',
               }}
             >
               Workspace Sync
@@ -116,19 +106,15 @@ export default function MeetingCard({
           )}
 
           <Badge
-            className="h-auto"
+            className="h-auto capitalize"
             style={{
-              fontSize: 11,
-              fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              color: statusColor,
-              background: `${statusColor}15`,
-              padding: '3px 8px',
-              borderRadius: 6,
-              border: `1px solid ${statusColor}30`,
+              color: statusStyle.text,
+              background: statusStyle.bg,
             }}
           >
+            {m.status === 'ongoing' && (
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-success)' }} />
+            )}
             {m.status}
           </Badge>
         </div>
@@ -137,10 +123,9 @@ export default function MeetingCard({
         <h3
           onClick={() => onView(m)}
           style={{
-            fontFamily: 'Fraunces, serif',
-            fontSize: 18,
-            fontWeight: 500,
-            color: 'var(--text-primary)',
+            fontSize: 16,
+            fontWeight: 600,
+            color: 'var(--color-text)',
             margin: '0 0 8px 0',
             cursor: 'pointer',
             lineHeight: 1.3,
@@ -155,13 +140,12 @@ export default function MeetingCard({
             display: 'flex',
             alignItems: 'center',
             gap: 12,
-            color: 'var(--text-muted)',
+            color: 'var(--color-text-muted)',
             fontSize: 12,
-            fontFamily: 'Outfit, sans-serif',
-            marginBottom: 14,
+            marginBottom: 16,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <Calendar size={13} />
             <span>
               {start.toLocaleDateString('en-IN', {
@@ -171,7 +155,7 @@ export default function MeetingCard({
               })}
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <Clock size={13} />
             <span>
               {start.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} ({durationMin}m)
@@ -183,8 +167,8 @@ export default function MeetingCard({
         {m.description && (
           <p
             style={{
-              fontSize: 13,
-              color: 'var(--text-secondary)',
+              fontSize: 14,
+              color: 'var(--color-text-muted)',
               margin: '0 0 16px 0',
               lineHeight: 1.5,
               display: '-webkit-box',
@@ -204,18 +188,18 @@ export default function MeetingCard({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
-              padding: '4px 10px',
+              gap: 8,
+              padding: '4px 12px',
               borderRadius: 8,
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.05)',
+              background: 'var(--color-bg)',
+              border: '1px solid var(--color-border)',
               fontSize: 12,
-              color: 'var(--text-secondary)',
+              color: 'var(--color-text-muted)',
               cursor: 'pointer',
               marginBottom: 16,
             }}
           >
-            <CheckSquare size={13} color="var(--accent-primary)" />
+            <CheckSquare size={14} color="var(--color-primary)" />
             <span>
               {completedAgenda}/{totalAgenda} agenda items completed
             </span>
@@ -224,10 +208,10 @@ export default function MeetingCard({
       </div>
 
       {/* Bottom Row: Attendees & Action buttons */}
-      <Separator className="bg-white/5" style={{ marginTop: 8 }} />
+      <Separator className="bg-border" style={{ marginTop: 8 }} />
       <div
         style={{
-          paddingTop: 14,
+          paddingTop: 16,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -242,20 +226,19 @@ export default function MeetingCard({
               className="size-[26px] overflow-hidden after:hidden"
               style={{
                 marginLeft: idx > 0 ? -6 : 0,
-                border: '2px solid #0f111a',
+                border: '2px solid var(--color-surface)',
               }}
             >
               {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
               <AvatarFallback
-                className="text-[11px] font-semibold text-white"
-                style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                className="bg-brand text-[12px] font-semibold text-white"
               >
                 {p.name?.[0]?.toUpperCase()}
               </AvatarFallback>
             </Avatar>
           ))}
           {(m.participants?.length || 0) > 4 && (
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 6 }}>
+            <span style={{ fontSize: 12, color: 'var(--color-text-muted)', marginLeft: 8 }}>
               +{(m.participants?.length || 0) - 4}
             </span>
           )}
@@ -269,7 +252,7 @@ export default function MeetingCard({
             onClick={(e) => onCopyLink(m, e)}
             title="Copy meeting link"
             aria-label="Copy meeting link"
-            className={copiedId === m._id ? 'text-green-400' : 'text-[var(--text-muted)]'}
+            className={copiedId === m._id ? 'text-success' : 'text-muted-foreground'}
           >
             {copiedId === m._id ? <Check size={14} /> : <Copy size={14} />}
           </Button>
@@ -281,14 +264,16 @@ export default function MeetingCard({
               onClick={(e) => onDelete(m._id, e)}
               title="Delete meeting"
               aria-label="Delete meeting"
-              className="text-[var(--text-muted)] hover:text-red-500"
+              className="text-muted-foreground hover:bg-danger-soft hover:text-danger"
             >
               <Trash2 size={14} />
             </Button>
           )}
 
+          {/* Outline: on the Meetings page the live meeting's hero "Join" is the single primary action */}
           <Button
             size="sm"
+            variant="outline"
             render={
               <a
                 href={getPersonalizedMeetLink(m.meetLink, currentUserName, currentUserAvatar)}
@@ -296,19 +281,9 @@ export default function MeetingCard({
                 rel="noopener noreferrer"
               />
             }
-            className="gap-1.5 px-3.5 text-xs text-white"
-            style={{
-              background:
-                m.status === 'ongoing'
-                  ? 'linear-gradient(135deg, #22c55e, #16a34a)'
-                  : 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-              boxShadow:
-                m.status === 'ongoing'
-                  ? '0 0 15px rgba(34, 197, 94, 0.4)'
-                  : '0 0 12px var(--accent-glow)',
-            }}
+            className="gap-1.5"
           >
-            <Video size={13} />
+            <Video size={14} />
             Join
           </Button>
         </div>

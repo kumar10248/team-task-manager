@@ -132,7 +132,7 @@ export default function AdminTrashClient({
         onConfirm={confirmPermanentDelete}
         message={
           <>
-            Permanently delete <strong style={{ color: 'var(--text-primary)' }}>{permanentTarget?.title}</strong> (
+            Permanently delete <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{permanentTarget?.title}</strong> (
             {permanentTarget ? TRASH_TYPE_LABELS[permanentTarget.type]?.label || permanentTarget.type : ''})?
             This action is irreversible and removes it from the database forever.
           </>

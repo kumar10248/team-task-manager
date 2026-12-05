@@ -87,11 +87,11 @@ export default function CreateDocModal({
       <form onSubmit={onSubmit}>
         {/* Quick Starter Templates */}
         <div style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>
-            <Sparkles size={12} color="#38bdf8" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500 }}>
+            <Sparkles size={12} color="var(--color-primary)" />
             <span>Starter Templates:</span>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {DOC_TEMPLATES.map((tpl) => (
               <Button
                 key={tpl.id}
@@ -120,7 +120,7 @@ export default function CreateDocModal({
         <div style={{ marginBottom: 16 }}>
           <FieldLabel>Tags (press Enter or comma)</FieldLabel>
           {docTags.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
               {docTags.map((tg) => (
                 <span
                   key={tg}
@@ -128,11 +128,12 @@ export default function CreateDocModal({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
-                    fontSize: 11,
-                    background: 'rgba(56, 189, 248, 0.15)',
-                    color: '#38bdf8',
+                    fontSize: 12,
+                    fontWeight: 500,
+                    background: 'var(--color-primary-soft)',
+                    color: 'var(--color-primary)',
                     padding: '2px 8px',
-                    borderRadius: 12,
+                    borderRadius: 999,
                   }}
                 >
                   #{tg}
@@ -142,9 +143,9 @@ export default function CreateDocModal({
                     size="icon-xs"
                     aria-label={`Remove tag ${tg}`}
                     onClick={() => setDocTags((prev) => prev.filter((t) => t !== tg))}
-                    className="size-4 text-[#38bdf8] hover:bg-transparent hover:text-[#38bdf8]"
+                    className="size-4 text-brand hover:bg-transparent hover:text-brand-hover"
                   >
-                    <X size={10} />
+                    <X size={12} />
                   </Button>
                 </span>
               ))}
@@ -169,12 +170,12 @@ export default function CreateDocModal({
         </div>
 
         <div style={{ marginBottom: 16 }}>
-          <Label className="inline-flex cursor-pointer font-normal" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+          <Label className="inline-flex cursor-pointer font-normal" style={{ fontSize: 14, color: 'var(--color-text)' }}>
             <Checkbox
               checked={docIsPinned}
               onCheckedChange={(checked) => setDocIsPinned(checked === true)}
             />
-            <Pin size={13} color="#facc15" />
+            <Pin size={14} color="var(--color-text-muted)" />
             <span>Pin this document to the top of the wiki list</span>
           </Label>
         </div>
@@ -182,7 +183,7 @@ export default function CreateDocModal({
         <div style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
             <FieldLabel>Markdown Content</FieldLabel>
-            <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, padding: 2 }}>
+            <div style={{ display: 'inline-flex', background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 8, padding: 2 }}>
               {(
                 [
                   { id: 'write', label: 'Write', Icon: Pencil },
@@ -200,10 +201,11 @@ export default function CreateDocModal({
                     aria-pressed={active}
                     onClick={() => setMode(id)}
                     style={{
-                      fontSize: 11,
-                      fontWeight: active ? 600 : 400,
-                      background: active ? 'rgba(56, 189, 248, 0.2)' : undefined,
-                      color: active ? '#38bdf8' : 'var(--text-secondary)',
+                      fontSize: 12,
+                      fontWeight: 500,
+                      background: active ? 'var(--color-surface)' : undefined,
+                      boxShadow: active ? 'var(--shadow-card)' : undefined,
+                      color: active ? 'var(--color-primary)' : 'var(--color-text-muted)',
                     }}
                   >
                     <Icon size={12} />
@@ -215,12 +217,12 @@ export default function CreateDocModal({
           </div>
 
           {mode !== 'preview' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginBottom: 8, padding: '5px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.03)' }}>
-              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('## ', '', 'new-doc-editor-textarea')} className="font-bold">H2</Button>
-              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('**', '**', 'new-doc-editor-textarea')} className="font-bold">Bold</Button>
-              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('- ', '', 'new-doc-editor-textarea')}><List size={11} /> List</Button>
-              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('> ', '', 'new-doc-editor-textarea')}><Quote size={11} /> Quote</Button>
-              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('```\n', '\n```', 'new-doc-editor-textarea')}><Code size={11} /> Block</Button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginBottom: 8, padding: '4px 8px', borderRadius: 8, background: 'var(--color-bg)' }}>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('## ', '', 'new-doc-editor-textarea')} className="font-semibold">H2</Button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('**', '**', 'new-doc-editor-textarea')} className="font-semibold">Bold</Button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('- ', '', 'new-doc-editor-textarea')}><List size={12} /> List</Button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('> ', '', 'new-doc-editor-textarea')}><Quote size={12} /> Quote</Button>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onInsertMarkdownSyntax('```\n', '\n```', 'new-doc-editor-textarea')}><Code size={12} /> Block</Button>
             </div>
           )}
 
@@ -237,12 +239,8 @@ export default function CreateDocModal({
                   width: '100%',
                   minHeight: 240,
                   padding: 12,
-                  background: 'rgba(0,0,0,0.3)',
-                  border: '1px solid rgba(255,255,255,0.1)',
                   borderRadius: 8,
-                  color: 'var(--text-primary)',
-                  fontSize: 13,
-                  fontFamily: 'DM Mono, monospace',
+                  fontSize: 14,
                   lineHeight: 1.55,
                   resize: 'vertical',
                 }}
@@ -251,9 +249,9 @@ export default function CreateDocModal({
             {mode !== 'write' && (
               <div
                 style={{
-                  padding: 14,
-                  background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  padding: 16,
+                  background: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
                   borderRadius: 8,
                   minHeight: 240,
                   maxHeight: 340,
@@ -264,7 +262,7 @@ export default function CreateDocModal({
                   {docContent.trim() ? (
                     <ReactMarkdown>{docContent}</ReactMarkdown>
                   ) : (
-                    <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '48px 0', textAlign: 'center' }}>
+                    <div style={{ color: 'var(--color-text-muted)', padding: '48px 0', textAlign: 'center' }}>
                       Nothing to preview yet.
                     </div>
                   )}
@@ -277,18 +275,14 @@ export default function CreateDocModal({
         <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
           <Button
             type="button"
-            variant="ghost"
-            size="lg"
+            variant="outline"
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button
             type="submit"
-            size="lg"
             disabled={submittingDoc || !docTitle.trim()}
-            className="px-6"
-            style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#fff' }}
           >
             {submittingDoc ? 'Creating…' : 'Create Document'}
           </Button>

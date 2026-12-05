@@ -56,36 +56,32 @@ export default function KanbanColumn({
         }
       }}
       style={{
-        background: isOver ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.01)',
-        borderRadius: 16,
+        background: isOver ? 'var(--color-primary-soft)' : 'var(--color-bg)',
+        borderRadius: 12,
         padding: 16,
-        border: isOver ? `2px dashed ${col.color}` : '1px solid rgba(255,255,255,0.03)',
-        boxShadow: isOver ? `0 0 24px -4px ${col.color}35` : 'none',
-        transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+        border: isOver ? '1px dashed var(--color-primary)' : '1px solid var(--color-border)',
+        boxShadow: 'none',
+        transition: 'background-color 0.15s ease, border-color 0.15s ease',
         minHeight: 460,
         display: 'flex',
         flexDirection: 'column',
       }}
     >
       {/* Column Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, padding: '0 4px' }}>
-        <div style={{ width: 10, height: 10, borderRadius: '50%', background: col.color, boxShadow: `0 0 10px ${col.color}` }} />
-        <span style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-primary)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: '0 4px' }}>
+        <div style={{ width: 8, height: 8, borderRadius: '50%', background: col.color }} />
+        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>
           {col.label}
         </span>
         <Badge
-          variant="outline"
+          variant="neutral"
           className="border-transparent"
           style={{
             fontSize: 12,
-            fontFamily: 'Outfit, sans-serif',
-            fontWeight: 600,
-            color: count > 0 ? 'var(--text-primary)' : 'var(--text-muted)',
+            fontWeight: 500,
             marginLeft: 'auto',
-            background: isOver ? `${col.color}25` : 'rgba(255,255,255,0.05)',
             padding: '2px 10px',
-            borderRadius: 12,
-            transition: 'all 0.2s',
+            borderRadius: 999,
           }}
         >
           {count}
@@ -116,13 +112,12 @@ export default function KanbanColumn({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 13,
-              fontFamily: 'Outfit, sans-serif',
-              color: isOver ? col.color : 'var(--text-muted)',
-              border: isOver ? `1px dashed ${col.color}` : '1px dashed rgba(255,255,255,0.05)',
-              borderRadius: 12,
-              background: isOver ? `${col.color}08` : 'transparent',
-              transition: 'all 0.2s',
+              fontSize: 14,
+              color: isOver ? 'var(--color-primary)' : 'var(--color-text-muted)',
+              border: isOver ? '1px dashed var(--color-primary)' : '1px dashed var(--color-border)',
+              borderRadius: 8,
+              background: 'transparent',
+              transition: 'color 0.15s ease, border-color 0.15s ease',
             }}
           >
             {isOver ? `Drop to move to ${col.label}` : 'No tasks in this stage'}

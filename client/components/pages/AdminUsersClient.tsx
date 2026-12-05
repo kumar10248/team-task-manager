@@ -188,8 +188,8 @@ export default function AdminUsersClient({
       title: 'Grant Lifetime Access',
       message: (
         <>
-          Grant permanent <strong style={{ color: '#fbbf24' }}>LIFETIME PRO</strong> access to{' '}
-          <strong style={{ color: 'var(--text-primary)' }}>{u.name}</strong> ({u.email})?
+          Grant permanent <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>LIFETIME PRO</strong> access to{' '}
+          <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{u.name}</strong> ({u.email})?
           They will receive permanent access, will never expire, and will never be charged.
         </>
       ),
@@ -224,7 +224,7 @@ export default function AdminUsersClient({
       message: (
         <>
           Are you sure you want to {nextActive ? 'reactivate' : 'suspend'}{' '}
-          <strong style={{ color: 'var(--text-primary)' }}>{u.name}</strong> ({u.email})?
+          <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{u.name}</strong> ({u.email})?
           {!nextActive && ' They will immediately be blocked from logging in or using the platform.'}
         </>
       ),
@@ -259,7 +259,7 @@ export default function AdminUsersClient({
       message: (
         <>
           Are you sure you want to {nextState ? 'promote' : 'demote'}{' '}
-          <strong style={{ color: 'var(--text-primary)' }}>{u.name}</strong> {nextState ? 'to' : 'from'} Super Admin?
+          <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{u.name}</strong> {nextState ? 'to' : 'from'} Super Admin?
         </>
       ),
       confirmText: nextState ? 'Promote to Admin' : 'Demote User',
@@ -291,7 +291,7 @@ export default function AdminUsersClient({
       message: (
         <>
           Are you sure you want to permanently delete{' '}
-          <strong style={{ color: 'var(--text-primary)' }}>{u.name}</strong> ({u.email})?
+          <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{u.name}</strong> ({u.email})?
           Their profile, attendance logs, subscriptions, and memberships will be erased forever.
         </>
       ),

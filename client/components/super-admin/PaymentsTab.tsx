@@ -77,16 +77,16 @@ export default function PaymentsTab({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-emerald-400/20 bg-card/60 backdrop-blur-xl">
-          <CardContent className="p-4.5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardContent className="p-4">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Estimated MRR</span>
-              <TrendingUp size={15} color="#4ade80" />
+              <span className="text-xs font-medium text-muted-foreground">Estimated MRR</span>
+              <TrendingUp size={16} className="text-muted-foreground" />
             </div>
-            <div className="text-2xl font-bold tabular-nums text-emerald-400">
+            <div className="text-2xl font-semibold tabular-nums text-teal">
               ₹{metrics.estimatedMRR.toLocaleString('en-IN')}
               <span className="text-xs font-normal text-muted-foreground"> / mo</span>
             </div>
@@ -96,13 +96,13 @@ export default function PaymentsTab({
           </CardContent>
         </Card>
 
-        <Card className="border-sky-400/20 bg-card/60 backdrop-blur-xl">
-          <CardContent className="p-4.5">
+        <Card>
+          <CardContent className="p-4">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">Razorpay Revenue</span>
-              <CreditCard size={15} color="#38bdf8" />
+              <span className="text-xs font-medium text-muted-foreground">Razorpay Revenue</span>
+              <CreditCard size={16} className="text-muted-foreground" />
             </div>
-            <div className="text-2xl font-bold tabular-nums text-sky-400">
+            <div className="text-2xl font-semibold tabular-nums text-teal">
               ₹{summary.totalRevenue.toLocaleString('en-IN')}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
@@ -111,13 +111,13 @@ export default function PaymentsTab({
           </CardContent>
         </Card>
 
-        <Card className="border-amber-400/20 bg-card/60 backdrop-blur-xl">
-          <CardContent className="p-4.5">
+        <Card>
+          <CardContent className="p-4">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200">Admin Overrides</span>
-              <ShieldCheck size={15} color="#fbbf24" />
+              <span className="text-xs font-medium text-muted-foreground">Admin Overrides</span>
+              <ShieldCheck size={16} className="text-muted-foreground" />
             </div>
-            <div className="text-2xl font-bold tabular-nums text-amber-400">
+            <div className="text-2xl font-semibold tabular-nums text-foreground">
               {summary.adminGrantCount}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
@@ -126,15 +126,15 @@ export default function PaymentsTab({
           </CardContent>
         </Card>
 
-        <Card className="border-purple-400/20 bg-card/60 backdrop-blur-xl">
-          <CardContent className="p-4.5">
+        <Card>
+          <CardContent className="p-4">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-purple-200">Active Plans</span>
-              <Receipt size={15} color="#c084fc" />
+              <span className="text-xs font-medium text-muted-foreground">Active Plans</span>
+              <Receipt size={16} className="text-muted-foreground" />
             </div>
-            <div className="text-2xl font-bold tabular-nums text-foreground">
+            <div className="text-2xl font-semibold tabular-nums text-foreground">
               {metrics.subscriptions.active}
-              <span className="text-[13px] font-normal text-muted-foreground"> / {metrics.subscriptions.total}</span>
+              <span className="text-xs font-normal text-muted-foreground"> / {metrics.subscriptions.total}</span>
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
               {summary.totalTransactions} total ledger event{summary.totalTransactions === 1 ? '' : 's'}
@@ -144,15 +144,15 @@ export default function PaymentsTab({
       </div>
 
       {/* Main Ledger Card */}
-      <Card className="border-border/80 bg-card/60 backdrop-blur-xl">
+      <Card>
         <CardContent className="tf-card-pad">
-          <div className="mb-4.5 flex flex-wrap items-center justify-between gap-3.5 border-b border-white/5 pb-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
             <div className="flex flex-wrap items-center gap-2">
               {(
                 [
-                  { id: 'all', label: `All (${counts.all})`, activeClass: 'border-white/25 bg-white/10 text-foreground' },
-                  { id: 'razorpay', label: `Razorpay (${counts.razorpay})`, activeClass: 'border-blue-500/35 bg-blue-500/15 text-blue-300' },
-                  { id: 'admin', label: `Admin Overrides (${counts.admin})`, activeClass: 'border-amber-500/35 bg-amber-500/15 text-amber-300' },
+                  { id: 'all', label: `All (${counts.all})`, activeClass: 'border-primary/30 bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary' },
+                  { id: 'razorpay', label: `Razorpay (${counts.razorpay})`, activeClass: 'border-primary/30 bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary' },
+                  { id: 'admin', label: `Admin Overrides (${counts.admin})`, activeClass: 'border-primary/30 bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary' },
                 ] as const
               ).map((tab) => {
                 const active = gateway === tab.id;
@@ -163,7 +163,7 @@ export default function PaymentsTab({
                     size="sm"
                     variant="outline"
                     onClick={() => onGatewayChange(tab.id)}
-                    className={active ? tab.activeClass : 'border-white/10 bg-white/[0.03] text-muted-foreground'}
+                    className={active ? tab.activeClass : 'text-muted-foreground'}
                   >
                     {tab.label}
                   </Button>
@@ -178,7 +178,7 @@ export default function PaymentsTab({
                 placeholder="Search user, email, plan, or ID…"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="h-9 bg-white/[0.03] pl-9 pr-8 text-[13px]"
+                className="h-9 pl-9 pr-8"
               />
               {search && (
                 <Button
@@ -197,7 +197,7 @@ export default function PaymentsTab({
 
           <SmoothFilterContainer filterKey={filterKey} loading={loading}>
           {!hasAnyLedgerEntries && !isFiltered ? (
-            <Empty className="py-10">
+            <Empty className="py-12">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <Receipt className="size-6 text-muted-foreground" />
@@ -207,7 +207,7 @@ export default function PaymentsTab({
               </EmptyHeader>
             </Empty>
           ) : transactions.length === 0 ? (
-            <Empty className="py-10">
+            <Empty className="py-12">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <Search className="size-6 text-muted-foreground" />
@@ -228,15 +228,15 @@ export default function PaymentsTab({
             </Empty>
           ) : (
             <>
-              <Table className="min-w-[880px] text-[13px]">
+              <Table className="min-w-[880px]">
                 <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Date &amp; Time</TableHead>
-                    <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Customer</TableHead>
-                    <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Plan &amp; Source</TableHead>
-                    <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Amount</TableHead>
-                    <TableHead className="px-3 text-xs font-semibold text-muted-foreground">Reference ID</TableHead>
-                    <TableHead className="px-3 text-right text-xs font-semibold text-muted-foreground">Access Scope</TableHead>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="px-4 text-xs font-medium text-muted-foreground">Date &amp; Time</TableHead>
+                    <TableHead className="px-4 text-xs font-medium text-muted-foreground">Customer</TableHead>
+                    <TableHead className="px-4 text-xs font-medium text-muted-foreground">Plan &amp; Source</TableHead>
+                    <TableHead className="px-4 text-xs font-medium text-muted-foreground">Amount</TableHead>
+                    <TableHead className="px-4 text-xs font-medium text-muted-foreground">Reference ID</TableHead>
+                    <TableHead className="px-4 text-right text-xs font-medium text-muted-foreground">Access Scope</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -250,58 +250,51 @@ export default function PaymentsTab({
                     const dateObj = new Date(tx.paidAt);
 
                     return (
-                      <TableRow key={rowKey} className="border-white/5">
-                        <TableCell className="whitespace-nowrap px-3">
-                          <div className="text-[12.5px] font-medium text-foreground">
+                      <TableRow key={rowKey}>
+                        <TableCell className="whitespace-nowrap px-4 py-3">
+                          <div className="text-sm font-medium text-foreground">
                             {dateObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 font-mono text-xs text-muted-foreground">
                             {dateObj.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                           </div>
                         </TableCell>
 
-                        <TableCell className="px-3">
+                        <TableCell className="px-4 py-3">
                           <div className="font-medium text-foreground">{tx.userName || 'User'}</div>
-                          {tx.userEmail && <div className="mt-0.5 text-[11.5px] text-muted-foreground">{tx.userEmail}</div>}
+                          {tx.userEmail && <div className="mt-0.5 text-xs text-muted-foreground">{tx.userEmail}</div>}
                         </TableCell>
 
-                        <TableCell className="whitespace-normal px-3">
-                          <div className="text-[13px] font-semibold text-foreground">{tx.plan}</div>
+                        <TableCell className="whitespace-normal px-4 py-3">
+                          <div className="text-sm font-medium text-foreground">{tx.plan}</div>
                           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <Badge
-                              variant="outline"
-                              className={
-                                isAdminPanel
-                                  ? 'border-amber-400/30 bg-amber-400/15 text-[10.5px] text-amber-300'
-                                  : 'border-blue-400/30 bg-blue-400/15 text-[10.5px] text-blue-300'
-                              }
-                            >
+                            <Badge variant={isAdminPanel ? 'warning' : 'default'}>
                               {tx.gateway || 'Razorpay'}
                             </Badge>
                             {tx.method && (
-                              <Badge variant="outline" className="border-purple-400/25 bg-purple-400/10 text-[10.5px] text-purple-300">
+                              <Badge variant="neutral">
                                 {tx.method}
                               </Badge>
                             )}
                           </div>
                         </TableCell>
 
-                        <TableCell className="whitespace-nowrap px-3 tabular-nums">
+                        <TableCell className="whitespace-nowrap px-4 py-3 tabular-nums">
                           {isPaid ? (
-                            <span className="text-[13.5px] font-bold text-emerald-400">
+                            <span className="text-sm font-semibold text-teal">
                               ₹{Number(tx.amount || 0).toLocaleString('en-IN')}
                             </span>
                           ) : (
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[13px] font-semibold text-muted-foreground">
+                              <span className="text-sm font-medium text-muted-foreground">
                                 ₹{Number(tx.amount || 0).toLocaleString('en-IN')}
                               </span>
-                              <Badge variant="secondary" className="text-[10px]">Grant</Badge>
+                              <Badge variant="neutral">Grant</Badge>
                             </div>
                           )}
                         </TableCell>
 
-                        <TableCell className="px-3">
+                        <TableCell className="px-4 py-3">
                           {tx.paymentId ? (
                             <div>
                               <div className="inline-flex items-center gap-1.5">
@@ -312,13 +305,13 @@ export default function PaymentsTab({
                                   size="icon-xs"
                                   onClick={() => void handleCopyId(copyKey, tx.paymentId || '')}
                                   title="Copy reference ID"
-                                  className={copiedId === copyKey ? 'text-emerald-400' : 'text-muted-foreground'}
+                                  className={copiedId === copyKey ? 'text-success' : 'text-muted-foreground'}
                                 >
                                   {copiedId === copyKey ? <Check className="size-3" /> : <Copy className="size-3" />}
                                 </Button>
                               </div>
                               {tx.orderId && (
-                                <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">Order: {tx.orderId}</div>
+                                <div className="mt-0.5 font-mono text-xs text-muted-foreground">Order: {tx.orderId}</div>
                               )}
                             </div>
                           ) : (
@@ -326,27 +319,19 @@ export default function PaymentsTab({
                           )}
                         </TableCell>
 
-                        <TableCell className="px-3 text-right">
+                        <TableCell className="px-4 py-3 text-right">
                           <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                            <Badge
-                              variant="outline"
-                              className={
-                                isCustomScope
-                                  ? 'border-sky-400/30 bg-sky-400/15 text-sky-400'
-                                  : 'border-emerald-400/25 bg-emerald-400/15 text-emerald-400'
-                              }
-                            >
+                            <Badge variant={isCustomScope ? 'default' : 'success'}>
                               {isCustomScope ? `Custom (${enabledCount}/${ALL_PAGE_KEYS.length})` : 'Everything'}
                             </Badge>
                             {onManageUserAccess && tx.userId && (
                               <Button
                                 type="button"
-                                size="xs"
+                                size="sm"
                                 variant="outline"
                                 disabled={actionLoading === String(tx.userId)}
                                 onClick={() => onManageUserAccess(String(tx.userId))}
                                 title="Configure Page-Wise Access (Does Not Change Subscription)"
-                                className="border-sky-400/35 bg-sky-400/15 text-sky-400 hover:bg-sky-400/25"
                               >
                                 <Layers className="size-3" /> Access
                               </Button>
@@ -359,11 +344,11 @@ export default function PaymentsTab({
                 </TableBody>
               </Table>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-white/5 pt-3.5 text-xs text-muted-foreground">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
                 <span>
                   Page {page} of {totalPages} • {totalCount.toLocaleString('en-IN')} matching entr{totalCount === 1 ? 'y' : 'ies'}
                   {' '}• Filtered Gateway Volume:{' '}
-                  <strong className="font-semibold text-emerald-400">₹{filteredRevenue.toLocaleString('en-IN')}</strong>
+                  <strong className="font-semibold text-teal">₹{filteredRevenue.toLocaleString('en-IN')}</strong>
                 </span>
                 <div className="flex gap-2">
                   <Button

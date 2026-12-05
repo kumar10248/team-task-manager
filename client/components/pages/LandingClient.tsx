@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
-import { Zap, CheckCircle2, Users, BarChart3, ArrowRight, Layers, Shield, Clock, LucideIcon, Check, Sparkles, CreditCard } from 'lucide-react';
+import Logo, { LogoMark } from '@/components/brand/Logo';
+import { CheckCircle2, Users, BarChart3, ArrowRight, Layers, Shield, Clock, LucideIcon, Check, Sparkles, CreditCard } from 'lucide-react';
 
 interface Feature { icon: LucideIcon; title: string; desc: string }
 
@@ -39,190 +40,141 @@ export default function HomePage() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  return (
-    <div style={{ minHeight:'100vh', position: 'relative', overflowX:'hidden' }}>
+  const eyebrow: CSSProperties = { fontSize:14, fontWeight:500, color:'var(--color-primary)', marginBottom:12 };
+  const sectionTitle: CSSProperties = { fontSize:'clamp(24px, 3vw, 32px)', fontWeight:600, color:'var(--color-navy)', letterSpacing:'-0.01em', lineHeight:1.25 };
+  const card: CSSProperties = { background:'var(--color-surface)', border:'1px solid var(--color-border)', borderRadius:12, boxShadow:'var(--shadow-card)' };
+  const planCard: CSSProperties = { ...card, padding:32, display:'flex', flexDirection:'column', position:'relative' };
+  const planName: CSSProperties = { fontSize:16, fontWeight:600, color:'var(--color-text)' };
+  const planPrice: CSSProperties = { fontSize:40, fontWeight:600, color:'var(--color-navy)', letterSpacing:'-0.01em', lineHeight:1.1 };
+  const planListLabel: CSSProperties = { fontSize:12, fontWeight:500, color:'var(--color-text-muted)', marginBottom:12 };
+  const checkDot: CSSProperties = { width:16, height:16, borderRadius:'50%', background:'var(--color-primary-soft)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 };
 
-      {/* ── Dynamic Background Orbs ── */}
-      <div style={{ position:'absolute', top:'10%', left:'15%', width:'40vw', height:'40vw', background:'radial-gradient(circle, var(--accent-glow) 0%, transparent 70%)', filter:'blur(60px)', opacity:0.6, zIndex:-1, pointerEvents:'none', animation:'float 8s ease-in-out infinite' }} />
-      <div style={{ position:'absolute', top:'40%', right:'5%', width:'35vw', height:'35vw', background:'radial-gradient(circle, rgba(192, 132, 252, 0.2) 0%, transparent 70%)', filter:'blur(60px)', opacity:0.5, zIndex:-1, pointerEvents:'none', animation:'float 10s ease-in-out infinite reverse' }} />
+  return (
+    <div style={{ minHeight:'100vh', position: 'relative', overflowX:'hidden', background:'var(--color-bg)' }}>
 
       {/* ── Navbar ── */}
       <nav className="tf-landing-nav" style={{
         position:'fixed', top:0, left:0, right:0, zIndex:100,
-        padding:'0 48px', height:70, display:'flex', alignItems:'center', justifyContent:'space-between',
-        background: scrolled ? 'var(--bg-surface)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(20px)' : 'none',
-        borderBottom: scrolled ? '1px solid var(--bg-border)' : '1px solid transparent',
-        transition:'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+        padding:'0 48px', height:64, display:'flex', alignItems:'center', justifyContent:'space-between',
+        background: scrolled ? 'var(--color-surface)' : 'transparent',
+        borderBottom: scrolled ? '1px solid var(--color-border)' : '1px solid transparent',
+        transition:'background-color 0.2s ease, border-color 0.2s ease',
       }}>
-        <Link
-          href="/"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            textDecoration: 'none',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.opacity = '0.85';
-            e.currentTarget.style.transform = 'scale(1.02)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.opacity = '1';
-            e.currentTarget.style.transform = 'scale(1)';
-          }}
-          title="TaskForge Home"
-        >
-          <div style={{ width:32, height:32, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 0 15px var(--accent-glow)' }}>
-            <Zap size={16} color="#fff" fill="#fff" />
-          </div>
-          <span style={{ fontFamily:'Fraunces, serif', fontSize:20, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>TaskForge</span>
+        <Link href="/" className="no-underline hover:opacity-85" style={{ display:'flex', alignItems:'center' }} title="Karyoflow Home">
+          <Logo size={28} />
         </Link>
-        <div style={{ display:'flex', alignItems:'center', gap:14 }}>
-          <a
-            href="#features"
-            className="tf-hide-mobile"
-            style={{
-              fontFamily: 'Outfit, sans-serif',
-              fontSize: 14,
-              color: 'var(--text-secondary)',
-              textDecoration: 'none',
-              transition: 'color 0.2s',
-              fontWeight: 500,
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
-          >
+        <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+          <a href="#features" className="tf-hide-mobile no-underline text-ink-muted hover:text-ink" style={{ fontSize:14, fontWeight:500, transition:'color 0.15s' }}>
             Features
           </a>
-          <a
-            href="#pricing"
-            className="tf-hide-mobile"
-            style={{
-              fontFamily: 'Outfit, sans-serif',
-              fontSize: 14,
-              color: 'var(--accent-primary)',
-              textDecoration: 'none',
-              transition: 'all 0.2s',
-              fontWeight: 600,
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--accent-primary)')}
-          >
+          <a href="#pricing" className="tf-hide-mobile no-underline text-ink-muted hover:text-ink" style={{ fontSize:14, fontWeight:500, transition:'color 0.15s' }}>
             Pricing
           </a>
           {user ? (
-            <Button render={<Link href="/dashboard" />} className="btn-primary h-auto no-underline" style={{ padding:'8px 20px' }}>Go to Dashboard <ArrowRight size={14} /></Button>
+            <Button render={<Link href="/dashboard" />} variant="outline" className="no-underline">Go to Dashboard <ArrowRight size={14} /></Button>
           ) : (
             <>
-              <Button render={<Link href="/login" />} variant="ghost" className="btn-ghost h-auto no-underline" style={{ padding:'8px 20px', border:'none', background:'transparent' }}>Sign In</Button>
-              <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'8px 24px' }}>Get Started</Button>
+              <Button render={<Link href="/login" />} variant="ghost" className="no-underline">Sign In</Button>
+              <Button render={<Link href="/signup" />} variant="outline" className="no-underline">Get Started</Button>
             </>
           )}
         </div>
       </nav>
 
       {/* ── Hero ── */}
-      <section style={{ minHeight:'100vh', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'140px 24px 80px', textAlign:'center', position:'relative' }}>
-        
-        <div className="animate-slide-up" style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center' }}>
-          <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:'rgba(255,255,255,0.03)', backdropFilter:'blur(10px)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:100, padding:'6px 20px', marginBottom:32, boxShadow:'0 4px 20px rgba(0,0,0,0.2)' }}>
-            <div style={{ width:6, height:6, borderRadius:'50%', background:'var(--accent-secondary)', animation:'pulseGlow 2s ease-in-out infinite' }} />
-            <span style={{ fontFamily:'Outfit, sans-serif', fontSize:12, fontWeight:500, letterSpacing:'0.06em', color:'var(--text-primary)', textTransform:'uppercase' }}>Introducing TaskForge 2.0</span>
+      <section style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'160px 24px 96px', textAlign:'center', position:'relative' }}>
+        <div className="animate-slide-up" style={{ display:'flex', flexDirection:'column', alignItems:'center' }}>
+          <div className="badge badge-info" style={{ marginBottom:24 }}>
+            Introducing Karyoflow 2.0
           </div>
 
-          <h1 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(46px, 7vw, 90px)', fontWeight:400, color:'var(--text-primary)', lineHeight:1.05, marginBottom:28, maxWidth:860, letterSpacing:'-0.02em' }}>
+          <h1 style={{ fontSize:'clamp(32px, 5vw, 48px)', fontWeight:600, color:'var(--color-navy)', lineHeight:1.15, marginBottom:24, maxWidth:760, letterSpacing:'-0.02em' }}>
             Where teams turn{' '}
-            <em style={{ color:'var(--accent-secondary)', fontStyle:'italic', paddingRight:'6px' }}>chaos</em>{' '}
+            <span style={{ color:'var(--color-primary)' }}>chaos</span>{' '}
             into execution
           </h1>
 
-          <p style={{ fontSize:18, color:'var(--text-secondary)', maxWidth:560, margin:'0 auto 48px', lineHeight:1.6, fontWeight:300 }}>
+          <p style={{ fontSize:16, color:'var(--color-text-muted)', maxWidth:560, margin:'0 auto 32px', lineHeight:1.6, fontWeight:400 }}>
             Manage projects, assign tasks, and track progress — all in one breathtakingly fast, focused workspace built for modern teams.
           </p>
 
-          <div style={{ display:'flex', gap:16, justifyContent:'center', flexWrap:'wrap' }}>
-            <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'14px 32px', fontSize:14 }}>
+          <div style={{ display:'flex', gap:12, justifyContent:'center', flexWrap:'wrap' }}>
+            <Button render={<Link href="/signup" />} size="lg" className="no-underline px-6">
               Start for free <ArrowRight size={16} />
             </Button>
-            <Button render={<Link href="/login" />} variant="outline" className="btn-ghost h-auto no-underline" style={{ padding:'14px 32px', fontSize:14 }}>Sign in →</Button>
+            <Button render={<Link href="/login" />} variant="outline" size="lg" className="no-underline px-6">Sign in →</Button>
           </div>
         </div>
       </section>
 
       {/* ── Stats bar ── */}
-      <section className="tf-landing-section" style={{ borderTop:'1px solid var(--bg-border)', borderBottom:'1px solid var(--bg-border)', padding:'40px 48px', background:'rgba(255,255,255,0.01)', backdropFilter:'blur(10px)' }}>
+      <section className="tf-landing-section" style={{ borderTop:'1px solid var(--color-border)', borderBottom:'1px solid var(--color-border)', padding:'32px 48px', background:'var(--color-surface)' }}>
         <div className="tf-landing-stats" style={{ maxWidth:1000, margin:'0 auto', gap: 16 }}>
-          {stats.map(({ value, label }, i) => (
-            <div key={label} style={{ textAlign:'center', padding:'12px 0', borderRight: i < 3 ? '1px solid var(--bg-border)' : 'none' }}>
-              <div style={{ fontFamily:'Fraunces, serif', fontSize:48, fontWeight:300, color:'var(--accent-primary)', lineHeight:1, marginBottom:10 }}>{value}</div>
-              <div style={{ fontFamily:'DM Mono, monospace', fontSize:12, letterSpacing:'0.06em', color:'var(--text-muted)', textTransform:'uppercase' }}>{label}</div>
+          {stats.map(({ value, label }) => (
+            <div key={label} className="tf-landing-stat" style={{ textAlign:'center', padding:'8px 0' }}>
+              <div style={{ fontSize:32, fontWeight:600, color:'var(--color-navy)', lineHeight:1, marginBottom:8 }}>{value}</div>
+              <div style={{ fontSize:14, color:'var(--color-text-muted)' }}>{label}</div>
             </div>
           ))}
         </div>
       </section>
 
       {/* ── Dashboard mockup ── */}
-      <section style={{ padding:'120px 48px', maxWidth:1200, margin:'0 auto' }}>
-        <div style={{ textAlign:'center', marginBottom:80 }}>
-          <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight:500, color:'var(--accent-primary)', letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:16 }}>The Interface</p>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>Immersive focus.</h2>
+      <section style={{ padding:'96px 48px', maxWidth:1200, margin:'0 auto' }}>
+        <div style={{ textAlign:'center', marginBottom:48 }}>
+          <p style={eyebrow}>The Interface</p>
+          <h2 style={sectionTitle}>Immersive focus.</h2>
         </div>
 
-        <div className="glass-panel" style={{ overflow:'hidden', padding:0, border:'1px solid rgba(255,255,255,0.15)', transform:'perspective(1000px) rotateX(2deg)', boxShadow:'0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05) inset' }}>
+        <div style={{ ...card, overflow:'hidden', padding:0, boxShadow:'var(--shadow-popover)' }}>
           {/* Window chrome */}
-          <div style={{ padding:'16px 24px', borderBottom:'1px solid var(--bg-border)', display:'flex', alignItems:'center', gap:10, background:'rgba(255,255,255,0.02)' }}>
-            {(['#ff5f56','#ffbd2e','#27c93f'] as const).map((c) => (
-              <div key={c} style={{ width:12, height:12, borderRadius:'50%', background:c, boxShadow:`0 0 4px ${c}` }} />
+          <div style={{ padding:'12px 16px', borderBottom:'1px solid var(--color-border)', display:'flex', alignItems:'center', gap:8, background:'var(--color-surface)' }}>
+            {(['a','b','c'] as const).map((c) => (
+              <div key={c} style={{ width:12, height:12, borderRadius:'50%', background:'#CBD5E1' }} />
             ))}
-            <div style={{ flex:1, margin:'0 16px', background:'rgba(0,0,0,0.2)', borderRadius:8, height:28, display:'flex', alignItems:'center', paddingLeft:16, border:'1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ fontFamily:'DM Mono, monospace', fontSize:11, color:'var(--text-muted)' }}>taskforge.app/dashboard</span>
+            <div style={{ flex:1, margin:'0 16px', background:'var(--color-bg)', borderRadius:8, height:28, display:'flex', alignItems:'center', paddingLeft:16, border:'1px solid var(--color-border)' }}>
+              <span style={{ fontSize:12, color:'var(--color-text-muted)' }}>karyoflow.com/dashboard</span>
             </div>
           </div>
 
-          <div style={{ display:'flex', background:'rgba(0,0,0,0.1)' }}>
+          <div style={{ display:'flex', background:'var(--color-bg)' }}>
             {/* Fake sidebar */}
-            <div className="tf-landing-mockup-sidebar" style={{ borderRight:'1px solid var(--bg-border)', padding:'24px 16px', background:'rgba(255,255,255,0.01)' }}>
-              <div style={{ display:'flex', alignItems:'center', gap:12, padding:'8px 12px', marginBottom:24 }}>
-                <div style={{ width:24, height:24, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center' }}>
-                  <Zap size={14} color="#fff" fill="#fff" />
-                </div>
-                <span style={{ fontFamily:'Fraunces, serif', fontSize:16, color:'var(--text-primary)' }}>TaskForge</span>
+            <div className="tf-landing-mockup-sidebar" style={{ padding:'24px 16px', background:'var(--color-navy)' }}>
+              <div style={{ display:'flex', alignItems:'center', padding:'8px 12px', marginBottom:24 }}>
+                <Logo size={24} tone="dark" />
               </div>
               {(['Dashboard', 'Projects', 'My Tasks', 'Settings'] as const).map((label, i) => (
-                <div key={label} style={{ padding:'10px 14px', borderRadius:8, marginBottom:4, background: i===0 ? 'rgba(129, 140, 248, 0.15)' : 'transparent', borderLeft:`2px solid ${i===0 ? 'var(--accent-primary)' : 'transparent'}`, display:'flex', alignItems:'center' }}>
-                  <span style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight: i===0 ? 500:400, color: i===0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>{label}</span>
+                <div key={label} style={{ padding:'8px 12px', borderRadius:8, marginBottom:4, background: i===0 ? 'rgba(255,255,255,0.10)' : 'transparent', display:'flex', alignItems:'center' }}>
+                  <span style={{ fontSize:14, fontWeight: i===0 ? 500:400, color: i===0 ? '#FFFFFF' : 'rgba(255,255,255,0.7)' }}>{label}</span>
                 </div>
               ))}
             </div>
 
             {/* Fake content */}
             <div style={{ flex:1, padding:32 }}>
-              <div style={{ marginBottom:28 }}>
-                <div style={{ height:12, width:100, background:'var(--bg-border)', borderRadius:6, marginBottom:12 }} />
-                <div style={{ height:24, width:240, background:'rgba(255,255,255,0.05)', borderRadius:6 }} />
+              <div style={{ marginBottom:24 }}>
+                <div style={{ height:12, width:100, background:'var(--color-border)', borderRadius:4, marginBottom:12 }} />
+                <div style={{ height:24, width:240, background:'#CBD5E1', borderRadius:4 }} />
               </div>
               <div className="tf-grid-4" style={{ marginBottom:32 }}>
-                {(['var(--accent-primary)','#4ade80','#60a5fa','#f87171'] as const).map((color, i) => (
-                  <div key={i} className="glass-panel-elevated" style={{ padding:20 }}>
-                    <div style={{ height:8, width:60, background:'var(--bg-border)', borderRadius:4, marginBottom:16 }} />
-                    <div style={{ fontFamily:'Fraunces, serif', fontSize:32, fontWeight:300, color, lineHeight:1 }}>{[24,18,4,2][i]}</div>
+                {[24,18,4,2].map((n, i) => (
+                  <div key={i} className="tf-stat">
+                    <div style={{ height:8, width:60, background:'var(--color-border)', borderRadius:4, marginBottom:16 }} />
+                    <div style={{ fontSize:24, fontWeight:600, color: i===3 ? 'var(--color-danger)' : 'var(--color-text)', lineHeight:1 }}>{n}</div>
                   </div>
                 ))}
               </div>
               <div className="tf-grid-3">
-                {([['To Do',['Design mockups','Write tests'],'var(--text-muted)'],['In Progress',['API integration','Auth flow'],'var(--accent-primary)'],['Done',['DB schema'],'#4ade80']] as Array<[string, string[], string]>).map(([col, items, color]) => (
+                {([['To Do',['Design mockups','Write tests'],'#94A3B8'],['In Progress',['API integration','Auth flow'],'var(--color-primary)'],['Done',['DB schema'],'var(--color-success)']] as Array<[string, string[], string]>).map(([col, items, color]) => (
                   <div key={col}>
                     <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:16 }}>
-                      <div style={{ width:8, height:8, borderRadius:'50%', background:color, boxShadow:`0 0 8px ${color}` }} />
-                      <span style={{ fontFamily:'Outfit, sans-serif', fontSize:12, fontWeight:500, color:'var(--text-secondary)', textTransform:'uppercase', letterSpacing:'0.04em' }}>{col}</span>
+                      <div style={{ width:8, height:8, borderRadius:'50%', background:color }} />
+                      <span style={{ fontSize:12, fontWeight:500, color:'var(--color-text-muted)' }}>{col}</span>
                     </div>
                     {items.map((item) => (
-                      <div key={item} className="glass-panel-elevated" style={{ padding:'14px 16px', marginBottom:12 }}>
-                        <div style={{ height:8, width:'70%', background:'var(--bg-border)', borderRadius:4, marginBottom:12 }} />
-                        <div style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-secondary)' }}>{item}</div>
+                      <div key={item} style={{ ...card, padding:'12px 16px', marginBottom:12 }}>
+                        <div style={{ height:8, width:'70%', background:'var(--color-border)', borderRadius:4, marginBottom:12 }} />
+                        <div style={{ fontSize:14, color:'var(--color-text)' }}>{item}</div>
                       </div>
                     ))}
                   </div>
@@ -234,78 +186,65 @@ export default function HomePage() {
       </section>
 
       {/* ── Features ── */}
-      <section id="features" style={{ padding:'80px 48px 100px', maxWidth:1200, margin:'0 auto', position:'relative' }}>
-        <div style={{ textAlign:'center', marginBottom:80 }}>
-          <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight:500, color:'var(--accent-primary)', letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:16 }}>Powerful Features</p>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>Crafted for perfection.</h2>
+      <section id="features" style={{ padding:'48px 48px 96px', maxWidth:1200, margin:'0 auto', position:'relative' }}>
+        <div style={{ textAlign:'center', marginBottom:48 }}>
+          <p style={eyebrow}>Powerful Features</p>
+          <h2 style={sectionTitle}>Crafted for perfection.</h2>
         </div>
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap:24 }}>
           {features.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="glass-panel" style={{ padding:36, transition:'all 0.3s ease', cursor:'default' }} onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' }} onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.borderColor = 'var(--bg-border)' }}>
-              <div style={{ width:48, height:48, borderRadius:12, background:'rgba(255,255,255,0.05)', display:'flex', alignItems:'center', justifyContent:'center', marginBottom:20, border:'1px solid rgba(255,255,255,0.05)' }}>
-                <Icon size={22} color="var(--accent-primary)" />
+            <div key={title} className="card" style={{ padding:24, cursor:'default' }}>
+              <div style={{ width:32, height:32, borderRadius:8, background:'var(--color-primary-soft)', display:'flex', alignItems:'center', justifyContent:'center', marginBottom:16 }}>
+                <Icon size={16} color="var(--color-primary)" />
               </div>
-              <h3 style={{ fontFamily:'Fraunces, serif', fontSize:22, fontWeight:400, color:'var(--text-primary)', marginBottom:12 }}>{title}</h3>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize:15, color:'var(--text-secondary)', lineHeight:1.6, fontWeight:300 }}>{desc}</p>
+              <h3 style={{ fontSize:16, fontWeight:600, color:'var(--color-text)', marginBottom:8 }}>{title}</h3>
+              <p style={{ fontSize:14, color:'var(--color-text-muted)', lineHeight:1.6 }}>{desc}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* ── Pricing & Subscription Plans ── */}
-      <section id="pricing" style={{ padding:'80px 24px 120px', maxWidth:1200, margin:'0 auto', position:'relative' }}>
-        <div style={{ textAlign:'center', marginBottom:64 }}>
-          <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:'rgba(129, 140, 248, 0.1)', border:'1px solid rgba(129, 140, 248, 0.25)', borderRadius:100, padding:'6px 18px', marginBottom:16 }}>
-            <Sparkles size={14} color="var(--accent-primary)" />
-            <span style={{ fontFamily:'Outfit, sans-serif', fontSize:12, fontWeight:600, letterSpacing:'0.08em', color:'var(--accent-primary)', textTransform:'uppercase' }}>
-              Transparent Pricing
-            </span>
+      <section id="pricing" style={{ padding:'48px 24px 96px', maxWidth:1200, margin:'0 auto', position:'relative' }}>
+        <div style={{ textAlign:'center', marginBottom:48 }}>
+          <div className="badge badge-info" style={{ marginBottom:16 }}>
+            <Sparkles size={12} />
+            Transparent Pricing
           </div>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em', marginBottom:16 }}>
+          <h2 style={{ ...sectionTitle, marginBottom:12 }}>
             Simple plans for ambitious teams.
           </h2>
-          <p style={{ fontFamily:'Outfit, sans-serif', fontSize:16, color:'var(--text-secondary)', maxWidth:580, margin:'0 auto', lineHeight:1.6, fontWeight:300 }}>
+          <p style={{ fontSize:16, color:'var(--color-text-muted)', maxWidth:580, margin:'0 auto', lineHeight:1.6 }}>
             Every plan includes our 14-day free trial. Instant setup with Razorpay — UPI, Cards, and Netbanking supported.
           </p>
         </div>
 
         {/* 3 Tier Cards Grid */}
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:24, alignItems:'stretch' }}>
-          
+
           {/* Card 1: 14-Day Free Trial */}
-          <div className="glass-panel" style={{
-            padding:'36px 30px',
-            borderRadius:20,
-            display:'flex',
-            flexDirection:'column',
-            position:'relative',
-            transition:'all 0.3s ease',
-            border:'1px solid rgba(255,255,255,0.08)',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; }}
-          >
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <span style={{ fontSize:13, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--text-muted)', fontFamily:'Outfit, sans-serif' }}>
+          <div style={planCard}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
+              <span style={planName}>
                 Starter
               </span>
-              <span style={{ fontSize:11, padding:'3px 10px', borderRadius:20, background:'rgba(255,255,255,0.06)', color:'var(--text-secondary)', border:'1px solid rgba(255,255,255,0.1)', fontWeight:500 }}>
+              <span className="badge badge-neutral">
                 14-Day Free
               </span>
             </div>
 
-            <div style={{ marginBottom:20 }}>
-              <div style={{ display:'flex', alignItems:'baseline', gap:6 }}>
-                <span style={{ fontFamily:'Fraunces, serif', fontSize:44, fontWeight:400, color:'var(--text-primary)' }}>₹0</span>
-                <span style={{ fontFamily:'Outfit, sans-serif', fontSize:14, color:'var(--text-muted)' }}>/ 14 days</span>
+            <div style={{ marginBottom:24 }}>
+              <div style={{ display:'flex', alignItems:'baseline', gap:8 }}>
+                <span style={planPrice}>₹0</span>
+                <span style={{ fontSize:14, color:'var(--color-text-muted)' }}>/ 14 days</span>
               </div>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-secondary)', marginTop:8, lineHeight:1.5 }}>
-                Full access to test drive TaskForge with your core team. No credit card required.
+              <p style={{ fontSize:14, color:'var(--color-text-muted)', marginTop:8, lineHeight:1.5 }}>
+                Full access to test drive Karyoflow with your core team. No credit card required.
               </p>
             </div>
 
-            <div style={{ borderTop:'1px solid rgba(255,255,255,0.06)', paddingTop:22, marginBottom:32, flex:1 }}>
-              <div style={{ fontSize:11, textTransform:'uppercase', letterSpacing:'0.06em', color:'var(--text-muted)', fontWeight:600, marginBottom:14 }}>
+            <div style={{ borderTop:'1px solid var(--color-border)', paddingTop:24, marginBottom:32, flex:1 }}>
+              <div style={planListLabel}>
                 Included in trial:
               </div>
               <ul style={{ listStyle:'none', padding:0, margin:0, display:'flex', flexDirection:'column', gap:12 }}>
@@ -318,9 +257,9 @@ export default function HomePage() {
                   'Video Meetings (MiroTalk & Jitsi)',
                   'No Credit Card Required',
                 ].map((item, idx) => (
-                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:10, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-                    <div style={{ width:18, height:18, borderRadius:'50%', background:'rgba(255,255,255,0.08)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                      <Check size={11} color="var(--text-primary)" />
+                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:8, fontSize:14, color:'var(--color-text)' }}>
+                    <div style={checkDot}>
+                      <Check size={12} color="var(--color-primary)" />
                     </div>
                     <span>{item}</span>
                   </li>
@@ -328,46 +267,34 @@ export default function HomePage() {
               </ul>
             </div>
 
-            <Button render={<Link href={user ? '/dashboard' : '/signup'} />} variant="outline" className="btn-ghost h-auto w-full justify-center no-underline" style={{ padding:'12px 20px', fontSize:14 }}>
+            <Button render={<Link href={user ? '/dashboard' : '/signup'} />} variant="outline" size="lg" className="w-full justify-center no-underline">
               {user ? 'Go to Dashboard' : 'Start 14-Day Free Trial'}
             </Button>
           </div>
 
           {/* Card 2: Standard Plan (2,000 / mo) */}
-          <div className="glass-panel" style={{
-            padding:'36px 30px',
-            borderRadius:20,
-            display:'flex',
-            flexDirection:'column',
-            position:'relative',
-            transition:'all 0.3s ease',
-            border:'1.5px solid var(--accent-primary)',
-            boxShadow:'0 0 35px rgba(129, 140, 248, 0.25)',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 0 45px rgba(129, 140, 248, 0.4)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 0 35px rgba(129, 140, 248, 0.25)'; }}
-          >
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <span style={{ fontSize:13, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--accent-primary)', fontFamily:'Outfit, sans-serif' }}>
+          <div style={{ ...planCard, border:'1px solid var(--color-primary)' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
+              <span style={planName}>
                 Standard Tier
               </span>
-              <span style={{ fontSize:11, padding:'3px 10px', borderRadius:20, background:'rgba(129, 140, 248, 0.2)', color:'#c7d2fe', border:'1px solid rgba(129, 140, 248, 0.4)', fontWeight:600 }}>
+              <span className="badge badge-info">
                 Most Popular
               </span>
             </div>
 
-            <div style={{ marginBottom:20 }}>
-              <div style={{ display:'flex', alignItems:'baseline', gap:6 }}>
-                <span style={{ fontFamily:'Fraunces, serif', fontSize:44, fontWeight:400, color:'var(--text-primary)' }}>₹2,000</span>
-                <span style={{ fontFamily:'Outfit, sans-serif', fontSize:14, color:'var(--text-muted)' }}>/ month</span>
+            <div style={{ marginBottom:24 }}>
+              <div style={{ display:'flex', alignItems:'baseline', gap:8 }}>
+                <span style={planPrice}>₹2,000</span>
+                <span style={{ fontSize:14, color:'var(--color-text-muted)' }}>/ month</span>
               </div>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-secondary)', marginTop:8, lineHeight:1.5 }}>
+              <p style={{ fontSize:14, color:'var(--color-text-muted)', marginTop:8, lineHeight:1.5 }}>
                 Ideal for growing teams needing full project tracking, subtasks, custom taglines & video meetings.
               </p>
             </div>
 
-            <div style={{ borderTop:'1px solid rgba(255,255,255,0.06)', paddingTop:22, marginBottom:32, flex:1 }}>
-              <div style={{ fontSize:11, textTransform:'uppercase', letterSpacing:'0.06em', color:'var(--accent-primary)', fontWeight:600, marginBottom:14 }}>
+            <div style={{ borderTop:'1px solid var(--color-border)', paddingTop:24, marginBottom:32, flex:1 }}>
+              <div style={planListLabel}>
                 Everything in Starter, plus:
               </div>
               <ul style={{ listStyle:'none', padding:0, margin:0, display:'flex', flexDirection:'column', gap:12 }}>
@@ -382,9 +309,9 @@ export default function HomePage() {
                   'CSV Task & Shift Exports',
                   'Priority Email Support',
                 ].map((item, idx) => (
-                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:10, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-                    <div style={{ width:18, height:18, borderRadius:'50%', background:'rgba(129, 140, 248, 0.15)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                      <Check size={11} color="var(--accent-primary)" />
+                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:8, fontSize:14, color:'var(--color-text)' }}>
+                    <div style={checkDot}>
+                      <Check size={12} color="var(--color-primary)" />
                     </div>
                     <span>{item}</span>
                   </li>
@@ -392,46 +319,34 @@ export default function HomePage() {
               </ul>
             </div>
 
-            <Button render={<Link href={user ? '/billing' : '/signup'} />} className="btn-primary h-auto w-full justify-center no-underline" style={{ padding:'12px 20px', fontSize:14, boxShadow:'0 0 20px rgba(129, 140, 248, 0.4)' }}>
-              {user ? 'Upgrade to Standard' : 'Get Started with Standard'} <ArrowRight size={15} />
+            <Button render={<Link href={user ? '/billing' : '/signup'} />} size="lg" className="w-full justify-center no-underline">
+              {user ? 'Upgrade to Standard' : 'Get Started with Standard'} <ArrowRight size={16} />
             </Button>
           </div>
 
           {/* Card 3: Pro Plan (3,000 / mo) */}
-          <div className="glass-panel" style={{
-            padding:'36px 30px',
-            borderRadius:20,
-            display:'flex',
-            flexDirection:'column',
-            position:'relative',
-            transition:'all 0.3s ease',
-            border:'1.5px solid rgba(192, 132, 252, 0.4)',
-            boxShadow:'0 0 35px rgba(192, 132, 252, 0.2)',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 0 50px rgba(192, 132, 252, 0.4)'; e.currentTarget.style.borderColor = '#c084fc'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 0 35px rgba(192, 132, 252, 0.2)'; e.currentTarget.style.borderColor = 'rgba(192, 132, 252, 0.4)'; }}
-          >
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <span style={{ fontSize:13, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.08em', color:'#c084fc', fontFamily:'Outfit, sans-serif' }}>
+          <div style={planCard}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
+              <span style={planName}>
                 Pro / Enterprise
               </span>
-              <span style={{ fontSize:11, padding:'3px 10px', borderRadius:20, background:'linear-gradient(135deg, rgba(129, 140, 248, 0.25), rgba(192, 132, 252, 0.25))', color:'#f0abfc', border:'1px solid rgba(192, 132, 252, 0.5)', fontWeight:600 }}>
+              <span className="badge badge-success">
                 ★ Best Value
               </span>
             </div>
 
-            <div style={{ marginBottom:20 }}>
-              <div style={{ display:'flex', alignItems:'baseline', gap:6 }}>
-                <span style={{ fontFamily:'Fraunces, serif', fontSize:44, fontWeight:400, color:'var(--text-primary)' }}>₹3,000</span>
-                <span style={{ fontFamily:'Outfit, sans-serif', fontSize:14, color:'var(--text-muted)' }}>/ month</span>
+            <div style={{ marginBottom:24 }}>
+              <div style={{ display:'flex', alignItems:'baseline', gap:8 }}>
+                <span style={planPrice}>₹3,000</span>
+                <span style={{ fontSize:14, color:'var(--color-text-muted)' }}>/ month</span>
               </div>
-              <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-secondary)', marginTop:8, lineHeight:1.5 }}>
+              <p style={{ fontSize:14, color:'var(--color-text-muted)', marginTop:8, lineHeight:1.5 }}>
                 For high-velocity organizations requiring unlimited capacity, multi-member tasks & VIP support.
               </p>
             </div>
 
-            <div style={{ borderTop:'1px solid rgba(255,255,255,0.06)', paddingTop:22, marginBottom:32, flex:1 }}>
-              <div style={{ fontSize:11, textTransform:'uppercase', letterSpacing:'0.06em', color:'#c084fc', fontWeight:600, marginBottom:14 }}>
+            <div style={{ borderTop:'1px solid var(--color-border)', paddingTop:24, marginBottom:32, flex:1 }}>
+              <div style={planListLabel}>
                 Everything in Standard, plus:
               </div>
               <ul style={{ listStyle:'none', padding:0, margin:0, display:'flex', flexDirection:'column', gap:12 }}>
@@ -446,9 +361,9 @@ export default function HomePage() {
                   'Priority 24/7 VIP Customer Support',
                   'Early Access to Upcoming Features & APIs',
                 ].map((item, idx) => (
-                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:10, fontSize:13, color:'var(--text-primary)', fontFamily:'Outfit, sans-serif' }}>
-                    <div style={{ width:18, height:18, borderRadius:'50%', background:'rgba(192, 132, 252, 0.2)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                      <Check size={11} color="#c084fc" />
+                  <li key={idx} style={{ display:'flex', alignItems:'center', gap:8, fontSize:14, color:'var(--color-text)' }}>
+                    <div style={checkDot}>
+                      <Check size={12} color="var(--color-primary)" />
                     </div>
                     <span>{item}</span>
                   </li>
@@ -458,14 +373,11 @@ export default function HomePage() {
 
             <Button
               render={<Link href={user ? '/billing' : '/signup'} />}
-              className="h-auto w-full gap-2 px-5 py-3 text-sm font-semibold text-white no-underline hover:brightness-110"
-              style={{
-                background:'linear-gradient(135deg, #a855f7, #ec4899)',
-                fontFamily:'Outfit, sans-serif',
-                boxShadow:'0 0 25px rgba(168, 85, 247, 0.4)',
-              }}
+              variant="outline"
+              size="lg"
+              className="w-full justify-center no-underline"
             >
-              {user ? 'Upgrade to Pro' : 'Get Started with Pro'} <ArrowRight size={15} />
+              {user ? 'Upgrade to Pro' : 'Get Started with Pro'} <ArrowRight size={16} />
             </Button>
           </div>
 
@@ -473,11 +385,9 @@ export default function HomePage() {
 
         {/* Razorpay Trust Badge & Coverage Note */}
         <div style={{
-          marginTop:40,
+          ...card,
+          marginTop:32,
           padding:'16px 24px',
-          borderRadius:14,
-          background:'rgba(255,255,255,0.02)',
-          border:'1px solid rgba(255,255,255,0.05)',
           display:'flex',
           alignItems:'center',
           justifyContent:'center',
@@ -485,36 +395,35 @@ export default function HomePage() {
           gap:24,
           textAlign:'center',
         }}>
-          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-            <Shield size={16} color="var(--accent-primary)" />
-            <span>Secure Checkout powered by <strong>Razorpay</strong></span>
+          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:14, color:'var(--color-text-muted)' }}>
+            <Shield size={16} color="var(--color-primary)" />
+            <span>Secure Checkout powered by <strong style={{ fontWeight:600, color:'var(--color-text)' }}>Razorpay</strong></span>
           </div>
-          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-            <CreditCard size={16} color="#c084fc" />
+          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:14, color:'var(--color-text-muted)' }}>
+            <CreditCard size={16} color="var(--color-primary)" />
             <span>UPI, Credit/Debit Cards, Netbanking</span>
           </div>
-          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, color:'var(--text-secondary)', fontFamily:'Outfit, sans-serif' }}>
-            <Users size={16} color="#4ade80" />
-            <span>Invited team members are <strong>100% free</strong></span>
+          <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:14, color:'var(--color-text-muted)' }}>
+            <Users size={16} color="var(--color-primary)" />
+            <span>Invited team members are <strong style={{ fontWeight:600, color:'var(--color-text)' }}>100% free</strong></span>
           </div>
         </div>
       </section>
 
       {/* ── How it works ── */}
-      <section className="tf-landing-section" style={{ padding:'100px 48px', position:'relative' }}>
-        <div style={{ position:'absolute', inset:0, background:'rgba(255,255,255,0.01)', backdropFilter:'blur(20px)', borderTop:'1px solid var(--bg-border)', borderBottom:'1px solid var(--bg-border)', zIndex:-1 }} />
+      <section className="tf-landing-section" style={{ padding:'96px 48px', position:'relative', background:'var(--color-surface)', borderTop:'1px solid var(--color-border)', borderBottom:'1px solid var(--color-border)' }}>
         <div style={{ maxWidth:1000, margin:'0 auto' }}>
-          <div style={{ textAlign:'center', marginBottom:80 }}>
-            <p style={{ fontFamily:'Outfit, sans-serif', fontSize:13, fontWeight:500, color:'var(--accent-secondary)', letterSpacing:'0.1em', textTransform:'uppercase', marginBottom:16 }}>Workflow</p>
-            <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(32px, 4vw, 56px)', fontWeight:400, color:'var(--text-primary)', letterSpacing:'-0.02em' }}>Three steps to clarity.</h2>
+          <div style={{ textAlign:'center', marginBottom:48 }}>
+            <p style={eyebrow}>Workflow</p>
+            <h2 style={sectionTitle}>Three steps to clarity.</h2>
           </div>
           <div className="tf-grid-3" style={{ gap:32 }}>
             {steps.map(({ step, title, desc }, i) => (
               <div key={step} style={{ padding:'16px', position:'relative' }}>
-                {i < 2 && <div className="tf-hide-mobile" style={{ position:'absolute', top:40, right:-16, width:32, height:1, background:'var(--bg-border)' }} />}
-                <div style={{ fontFamily:'Fraunces, serif', fontSize:72, fontWeight:300, color:'rgba(255,255,255,0.05)', lineHeight:1, marginBottom:20, userSelect:'none' }}>{step}</div>
-                <h3 style={{ fontFamily:'Fraunces, serif', fontSize:22, fontWeight:400, color:'var(--text-primary)', marginBottom:12 }}>{title}</h3>
-                <p style={{ fontFamily:'Outfit, sans-serif', fontSize:15, color:'var(--text-secondary)', lineHeight:1.6, fontWeight:300 }}>{desc}</p>
+                {i < 2 && <div className="tf-hide-mobile" style={{ position:'absolute', top:32, right:-16, width:32, height:1, background:'var(--color-border)' }} />}
+                <div style={{ width:32, height:32, borderRadius:8, background:'var(--color-primary-soft)', color:'var(--color-primary)', fontSize:14, fontWeight:600, display:'flex', alignItems:'center', justifyContent:'center', marginBottom:16, userSelect:'none' }}>{step}</div>
+                <h3 style={{ fontSize:16, fontWeight:600, color:'var(--color-text)', marginBottom:8 }}>{title}</h3>
+                <p style={{ fontSize:14, color:'var(--color-text-muted)', lineHeight:1.6 }}>{desc}</p>
               </div>
             ))}
           </div>
@@ -522,33 +431,27 @@ export default function HomePage() {
       </section>
 
       {/* ── CTA ── */}
-      <section style={{ padding:'140px 24px', textAlign:'center', position:'relative', overflow:'hidden' }}>
-        <div style={{ position:'absolute', top:'50%', left:'50%', transform:'translate(-50%,-50%)', width:'50vw', height:'50vw', background:'radial-gradient(circle, var(--accent-glow) 0%, transparent 50%)', filter:'blur(80px)', pointerEvents:'none', opacity:0.6 }} />
-        <div style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center' }}>
-          <h2 style={{ fontFamily:'Fraunces, serif', fontSize:'clamp(40px, 6vw, 64px)', fontWeight:400, color:'var(--text-primary)', marginBottom:20, maxWidth:700, margin:'0 auto 20px', letterSpacing:'-0.02em', lineHeight:1.1 }}>
+      <section style={{ padding:'96px 24px', textAlign:'center', position:'relative' }}>
+        <div style={{ display:'flex', flexDirection:'column', alignItems:'center' }}>
+          <LogoMark size={40} className="mb-6" />
+          <h2 style={{ ...sectionTitle, maxWidth:700, margin:'0 auto 12px' }}>
             Ready to experience clarity?
           </h2>
-          <p style={{ color:'var(--text-secondary)', fontSize:18, marginBottom:48, fontFamily:'Outfit, sans-serif', fontWeight:300 }}>Start today. No credit card required.</p>
-          <Button render={<Link href="/signup" />} className="btn-primary h-auto no-underline" style={{ padding:'16px 40px', fontSize:15 }}>
-            Create free account <ArrowRight size={18} />
+          <p style={{ color:'var(--color-text-muted)', fontSize:16, marginBottom:32 }}>Start today. No credit card required.</p>
+          <Button render={<Link href="/signup" />} size="lg" className="no-underline px-6">
+            Create free account <ArrowRight size={16} />
           </Button>
         </div>
       </section>
 
       {/* ── Footer ── */}
-      <footer className="tf-landing-nav" style={{ borderTop:'1px solid var(--bg-border)', padding:'40px 48px', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:16, background:'rgba(0,0,0,0.2)' }}>
-        <Link href="/" style={{ display:'flex', alignItems:'center', gap:10, textDecoration:'none', cursor:'pointer' }} title="TaskForge Home">
-          <div style={{ width:24, height:24, background:'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))', borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <Zap size={12} color="#fff" fill="#fff" />
-          </div>
-          <span style={{ fontFamily:'Fraunces, serif', fontSize:16, color:'var(--text-secondary)', letterSpacing:'-0.02em' }}>TaskForge</span>
+      <footer className="tf-landing-nav" style={{ borderTop:'1px solid var(--color-border)', padding:'32px 48px', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:16, background:'var(--color-surface)' }}>
+        <Link href="/" className="no-underline" style={{ display:'flex', alignItems:'center' }} title="Karyoflow Home">
+          <Logo size={24} />
         </Link>
         <div style={{ display:'flex', gap:32, flexWrap:'wrap' }}>
           {([['Features', '#features'], ['Pricing', '#pricing'], ['Login', '/login'], ['Sign up', '/signup'], ['Dashboard', '/dashboard']] as const).map(([label, href]) => (
-            <Link key={label} href={href}
-              style={{ fontFamily:'Outfit, sans-serif', fontSize:13, color:'var(--text-muted)', textDecoration:'none', transition:'color 0.2s', fontWeight:400 }}
-              onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.color='var(--text-primary)')}
-              onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.color='var(--text-muted)')}>
+            <Link key={label} href={href} className="no-underline text-ink-muted hover:text-ink" style={{ fontSize:14, transition:'color 0.15s' }}>
               {label}
             </Link>
           ))}

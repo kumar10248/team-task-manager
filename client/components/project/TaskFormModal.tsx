@@ -74,18 +74,18 @@ export default function TaskFormModal({
     >
       <form onSubmit={onSubmit}>
         {/* Title */}
-        <div style={{ marginBottom: 20 }}>
+        <div style={{ marginBottom: 16 }}>
           <FieldLabel>Title *</FieldLabel>
           <Input required placeholder="Task title" value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} />
         </div>
 
         {/* Description */}
-        <div style={{ marginBottom: 20 }}>
+        <div style={{ marginBottom: 16 }}>
           <FieldLabel>Description</FieldLabel>
           <Textarea placeholder="Details…" rows={3} value={taskForm.description} onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })} className="field-sizing-fixed resize-none" />
         </div>
 
-        <div className="tf-grid-2" style={{ gap: 20, marginBottom: 20 }}>
+        <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
           {/* Priority */}
           <div>
             <FieldLabel>Priority</FieldLabel>
@@ -108,12 +108,12 @@ export default function TaskFormModal({
           </div>
         </div>
 
-        <div className="tf-grid-2" style={{ gap: 20, marginBottom: 20 }}>
+        <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
           {/* Estimated Hours */}
           <div>
             <FieldLabel>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Clock size={13} color="var(--accent-primary)" /> Estimated Hours
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Clock size={14} color="var(--color-text-muted)" /> Estimated Hours
               </span>
             </FieldLabel>
             <Input
@@ -129,8 +129,8 @@ export default function TaskFormModal({
           {/* Due Date */}
           <div>
             <FieldLabel>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Calendar size={13} color="var(--accent-primary)" /> Due Date
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Calendar size={14} color="var(--color-text-muted)" /> Due Date
               </span>
             </FieldLabel>
             <Input
@@ -142,17 +142,17 @@ export default function TaskFormModal({
                   e.currentTarget.showPicker?.();
                 } catch {}
               }}
-              style={{ colorScheme: 'dark', cursor: 'pointer' }}
+              style={{ colorScheme: 'light', cursor: 'pointer' }}
             />
           </div>
         </div>
 
-        <div className="tf-grid-2" style={{ gap: 20, marginBottom: 20 }}>
+        <div className="tf-grid-2" style={{ gap: 16, marginBottom: 16 }}>
           {/* Sprint Cycle */}
           <div>
             <FieldLabel>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Zap size={13} color="#facc15" /> Sprint Cycle
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Zap size={14} color="var(--color-text-muted)" /> Sprint Cycle
               </span>
             </FieldLabel>
             <NativeSelect
@@ -172,8 +172,8 @@ export default function TaskFormModal({
           {/* Feature Module */}
           <div>
             <FieldLabel>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Package size={13} color="#c084fc" /> Feature Module
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Package size={14} color="var(--color-text-muted)" /> Feature Module
               </span>
             </FieldLabel>
             <NativeSelect
@@ -192,23 +192,23 @@ export default function TaskFormModal({
         </div>
 
         {/* Assignees (Multi-Member Selector) */}
-        <div style={{ marginBottom: 20 }}>
+        <div style={{ marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
             <FieldLabel>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Users size={13} color="var(--accent-primary)" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Users size={14} color="var(--color-text-muted)" />
                 Assign Members ({taskForm.assignedTo.length} selected)
               </span>
             </FieldLabel>
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 12 }}>
               {taskForm.assignedTo.length < members.length && (
                 <Button
                   type="button"
                   variant="link"
                   size="xs"
                   onClick={() => setTaskForm((prev) => ({ ...prev, assignedTo: members.map((m) => m.user._id) }))}
-                  className="h-auto p-0 text-[11px]"
-                  style={{ color: 'var(--accent-primary)' }}
+                  className="h-auto p-0 text-xs"
+                  style={{ color: 'var(--color-primary)' }}
                 >
                   Select All
                 </Button>
@@ -219,7 +219,7 @@ export default function TaskFormModal({
                   variant="link"
                   size="xs"
                   onClick={() => setTaskForm((prev) => ({ ...prev, assignedTo: [] }))}
-                  className="h-auto p-0 text-[11px] text-muted-foreground"
+                  className="h-auto p-0 text-xs text-muted-foreground"
                 >
                   Clear
                 </Button>
@@ -229,7 +229,7 @@ export default function TaskFormModal({
 
           {/* Selected chips */}
           {taskForm.assignedTo.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
               {taskForm.assignedTo.map((userId) => {
                 const member = members.find((m) => m.user._id === userId);
                 const name = member?.user.name || 'Member';
@@ -241,21 +241,20 @@ export default function TaskFormModal({
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: 6,
-                      padding: '3px 8px 3px 6px',
-                      borderRadius: 20,
-                      background: 'rgba(129, 140, 248, 0.15)',
-                      border: '1px solid rgba(129, 140, 248, 0.3)',
-                      color: 'var(--text-primary)',
+                      gap: 8,
+                      padding: '2px 8px 2px 4px',
+                      borderRadius: 999,
+                      background: 'var(--color-primary-soft)',
+                      border: 'none',
+                      color: 'var(--color-text)',
                       fontSize: 12,
-                      fontFamily: 'Outfit, sans-serif',
                     }}
                   >
                     <Avatar className="size-[18px] after:hidden">
                       {member?.user?.avatar && <AvatarImage src={member.user.avatar} alt={name} />}
                       <AvatarFallback
                         className="text-[10px] font-semibold text-white"
-                        style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                        style={{ background: 'var(--color-primary)' }}
                       >
                         {name[0]?.toUpperCase()}
                       </AvatarFallback>
@@ -287,17 +286,17 @@ export default function TaskFormModal({
             style={{
               maxHeight: 160,
               overflowY: 'auto',
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid var(--bg-border)',
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
               borderRadius: 8,
-              padding: 6,
+              padding: 4,
               display: 'flex',
               flexDirection: 'column',
               gap: 4,
             }}
           >
             {members.length === 0 ? (
-              <div style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text-muted)' }}>
+              <div style={{ padding: '8px 12px', fontSize: 12, color: 'var(--color-text-muted)' }}>
                 No members in this project yet
               </div>
             ) : (
@@ -311,15 +310,15 @@ export default function TaskFormModal({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '6px 10px',
-                      borderRadius: 6,
+                      padding: '8px 12px',
+                      borderRadius: 8,
                       cursor: 'pointer',
-                      background: isSelected ? 'rgba(129, 140, 248, 0.1)' : 'transparent',
-                      border: isSelected ? '1px solid rgba(129, 140, 248, 0.25)' : '1px solid transparent',
-                      transition: 'all 0.15s ease',
+                      background: isSelected ? 'var(--color-primary-soft)' : 'transparent',
+                      border: '1px solid transparent',
+                      transition: 'background-color 0.15s ease',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <Checkbox
                         checked={isSelected}
                         onCheckedChange={() => {
@@ -332,38 +331,34 @@ export default function TaskFormModal({
                         }}
                         className="size-3.5 cursor-pointer"
                       />
-                      <Avatar className="size-[22px] after:hidden">
+                      <Avatar className="size-6 after:hidden">
                         {m.user?.avatar && <AvatarImage src={m.user.avatar} alt={m.user.name} />}
                         <AvatarFallback
                           className="text-[10px] font-semibold text-white"
-                          style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+                          style={{ background: 'var(--color-primary)' }}
                         >
                           {m.user.name?.[0]?.toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div style={{ fontSize: 13, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <div style={{ fontSize: 14, color: 'var(--color-text)', fontWeight: 500 }}>
                           {m.user.name}
                           {m.user._id === currentUserId && (
-                            <span style={{ fontSize: 10, color: 'var(--accent-primary)', marginLeft: 6, fontWeight: 400 }}>
+                            <span style={{ fontSize: 12, color: 'var(--color-primary)', marginLeft: 4, fontWeight: 400 }}>
                               (You)
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{m.user.email}</div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{m.user.email}</div>
                       </div>
                     </div>
                     <Badge
-                      variant="outline"
-                      className="border-transparent font-normal"
+                      variant={m.role === 'admin' ? 'default' : 'neutral'}
+                      className="border-transparent font-medium"
                       style={{
-                        fontSize: 10,
-                        textTransform: 'uppercase',
-                        padding: '2px 6px',
-                        borderRadius: 4,
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        color: 'var(--text-secondary)',
-                        fontFamily: 'Outfit, sans-serif',
+                        fontSize: 12,
+                        padding: '2px 10px',
+                        borderRadius: 999,
                       }}
                     >
                       {m.role}
@@ -376,7 +371,7 @@ export default function TaskFormModal({
         </div>
 
         {/* Tags / Categories */}
-        <div style={{ marginBottom: 20 }}>
+        <div style={{ marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
             <FieldLabel>Tags / Labels</FieldLabel>
             <Button
@@ -384,17 +379,17 @@ export default function TaskFormModal({
               variant="outline"
               size="xs"
               onClick={() => setIsTagDeleteMode((prev) => !prev)}
-              className={`text-[11px] ${isTagDeleteMode ? 'border-red-500/40 bg-red-500/15 text-red-400 hover:bg-red-500/20 hover:text-red-400 dark:border-red-500/40 dark:bg-red-500/15 dark:hover:bg-red-500/20' : 'text-muted-foreground'}`}
+              className={`text-xs ${isTagDeleteMode ? 'border-transparent bg-danger-soft text-danger-strong hover:bg-danger-soft hover:text-danger-strong' : 'text-muted-foreground'}`}
               title={isTagDeleteMode ? 'Done deleting taglines' : 'Enable delete tagline mode'}
             >
               {isTagDeleteMode ? (
                 <>
-                  <Check size={12} color="#f87171" />
+                  <Check size={12} color="var(--color-danger)" />
                   Done
                 </>
               ) : (
                 <>
-                  <Trash2 size={11} color="var(--text-muted)" />
+                  <Trash2 size={12} color="var(--color-text-muted)" />
                   Remove / Delete Tagline
                 </>
               )}
@@ -407,15 +402,14 @@ export default function TaskFormModal({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 6,
-                fontSize: 11,
-                fontFamily: 'Outfit, sans-serif',
-                color: '#f87171',
-                background: 'rgba(239, 68, 68, 0.08)',
-                border: '1px solid rgba(239, 68, 68, 0.2)',
-                borderRadius: 6,
-                padding: '6px 10px',
-                marginBottom: 10,
+                gap: 8,
+                fontSize: 12,
+                color: 'var(--color-danger-text)',
+                background: 'var(--color-danger-bg)',
+                border: 'none',
+                borderRadius: 8,
+                padding: '8px 12px',
+                marginBottom: 12,
               }}
             >
               <Trash2 size={12} />
@@ -424,7 +418,7 @@ export default function TaskFormModal({
           )}
 
           {/* Available Tags / Project Presets (Case-Insensitive, Project-Specific) */}
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             {availableTags.map((preset) => {
               const isSelected = taskForm.tags.some(
                 (t) => t.trim().toLowerCase() === preset.trim().toLowerCase()
@@ -439,19 +433,17 @@ export default function TaskFormModal({
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      borderRadius: 12,
-                      background: 'rgba(239, 68, 68, 0.08)',
-                      border: '1px dashed rgba(239, 68, 68, 0.4)',
+                      borderRadius: 999,
+                      background: 'var(--color-danger-bg)',
+                      border: '1px dashed var(--color-danger)',
                       padding: '2px 4px 2px 10px',
-                      transition: 'all 0.15s ease',
                     }}
                   >
                     <span
                       style={{
-                        fontSize: 11,
-                        fontFamily: 'Outfit, sans-serif',
-                        color: 'var(--text-secondary)',
-                        marginRight: 6,
+                        fontSize: 12,
+                        color: 'var(--color-danger-text)',
+                        marginRight: 8,
                       }}
                     >
                       #{preset}
@@ -462,9 +454,9 @@ export default function TaskFormModal({
                       size="xs"
                       onClick={() => onDeleteTaglineFromDb(preset)}
                       title={`Permanently delete tagline "${preset}" from database`}
-                      className="h-5 border-red-500/30 px-2 text-[10px] font-semibold hover:bg-red-500 hover:text-white dark:hover:bg-red-500"
+                      className="h-5 rounded-full px-2 text-xs font-medium"
                     >
-                      <Trash2 size={10} />
+                      <Trash2 size={12} />
                       Delete
                     </Button>
                   </Badge>
@@ -479,17 +471,16 @@ export default function TaskFormModal({
                   size="xs"
                   onClick={() => onToggleTag(preset)}
                   title={isSelected ? 'Click to deselect tag' : 'Click to select tag for this task'}
-                  className="rounded-full px-2.5 text-[11px] font-normal"
+                  className="rounded-full px-2.5 text-xs font-medium"
                   style={{
-                    fontFamily: 'Outfit, sans-serif',
-                    background: isSelected ? 'rgba(129, 140, 248, 0.22)' : 'rgba(255, 255, 255, 0.03)',
-                    color: isSelected ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                    background: isSelected ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                    color: isSelected ? 'var(--color-primary)' : 'var(--color-text-muted)',
                     border: isSelected
-                      ? '1px solid var(--accent-primary)'
-                      : '1px solid rgba(255, 255, 255, 0.08)',
+                      ? '1px solid var(--color-primary)'
+                      : '1px solid var(--color-border)',
                   }}
                 >
-                  <span style={{ fontSize: 10, fontWeight: 700 }}>{isSelected ? '✓' : '+'}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>{isSelected ? '✓' : '+'}</span>
                   {preset}
                 </Button>
               );
@@ -498,7 +489,7 @@ export default function TaskFormModal({
 
           {/* Selected tags */}
           {taskForm.tags.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
               {taskForm.tags.map((tag) => (
                 <Badge
                   key={tag}
@@ -507,13 +498,13 @@ export default function TaskFormModal({
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 5,
-                    padding: '2px 8px',
-                    borderRadius: 10,
-                    fontSize: 11,
-                    background: 'rgba(129, 140, 248, 0.15)',
-                    color: '#a5b4fc',
-                    border: '1px solid rgba(129, 140, 248, 0.3)',
+                    gap: 4,
+                    padding: '2px 4px 2px 10px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    background: 'var(--color-primary-soft)',
+                    color: 'var(--color-primary)',
+                    border: 'none',
                   }}
                 >
                   #{tag}
@@ -522,7 +513,7 @@ export default function TaskFormModal({
                     variant="ghost"
                     size="icon-xs"
                     onClick={() => onRemoveTag(tag)}
-                    className="size-4 rounded-full text-indigo-300 hover:bg-transparent hover:text-indigo-200 dark:hover:bg-transparent"
+                    className="size-4 rounded-full text-brand hover:bg-transparent hover:text-brand-hover"
                     title="Remove tag"
                   >
                     <X size={12} />
@@ -544,13 +535,13 @@ export default function TaskFormModal({
                   onAddTag(newTagInput);
                 }
               }}
-              style={{ flex: 1, fontSize: 13 }}
+              style={{ flex: 1, fontSize: 14 }}
             />
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               onClick={() => onAddTag(newTagInput)}
-              className="px-3.5 text-xs"
+              className="px-4"
             >
               Add
             </Button>
@@ -558,13 +549,13 @@ export default function TaskFormModal({
         </div>
 
         {/* Subtasks Checklist */}
-        <Card className="mb-7 block gap-0 rounded-[12px] border border-white/5 bg-white/[0.02] p-4 ring-0">
+        <Card className="mb-6 block gap-0 rounded-[12px] border border-line bg-page p-4 shadow-none ring-0">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <FieldLabel>
               Subtask Checklist {taskForm.checklist.length > 0 && `(${taskForm.checklist.filter(c => c.completed).length}/${taskForm.checklist.length})`}
             </FieldLabel>
             {taskForm.checklist.length > 0 && (
-              <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'Outfit, sans-serif' }}>
+              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                 {Math.round((taskForm.checklist.filter(c => c.completed).length / taskForm.checklist.length) * 100)}% done
               </span>
             )}
@@ -572,18 +563,18 @@ export default function TaskFormModal({
 
           {/* Existing subtasks */}
           {taskForm.checklist.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
               {taskForm.checklist.map((item, idx) => (
                 <div
                   key={idx}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    padding: '7px 10px',
-                    background: 'rgba(255, 255, 255, 0.02)',
+                    gap: 12,
+                    padding: '8px 12px',
+                    background: 'var(--color-surface)',
                     borderRadius: 8,
-                    border: '1px solid rgba(255, 255, 255, 0.04)',
+                    border: '1px solid var(--color-border)',
                   }}
                 >
                   <Checkbox
@@ -595,9 +586,8 @@ export default function TaskFormModal({
                   <span
                     style={{
                       flex: 1,
-                      fontSize: 13,
-                      fontFamily: 'Outfit, sans-serif',
-                      color: item.completed ? 'var(--text-muted)' : 'var(--text-primary)',
+                      fontSize: 14,
+                      color: item.completed ? 'var(--color-text-muted)' : 'var(--color-text)',
                       textDecoration: item.completed ? 'line-through' : 'none',
                     }}
                   >
@@ -630,13 +620,13 @@ export default function TaskFormModal({
                   onAddChecklistItem();
                 }
               }}
-              style={{ flex: 1, fontSize: 13 }}
+              style={{ flex: 1, fontSize: 14 }}
             />
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               onClick={onAddChecklistItem}
-              className="px-3.5 text-xs"
+              className="px-4"
             >
               + Add
             </Button>
@@ -644,8 +634,8 @@ export default function TaskFormModal({
         </Card>
 
         <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-          <Button type="button" variant="outline" size="lg" onClick={onClose} className="px-5">Cancel</Button>
-          <Button type="submit" size="lg" disabled={saving} className="px-6">
+          <Button type="button" variant="outline" size="lg" onClick={onClose} className="px-4">Cancel</Button>
+          <Button type="submit" size="lg" disabled={saving} className="px-4">
             {saving ? (editingTask ? 'Saving…' : 'Creating…') : (editingTask ? 'Save Changes' : 'Create Task')}
           </Button>
         </div>
