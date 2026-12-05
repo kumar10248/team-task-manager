@@ -200,6 +200,50 @@ interface ApiError extends Error {
   status?: number;
 }
 
+// Routes that require a signed-in user. Public routes (landing page, /room, /intake,
+// auth pages) must keep working for logged-out visitors, so they never redirect.
+const PROTECTED_ROUTE_PREFIXES = [
+  '/dashboard',
+  '/projects',
+  '/tasks',
+  '/attendance',
+  '/meetings',
+  '/billing',
+  '/settings',
+  '/admin',
+  '/super-admin',
+];
+
+function matchesPrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+let redirectingToLogin = false;
+
+/**
+ * Called when the backend rejects the session (missing / invalid / expired token).
+ * Clears local credentials and, on protected pages, sends the user to the right login page.
+ */
+async function handleInvalidSession(): Promise<void> {
+  if (redirectingToLogin) return;
+  const { pathname } = window.location;
+
+  const isAdminArea = matchesPrefix(pathname, '/admin') || matchesPrefix(pathname, '/super-admin');
+  const loginPath = isAdminArea ? '/admin/login' : '/login';
+  const isProtected =
+    pathname !== '/admin/login' && PROTECTED_ROUTE_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix));
+
+  if (!isProtected) {
+    // Logged-out visitor on a public or login page: just drop any stale token.
+    if (getToken()) tokenHelpers.clear();
+    return;
+  }
+
+  redirectingToLogin = true;
+  await tokenHelpers.clearSession();
+  window.location.replace(loginPath);
+}
+
 async function request<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) {
@@ -237,7 +281,10 @@ async function request<T = unknown>(path: string, options: RequestInit = {}): Pr
     error.status = res.status;
     if (res.status === 401 && typeof window !== 'undefined') {
       const isAuthPage = window.location.pathname.startsWith('/login') || window.location.pathname.startsWith('/signup');
-      if (!isAuthPage) {
+      const isSessionFailure = (data as { code?: string }).code === 'SESSION_INVALID';
+      if (isSessionFailure) {
+        void handleInvalidSession();
+      } else if (!isAuthPage) {
         tokenHelpers.clear();
       }
     }

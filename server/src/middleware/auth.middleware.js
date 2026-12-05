@@ -4,6 +4,10 @@ const { JWT_SECRET } = require('../config/jwt');
 const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 const { hasPageAccess } = require('../utils/pageAccess');
 
+// Marks 401s caused by a missing/invalid/expired session so the client can
+// tell them apart from other 401s (e.g. wrong password) and force a re-login.
+const SESSION_INVALID = 'SESSION_INVALID';
+
 /**
  * protect — verifies JWT and attaches req.user.
  * Supports token in Authorization header (Bearer) or cookie.
@@ -24,12 +28,12 @@ exports.protect = async (req, res, next) => {
     }
 
     if (!token || token === 'null' || token === 'undefined' || token === 'Bearer') {
-      return res.status(401).json({ success: false, message: 'Not authenticated' });
+      return res.status(401).json({ success: false, code: SESSION_INVALID, message: 'Not authenticated' });
     }
 
     const decoded = jwt.verify(token, JWT_SECRET);
     if (!decoded || !decoded.id) {
-      return res.status(401).json({ success: false, message: 'Invalid token' });
+      return res.status(401).json({ success: false, code: SESSION_INVALID, message: 'Invalid token' });
     }
 
     // Verify Super Admin impersonation claim if present
@@ -39,6 +43,7 @@ exports.protect = async (req, res, next) => {
       if (!impersonator || !impersonator.isActive || !isAuthorizedSuperAdmin(impersonator)) {
         return res.status(401).json({
           success: false,
+          code: SESSION_INVALID,
           message: 'Impersonation session expired or unauthorized.',
         });
       }
@@ -47,7 +52,7 @@ exports.protect = async (req, res, next) => {
     const user = await User.findById(decoded.id).setOptions({ includeDeleted: true });
 
     if (!user) {
-      return res.status(401).json({ success: false, message: 'User no longer exists' });
+      return res.status(401).json({ success: false, code: SESSION_INVALID, message: 'User no longer exists' });
     }
 
     if (!impersonator) {
@@ -75,12 +80,12 @@ exports.protect = async (req, res, next) => {
       err.name === 'NotBeforeError' ||
       err.message?.includes('jwt')
     ) {
-      return res.status(401).json({ success: false, message: 'Invalid token' });
+      return res.status(401).json({ success: false, code: SESSION_INVALID, message: 'Invalid token' });
     }
     if (err.name === 'TokenExpiredError') {
-      return res.status(401).json({ success: false, message: 'Token expired, please log in again' });
+      return res.status(401).json({ success: false, code: SESSION_INVALID, message: 'Token expired, please log in again' });
     }
-    return res.status(401).json({ success: false, message: err.message || 'Authentication error' });
+    return res.status(401).json({ success: false, code: SESSION_INVALID, message: err.message || 'Authentication error' });
   }
 };
 

@@ -22,10 +22,11 @@ afterEach(() => {
 describe('RBAC & Authentication Middleware', () => {
   it('protect rejects missing or sentinel tokens with 401', async () => {
     for (const authHeader of [undefined, 'Bearer null', 'Bearer undefined']) {
-      const { statusCode } = await runHandler(protect, {
+      const { statusCode, body } = await runHandler(protect, {
         headers: authHeader ? { authorization: authHeader } : {},
       });
       assert.equal(statusCode, 401);
+      assert.equal(body.code, 'SESSION_INVALID');
     }
   });
 
@@ -35,6 +36,7 @@ describe('RBAC & Authentication Middleware', () => {
     });
     assert.equal(statusCode, 401);
     assert.equal(body.message, 'Invalid token');
+    assert.equal(body.code, 'SESSION_INVALID');
   });
 
   it('protect blocks soft-deleted and deactivated users with 403', async () => {
