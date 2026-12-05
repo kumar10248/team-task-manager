@@ -383,11 +383,11 @@ export default function TasksClient({
                         return (
                           <React.Fragment key={t._id}>
                             <TableRow className={isExpanded ? 'border-b-0' : ''}>
-                              <TableCell className="px-4 py-3 max-w-[300px]">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-sm font-medium text-foreground">{t.title}</span>
+                              <TableCell className="px-4 py-3 w-[300px] max-w-[300px] whitespace-normal">
+                                <div className="flex items-start gap-2">
+                                  <span className="text-sm font-medium text-foreground break-words min-w-0">{t.title}</span>
                                   {t.isProjectLocked && (
-                                    <Badge variant="danger">
+                                    <Badge variant="danger" className="mt-0.5 shrink-0">
                                       Locked
                                     </Badge>
                                   )}
