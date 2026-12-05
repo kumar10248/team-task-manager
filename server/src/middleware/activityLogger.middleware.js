@@ -128,8 +128,17 @@ function buildRequestPayload(req) {
 /**
  * Strips sensitive query parameters (e.g. token) from logged URL paths.
  */
+// Secrets that live in the path itself (not the query string).
+const PATH_SECRET_PATTERNS = [
+  // Public client ticket-status links: the token is the only credential.
+  [/^(\/api\/intake\/status\/)[^/?]+/, '$1[redacted]'],
+];
+
 function sanitizeLoggedPath(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return '/';
+  for (const [pattern, replacement] of PATH_SECRET_PATTERNS) {
+    rawUrl = rawUrl.replace(pattern, replacement);
+  }
   try {
     const idx = rawUrl.indexOf('?');
     if (idx === -1) return rawUrl.slice(0, 300);
@@ -245,4 +254,5 @@ function apiActivityLogger(req, res, next) {
 
 module.exports = {
   apiActivityLogger,
+  sanitizeLoggedPath,
 };

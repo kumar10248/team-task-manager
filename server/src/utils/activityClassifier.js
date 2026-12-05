@@ -42,6 +42,12 @@ function classifyApiActivity(method, rawPath) {
       ? { category: 'DELETE', actionLabel: 'Avatar Removed' }
       : { category: 'UPDATE', actionLabel: 'Avatar Uploaded' };
   }
+  // Energy check-in (asked after clock-in)
+  if (cleanPath === '/api/auth/check-in') {
+    return m === 'POST'
+      ? { category: 'CREATE', actionLabel: 'Energy Check-in Submitted' }
+      : { category: 'READ', actionLabel: 'Energy Check-in Viewed' };
+  }
   if (cleanPath === '/api/auth/me') {
     return m === 'PATCH'
       ? { category: 'UPDATE', actionLabel: 'Profile Updated' }
@@ -91,6 +97,31 @@ function classifyApiActivity(method, rawPath) {
   }
   if (cleanPath === '/api/subscriptions/webhook') {
     return { category: 'UPDATE', actionLabel: 'Razorpay Webhook' };
+  }
+
+  // Dashboard insights
+  if (cleanPath === '/api/dashboard/workload' && m === 'GET') {
+    return { category: 'READ', actionLabel: 'Team Workload Viewed' };
+  }
+  if (cleanPath === '/api/dashboard/morale' && m === 'GET') {
+    return { category: 'READ', actionLabel: 'Team Morale Viewed' };
+  }
+  if (cleanPath === '/api/dashboard/kudos' && m === 'GET') {
+    return { category: 'READ', actionLabel: 'Kudos Recap Viewed' };
+  }
+
+  // Kudos
+  if (/^\/api\/projects\/[^/]+\/kudos\/[^/]+$/.test(cleanPath) && m === 'DELETE') {
+    return { category: 'DELETE', actionLabel: 'Kudos Removed' };
+  }
+  if (/^\/api\/projects\/[^/]+\/kudos$/.test(cleanPath)) {
+    if (m === 'POST') return { category: 'CREATE', actionLabel: 'Kudos Given' };
+    if (m === 'GET') return { category: 'READ', actionLabel: 'Kudos Viewed' };
+  }
+
+  // Estimate accuracy hints
+  if (/^\/api\/projects\/[^/]+\/estimate-insights$/.test(cleanPath) && m === 'GET') {
+    return { category: 'READ', actionLabel: 'Estimate Insights Viewed' };
   }
 
   // Tasks, Comments & Time logs
@@ -148,6 +179,9 @@ function classifyApiActivity(method, rawPath) {
   if (/^\/api\/projects\/[^/]+\/intake\/[^/]+\/convert$/.test(cleanPath) && m === 'POST') {
     return { category: 'UPDATE', actionLabel: 'Ticket Converted' };
   }
+  if (/^\/api\/intake\/status\/[^/]+$/.test(cleanPath) && m === 'GET') {
+    return { category: 'READ', actionLabel: 'Client Ticket Status Viewed' };
+  }
   if (/^\/api\/intake\/[^/]+$/.test(cleanPath) && m === 'POST') {
     return { category: 'CREATE', actionLabel: 'Intake Ticket Submitted' };
   }
@@ -199,7 +233,11 @@ function classifyApiActivity(method, rawPath) {
   }
 
   // Notifications
-  if (cleanPath === '/api/notifications/read' && m === 'PUT') {
+  if (cleanPath === '/api/notifications/focus') {
+    if (m === 'POST') return { category: 'UPDATE', actionLabel: 'Focus Mode Started' };
+    if (m === 'DELETE') return { category: 'UPDATE', actionLabel: 'Focus Mode Ended' };
+  }
+  if (cleanPath === '/api/notifications/read' && (m === 'PUT' || m === 'PATCH')) {
     return { category: 'UPDATE', actionLabel: 'Notifications Read' };
   }
   if (cleanPath === '/api/notifications' && m === 'GET') {
