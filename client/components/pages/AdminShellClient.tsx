@@ -21,7 +21,7 @@ export default function AdminShellClient({
 
   if (pathname === '/admin/login') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--bg-base)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--color-bg)' }}>
         <ImpersonationBanner />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, width: '100%' }}>
           {children}
@@ -38,10 +38,9 @@ export default function AdminShellClient({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#050507',
-          color: 'var(--text-muted)',
+          background: 'var(--color-bg)',
+          color: 'var(--color-text-muted)',
           fontSize: 14,
-          fontFamily: 'Outfit, sans-serif',
         }}
       >
         Verifying Super Admin session…
@@ -54,11 +53,11 @@ export default function AdminShellClient({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--bg-base)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%', background: 'var(--color-bg)' }}>
       <ImpersonationBanner />
       <div style={{ display: 'flex', flex: 1, minHeight: 0, width: '100%' }}>
         <AdminSidebar />
-        <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 36px 48px', overflowX: 'clip' }}>
+        <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 32px 48px', overflowX: 'clip' }}>
           {children}
         </main>
       </div>

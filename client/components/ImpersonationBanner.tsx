@@ -25,27 +25,28 @@ export default function ImpersonationBanner() {
 
   return (
     <div
-      className="sticky top-0 z-[1200] flex flex-wrap items-center justify-between gap-3 border-b border-white/25 px-5 py-2.5 text-[#0b0b12] shadow-lg"
+      className="sticky top-0 z-[1200] flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2 text-[var(--color-warning-text)]"
       style={{
-        background: 'linear-gradient(90deg, rgba(245, 158, 11, 0.95), rgba(217, 119, 6, 0.95))',
+        background: 'var(--color-warning-bg)',
+        borderBottomColor: 'rgba(217, 119, 6, 0.3)',
       }}
     >
-      <div className="flex items-center gap-2.5 text-[13px]">
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#0b0b12]/15">
+      <div className="flex items-center gap-3 text-sm">
+        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface text-warning-strong">
           <Eye className="size-4" />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-bold">LIVE USER VIEW:</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">LIVE USER VIEW:</span>
           <span>
-            Viewing TaskForge exactly as <strong>{user.name}</strong> ({user.email})
+            Viewing Karyoflow exactly as <strong className="font-semibold">{user.name}</strong> ({user.email})
           </span>
           {user.isActive === false && (
-            <Badge variant="destructive" className="bg-[#7f1d1d] text-[#fecaca] font-bold">
+            <Badge variant="danger">
               ACCOUNT SUSPENDED
             </Badge>
           )}
           {impersonator && (
-            <span className="text-xs opacity-85">
+            <span className="text-xs">
               • Signed in via Super Admin ({impersonator.name})
             </span>
           )}
@@ -54,10 +55,10 @@ export default function ImpersonationBanner() {
 
       <Button
         type="button"
+        variant="outline"
         size="sm"
         onClick={handleExit}
         disabled={exiting}
-        className="border border-amber-400/45 bg-[#0b0b12] font-bold text-amber-400 hover:bg-[#0b0b12]/90"
       >
         {exiting ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowLeft className="size-3.5" />}
         <Shield className="size-3" />

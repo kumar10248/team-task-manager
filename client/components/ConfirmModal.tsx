@@ -47,7 +47,7 @@ export default function ConfirmModal({
   const isDanger = variant === 'danger';
   const isWarning = variant === 'warning';
 
-  const accentColor = isDanger ? '#ef4444' : isWarning ? '#f59e0b' : 'var(--accent-primary)';
+  const accentColor = isDanger ? 'var(--color-danger)' : isWarning ? 'var(--color-warning)' : 'var(--color-primary)';
   const IconComponent =
     iconType === 'user-minus' ? UserMinus : iconType === 'alert' ? AlertTriangle : Trash2;
 
@@ -59,43 +59,30 @@ export default function ConfirmModal({
       }}
     >
       <AlertDialogContent
-        className="w-[calc(100%-2rem)] overflow-hidden border border-border/80 bg-[#0f0f16]/95 p-0 shadow-2xl backdrop-blur-2xl sm:max-w-none"
-        style={{
-          maxWidth: width,
-          borderColor: isDanger
-            ? 'rgba(239, 68, 68, 0.35)'
-            : isWarning
-            ? 'rgba(245, 158, 11, 0.35)'
-            : undefined,
-        }}
+        className="w-[calc(100%-2rem)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-0 shadow-[var(--shadow-popover)] sm:max-w-none"
+        style={{ maxWidth: width }}
       >
-        <div style={{ height: 3, background: accentColor, boxShadow: `0 0 10px ${accentColor}` }} />
 
         <div className="p-6">
           <AlertDialogHeader className="flex-row items-start gap-4 text-left sm:place-items-start sm:text-left">
             <div
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl border"
+              className="flex size-10 shrink-0 items-center justify-center rounded-lg"
               style={{
                 background: isDanger
-                  ? 'rgba(239, 68, 68, 0.12)'
+                  ? 'var(--color-danger-bg)'
                   : isWarning
-                  ? 'rgba(245, 158, 11, 0.12)'
-                  : 'rgba(129, 140, 248, 0.12)',
-                borderColor: isDanger
-                  ? 'rgba(239, 68, 68, 0.3)'
-                  : isWarning
-                  ? 'rgba(245, 158, 11, 0.3)'
-                  : 'rgba(129, 140, 248, 0.3)',
+                  ? 'var(--color-warning-bg)'
+                  : 'var(--color-primary-soft)',
               }}
             >
               <IconComponent size={20} color={accentColor} />
             </div>
 
             <div className="min-w-0 flex-1 space-y-2">
-              <AlertDialogTitle className="font-display text-lg font-semibold text-foreground">
+              <AlertDialogTitle className="text-base font-semibold text-[var(--color-text)]">
                 {title}
               </AlertDialogTitle>
-              <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
+              <AlertDialogDescription className="text-sm leading-relaxed text-[var(--color-text-muted)]">
                 {message}
               </AlertDialogDescription>
             </div>
@@ -108,12 +95,10 @@ export default function ConfirmModal({
                 className="mt-4 border"
                 style={{
                   background: user?.isSuperAdmin
-                    ? 'rgba(239, 68, 68, 0.1)'
-                    : 'rgba(99, 102, 241, 0.1)',
-                  borderColor: user?.isSuperAdmin
-                    ? 'rgba(239, 68, 68, 0.25)'
-                    : 'rgba(99, 102, 241, 0.25)',
-                  color: user?.isSuperAdmin ? '#fca5a5' : '#c7d2fe',
+                    ? 'var(--color-danger-bg)'
+                    : 'var(--color-primary-soft)',
+                  borderColor: 'transparent',
+                  color: user?.isSuperAdmin ? 'var(--color-danger-text)' : 'var(--color-primary)',
                 }}
               >
                 {user?.isSuperAdmin ? <ShieldAlert className="size-4" /> : <ArchiveRestore className="size-4" />}
@@ -133,7 +118,7 @@ export default function ConfirmModal({
               </Alert>
             )}
 
-          <AlertDialogFooter className="mt-6 -mx-6 -mb-6 bg-muted/40 px-6 py-4">
+          <AlertDialogFooter className="mt-6 -mx-6 -mb-6 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-6 py-4">
             <Button
               type="button"
               variant="outline"
@@ -147,13 +132,6 @@ export default function ConfirmModal({
               variant={isDanger ? 'destructive' : 'default'}
               onClick={onConfirm}
               disabled={isLoading}
-              className={
-                isDanger
-                  ? 'bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:hover:bg-red-500'
-                  : isWarning
-                  ? 'bg-amber-600 text-white hover:bg-amber-500'
-                  : ''
-              }
             >
               {isLoading ? (
                 <>

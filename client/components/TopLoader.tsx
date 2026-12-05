@@ -149,8 +149,7 @@ export default function TopLoader() {
         style={{
           height: '100%',
           width: `${progress}%`,
-          background: 'linear-gradient(90deg, #6366f1, #a855f7, #38bdf8)',
-          boxShadow: '0 0 12px rgba(129, 140, 248, 0.85), 0 0 4px rgba(56, 189, 248, 0.9)',
+          background: 'var(--color-primary)',
           transition: progress === 100 ? 'width 160ms ease-out, opacity 200ms ease' : 'width 180ms ease-out',
           opacity: visible ? 1 : 0,
         }}
