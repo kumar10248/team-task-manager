@@ -44,11 +44,11 @@ function loadRazorpayScript(): Promise<boolean> {
 
 export default function BillingClient({
   initialSubscription = null,
-  initialIsConfigured = false,
+  initialIsConfigured = null,
   initialRazorpayKeyId = '',
 }: {
   initialSubscription?: Subscription | null;
-  initialIsConfigured?: boolean;
+  initialIsConfigured?: boolean | null;
   initialRazorpayKeyId?: string;
 } = {}) {
   const { user, loading: authLoading, setSubscription: setGlobalSubscription, refreshSubscription, isCoveredByAdmin, coveringAdminName } = useAuth();
@@ -59,7 +59,7 @@ export default function BillingClient({
   const skipInitialFetchRef = useRef(Boolean(initialSubscription));
   const [subscribingPlan, setSubscribingPlan] = useState<'standard' | 'pro' | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(initialSubscription);
-  const [isConfigured, setIsConfigured] = useState(initialIsConfigured);
+  const [isConfigured, setIsConfigured] = useState<boolean | null>(initialIsConfigured);
   const [razorpayKeyId, setRazorpayKeyId] = useState(initialRazorpayKeyId);
   const [canceling, setCanceling] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -259,19 +259,27 @@ export default function BillingClient({
           </p>
         </div>
 
-        {!isConfigured && !loading && (
+        {isConfigured === false && !loading && (
           <Alert variant="destructive" className="mb-6 border-danger/30 bg-danger-soft">
             <Sparkles className="size-4 text-danger" />
             <AlertDescription className="text-sm text-danger-strong">
-              <strong className="font-semibold">Razorpay API Keys Needed:</strong> Set your{' '}
-              <code className="rounded bg-surface px-1.5 py-0.5 text-ink">RAZORPAY_KEY_ID</code> and{' '}
-              <code className="rounded bg-surface px-1.5 py-0.5 text-ink">RAZORPAY_KEY_SECRET</code> in{' '}
-              <code className="rounded bg-surface px-1.5 py-0.5 text-ink">server/.env</code> to enable live Razorpay Checkout modal with UPI, Cards, and Netbanking.
+              {process.env.NODE_ENV === 'production' ? (
+                <>
+                  <strong className="font-semibold">Online payments are temporarily unavailable.</strong> Please try again later or contact support if this persists.
+                </>
+              ) : (
+                <>
+                  <strong className="font-semibold">Razorpay API Keys Needed:</strong> Set your{' '}
+                  <code className="rounded bg-surface px-1.5 py-0.5 text-ink">RAZORPAY_KEY_ID</code> and{' '}
+                  <code className="rounded bg-surface px-1.5 py-0.5 text-ink">RAZORPAY_KEY_SECRET</code> in{' '}
+                  <code className="rounded bg-surface px-1.5 py-0.5 text-ink">server/.env</code> to enable live Razorpay Checkout modal with UPI, Cards, and Netbanking.
+                </>
+              )}
             </AlertDescription>
           </Alert>
         )}
 
-        {isConfigured && razorpayKeyId?.startsWith('rzp_test_') && (
+        {process.env.NODE_ENV !== 'production' && isConfigured && razorpayKeyId?.startsWith('rzp_test_') && (
           <Card className="mb-6 border-border bg-primary/8">
             <CardContent className="p-5">
               <div className="mb-2 flex flex-wrap items-center gap-2.5">

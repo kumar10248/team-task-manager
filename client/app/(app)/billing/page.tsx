@@ -18,7 +18,7 @@ export default async function BillingPage() {
   return (
     <BillingClient
       initialSubscription={res?.subscription || null}
-      initialIsConfigured={Boolean(res?.isConfigured)}
+      initialIsConfigured={res ? Boolean(res.isConfigured) : null}
       initialRazorpayKeyId={res?.razorpayKeyId || ''}
     />
   );
