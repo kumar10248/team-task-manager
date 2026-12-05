@@ -32,7 +32,7 @@ export default function ActiveTimerWidget() {
         className="active-timer-pill animate-fade-in"
         style={{
           position: 'fixed',
-          bottom: 24,
+          bottom: 'calc(24px + var(--tf-bottom-offset, 0px))',
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 99999,
