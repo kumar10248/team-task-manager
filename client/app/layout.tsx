@@ -10,11 +10,13 @@ import { getServerSession } from '../lib/serverApi';
 import type { Viewport } from 'next';
 import { Inter } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { getSiteUrl } from '../lib/siteUrl';
 
 const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter', display: 'swap' });
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://karyoflow.com'),
+  metadataBase: new URL(siteUrl),
   title: {
     template: '%s · Karyoflow',
     default: 'Karyoflow — Co-operative CRM & Project Management',
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'Karyoflow',
-    url: 'https://karyoflow.com',
+    url: siteUrl,
     title: 'Karyoflow — Co-operative CRM & Project Management',
     description: 'Projects, tasks, meetings, attendance and billing for co-operative teams.',
   },

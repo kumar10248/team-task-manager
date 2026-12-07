@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import ForgotPasswordClient from '@/components/pages/ForgotPasswordClient';
 
-export const metadata: Metadata = { title: 'Reset password' };
+export const metadata: Metadata = {
+  title: 'Reset password',
+  robots: { index: false, follow: false },
+};
 
 export const dynamic = 'force-dynamic';
 

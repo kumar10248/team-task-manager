@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import PublicRoomClient from '@/components/pages/PublicRoomClient';
 
-export const metadata: Metadata = { title: 'Meeting room' };
+export const metadata: Metadata = {
+  title: 'Meeting room',
+  robots: { index: false, follow: false },
+};
 
 export const dynamic = 'force-dynamic';
 
