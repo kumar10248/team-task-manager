@@ -3,7 +3,13 @@ import DashboardClient from '@/components/pages/DashboardClient';
 import { serverFetch } from '@/lib/serverApi';
 import type { AttendanceLog } from '@/lib/api';
 
-export const metadata: Metadata = { title: 'Dashboard' };
+export const metadata: Metadata = { 
+  title: 'Dashboard' ,
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export const dynamic = 'force-dynamic';
 

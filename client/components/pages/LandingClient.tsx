@@ -584,7 +584,7 @@ export default function HomePage() {
         </div>
         <div className="border-t border-line">
           <div className="mx-auto max-w-6xl px-4 py-5 text-xs text-ink-muted sm:px-6 lg:px-8">
-            © {new Date().getFullYear()} Karyoflow · karyoflow.com
+            © {new Date().getFullYear()} Karyoflow · karyoflow.kumardevashish.in ·
           </div>
         </div>
       </footer>
