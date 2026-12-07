@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe('SEO siteUrl, robots, and sitemap', () => {
-  it('falls back to https://karyoflow.com when no env vars are set', () => {
+  it('falls back to https://karyoflow.kumardevashish.in when no env vars are set', () => {
     delete process.env.NEXT_PUBLIC_SITE_URL;
     delete process.env.SITE_URL;
     delete process.env.NEXT_PUBLIC_CLIENT_URL;
@@ -46,14 +46,14 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     delete process.env.NEXT_PUBLIC_SITE_URL;
     delete process.env.SITE_URL;
     process.env.NEXT_PUBLIC_CLIENT_URL = 'http://localhost:3000/';
-    assert.equal(getSiteUrl(), 'https://karyoflow.com');
+    assert.equal(getSiteUrl(), 'https://karyoflow.kumardevashish.in');
 
     process.env.NEXT_PUBLIC_CLIENT_URL = 'https://karyoflow.kumardevashish.in';
     assert.equal(getSiteUrl(), 'https://karyoflow.kumardevashish.in');
   });
 
   it('prefers NEXT_PUBLIC_SITE_URL and strips trailing paths/slashes', () => {
-    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.kumardevashish.in';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.kumardevashish.in/workspace/';
     assert.equal(getSiteUrl(), 'https://karyoflow.kumardevashish.in');
   });
 
@@ -80,7 +80,6 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     assert.deepEqual(urls, [
       'https://karyoflow.kumardevashish.in/',
       'https://karyoflow.kumardevashish.in/signup',
-      'https://karyoflow.kumardevashish.in/login',
     ]);
     assert.equal(entries[0].priority, 1.0);
   });
