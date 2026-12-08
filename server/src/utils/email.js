@@ -1,6 +1,43 @@
 const nodemailer = require('nodemailer');
 
 /**
+ * Strips whitespace and accidental wrapping quotes (common when pasting into hosting env UIs).
+ */
+function normalizeSender(raw) {
+  let val = String(raw || '').trim();
+  while (
+    val.length >= 2 &&
+    ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'")))
+  ) {
+    val = val.slice(1, -1).trim();
+  }
+  return val;
+}
+
+/**
+ * Extracts `{ name, email }` from `"Display Name <user@domain.com>"` or `"user@domain.com"`.
+ */
+function parseSenderIdentity(raw, fallbackName = 'Karyoflow Security') {
+  const normalized = normalizeSender(raw);
+  if (!normalized) return { name: fallbackName, email: '' };
+  const match = normalized.match(/^(.*?)\s*<([^<>@\s]+@[^<>@\s]+\.[^<>@\s]+)>$/);
+  if (match) {
+    const parsedName = normalizeSender(match[1]) || fallbackName;
+    return { name: parsedName, email: match[2].trim() };
+  }
+  return { name: fallbackName, email: normalized };
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * Creates and returns a configured Nodemailer transporter using environment variables.
  */
 function createTransporter() {
@@ -63,39 +100,46 @@ function createTransporter() {
  * Never blocked by Render or other cloud firewalls.
  */
 async function sendViaResend({ to, code, htmlContent, textContent }) {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) return null;
 
-  const fromEmail = (process.env.RESEND_FROM || process.env.EMAIL_FROM || '').trim();
+  const fromEmail = normalizeSender(process.env.RESEND_FROM || process.env.EMAIL_FROM);
   if (!fromEmail) {
     throw new Error('Resend sender email is not configured (set RESEND_FROM or EMAIL_FROM in .env).');
   }
+
+  const replyTo = normalizeSender(process.env.EMAIL_REPLY_TO);
+  const payload = {
+    from: fromEmail,
+    to: [to],
+    subject: `${code} is your Karyoflow verification code`,
+    html: htmlContent,
+    text: textContent,
+  };
+  if (replyTo) {
+    payload.reply_to = replyTo;
+  }
+
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      from: fromEmail,
-      to: [to],
-      subject: `${code} is your Karyoflow verification code`,
-      html: htmlContent,
-      text: textContent,
-    }),
+    body: JSON.stringify(payload),
   });
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const errorMsg = data.message || `Resend API error (${response.status})`;
 
-    // Check if Resend rejected because of its testing sandbox limitation
-    const isSandboxRestriction =
+    // Only Resend's onboarding@resend.dev sandbox restriction allows forwarding to the account owner.
+    // Custom domain verification failures ("The <domain> domain is not verified") must fail over or throw.
+    const isOnboardingSandbox =
       errorMsg.includes('testing emails to your own email address') ||
-      errorMsg.includes('resend.com/domains');
+      fromEmail.toLowerCase().includes('onboarding@resend.dev');
 
-    if (isSandboxRestriction) {
-      // Extract the allowed owner email from the Resend sandbox error message
+    if (isOnboardingSandbox) {
       const match = errorMsg.match(/\(([^)]+@[^)]+)\)/);
       const ownerEmail = match ? match[1] : (process.env.SMTP_USER || null);
 
@@ -122,13 +166,13 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
                 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FFFFFF; color: #0F172A; border: 1px solid #E3E8EF; padding: 28px; border-radius: 12px; max-width: 500px;">
                   <h2 style="color: #2547D0; margin-top: 0;">Karyoflow Verification Code</h2>
                   <p style="color: #64748B; font-size: 14px; line-height: 1.5;">
-                    A password reset was requested for: <strong style="color: #0F172A;">${to}</strong>.
+                    A password reset was requested for: <strong style="color: #0F172A;">${escapeHtml(to)}</strong>.
                   </p>
                   <p style="color: #64748B; font-size: 13px; line-height: 1.5;">
-                    Because your Resend account is in testing sandbox mode, Resend forwarded this email to your verified account address (<strong style="color: #0F172A;">${ownerEmail}</strong>):
+                    Because your Resend account is in testing sandbox mode, Resend forwarded this email to your verified account address (<strong style="color: #0F172A;">${escapeHtml(ownerEmail)}</strong>):
                   </p>
                   <div style="background: #F6F8FB; border: 1px solid #E3E8EF; padding: 18px; border-radius: 8px; font-size: 32px; font-weight: bold; letter-spacing: 8px; text-align: center; color: #2547D0; margin: 20px 0;">
-                    ${code}
+                    ${escapeHtml(code)}
                   </div>
                   <p style="font-size: 12px; color: #64748B; line-height: 1.4;">
                     To deliver directly to any recipient without forwarding, verify a domain at <a href="https://resend.com/domains" style="color: #2547D0;">resend.com/domains</a> or use Brevo.
@@ -153,11 +197,10 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
         }
       }
 
-      // If forwarding wasn't possible or failed, still allow testing via console log & friendly UI message
       return {
         success: true,
         renderBlocked: true,
-        message: `Resend sandbox: Code logged in Render deployment logs (${code}). To deliver to any address, verify your domain at resend.com/domains.`,
+        message: `Resend sandbox: Code logged in deployment logs (${code}). Verify your domain at resend.com/domains to deliver directly.`,
       };
     }
 
@@ -172,26 +215,33 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
  * Sends email using Brevo (Sendinblue) REST API over HTTPS (Port 443).
  */
 async function sendViaBrevo({ to, name, code, htmlContent, textContent }) {
-  const apiKey = process.env.BREVO_API_KEY;
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
   if (!apiKey) return null;
 
-  const senderEmail = (process.env.BREVO_SENDER || process.env.EMAIL_FROM || '').trim();
-  if (!senderEmail) {
+  const sender = parseSenderIdentity(process.env.BREVO_SENDER || process.env.EMAIL_FROM);
+  if (!sender.email) {
     throw new Error('Brevo sender email is not configured (set BREVO_SENDER or EMAIL_FROM in .env).');
   }
+
+  const replyTo = parseSenderIdentity(process.env.EMAIL_REPLY_TO);
+  const payload = {
+    sender,
+    to: [{ email: to, name: name || to }],
+    subject: `${code} is your Karyoflow verification code`,
+    htmlContent,
+    textContent,
+  };
+  if (replyTo.email) {
+    payload.replyTo = { email: replyTo.email, name: replyTo.name };
+  }
+
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
       'api-key': apiKey,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      sender: { name: 'Karyoflow Security', email: senderEmail },
-      to: [{ email: to, name: name || to }],
-      subject: `${code} is your Karyoflow verification code`,
-      htmlContent,
-      textContent,
-    }),
+    body: JSON.stringify(payload),
   });
 
   const data = await response.json().catch(() => ({}));
@@ -206,7 +256,7 @@ async function sendViaBrevo({ to, name, code, htmlContent, textContent }) {
 /**
  * Sends email using Nodemailer SMTP.
  */
-async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
+async function sendViaSMTP({ to, code, htmlContent, textContent }) {
   const transporter = createTransporter();
   if (!transporter) return null;
 
@@ -215,7 +265,7 @@ async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
   const service = (process.env.SMTP_SERVICE || '').trim().toLowerCase();
   const isGmail = service === 'gmail' || host.toLowerCase().includes('gmail') || rawUser.toLowerCase().endsWith('@gmail.com');
 
-  const fromEnv = (process.env.EMAIL_FROM || '').trim();
+  const fromEnv = normalizeSender(process.env.EMAIL_FROM);
   let fromAddress;
   if (isGmail) {
     if (!rawUser) {
@@ -230,6 +280,7 @@ async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
     throw new Error('SMTP sender email is not configured (set EMAIL_FROM or SMTP_USER in .env).');
   }
 
+  const replyTo = normalizeSender(process.env.EMAIL_REPLY_TO);
   const mailOptions = {
     from: fromAddress,
     to,
@@ -237,6 +288,9 @@ async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
     text: textContent,
     html: htmlContent,
   };
+  if (replyTo) {
+    mailOptions.replyTo = replyTo;
+  }
 
   const info = await transporter.sendMail(mailOptions);
   console.log(`[Email Service] Delivered via SMTP to ${to}. MessageId: ${info.messageId}`);
@@ -245,6 +299,7 @@ async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
 
 /**
  * Sends a password reset email containing the 6-digit verification code.
+ * Tries Resend (Port 443) -> Brevo (Port 443) -> Nodemailer SMTP with automatic failover.
  *
  * @param {Object} options
  * @param {string} options.to - Recipient email
@@ -252,6 +307,10 @@ async function sendViaSMTP({ to, name, code, htmlContent, textContent }) {
  * @param {string} options.code - 6-digit verification code
  */
 async function sendPasswordResetEmail({ to, name, code }) {
+  const safeName = escapeHtml(name || 'there');
+  const safeTo = escapeHtml(to);
+  const safeCode = escapeHtml(code);
+
   const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -282,14 +341,14 @@ async function sendPasswordResetEmail({ to, name, code }) {
             <td style="padding: 32px 32px 28px;">
               <h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 600; color: #0F172A;">Password Reset Request</h2>
               <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #64748B;">
-                Hello ${name ? name : 'there'},<br><br>
-                We received a request to reset the password for your Karyoflow account (<strong style="color: #0F172A;">${to}</strong>). Use the verification code below to complete the reset:
+                Hello ${safeName},<br><br>
+                We received a request to reset the password for your Karyoflow account (<strong style="color: #0F172A;">${safeTo}</strong>). Use the verification code below to complete the reset:
               </p>
 
               <!-- Verification Code Display -->
               <div style="background: #F6F8FB; border: 1px solid #E3E8EF; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
                 <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #2547D0; font-weight: 600; margin-bottom: 8px;">6-Digit Verification Code</span>
-                <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 700; letter-spacing: 12px; color: #0F172A; ">${code}</span>
+                <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 700; letter-spacing: 12px; color: #0F172A;">${safeCode}</span>
               </div>
 
               <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: #64748B;">
@@ -325,7 +384,7 @@ async function sendPasswordResetEmail({ to, name, code }) {
   const textContent = `
 Karyoflow - Password Reset Verification Code
 
-Hello ${name ? name : 'there'},
+Hello ${name || 'there'},
 
 We received a request to reset your password. Use the verification code below:
 
@@ -338,14 +397,28 @@ If you did not request this, you can safely ignore this email.
 — Karyoflow Security Team
 `;
 
+  const providerErrors = [];
+
   // 1. Try Resend HTTPS API (Recommended for Render, uses port 443)
-  if (process.env.RESEND_API_KEY) {
-    return await sendViaResend({ to, code, htmlContent, textContent });
+  if ((process.env.RESEND_API_KEY || '').trim()) {
+    try {
+      const resendResult = await sendViaResend({ to, code, htmlContent, textContent });
+      if (resendResult) return resendResult;
+    } catch (resendErr) {
+      console.error('[Email Service] Resend delivery failed:', resendErr.message);
+      providerErrors.push(`Resend: ${resendErr.message}`);
+    }
   }
 
   // 2. Try Brevo HTTPS API (uses port 443)
-  if (process.env.BREVO_API_KEY) {
-    return await sendViaBrevo({ to, name, code, htmlContent, textContent });
+  if ((process.env.BREVO_API_KEY || '').trim()) {
+    try {
+      const brevoResult = await sendViaBrevo({ to, name, code, htmlContent, textContent });
+      if (brevoResult) return brevoResult;
+    } catch (brevoErr) {
+      console.error('[Email Service] Brevo delivery failed:', brevoErr.message);
+      providerErrors.push(`Brevo: ${brevoErr.message}`);
+    }
   }
 
   // 3. Try Nodemailer SMTP
@@ -355,25 +428,28 @@ If you did not request this, you can safely ignore this email.
   } catch (smtpErr) {
     const isTimeout = smtpErr.code === 'ETIMEDOUT' || smtpErr.timeoutType === 'CONNECT_TIMEOUT';
 
-    if (isTimeout) {
+    if (isTimeout && providerErrors.length === 0) {
       console.error('\n' + '='.repeat(64));
       console.error('⚠️  RENDER FIREWALL BLOCKED OUTBOUND SMTP (ETIMEDOUT)');
       console.error('Render blocks outbound SMTP ports 25, 465, and 587 on free tier.');
       console.error(`\n🔑 [RENDER DASHBOARD FALLBACK] Verification code for ${to}: ${code}\n`);
       console.error('💡 RECOMMENDED FIX:');
-      console.error('   Add RESEND_API_KEY to your Render Environment variables.');
-      console.error('   Resend sends emails over HTTPS (Port 443) which Render never blocks.');
-      console.error('   Get a free key (3,000 emails/mo) in 30 seconds at: https://resend.com');
+      console.error('   Add RESEND_API_KEY + RESEND_FROM="Karyoflow Security <no-reply@karyoflow.com>" in Render.');
       console.error('='.repeat(64) + '\n');
 
       return {
         success: true,
         renderBlocked: true,
-        message: 'Render free tier blocks SMTP ports (ETIMEDOUT). Your code was logged in Render Dashboard logs! Add RESEND_API_KEY in Render to send real emails over HTTPS.',
+        message: 'Render free tier blocks SMTP ports (ETIMEDOUT). Your code was logged in Render Dashboard logs! Configure RESEND_API_KEY and RESEND_FROM in Render to send real emails over HTTPS.',
       };
     }
 
-    throw smtpErr;
+    console.error('[Email Service] SMTP delivery failed:', smtpErr.message);
+    providerErrors.push(`SMTP: ${smtpErr.message}`);
+  }
+
+  if (providerErrors.length > 0) {
+    throw new Error(providerErrors.join(' | '));
   }
 
   // No email provider configured
@@ -382,6 +458,8 @@ If you did not request this, you can safely ignore this email.
 }
 
 module.exports = {
+  normalizeSender,
+  parseSenderIdentity,
   createTransporter,
   sendPasswordResetEmail,
 };

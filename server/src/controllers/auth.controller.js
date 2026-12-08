@@ -493,7 +493,12 @@ exports.forgotPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+resetPasswordCode +resetPasswordExpires');
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!normalizedEmail) {
+      return res.status(400).json({ success: false, message: 'Email is required' });
+    }
+
+    const user = await User.findOne({ email: normalizedEmail }).select('+resetPasswordCode +resetPasswordExpires');
     if (!user) {
       return res.status(404).json({ success: false, message: 'No account found with that email address' });
     }
@@ -564,7 +569,8 @@ exports.resetPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select(
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail }).select(
       '+password +resetPasswordCode +resetPasswordExpires +resetPasswordAttempts'
     );
     if (!user) {
