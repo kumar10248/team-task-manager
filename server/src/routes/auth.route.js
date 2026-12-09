@@ -6,6 +6,8 @@ const { protect } = require('../middleware/auth.middleware');
 const { authLimiter, accountLoginLimiter, passwordResetLimiter } = require('../middleware/rateLimit.middleware');
 
 router.post('/signup', authLimiter, auth.signup);
+router.post('/verify-signup-otp', passwordResetLimiter, auth.verifySignupOtp);
+router.post('/resend-signup-otp', passwordResetLimiter, auth.resendSignupOtp);
 router.post('/login', authLimiter, accountLoginLimiter, auth.login);
 router.post('/forgot-password', passwordResetLimiter, auth.forgotPassword);
 router.post('/reset-password', passwordResetLimiter, auth.resetPassword);

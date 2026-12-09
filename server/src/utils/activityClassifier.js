@@ -22,6 +22,8 @@ function classifyApiActivity(method, rawPath) {
   // Authentication & impersonation events
   if (cleanPath === '/api/auth/login') return { category: 'AUTH', actionLabel: 'User Login' };
   if (cleanPath === '/api/auth/signup') return { category: 'AUTH', actionLabel: 'User Registered' };
+  if (cleanPath === '/api/auth/verify-signup-otp') return { category: 'AUTH', actionLabel: 'Signup OTP Verified' };
+  if (cleanPath === '/api/auth/resend-signup-otp') return { category: 'AUTH', actionLabel: 'Signup OTP Resent' };
   if (cleanPath === '/api/auth/logout') return { category: 'AUTH', actionLabel: 'User Logout' };
   if (cleanPath === '/api/auth/forgot-password') return { category: 'AUTH', actionLabel: 'Password Reset Requested' };
   if (cleanPath === '/api/auth/reset-password') return { category: 'AUTH', actionLabel: 'Password Reset' };

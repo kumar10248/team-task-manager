@@ -99,7 +99,7 @@ function createTransporter() {
  * Sends email using Resend REST API over HTTPS (Port 443).
  * Never blocked by Render or other cloud firewalls.
  */
-async function sendViaResend({ to, code, htmlContent, textContent }) {
+async function sendViaResend({ to, subject, code, htmlContent, textContent, purposeText = 'verification' }) {
   const apiKey = (process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) return null;
 
@@ -112,7 +112,7 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
   const payload = {
     from: fromEmail,
     to: [to],
-    subject: `${code} is your Karyoflow verification code`,
+    subject,
     html: htmlContent,
     text: textContent,
   };
@@ -166,7 +166,7 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
                 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FFFFFF; color: #0F172A; border: 1px solid #E3E8EF; padding: 28px; border-radius: 12px; max-width: 500px;">
                   <h2 style="color: #2547D0; margin-top: 0;">Karyoflow Verification Code</h2>
                   <p style="color: #64748B; font-size: 14px; line-height: 1.5;">
-                    A password reset was requested for: <strong style="color: #0F172A;">${escapeHtml(to)}</strong>.
+                    A ${escapeHtml(purposeText)} was requested for: <strong style="color: #0F172A;">${escapeHtml(to)}</strong>.
                   </p>
                   <p style="color: #64748B; font-size: 13px; line-height: 1.5;">
                     Because your Resend account is in testing sandbox mode, Resend forwarded this email to your verified account address (<strong style="color: #0F172A;">${escapeHtml(ownerEmail)}</strong>):
@@ -179,7 +179,7 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
                   </p>
                 </div>
               `,
-              text: `Password reset verification code for ${to}: ${code}\nForwarded to ${ownerEmail} because Resend is in testing sandbox mode.`,
+              text: `${purposeText} verification code for ${to}: ${code}\nForwarded to ${ownerEmail} because Resend is in testing sandbox mode.`,
             }),
           });
 
@@ -214,7 +214,7 @@ async function sendViaResend({ to, code, htmlContent, textContent }) {
 /**
  * Sends email using Brevo (Sendinblue) REST API over HTTPS (Port 443).
  */
-async function sendViaBrevo({ to, name, code, htmlContent, textContent }) {
+async function sendViaBrevo({ to, name, subject, htmlContent, textContent }) {
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
   if (!apiKey) return null;
 
@@ -227,7 +227,7 @@ async function sendViaBrevo({ to, name, code, htmlContent, textContent }) {
   const payload = {
     sender,
     to: [{ email: to, name: name || to }],
-    subject: `${code} is your Karyoflow verification code`,
+    subject,
     htmlContent,
     textContent,
   };
@@ -256,7 +256,7 @@ async function sendViaBrevo({ to, name, code, htmlContent, textContent }) {
 /**
  * Sends email using Nodemailer SMTP.
  */
-async function sendViaSMTP({ to, code, htmlContent, textContent }) {
+async function sendViaSMTP({ to, subject, htmlContent, textContent }) {
   const transporter = createTransporter();
   if (!transporter) return null;
 
@@ -284,7 +284,7 @@ async function sendViaSMTP({ to, code, htmlContent, textContent }) {
   const mailOptions = {
     from: fromAddress,
     to,
-    subject: `${code} is your Karyoflow verification code`,
+    subject,
     text: textContent,
     html: htmlContent,
   };
@@ -297,16 +297,19 @@ async function sendViaSMTP({ to, code, htmlContent, textContent }) {
   return { success: true, messageId: info.messageId, provider: 'smtp' };
 }
 
-/**
- * Sends a password reset email containing the 6-digit verification code.
- * Tries Resend (Port 443) -> Brevo (Port 443) -> Nodemailer SMTP with automatic failover.
- *
- * @param {Object} options
- * @param {string} options.to - Recipient email
- * @param {string} options.name - Recipient name
- * @param {string} options.code - 6-digit verification code
- */
-async function sendPasswordResetEmail({ to, name, code }) {
+function buildOtpEmailContent({
+  to,
+  name,
+  code,
+  pageTitle,
+  headerSubtitle,
+  heading,
+  introLine,
+  safetyNotice,
+  textTitle,
+  textIntro,
+  textIgnore,
+}) {
   const safeName = escapeHtml(name || 'there');
   const safeTo = escapeHtml(to);
   const safeCode = escapeHtml(code);
@@ -317,7 +320,7 @@ async function sendPasswordResetEmail({ to, name, code }) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reset Your Password - Karyoflow</title>
+  <title>${escapeHtml(pageTitle)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #F6F8FB; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0F172A;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F6F8FB; padding: 40px 16px;">
@@ -332,32 +335,32 @@ async function sendPasswordResetEmail({ to, name, code }) {
                 K
               </div>
               <h1 style="margin: 0; font-size: 22px; font-weight: 600; color: #ffffff; letter-spacing: -0.01em;">Karyoflow</h1>
-              <p style="margin: 4px 0 0; font-size: 13px; color: #CBD5E1;">Account Security Verification</p>
+              <p style="margin: 4px 0 0; font-size: 13px; color: #CBD5E1;">${escapeHtml(headerSubtitle)}</p>
             </td>
           </tr>
 
           <!-- Body Content -->
           <tr>
             <td style="padding: 32px 32px 28px;">
-              <h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 600; color: #0F172A;">Password Reset Request</h2>
+              <h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 600; color: #0F172A;">${escapeHtml(heading)}</h2>
               <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #64748B;">
                 Hello ${safeName},<br><br>
-                We received a request to reset the password for your Karyoflow account (<strong style="color: #0F172A;">${safeTo}</strong>). Use the verification code below to complete the reset:
+                ${introLine(safeTo)}
               </p>
 
               <!-- Verification Code Display -->
               <div style="background: #F6F8FB; border: 1px solid #E3E8EF; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
-                <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #2547D0; font-weight: 600; margin-bottom: 8px;">6-Digit Verification Code</span>
+                <span style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #2547D0; font-weight: 600; margin-bottom: 8px;">6-Digit Verification OTP</span>
                 <span style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 700; letter-spacing: 12px; color: #0F172A;">${safeCode}</span>
               </div>
 
               <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: #64748B;">
-                ⏱ This code will expire in <strong style="color: #0F172A;">15 minutes</strong>.
+                ⏱ This OTP will expire in <strong style="color: #0F172A;">15 minutes</strong>.
               </p>
 
               <div style="padding: 14px 16px; background: #FEF3C7; border-left: 3px solid #D97706; border-radius: 6px; margin: 20px 0;">
                 <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #92400E;">
-                  <strong>Didn't request this?</strong> If you did not ask for a password reset, you can safely ignore this email. Your current password remains active and secure.
+                  ${safetyNotice}
                 </p>
               </div>
             </td>
@@ -382,27 +385,34 @@ async function sendPasswordResetEmail({ to, name, code }) {
 `;
 
   const textContent = `
-Karyoflow - Password Reset Verification Code
+${textTitle}
 
 Hello ${name || 'there'},
 
-We received a request to reset your password. Use the verification code below:
+${textIntro}
 
 Verification Code: ${code}
 
-This code will expire in 15 minutes.
+This OTP will expire in 15 minutes.
 
-If you did not request this, you can safely ignore this email.
+${textIgnore}
 
 — Karyoflow Security Team
 `;
 
+  return { htmlContent, textContent };
+}
+
+/**
+ * Delivers a transactional OTP email using Resend (Port 443) -> Brevo (Port 443) -> Nodemailer SMTP.
+ */
+async function deliverOtpEmail({ to, name, subject, htmlContent, textContent, code, purposeText }) {
   const providerErrors = [];
 
   // 1. Try Resend HTTPS API (Recommended for Render, uses port 443)
   if ((process.env.RESEND_API_KEY || '').trim()) {
     try {
-      const resendResult = await sendViaResend({ to, code, htmlContent, textContent });
+      const resendResult = await sendViaResend({ to, subject, code, htmlContent, textContent, purposeText });
       if (resendResult) return resendResult;
     } catch (resendErr) {
       console.error('[Email Service] Resend delivery failed:', resendErr.message);
@@ -413,7 +423,7 @@ If you did not request this, you can safely ignore this email.
   // 2. Try Brevo HTTPS API (uses port 443)
   if ((process.env.BREVO_API_KEY || '').trim()) {
     try {
-      const brevoResult = await sendViaBrevo({ to, name, code, htmlContent, textContent });
+      const brevoResult = await sendViaBrevo({ to, name, subject, htmlContent, textContent });
       if (brevoResult) return brevoResult;
     } catch (brevoErr) {
       console.error('[Email Service] Brevo delivery failed:', brevoErr.message);
@@ -423,7 +433,7 @@ If you did not request this, you can safely ignore this email.
 
   // 3. Try Nodemailer SMTP
   try {
-    const smtpResult = await sendViaSMTP({ to, name, code, htmlContent, textContent });
+    const smtpResult = await sendViaSMTP({ to, subject, htmlContent, textContent });
     if (smtpResult) return smtpResult;
   } catch (smtpErr) {
     const isTimeout = smtpErr.code === 'ETIMEDOUT' || smtpErr.timeoutType === 'CONNECT_TIMEOUT';
@@ -457,9 +467,72 @@ If you did not request this, you can safely ignore this email.
   throw new Error('Email service is not configured on the server (set RESEND_API_KEY, BREVO_API_KEY, or SMTP credentials in .env).');
 }
 
+/**
+ * Sends a password reset email containing the 6-digit verification code.
+ */
+async function sendPasswordResetEmail({ to, name, code }) {
+  const { htmlContent, textContent } = buildOtpEmailContent({
+    to,
+    name,
+    code,
+    pageTitle: 'Reset Your Password - Karyoflow',
+    headerSubtitle: 'Account Security Verification',
+    heading: 'Password Reset Request',
+    introLine: (safeTo) =>
+      `We received a request to reset the password for your Karyoflow account (<strong style="color: #0F172A;">${safeTo}</strong>). Use the verification code below to complete the reset:`,
+    safetyNotice:
+      "<strong>Didn't request this?</strong> If you did not ask for a password reset, you can safely ignore this email. Your current password remains active and secure.",
+    textTitle: 'Karyoflow - Password Reset Verification Code',
+    textIntro: 'We received a request to reset your password. Use the verification code below:',
+    textIgnore: 'If you did not request this, you can safely ignore this email.',
+  });
+
+  return deliverOtpEmail({
+    to,
+    name,
+    subject: `${code} is your Karyoflow verification code`,
+    htmlContent,
+    textContent,
+    code,
+    purposeText: 'password reset',
+  });
+}
+
+/**
+ * Sends a signup email verification OTP containing the 6-digit verification code.
+ */
+async function sendSignupOtpEmail({ to, name, code }) {
+  const { htmlContent, textContent } = buildOtpEmailContent({
+    to,
+    name,
+    code,
+    pageTitle: 'Verify Your Email - Karyoflow',
+    headerSubtitle: 'Welcome to Karyoflow',
+    heading: 'Confirm Your Email Address',
+    introLine: (safeTo) =>
+      `Thanks for signing up for Karyoflow! Enter the 6-digit OTP below to verify <strong style="color: #0F172A;">${safeTo}</strong> and activate your workspace account:`,
+    safetyNotice:
+      "<strong>Didn't create an account?</strong> If you did not sign up for Karyoflow, you can safely ignore this email.",
+    textTitle: 'Karyoflow - Email Verification OTP',
+    textIntro: 'Thanks for signing up for Karyoflow! Enter this 6-digit OTP to verify your email address:',
+    textIgnore: 'If you did not create a Karyoflow account, you can safely ignore this email.',
+  });
+
+  return deliverOtpEmail({
+    to,
+    name,
+    subject: `${code} is your Karyoflow signup OTP`,
+    htmlContent,
+    textContent,
+    code,
+    purposeText: 'signup verification',
+  });
+}
+
 module.exports = {
   normalizeSender,
   parseSenderIdentity,
   createTransporter,
   sendPasswordResetEmail,
+  sendSignupOtpEmail,
 };

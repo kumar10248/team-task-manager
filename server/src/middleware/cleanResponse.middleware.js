@@ -2,6 +2,10 @@ const MAX_CLEAN_DEPTH = 12;
 const SENSITIVE_INTERNAL_KEYS = new Set([
   '__v',
   'password',
+  'isEmailVerified',
+  'emailVerificationCode',
+  'emailVerificationExpires',
+  'emailVerificationAttempts',
   'resetPasswordCode',
   'resetPasswordExpires',
   'resetPasswordAttempts',

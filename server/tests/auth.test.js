@@ -53,37 +53,104 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     assert.match(body.message, /previously deleted.*Super Admin/i);
   });
 
-  it('signup creates user, sets activity note, and returns signed httpOnly JWT', async () => {
-    const createdUser = {
-      _id: 'u-new-1',
-      name: 'Bob Builder',
-      email: 'bob@example.com',
-      isSuperAdmin: false,
-      toPublicJSON() {
-        return { _id: this._id, name: this.name, email: this.email, isSuperAdmin: this.isSuperAdmin };
-      },
+  it('signup sends email OTP without issuing JWT until verified via verifySignupOtp', async () => {
+    const prevFetch = global.fetch;
+    const prevKey = process.env.RESEND_API_KEY;
+    const prevFrom = process.env.RESEND_FROM;
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.RESEND_FROM = 'Karyoflow Security <no-reply@karyoflow.com>';
+
+    let sentOtpMatch = null;
+    global.fetch = async (url, options) => {
+      const payload = JSON.parse(options.body);
+      sentOtpMatch = payload.text.match(/Verification Code:\s*(\d{6})/);
+      return { ok: true, status: 200, json: async () => ({ id: 'resend-signup-1' }) };
     };
-    let capturedCreatePayload = null;
 
-    stubs.stub(User, 'findOne', () => makeQuery(null));
-    stubs.stub(User, 'create', async (doc) => {
-      capturedCreatePayload = doc;
-      return createdUser;
-    });
+    try {
+      let createdPayload = null;
+      let savedCount = 0;
+      const createdUser = {
+        _id: 'u-new-1',
+        name: 'Bob Builder',
+        email: 'bob@example.com',
+        isSuperAdmin: false,
+        isActive: true,
+        isDeleted: false,
+        isEmailVerified: false,
+        emailVerificationCode: null,
+        emailVerificationExpires: null,
+        emailVerificationAttempts: 0,
+        async save() {
+          savedCount += 1;
+        },
+        toPublicJSON() {
+          return { _id: this._id, name: this.name, email: this.email, isSuperAdmin: this.isSuperAdmin };
+        },
+      };
 
-    const { res, statusCode, body, cookies } = await runHandler(authController.signup, {
-      body: { name: 'Bob Builder', email: 'bob@example.com', password: 'password123' },
-    });
+      stubs.stub(User, 'findOne', () => makeQuery(null));
+      stubs.stub(User, 'create', async (doc) => {
+        createdPayload = doc;
+        createdUser.isEmailVerified = doc.isEmailVerified;
+        createdUser.emailVerificationCode = doc.emailVerificationCode;
+        createdUser.emailVerificationExpires = doc.emailVerificationExpires;
+        createdUser.emailVerificationAttempts = doc.emailVerificationAttempts;
+        return createdUser;
+      });
 
-    assert.equal(statusCode, 201);
-    assert.equal(body.success, true);
-    assert.equal(body.message, 'Account registered successfully');
-    assert.equal(capturedCreatePayload.email, 'bob@example.com');
-    assert.ok(body.token);
-    const decoded = jwt.verify(body.token, JWT_SECRET);
-    assert.equal(decoded.id, 'u-new-1');
-    assert.equal(cookies.token.options.httpOnly, true);
-    assert.equal(res.locals.activityNote, 'Account registered successfully');
+      const signupRes = await runHandler(authController.signup, {
+        body: { name: 'Bob Builder', email: 'Bob@Example.com ', password: 'password123' },
+      });
+
+      assert.equal(signupRes.statusCode, 201);
+      assert.equal(signupRes.body.success, true);
+      assert.equal(signupRes.body.requiresVerification, true);
+      assert.equal(signupRes.body.email, 'bob@example.com');
+      assert.equal(signupRes.body.token, undefined);
+      assert.equal(signupRes.cookies.token, undefined);
+      assert.equal(createdPayload.email, 'bob@example.com');
+      assert.equal(createdPayload.isEmailVerified, false);
+      assert.ok(sentOtpMatch && sentOtpMatch[1].length === 6);
+      assert.equal(signupRes.res.locals.activityNote, 'Signup OTP sent; awaiting email verification');
+
+      // Login before OTP verification is blocked with requiresVerification
+      createdUser.comparePassword = async () => true;
+      stubs.stub(User, 'findOne', () => makeQuery(createdUser));
+      const blockedLoginRes = await runHandler(authController.login, {
+        body: { email: 'bob@example.com', password: 'password123' },
+      });
+      assert.equal(blockedLoginRes.statusCode, 403);
+      assert.equal(blockedLoginRes.body.requiresVerification, true);
+
+      // Wrong OTP increments attempts and returns 400
+      const wrongOtpRes = await runHandler(authController.verifySignupOtp, {
+        body: { email: 'bob@example.com', code: '000000' === sentOtpMatch[1] ? '999999' : '000000' },
+      });
+      assert.equal(wrongOtpRes.statusCode, 400);
+      assert.equal(createdUser.emailVerificationAttempts, 1);
+
+      // Valid OTP verifies account and issues signed httpOnly JWT
+      const verifyRes = await runHandler(authController.verifySignupOtp, {
+        body: { email: 'bob@example.com', code: sentOtpMatch[1] },
+      });
+      assert.equal(verifyRes.statusCode, 200);
+      assert.equal(verifyRes.body.success, true);
+      assert.equal(createdUser.isEmailVerified, true);
+      assert.equal(createdUser.emailVerificationCode, undefined);
+      assert.ok(verifyRes.body.token);
+      const decoded = jwt.verify(verifyRes.body.token, JWT_SECRET);
+      assert.equal(decoded.id, 'u-new-1');
+      assert.equal(verifyRes.cookies.token.options.httpOnly, true);
+      assert.equal(verifyRes.res.locals.activityNote, 'Email verified and account registered');
+      assert.ok(savedCount >= 2);
+    } finally {
+      global.fetch = prevFetch;
+      if (prevKey === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = prevKey;
+      if (prevFrom === undefined) delete process.env.RESEND_FROM;
+      else process.env.RESEND_FROM = prevFrom;
+    }
 
     const prevDomain = process.env.COOKIE_DOMAIN;
     const prevSameSite = process.env.COOKIE_SAMESITE;
@@ -436,25 +503,42 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     assert.equal(loginRes.statusCode, 200);
     assert.equal(loginRes.body.user.isSuperAdmin, true);
 
-    let createdSignupPayload = null;
-    stubs.stub(User, 'findOne', () => makeQuery(null));
-    stubs.stub(User, 'create', async (doc) => {
-      createdSignupPayload = doc;
-      return {
-        _id: 'u-reg-1',
-        ...doc,
-        isSuperAdmin: false,
-        toPublicJSON() {
-          return { _id: this._id, name: this.name, email: this.email };
-        },
-      };
-    });
-    const signupRes = await runHandler(authController.signup, {
-      body: { name: 'Normal User', email: 'normal@example.com', password: 'password123' },
-    });
-    assert.equal(signupRes.statusCode, 201);
-    assert.equal(createdSignupPayload.isSuperAdmin, undefined);
-    assert.equal(signupRes.body.user.isSuperAdmin, undefined);
+    const prevFetch = global.fetch;
+    const prevKey = process.env.RESEND_API_KEY;
+    const prevFrom = process.env.RESEND_FROM;
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.RESEND_FROM = 'Karyoflow Security <no-reply@karyoflow.com>';
+    global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ id: 'resend-reg-1' }) });
+
+    try {
+      let createdSignupPayload = null;
+      stubs.stub(User, 'findOne', () => makeQuery(null));
+      stubs.stub(User, 'create', async (doc) => {
+        createdSignupPayload = doc;
+        return {
+          _id: 'u-reg-1',
+          ...doc,
+          isSuperAdmin: false,
+          toPublicJSON() {
+            return { _id: this._id, name: this.name, email: this.email };
+          },
+        };
+      });
+      const signupRes = await runHandler(authController.signup, {
+        body: { name: 'Normal User', email: 'normal@example.com', password: 'password123' },
+      });
+      assert.equal(signupRes.statusCode, 201);
+      assert.equal(signupRes.body.requiresVerification, true);
+      assert.equal(createdSignupPayload.isSuperAdmin, undefined);
+      assert.equal(createdSignupPayload.isEmailVerified, false);
+      assert.equal(signupRes.body.user.isSuperAdmin, undefined);
+    } finally {
+      global.fetch = prevFetch;
+      if (prevKey === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = prevKey;
+      if (prevFrom === undefined) delete process.env.RESEND_FROM;
+      else process.env.RESEND_FROM = prevFrom;
+    }
   });
 
   it('classifyApiActivity categorizes CRUD/Auth endpoints and getApiActivity filters & enriches legacy logs', async () => {

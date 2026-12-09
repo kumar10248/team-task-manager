@@ -12,9 +12,19 @@ const BASE_LOCK_MINUTES = 5;
 const MAX_LOCK_MINUTES = 60;
 const Subscription = require('../models/Subscription');
 const { checkUserSubscriptionCoverage } = require('./subscription.controller');
-const { sendPasswordResetEmail } = require('../utils/email');
+const { sendPasswordResetEmail, sendSignupOtpEmail } = require('../utils/email');
 const { cloudinary, getCloudinary, isConfigured: isCloudinaryConfigured } = require('../config/cloudinary');
 const { JWT_SECRET } = require('../config/jwt');
+
+const OTP_EXPIRY_MS = 15 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+
+async function createHashedOtp() {
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  const hashed = await bcrypt.hash(code, 10);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+  return { code, hashed, expiresAt };
+}
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -65,20 +75,36 @@ const sendTokenResponse = (user, statusCode, res, message = 'Authenticated succe
 /**
  * POST /api/auth/signup
  * Body: { name, email, password }
+ * Registers an unverified user, hashes a 6-digit OTP, and emails it before granting a session.
  */
 exports.signup = async (req, res) => {
   try {
     const { name, email, password } = req.body;
+    const trimmedName = typeof name === 'string' ? name.trim() : '';
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-    if (!name || !email || !password) {
+    if (!trimmedName || !normalizedEmail || !password) {
       return res.status(400).json({
         success: false,
         message: 'Name, email, and password are required',
       });
     }
 
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters',
+      });
+    }
+
     // Check for existing user (including soft-deleted accounts)
-    const existing = await User.findOne({ email: email.toLowerCase() }).setOptions({ includeDeleted: true });
+    const existing = await User.findOne({ email: normalizedEmail })
+      .setOptions({ includeDeleted: true })
+      .select('+emailVerificationCode +emailVerificationExpires +emailVerificationAttempts');
+
+    let user;
+    let createdNewUser = false;
+
     if (existing) {
       req.attemptedUser = existing;
       if (existing.isDeleted) {
@@ -87,16 +113,95 @@ exports.signup = async (req, res) => {
           message: 'This account was previously deleted. Please contact a Super Admin to restore it.',
         });
       }
-      return res.status(409).json({
-        success: false,
-        message: 'An account with this email already exists',
-      });
+      if (existing.isEmailVerified !== false) {
+        return res.status(409).json({
+          success: false,
+          message: 'An account with this email already exists',
+        });
+      }
+
+      // Unverified account retrying signup: refresh details and resend a fresh OTP
+      const { code, hashed, expiresAt } = await createHashedOtp();
+      existing.name = trimmedName;
+      existing.password = password;
+      existing.emailVerificationCode = hashed;
+      existing.emailVerificationExpires = expiresAt;
+      existing.emailVerificationAttempts = 0;
+      await existing.save();
+      user = existing;
+
+      try {
+        const emailResult = await sendSignupOtpEmail({
+          to: user.email,
+          name: user.name,
+          code,
+        });
+        req.user = user;
+        res.locals.activityNote = 'Signup verification OTP re-sent';
+        return res.status(200).json({
+          success: true,
+          requiresVerification: true,
+          email: user.email,
+          message:
+            emailResult && (emailResult.renderBlocked || emailResult.sandboxForwarded)
+              ? emailResult.message
+              : `A 6-digit verification OTP has been sent to ${user.email}.`,
+          user: user.toPublicJSON(),
+        });
+      } catch (emailErr) {
+        console.error('[Email Service] Failed to send signup OTP email:', emailErr);
+        const detail = emailErr?.message || 'Email delivery failed';
+        return res.status(500).json({
+          success: false,
+          message: `Unable to deliver verification OTP email: ${detail}`,
+          error: detail,
+        });
+      }
     }
 
-    const user = await User.create({ name, email, password });
-    req.user = user;
-    res.locals.activityNote = 'Account registered successfully';
-    sendTokenResponse(user, 201, res, 'Account registered successfully');
+    const { code, hashed, expiresAt } = await createHashedOtp();
+    user = await User.create({
+      name: trimmedName,
+      email: normalizedEmail,
+      password,
+      isEmailVerified: false,
+      emailVerificationCode: hashed,
+      emailVerificationExpires: expiresAt,
+      emailVerificationAttempts: 0,
+    });
+    createdNewUser = true;
+
+    try {
+      const emailResult = await sendSignupOtpEmail({
+        to: user.email,
+        name: user.name,
+        code,
+      });
+
+      req.user = user;
+      res.locals.activityNote = 'Signup OTP sent; awaiting email verification';
+      return res.status(201).json({
+        success: true,
+        requiresVerification: true,
+        email: user.email,
+        message:
+          emailResult && (emailResult.renderBlocked || emailResult.sandboxForwarded)
+            ? emailResult.message
+            : `A 6-digit verification OTP has been sent to ${user.email}.`,
+        user: user.toPublicJSON(),
+      });
+    } catch (emailErr) {
+      if (createdNewUser && user?._id && typeof User.deleteOne === 'function') {
+        await User.deleteOne({ _id: user._id }).catch(() => {});
+      }
+      console.error('[Email Service] Failed to send signup OTP email:', emailErr);
+      const detail = emailErr?.message || 'Email delivery failed';
+      return res.status(500).json({
+        success: false,
+        message: `Unable to deliver verification OTP email: ${detail}`,
+        error: detail,
+      });
+    }
   } catch (err) {
     if (err.name === 'ValidationError') {
       const messages = Object.values(err.errors).map((e) => e.message);
@@ -104,6 +209,192 @@ exports.signup = async (req, res) => {
     }
 
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * POST /api/auth/verify-signup-otp
+ * Body: { email, code }
+ */
+exports.verifySignupOtp = async (req, res) => {
+  try {
+    const normalizedEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const code = req.body?.code !== undefined && req.body?.code !== null ? String(req.body.code).trim() : '';
+
+    if (!normalizedEmail || !code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and 6-digit verification OTP are required',
+      });
+    }
+
+    const user = await User.findOne({ email: normalizedEmail })
+      .setOptions({ includeDeleted: true })
+      .select('+emailVerificationCode +emailVerificationExpires +emailVerificationAttempts');
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No pending signup found with that email address' });
+    }
+
+    if (user.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been deleted. Only a Super Admin can restore it.',
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({ success: false, message: 'Account is deactivated' });
+    }
+
+    if (user.isEmailVerified !== false) {
+      return res.status(400).json({
+        success: false,
+        message: 'This email is already verified. Please sign in.',
+      });
+    }
+
+    if (!user.emailVerificationCode || !user.emailVerificationExpires) {
+      return res.status(400).json({
+        success: false,
+        message: 'No active verification OTP found. Please request a new OTP.',
+      });
+    }
+
+    if (new Date() > new Date(user.emailVerificationExpires)) {
+      user.emailVerificationCode = undefined;
+      user.emailVerificationExpires = undefined;
+      user.emailVerificationAttempts = 0;
+      await user.save({ validateBeforeSave: false });
+      return res.status(400).json({
+        success: false,
+        message: 'Verification OTP has expired. Please request a new OTP.',
+      });
+    }
+
+    if ((user.emailVerificationAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+      user.emailVerificationCode = undefined;
+      user.emailVerificationExpires = undefined;
+      user.emailVerificationAttempts = 0;
+      await user.save({ validateBeforeSave: false });
+      return res.status(429).json({
+        success: false,
+        message: 'Too many incorrect OTP attempts. This code has been revoked. Please request a new OTP.',
+      });
+    }
+
+    const isMatch = await bcrypt.compare(code, user.emailVerificationCode);
+    if (!isMatch) {
+      user.emailVerificationAttempts = (user.emailVerificationAttempts || 0) + 1;
+      const attemptsLeft = Math.max(0, MAX_OTP_ATTEMPTS - user.emailVerificationAttempts);
+
+      if (attemptsLeft === 0) {
+        user.emailVerificationCode = undefined;
+        user.emailVerificationExpires = undefined;
+        user.emailVerificationAttempts = 0;
+        await user.save({ validateBeforeSave: false });
+        return res.status(429).json({
+          success: false,
+          message: 'Too many incorrect OTP attempts. This code has been revoked. Please request a new OTP.',
+        });
+      }
+
+      await user.save({ validateBeforeSave: false });
+      return res.status(400).json({
+        success: false,
+        message: `Invalid verification OTP. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} remaining.`,
+      });
+    }
+
+    user.isEmailVerified = true;
+    user.emailVerificationCode = undefined;
+    user.emailVerificationExpires = undefined;
+    user.emailVerificationAttempts = 0;
+    user.lastLogin = new Date();
+    await user.save({ validateBeforeSave: false });
+
+    req.user = user;
+    res.locals.activityNote = 'Email verified and account registered';
+    sendTokenResponse(user, 200, res, 'Email verified successfully! Account activated.');
+  } catch (err) {
+    console.error('verifySignupOtp error:', err);
+    res.status(500).json({ success: false, message: 'Server error verifying signup OTP' });
+  }
+};
+
+/**
+ * POST /api/auth/resend-signup-otp
+ * Body: { email }
+ */
+exports.resendSignupOtp = async (req, res) => {
+  try {
+    const normalizedEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!normalizedEmail) {
+      return res.status(400).json({ success: false, message: 'Email is required' });
+    }
+
+    const user = await User.findOne({ email: normalizedEmail })
+      .setOptions({ includeDeleted: true })
+      .select('+emailVerificationCode +emailVerificationExpires +emailVerificationAttempts');
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No account found with that email address' });
+    }
+
+    if (user.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been deleted. Only a Super Admin can restore it.',
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({ success: false, message: 'Account is deactivated' });
+    }
+
+    if (user.isEmailVerified !== false) {
+      return res.status(400).json({
+        success: false,
+        message: 'This email is already verified. Please sign in.',
+      });
+    }
+
+    const { code, hashed, expiresAt } = await createHashedOtp();
+    user.emailVerificationCode = hashed;
+    user.emailVerificationExpires = expiresAt;
+    user.emailVerificationAttempts = 0;
+    await user.save({ validateBeforeSave: false });
+
+    try {
+      const emailResult = await sendSignupOtpEmail({
+        to: user.email,
+        name: user.name,
+        code,
+      });
+
+      if (emailResult && (emailResult.renderBlocked || emailResult.sandboxForwarded)) {
+        return res.json({
+          success: true,
+          message: emailResult.message || 'Verification OTP sent!',
+        });
+      }
+    } catch (emailErr) {
+      console.error('[Email Service] Failed to resend signup OTP:', emailErr);
+      const detail = emailErr?.message || 'Email delivery failed';
+      return res.status(500).json({
+        success: false,
+        message: `Unable to deliver verification OTP email: ${detail}`,
+        error: detail,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `A new 6-digit verification OTP has been sent to ${user.email}.`,
+    });
+  } catch (err) {
+    console.error('resendSignupOtp error:', err);
+    res.status(500).json({ success: false, message: 'Server error resending verification OTP' });
   }
 };
 
@@ -181,6 +472,16 @@ exports.login = async (req, res) => {
       await user.save({ validateBeforeSave: false });
       res.locals.activityNote = `Failed login: wrong password (attempt ${nextAttempts}/${LOGIN_LOCK_THRESHOLD})`;
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    if (user.isEmailVerified === false) {
+      res.locals.activityNote = 'Blocked login: email not verified yet';
+      return res.status(403).json({
+        success: false,
+        requiresVerification: true,
+        email: user.email,
+        message: 'Please verify your email address with the 6-digit OTP before signing in.',
+      });
     }
 
     // Successful login: clear any prior failed-attempt counters/locks
@@ -624,8 +925,12 @@ exports.resetPassword = async (req, res) => {
       });
     }
 
-    // Password reset successful: update password, wipe reset token state & unlock account
+    // Password reset successful: update password, verify email ownership, wipe reset token state & unlock account
     user.password = newPassword;
+    user.isEmailVerified = true;
+    user.emailVerificationCode = undefined;
+    user.emailVerificationExpires = undefined;
+    user.emailVerificationAttempts = 0;
     user.resetPasswordCode = undefined;
     user.resetPasswordExpires = undefined;
     user.resetPasswordAttempts = 0;

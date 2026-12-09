@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
-import { authApi, subscriptionApi, tokenHelpers, fetchClientIp, User, Subscription } from './api';
+import { authApi, subscriptionApi, tokenHelpers, fetchClientIp, User, Subscription, SignupResponse } from './api';
 import type { ServerSessionPayload } from './serverApi';
 
 interface AuthContextValue {
@@ -13,7 +13,8 @@ interface AuthContextValue {
   impersonator: { _id: string; name: string; email: string } | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  signup: (name: string, email: string, password: string) => Promise<void>;
+  signup: (name: string, email: string, password: string) => Promise<SignupResponse>;
+  verifySignupOtp: (email: string, code: string) => Promise<User>;
   logout: (redirectTo?: string) => void;
   exitImpersonation: () => Promise<void>;
   setUser: (user: User) => void;
@@ -147,11 +148,24 @@ export function AuthProvider({
     return d.user;
   };
 
-  const signup = async (name: string, email: string, password: string): Promise<void> => {
+  const signup = async (name: string, email: string, password: string): Promise<SignupResponse> => {
     const d = await authApi.signup({ name, email, password });
+    if (d.token && d.user && !d.requiresVerification) {
+      await tokenHelpers.setSession(d.token);
+      setUser(d.user);
+      refreshSubscription();
+    }
+    return d;
+  };
+
+  const verifySignupOtp = async (email: string, code: string): Promise<User> => {
+    const d = await authApi.verifySignupOtp({ email, code });
     await tokenHelpers.setSession(d.token);
     setUser(d.user);
-    refreshSubscription();
+    if (!d.user?.isSuperAdmin) {
+      refreshSubscription();
+    }
+    return d.user;
   };
 
   const logout = async (redirectTo = '/login'): Promise<void> => {
@@ -195,6 +209,7 @@ export function AuthProvider({
       loading,
       login,
       signup,
+      verifySignupOtp,
       logout,
       exitImpersonation,
       setUser,

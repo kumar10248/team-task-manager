@@ -5,14 +5,15 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
 import { getDefaultHomeRoute } from '@/lib/pageAccess';
-import { tokenHelpers } from '@/lib/api';
+import { tokenHelpers, authApi } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Mail } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface LoginForm {
   email: string;
@@ -26,6 +27,8 @@ export default function LoginPage() {
   const [form, setForm] = useState<LoginForm>({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [sendingOtp, setSendingOtp] = useState(false);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -36,13 +39,32 @@ export default function LoginPage() {
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
+    setUnverifiedEmail(null);
     try {
       const loggedInUser = await login(form.email, form.password);
       router.replace(isAuthorizedSuperAdminAccount(loggedInUser) ? '/admin' : getDefaultHomeRoute(loggedInUser));
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Login failed', 'error');
+    } catch (err: unknown) {
+      const authErr = err as Error & { requiresVerification?: boolean; email?: string };
+      if (authErr?.requiresVerification) {
+        setUnverifiedEmail(authErr.email || form.email.trim());
+      }
+      toast(authErr instanceof Error ? authErr.message : 'Login failed', 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoVerify = async () => {
+    if (!unverifiedEmail || sendingOtp) return;
+    setSendingOtp(true);
+    try {
+      await authApi.resendSignupOtp({ email: unverifiedEmail });
+      toast(`Verification OTP sent to ${unverifiedEmail}`, 'success');
+      router.push(`/signup?verify=1&email=${encodeURIComponent(unverifiedEmail)}`);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Failed to send verification OTP', 'error');
+    } finally {
+      setSendingOtp(false);
     }
   };
 
@@ -81,6 +103,26 @@ export default function LoginPage() {
 
         <Card className="rounded-xl border border-line bg-surface shadow-[var(--shadow-card)]">
           <CardContent className="p-6 sm:p-8">
+            {unverifiedEmail && (
+              <Alert className="mb-4 border-amber-500/30 bg-amber-500/10">
+                <Mail className="size-4 text-amber-600" />
+                <AlertDescription className="flex flex-col gap-2 text-sm text-ink">
+                  <span>
+                    <strong>{unverifiedEmail}</strong> is not verified yet.
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={sendingOtp}
+                    onClick={handleGoVerify}
+                    className="w-fit"
+                  >
+                    {sendingOtp ? 'Sending OTP…' : 'Send OTP & Verify Email'}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="login-email" className="text-sm font-medium text-ink">

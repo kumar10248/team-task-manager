@@ -207,6 +207,8 @@ function getToken(): string | null {
 
 interface ApiError extends Error {
   status?: number;
+  requiresVerification?: boolean;
+  email?: string;
 }
 
 // Routes that require a signed-in user. Public routes (landing page, /room, /intake,
@@ -286,11 +288,18 @@ async function request<T = unknown>(path: string, options: RequestInit = {}): Pr
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    const error: ApiError = new Error((data as { message?: string }).message ?? `Request failed: ${res.status}`);
+    const payload = data as { message?: string; requiresVerification?: boolean; email?: string; code?: string };
+    const error: ApiError = new Error(payload.message ?? `Request failed: ${res.status}`);
     error.status = res.status;
+    if (payload.requiresVerification) {
+      error.requiresVerification = true;
+    }
+    if (typeof payload.email === 'string') {
+      error.email = payload.email;
+    }
     if (res.status === 401 && typeof window !== 'undefined') {
       const isAuthPage = window.location.pathname.startsWith('/login') || window.location.pathname.startsWith('/signup');
-      const isSessionFailure = (data as { code?: string }).code === 'SESSION_INVALID';
+      const isSessionFailure = payload.code === 'SESSION_INVALID';
       if (isSessionFailure) {
         void handleInvalidSession();
       } else if (!isAuthPage) {
@@ -309,7 +318,15 @@ const del   = <T>(path: string, opts?: RequestInit) => request<T>(path, { method
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
-export interface AuthResponse { success: boolean; token: string; user: User }
+export interface AuthResponse { success: boolean; token: string; user: User; message?: string }
+export interface SignupResponse {
+  success: boolean;
+  requiresVerification?: boolean;
+  email?: string;
+  message?: string;
+  token?: string;
+  user?: User;
+}
 
 let cachedClientIp: string | null = null;
 
@@ -353,7 +370,15 @@ export async function fetchClientIp(forceRefresh = false): Promise<string | unde
 export const authApi = {
   signup:         async (d: { name: string; email: string; password: string }) => {
     await fetchClientIp();
-    return post<AuthResponse>('/auth/signup', d);
+    return post<SignupResponse>('/auth/signup', d);
+  },
+  verifySignupOtp: async (d: { email: string; code: string }) => {
+    await fetchClientIp();
+    return post<AuthResponse>('/auth/verify-signup-otp', d);
+  },
+  resendSignupOtp: async (d: { email: string }) => {
+    await fetchClientIp();
+    return post<{ success: boolean; message: string }>('/auth/resend-signup-otp', d);
   },
   login:          async (d: { email: string; password: string }) => {
     await fetchClientIp();

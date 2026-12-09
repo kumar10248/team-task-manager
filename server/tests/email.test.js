@@ -6,6 +6,7 @@ const {
   normalizeSender,
   parseSenderIdentity,
   sendPasswordResetEmail,
+  sendSignupOtpEmail,
 } = require('../src/utils/email');
 
 const ENV_KEYS = [
@@ -157,6 +158,34 @@ describe('Email configuration & password reset delivery', () => {
         }),
       /Resend: The karyoflow\.com domain is not verified/
     );
+  });
+
+  it('sends signup verification OTP email via SMTP/Gmail or Resend', async () => {
+    clearEmailEnv();
+    process.env.SMTP_HOST = 'smtp.gmail.com';
+    process.env.SMTP_USER = 'harshay.131@gmail.com';
+    process.env.SMTP_PASS = 'abcd efgh ijkl mnop';
+
+    let smtpSent = null;
+    nodemailer.createTransport = () => ({
+      async sendMail(mail) {
+        smtpSent = mail;
+        return { messageId: 'gmail-otp-1' };
+      },
+    });
+
+    const result = await sendSignupOtpEmail({
+      to: 'newuser@gmail.com',
+      name: 'New User',
+      code: '739201',
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.provider, 'smtp');
+    assert.equal(smtpSent.to, 'newuser@gmail.com');
+    assert.equal(smtpSent.subject, '739201 is your Karyoflow signup OTP');
+    assert.match(smtpSent.html, /Confirm Your Email Address/);
+    assert.match(smtpSent.html, /739201/);
   });
 
   it('throws clear error when no email provider is configured', async () => {
