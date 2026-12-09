@@ -7,6 +7,8 @@ const {
   parseSenderIdentity,
   sendPasswordResetEmail,
   sendSignupOtpEmail,
+  sendAccountDeleteOtpEmail,
+  sendWelcomeEmail,
 } = require('../src/utils/email');
 
 const ENV_KEYS = [
@@ -186,6 +188,56 @@ describe('Email configuration & password reset delivery', () => {
     assert.equal(smtpSent.subject, '739201 is your Karyoflow signup OTP');
     assert.match(smtpSent.html, /Confirm Your Email Address/);
     assert.match(smtpSent.html, /739201/);
+  });
+
+  it('sends account deletion confirmation OTP email', async () => {
+    clearEmailEnv();
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.RESEND_FROM = 'Karyoflow Security <no-reply@karyoflow.com>';
+
+    let captured = null;
+    global.fetch = async (url, options) => {
+      captured = JSON.parse(options.body);
+      return { ok: true, status: 200, json: async () => ({ id: 'resend-del-email-1' }) };
+    };
+
+    const result = await sendAccountDeleteOtpEmail({
+      to: 'member@gmail.com',
+      name: 'Member',
+      code: '918273',
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(captured.subject, '918273 is your Karyoflow account deletion OTP');
+    assert.match(captured.html, /Confirm Account Deletion/);
+    assert.match(captured.html, /918273/);
+  });
+
+  it('sends styled welcome confirmation email with workspace link after signup', async () => {
+    clearEmailEnv();
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.RESEND_FROM = 'Karyoflow Security <no-reply@karyoflow.com>';
+    process.env.CLIENT_URL = 'https://karyoflow.kumardevashish.in';
+
+    let captured = null;
+    global.fetch = async (url, options) => {
+      captured = JSON.parse(options.body);
+      return { ok: true, status: 200, json: async () => ({ id: 'resend-welcome-1' }) };
+    };
+
+    const result = await sendWelcomeEmail({
+      to: 'newmember@gmail.com',
+      name: 'Priya <PM>',
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.provider, 'resend');
+    assert.equal(captured.subject, 'Welcome to Karyoflow — Your account is ready!');
+    assert.deepEqual(captured.to, ['newmember@gmail.com']);
+    assert.match(captured.html, /Welcome to Karyoflow/);
+    assert.match(captured.html, /Priya &lt;PM&gt;/);
+    assert.match(captured.html, /https:\/\/karyoflow\.kumardevashish\.in\/dashboard/);
+    assert.match(captured.text, /Welcome to Karyoflow!/);
   });
 
   it('throws clear error when no email provider is configured', async () => {

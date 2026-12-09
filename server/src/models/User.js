@@ -122,6 +122,19 @@ const userSchema = new mongoose.Schema(
       default: 0,
       select: false,
     },
+    deleteAccountCode: {
+      type: String,
+      select: false,
+    },
+    deleteAccountExpires: {
+      type: Date,
+      select: false,
+    },
+    deleteAccountAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
     resetPasswordCode: {
       type: String,
       select: false,

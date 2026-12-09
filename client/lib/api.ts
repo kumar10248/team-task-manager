@@ -405,6 +405,8 @@ export const authApi = {
     impersonator?: { _id: string; name: string; email: string } | null;
   }>('/auth/me'),
   updateMe:       (d: Partial<Pick<User, 'name' | 'avatar' | 'projectAddPrivacy' | 'timezone'>>) => patch<{ success: boolean; user: User }>('/auth/me', d),
+  requestDeleteAccountOtp: (d: { password: string }) => post<{ success: boolean; message: string }>('/auth/me/delete-otp', d),
+  deleteAccount:  (d: { password: string; code: string; consent: boolean }) => del<{ success: boolean; softDeleted?: boolean; message: string }>('/auth/me', { body: JSON.stringify(d) }),
   uploadAvatar:   (image: string)                                         => post<{ success: boolean; message: string; avatar: string; user: User; isCloudinary: boolean }>('/auth/avatar', { image }),
   deleteAvatar:   ()                                                      => del<{ success: boolean; message: string; user: User }>('/auth/avatar'),
   changePassword: (d: { currentPassword: string; newPassword: string }) => post<AuthResponse>('/auth/change-password', d),

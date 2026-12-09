@@ -140,6 +140,10 @@ async function sendViaResend({ to, subject, code, htmlContent, textContent, purp
       fromEmail.toLowerCase().includes('onboarding@resend.dev');
 
     if (isOnboardingSandbox) {
+      if (!code) {
+        console.warn(`[Email Service] Skipping non-OTP ${purposeText} email to ${to} in Resend sandbox mode.`);
+        return { success: true, sandboxSkipped: true };
+      }
       const match = errorMsg.match(/\(([^)]+@[^)]+)\)/);
       const ownerEmail = match ? match[1] : (process.env.SMTP_USER || null);
 
@@ -439,6 +443,10 @@ async function deliverOtpEmail({ to, name, subject, htmlContent, textContent, co
     const isTimeout = smtpErr.code === 'ETIMEDOUT' || smtpErr.timeoutType === 'CONNECT_TIMEOUT';
 
     if (isTimeout && providerErrors.length === 0) {
+      if (!code) {
+        console.warn(`[Email Service] Render blocks SMTP ports (ETIMEDOUT); skipped ${purposeText} email to ${to}.`);
+        return { success: true, renderBlocked: true };
+      }
       console.error('\n' + '='.repeat(64));
       console.error('⚠️  RENDER FIREWALL BLOCKED OUTBOUND SMTP (ETIMEDOUT)');
       console.error('Render blocks outbound SMTP ports 25, 465, and 587 on free tier.');
@@ -529,10 +537,204 @@ async function sendSignupOtpEmail({ to, name, code }) {
   });
 }
 
+/**
+ * Sends a 6-digit OTP to confirm deleting a user's account.
+ */
+async function sendAccountDeleteOtpEmail({ to, name, code }) {
+  const { htmlContent, textContent } = buildOtpEmailContent({
+    to,
+    name,
+    code,
+    pageTitle: 'Confirm Account Deletion - Karyoflow',
+    headerSubtitle: 'Account Security Verification',
+    heading: 'Confirm Account Deletion',
+    introLine: (safeTo) =>
+      `We received a request to permanently delete the Karyoflow account for <strong style="color: #0F172A;">${safeTo}</strong>. Enter the 6-digit verification OTP below to confirm:`,
+    safetyNotice:
+      '<strong>Important:</strong> Proceeding with this OTP will delete your account and personal data. If you did not request this, ignore this email and change your password immediately.',
+    textTitle: 'Karyoflow - Account Deletion Verification OTP',
+    textIntro: 'We received a request to delete your Karyoflow account. Use the verification OTP below to confirm:',
+    textIgnore: 'If you did not request account deletion, ignore this email and secure your password immediately.',
+  });
+
+  return deliverOtpEmail({
+    to,
+    name,
+    subject: `${code} is your Karyoflow account deletion OTP`,
+    htmlContent,
+    textContent,
+    code,
+    purposeText: 'account deletion',
+  });
+}
+
+function resolveWorkspaceUrl() {
+  const candidates = [process.env.SITE_URL, process.env.CLIENT_URL];
+  for (const raw of candidates) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') continue;
+      const isLoopback = ['localhost', '127.0.0.1', '0.0.0.0'].includes(parsed.hostname);
+      if (isLoopback && process.env.NODE_ENV === 'production') continue;
+      return parsed.origin;
+    } catch {
+      continue;
+    }
+  }
+  return 'https://karyoflow.kumardevashish.in';
+}
+
+/**
+ * Sends a polished welcome & confirmation email after signup OTP verification completes.
+ */
+async function sendWelcomeEmail({ to, name }) {
+  const safeName = escapeHtml(name || 'there');
+  const safeTo = escapeHtml(to);
+  const workspaceUrl = resolveWorkspaceUrl();
+  const dashboardUrl = `${workspaceUrl}/dashboard`;
+  const safeDashboardUrl = escapeHtml(dashboardUrl);
+
+  const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to Karyoflow</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #F6F8FB; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F6F8FB; padding: 40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" style="max-width: 560px; background-color: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(15, 30, 61, 0.06);" cellspacing="0" cellpadding="0">
+
+          <!-- Hero Banner -->
+          <tr>
+            <td style="padding: 40px 36px 32px; text-align: center; background: linear-gradient(135deg, #0F1E3D 0%, #1B356B 100%);">
+              <div style="display: inline-block; width: 52px; height: 52px; background-color: #2547D0; border-radius: 14px; line-height: 52px; text-align: center; color: #FFFFFF; font-weight: 700; font-size: 24px; margin-bottom: 16px; box-shadow: 0 6px 16px rgba(37, 71, 208, 0.35);">
+                K
+              </div>
+              <div style="margin-bottom: 10px;">
+                <span style="display: inline-block; padding: 4px 12px; border-radius: 999px; background-color: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.35); color: #6EE7B7; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;">
+                  ✓ Account Confirmed
+                </span>
+              </div>
+              <h1 style="margin: 0; font-size: 26px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">
+                Welcome to Karyoflow
+              </h1>
+              <p style="margin: 8px 0 0; font-size: 14px; color: #CBD5E1; line-height: 1.5;">
+                Your co-operative CRM &amp; project workspace is officially ready.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding: 36px 36px 28px;">
+              <h2 style="margin: 0 0 12px; font-size: 20px; font-weight: 600; color: #0F172A;">
+                Glad you&apos;re here, ${safeName}!
+              </h2>
+              <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.65; color: #475569;">
+                Your email address (<strong style="color: #0F172A;">${safeTo}</strong>) has been verified and your Karyoflow account is now active. Everything your team needs to plan, collaborate, and ship is waiting inside your dashboard.
+              </p>
+
+              <!-- Feature Highlights -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
+                <tr>
+                  <td style="padding: 14px 16px; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="padding-bottom: 12px; border-bottom: 1px solid #E2E8F0;">
+                          <div style="font-size: 13px; font-weight: 600; color: #0F172A;">📋 Projects, Boards &amp; Sprints</div>
+                          <div style="font-size: 12px; color: #64748B; margin-top: 2px;">Organize tasks, dependencies, cycles, and team docs in one shared space.</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0;">
+                          <div style="font-size: 13px; font-weight: 600; color: #0F172A;">🎥 Live Video Syncs &amp; Agendas</div>
+                          <div style="font-size: 12px; color: #64748B; margin-top: 2px;">Launch instant meeting rooms and turn action items directly into tasks.</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding-top: 12px;">
+                          <div style="font-size: 13px; font-weight: 600; color: #0F172A;">⏱ Attendance &amp; Team Insights</div>
+                          <div style="font-size: 12px; color: #64748B; margin-top: 2px;">Track shifts, workload capacity, and daily team check-ins effortlessly.</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- CTA Button -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="center" style="padding: 4px 0 8px;">
+                    <a href="${safeDashboardUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 13px 28px; background-color: #2547D0; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 10px; box-shadow: 0 4px 14px rgba(37, 71, 208, 0.3);">
+                      Open Your Workspace →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding: 20px 36px; background-color: #F6F8FB; border-top: 1px solid #E3E8EF; text-align: center;">
+              <p style="margin: 0 0 6px; font-size: 12px; color: #64748B; line-height: 1.5;">
+                Signed up with <strong>${safeTo}</strong> • Powered by <strong style="color: #0F1E3D;">Karyoflow</strong>
+              </p>
+              <p style="margin: 0; font-size: 11px; color: #94A3B8; line-height: 1.5;">
+                This is an automated confirmation email. Please do not reply directly to this message.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+
+  const textContent = `
+Welcome to Karyoflow!
+
+Hello ${name || 'there'},
+
+Your email (${to}) has been verified and your Karyoflow account is now active.
+
+What you can do right away:
+- Projects, Boards & Sprints: Organize tasks, dependencies, cycles, and team docs.
+- Live Video Syncs & Agendas: Launch instant meeting rooms and convert action items into tasks.
+- Attendance & Team Insights: Track shifts, workload capacity, and daily check-ins.
+
+Open your workspace: ${dashboardUrl}
+
+— The Karyoflow Team
+`;
+
+  return deliverOtpEmail({
+    to,
+    name,
+    subject: 'Welcome to Karyoflow — Your account is ready!',
+    htmlContent,
+    textContent,
+    code: null,
+    purposeText: 'welcome confirmation',
+  });
+}
+
 module.exports = {
   normalizeSender,
   parseSenderIdentity,
   createTransporter,
   sendPasswordResetEmail,
   sendSignupOtpEmail,
+  sendAccountDeleteOtpEmail,
+  sendWelcomeEmail,
 };

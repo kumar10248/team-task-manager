@@ -1,6 +1,6 @@
 'use client';
 import { ReactNode } from 'react';
-import { AlertTriangle, Trash2, UserMinus, Loader2, ShieldAlert, ArchiveRestore } from 'lucide-react';
+import { AlertTriangle, Trash2, UserMinus, Loader2, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import {
   AlertDialog,
@@ -89,31 +89,23 @@ export default function ConfirmModal({
           </AlertDialogHeader>
 
           {!hideDeletePolicyHint &&
+            user?.isSuperAdmin &&
             variant === 'danger' &&
             (iconType === 'trash' || iconType === 'user-minus') && (
               <Alert
                 className="mt-4 border"
                 style={{
-                  background: user?.isSuperAdmin
-                    ? 'var(--color-danger-bg)'
-                    : 'var(--color-primary-soft)',
+                  background: 'var(--color-danger-bg)',
                   borderColor: 'transparent',
-                  color: user?.isSuperAdmin ? 'var(--color-danger-text)' : 'var(--color-primary)',
+                  color: 'var(--color-danger-text)',
                 }}
               >
-                {user?.isSuperAdmin ? <ShieldAlert className="size-4" /> : <ArchiveRestore className="size-4" />}
+                <ShieldAlert className="size-4" />
                 <AlertDescription className="text-xs leading-relaxed text-current">
-                  {user?.isSuperAdmin ? (
-                    <span>
-                      <strong>Super Admin Action:</strong> Deleting as Super Admin will{' '}
-                      <strong>permanently delete</strong> this item and it cannot be restored.
-                    </span>
-                  ) : (
-                    <span>
-                      <strong>Soft Delete:</strong> This item will be moved to Trash. Only a{' '}
-                      <strong>Super Admin</strong> can restore it later.
-                    </span>
-                  )}
+                  <span>
+                    <strong>Super Admin Action:</strong> Deleting as Super Admin will{' '}
+                    <strong>permanently delete</strong> this item and it cannot be restored.
+                  </span>
                 </AlertDescription>
               </Alert>
             )}

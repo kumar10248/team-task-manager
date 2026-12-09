@@ -20,6 +20,8 @@ describe('activity log labels for newer features', () => {
     ['GET', '/api/intake/status/[redacted]', 'READ', 'Client Ticket Status Viewed'],
     ['POST', '/api/auth/verify-signup-otp', 'AUTH', 'Signup OTP Verified'],
     ['POST', '/api/auth/resend-signup-otp', 'AUTH', 'Signup OTP Resent'],
+    ['POST', '/api/auth/me/delete-otp', 'AUTH', 'Account Delete OTP Sent'],
+    ['DELETE', '/api/auth/me', 'DELETE', 'Account Deleted'],
     // Existing routes keep their labels
     ['POST', '/api/intake/p1', 'CREATE', 'Intake Ticket Submitted'],
     ['PATCH', '/api/projects/p1/tasks/t1', 'UPDATE', 'Task Updated'],

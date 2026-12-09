@@ -15,6 +15,8 @@ router.post('/logout', auth.logout);
 router.post('/stop-impersonation', protect, auth.stopImpersonation);
 router.get('/me', protect, auth.getMe);
 router.patch('/me', protect, auth.updateMe);
+router.post('/me/delete-otp', protect, passwordResetLimiter, auth.requestDeleteAccountOtp);
+router.delete('/me', protect, auth.deleteMyAccount);
 router.post('/avatar', protect, auth.uploadAvatar);
 router.delete('/avatar', protect, auth.deleteAvatar);
 router.post('/change-password', protect, auth.changePassword);

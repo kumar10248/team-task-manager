@@ -50,7 +50,8 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     assert.equal(statusCode, 409);
     assert.deepEqual(capturedOpts, { includeDeleted: true });
     assert.equal(req.attemptedUser, existing);
-    assert.match(body.message, /previously deleted.*Super Admin/i);
+    assert.match(body.message, /previously deleted/i);
+    assert.doesNotMatch(body.message, /Super Admin|restore/i);
   });
 
   it('signup sends email OTP without issuing JWT until verified via verifySignupOtp', async () => {
@@ -61,9 +62,12 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     process.env.RESEND_FROM = 'Karyoflow Security <no-reply@karyoflow.com>';
 
     let sentOtpMatch = null;
+    const sentSubjects = [];
     global.fetch = async (url, options) => {
       const payload = JSON.parse(options.body);
-      sentOtpMatch = payload.text.match(/Verification Code:\s*(\d{6})/);
+      sentSubjects.push(payload.subject);
+      const otpMatch = payload.text.match(/Verification Code:\s*(\d{6})/);
+      if (otpMatch) sentOtpMatch = otpMatch;
       return { ok: true, status: 200, json: async () => ({ id: 'resend-signup-1' }) };
     };
 
@@ -144,6 +148,7 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
       assert.equal(verifyRes.cookies.token.options.httpOnly, true);
       assert.equal(verifyRes.res.locals.activityNote, 'Email verified and account registered');
       assert.ok(savedCount >= 2);
+      assert.ok(sentSubjects.some((s) => /Welcome to Karyoflow/i.test(s)));
     } finally {
       global.fetch = prevFetch;
       if (prevKey === undefined) delete process.env.RESEND_API_KEY;

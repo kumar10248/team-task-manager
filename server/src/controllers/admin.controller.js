@@ -16,6 +16,8 @@ const ApiActivityLog = require('../models/ApiActivityLog');
 const Subscription = require('../models/Subscription');
 const Notification = require('../models/Notification');
 const WorkspaceSetting = require('../models/WorkspaceSetting');
+const CheckIn = require('../models/CheckIn');
+const Kudos = require('../models/Kudos');
 const { permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
 const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/ip');
@@ -27,10 +29,11 @@ const { ACTIVITY_CATEGORIES, classifyApiActivity } = require('../utils/activityC
 const { normalizeSubscriptionOutput, classifyUserSubscription } = require('../utils/subscriptionMeta');
 
 /**
- * Helper: Permanently delete a user and clean up or reassign their references.
+ * Helper: Permanently delete a user and all of their personal data.
+ * Projects shared with other members are reassigned to preserve team workspaces;
+ * solo-owned projects are permanently deleted via cascade.
  */
-async function permanentlyDeleteUserCascade(targetUserId, fallbackOwnerId) {
-  // Reassign projects created by this user to another active admin (or Super Admin) to preserve team workspaces
+async function permanentlyDeleteUserCascade(targetUserId) {
   const ownedProjects = await Project.find({ createdBy: targetUserId }).setOptions({ includeDeleted: true });
   for (const proj of ownedProjects) {
     const otherAdmin = await ProjectMember.findOne({
@@ -38,22 +41,34 @@ async function permanentlyDeleteUserCascade(targetUserId, fallbackOwnerId) {
       user: { $ne: targetUserId },
       role: 'admin',
     });
-    if (otherAdmin) {
-      proj.createdBy = otherAdmin.user;
-    } else if (fallbackOwnerId && fallbackOwnerId.toString() !== targetUserId.toString()) {
-      proj.createdBy = fallbackOwnerId;
+    const otherMember = otherAdmin || await ProjectMember.findOne({
+      project: proj._id,
+      user: { $ne: targetUserId },
+    });
+
+    if (otherMember) {
+      proj.createdBy = otherMember.user;
+      await proj.save({ validateBeforeSave: false });
+    } else {
+      // Solo workspace owned exclusively by this deleted user: delete project & its tasks/docs/meetings
+      await permanentlyDeleteProjectCascade(proj._id);
     }
-    await proj.save({ validateBeforeSave: false });
   }
 
   await Promise.all([
     User.findByIdAndDelete(targetUserId).setOptions({ includeDeleted: true }),
     Subscription.deleteMany({ user: targetUserId }),
     AttendanceLog.deleteMany({ user: targetUserId }),
+    CheckIn.deleteMany({ user: targetUserId }),
+    Kudos.deleteMany({ $or: [{ from: targetUserId }, { to: targetUserId }] }),
     ProjectMember.deleteMany({ user: targetUserId }).setOptions({ includeDeleted: true }),
     ProjectInvitation.deleteMany({ $or: [{ user: targetUserId }, { invitedBy: targetUserId }] }).setOptions({ includeDeleted: true }),
     Notification.deleteMany({ $or: [{ recipient: targetUserId }, { sender: targetUserId }] }),
+    ApiActivityLog.deleteMany({ user: targetUserId }),
     Task.updateMany({ assignedTo: targetUserId }, { $pull: { assignedTo: targetUserId } }).setOptions({ includeDeleted: true }),
+    Task.updateMany({ 'comments.user': targetUserId }, { $pull: { comments: { user: targetUserId } } }).setOptions({ includeDeleted: true }),
+    Task.updateMany({ 'timeLogs.user': targetUserId }, { $pull: { timeLogs: { user: targetUserId } } }).setOptions({ includeDeleted: true }),
+    Meeting.updateMany({ participants: targetUserId }, { $pull: { participants: targetUserId } }).setOptions({ includeDeleted: true }),
   ]);
 }
 
@@ -1371,7 +1386,7 @@ exports.getTrashItems = async (req, res) => {
         : [],
       type === 'all' || type === 'user'
         ? User.find({ isDeleted: true })
-            .populate('deletedBy', 'name email avatar')
+            .populate({ path: 'deletedBy', select: 'name email avatar', options: { includeDeleted: true } })
             .lean()
         : [],
       type === 'all' || type === 'member'

@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: 'Settings' };
 
 export const dynamic = 'force-dynamic';
 
-type SettingsTab = 'profile' | 'privacy' | 'preferences' | 'security';
-const VALID_TABS: SettingsTab[] = ['profile', 'privacy', 'preferences', 'security'];
+type SettingsTab = 'profile' | 'privacy' | 'preferences' | 'security' | 'danger';
+const VALID_TABS: SettingsTab[] = ['profile', 'privacy', 'preferences', 'security', 'danger'];
 
 export default async function SettingsPage({
   searchParams,

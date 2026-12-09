@@ -50,7 +50,11 @@ function classifyApiActivity(method, rawPath) {
       ? { category: 'CREATE', actionLabel: 'Energy Check-in Submitted' }
       : { category: 'READ', actionLabel: 'Energy Check-in Viewed' };
   }
+  if (cleanPath === '/api/auth/me/delete-otp') {
+    return { category: 'AUTH', actionLabel: 'Account Delete OTP Sent' };
+  }
   if (cleanPath === '/api/auth/me') {
+    if (m === 'DELETE') return { category: 'DELETE', actionLabel: 'Account Deleted' };
     return m === 'PATCH'
       ? { category: 'UPDATE', actionLabel: 'Profile Updated' }
       : { category: 'READ', actionLabel: 'Session Viewed' };

@@ -12,7 +12,7 @@ const BASE_LOCK_MINUTES = 5;
 const MAX_LOCK_MINUTES = 60;
 const Subscription = require('../models/Subscription');
 const { checkUserSubscriptionCoverage } = require('./subscription.controller');
-const { sendPasswordResetEmail, sendSignupOtpEmail } = require('../utils/email');
+const { sendPasswordResetEmail, sendSignupOtpEmail, sendAccountDeleteOtpEmail, sendWelcomeEmail } = require('../utils/email');
 const { cloudinary, getCloudinary, isConfigured: isCloudinaryConfigured } = require('../config/cloudinary');
 const { JWT_SECRET } = require('../config/jwt');
 
@@ -110,7 +110,7 @@ exports.signup = async (req, res) => {
       if (existing.isDeleted) {
         return res.status(409).json({
           success: false,
-          message: 'This account was previously deleted. Please contact a Super Admin to restore it.',
+          message: 'An account with this email was previously deleted and cannot be used to sign up.',
         });
       }
       if (existing.isEmailVerified !== false) {
@@ -239,7 +239,7 @@ exports.verifySignupOtp = async (req, res) => {
     if (user.isDeleted) {
       return res.status(403).json({
         success: false,
-        message: 'This account has been deleted. Only a Super Admin can restore it.',
+        message: 'This account has been deleted.',
       });
     }
 
@@ -313,6 +313,13 @@ exports.verifySignupOtp = async (req, res) => {
     user.lastLogin = new Date();
     await user.save({ validateBeforeSave: false });
 
+    // Send best-effort welcome confirmation email after account activation
+    try {
+      await sendWelcomeEmail({ to: user.email, name: user.name });
+    } catch (welcomeErr) {
+      console.error('[Email Service] Failed to send welcome confirmation email:', welcomeErr.message);
+    }
+
     req.user = user;
     res.locals.activityNote = 'Email verified and account registered';
     sendTokenResponse(user, 200, res, 'Email verified successfully! Account activated.');
@@ -344,7 +351,7 @@ exports.resendSignupOtp = async (req, res) => {
     if (user.isDeleted) {
       return res.status(403).json({
         success: false,
-        message: 'This account has been deleted. Only a Super Admin can restore it.',
+        message: 'This account has been deleted.',
       });
     }
 
@@ -427,7 +434,7 @@ exports.login = async (req, res) => {
     if (user.isDeleted) {
       return res.status(403).json({
         success: false,
-        message: 'This account has been deleted. Only a Super Admin can restore it.',
+        message: 'This account has been deleted.',
       });
     }
 
@@ -755,6 +762,216 @@ exports.deleteAvatar = async (req, res) => {
   } catch (err) {
     console.error('Avatar delete error:', err);
     res.status(500).json({ success: false, message: 'Failed to remove avatar' });
+  }
+};
+
+/**
+ * POST /api/auth/me/delete-otp
+ * Body: { password }
+ * Verifies current password and emails a 6-digit OTP to confirm account deletion.
+ */
+exports.requestDeleteAccountOtp = async (req, res) => {
+  try {
+    if (req.impersonator) {
+      return res.status(403).json({
+        success: false,
+        message: 'Cannot delete an account while impersonating.',
+      });
+    }
+
+    if (req.user?.isSuperAdmin) {
+      return res.status(400).json({
+        success: false,
+        message: 'For security, you cannot delete your own Super Admin account.',
+      });
+    }
+
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is required to request an account deletion OTP.',
+      });
+    }
+
+    const user = await User.findById(req.user._id).select('+password +deleteAccountCode +deleteAccountExpires +deleteAccountAttempts');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (!(await user.comparePassword(password))) {
+      return res.status(401).json({ success: false, message: 'Current password is incorrect' });
+    }
+
+    const { code, hashed, expiresAt } = await createHashedOtp();
+    user.deleteAccountCode = hashed;
+    user.deleteAccountExpires = expiresAt;
+    user.deleteAccountAttempts = 0;
+    await user.save({ validateBeforeSave: false });
+
+    try {
+      const emailResult = await sendAccountDeleteOtpEmail({
+        to: user.email,
+        name: user.name,
+        code,
+      });
+
+      res.locals.activityNote = 'Account deletion OTP sent';
+      if (emailResult && (emailResult.renderBlocked || emailResult.sandboxForwarded)) {
+        return res.json({
+          success: true,
+          message: emailResult.message || 'Verification OTP sent!',
+        });
+      }
+    } catch (emailErr) {
+      console.error('[Email Service] Failed to send account deletion OTP:', emailErr);
+      const detail = emailErr?.message || 'Email delivery failed';
+      return res.status(500).json({
+        success: false,
+        message: `Unable to deliver verification OTP email: ${detail}`,
+        error: detail,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `A 6-digit verification OTP has been sent to ${user.email}.`,
+    });
+  } catch (err) {
+    console.error('requestDeleteAccountOtp error:', err);
+    res.status(500).json({ success: false, message: 'Failed to send account deletion OTP' });
+  }
+};
+
+/**
+ * DELETE /api/auth/me
+ * Body: { password, code, consent }
+ * Requires current password, valid 6-digit email OTP, and explicit deletion consent.
+ * Soft-deletes the authenticated user's own account and clears their session.
+ */
+exports.deleteMyAccount = async (req, res) => {
+  try {
+    if (req.impersonator) {
+      return res.status(403).json({
+        success: false,
+        message: 'Cannot delete an account while impersonating.',
+      });
+    }
+
+    if (req.user?.isSuperAdmin) {
+      return res.status(400).json({
+        success: false,
+        message: 'For security, you cannot delete your own Super Admin account.',
+      });
+    }
+
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const code = req.body?.code !== undefined && req.body?.code !== null ? String(req.body.code).trim() : '';
+    const hasConsent = req.body?.consent === true;
+
+    if (!hasConsent) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please confirm your consent that your account and its data will be deleted permanently.',
+      });
+    }
+
+    if (!password || !code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password and 6-digit verification OTP are required.',
+      });
+    }
+
+    const user = await User.findById(req.user._id).select('+password +deleteAccountCode +deleteAccountExpires +deleteAccountAttempts');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (!(await user.comparePassword(password))) {
+      return res.status(401).json({ success: false, message: 'Current password is incorrect' });
+    }
+
+    if (!user.deleteAccountCode || !user.deleteAccountExpires) {
+      return res.status(400).json({
+        success: false,
+        message: 'No account deletion OTP has been requested. Please request an OTP first.',
+      });
+    }
+
+    if (new Date() > new Date(user.deleteAccountExpires)) {
+      user.deleteAccountCode = undefined;
+      user.deleteAccountExpires = undefined;
+      user.deleteAccountAttempts = 0;
+      await user.save({ validateBeforeSave: false });
+      return res.status(400).json({
+        success: false,
+        message: 'Account deletion OTP has expired. Please request a new OTP.',
+      });
+    }
+
+    if ((user.deleteAccountAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+      user.deleteAccountCode = undefined;
+      user.deleteAccountExpires = undefined;
+      user.deleteAccountAttempts = 0;
+      await user.save({ validateBeforeSave: false });
+      return res.status(429).json({
+        success: false,
+        message: 'Too many incorrect OTP attempts. For your security, this OTP has been revoked. Please request a new one.',
+      });
+    }
+
+    const isOtpMatch = await bcrypt.compare(code, user.deleteAccountCode);
+    if (!isOtpMatch) {
+      user.deleteAccountAttempts = (user.deleteAccountAttempts || 0) + 1;
+      const attemptsLeft = Math.max(0, MAX_OTP_ATTEMPTS - user.deleteAccountAttempts);
+
+      if (attemptsLeft === 0) {
+        user.deleteAccountCode = undefined;
+        user.deleteAccountExpires = undefined;
+        user.deleteAccountAttempts = 0;
+        await user.save({ validateBeforeSave: false });
+        return res.status(429).json({
+          success: false,
+          message: 'Too many incorrect OTP attempts. This OTP has been revoked. Please request a new one.',
+        });
+      }
+
+      await user.save({ validateBeforeSave: false });
+      return res.status(400).json({
+        success: false,
+        message: `Invalid verification OTP. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} remaining.`,
+      });
+    }
+
+    if (user.isClockedIn) {
+      user.isClockedIn = false;
+      user.lastClockOut = new Date();
+    }
+    user.deleteAccountCode = undefined;
+    user.deleteAccountExpires = undefined;
+    user.deleteAccountAttempts = 0;
+    user.isActive = false;
+    await user.softDelete(user._id);
+
+    const { httpOnly, secure, sameSite, path, domain } = buildAuthCookieOptions(req);
+    res.clearCookie('token', {
+      httpOnly,
+      secure,
+      sameSite,
+      path,
+      ...(domain ? { domain } : {}),
+    });
+
+    res.locals.activityNote = 'Account deleted by user';
+    res.json({
+      success: true,
+      softDeleted: true,
+      message: 'Your account has been deleted.',
+    });
+  } catch (err) {
+    console.error('deleteMyAccount error:', err);
+    res.status(500).json({ success: false, message: 'Failed to delete account' });
   }
 };
 

@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback, useRef, ReactElement } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { authApi, projectsApi, ProjectInvitation, ProjectAddPrivacy } from '@/lib/api';
+import { authApi, projectsApi, tokenHelpers, ProjectInvitation, ProjectAddPrivacy } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -11,7 +11,7 @@ import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import {
   User, Lock, Save, Bell, Moon, Smartphone, ShieldCheck, Mail,
   Shield, Users, UserPlus, ShieldAlert, Check, X, Clock, CheckCircle2,
-  Camera, Trash2, Loader2, Cloud
+  Camera, Trash2, Loader2, Cloud, AlertTriangle, RefreshCw
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,9 +19,20 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface ProfileForm {
   name: string;
@@ -33,8 +44,15 @@ interface PasswordForm {
   newPassword: string;
 }
 
-type SettingsTab = 'profile' | 'privacy' | 'preferences' | 'security';
-const VALID_SETTINGS_TABS: SettingsTab[] = ['profile', 'privacy', 'preferences', 'security'];
+type SettingsTab = 'profile' | 'privacy' | 'preferences' | 'security' | 'danger';
+const VALID_SETTINGS_TABS: SettingsTab[] = ['profile', 'privacy', 'preferences', 'security', 'danger'];
+const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
+  profile: 'Profile',
+  privacy: 'Privacy',
+  preferences: 'Preferences',
+  security: 'Security',
+  danger: 'Danger Zone',
+};
 
 export default function SettingsClient({ initialTab = 'profile' }: { initialTab?: SettingsTab }): ReactElement {
   const { user, loading: authLoading, setUser } = useAuth();
@@ -56,6 +74,31 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState<boolean>(false);
   const [showRemoveAvatarConfirm, setShowRemoveAvatarConfirm] = useState<boolean>(false);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState<boolean>(false);
+  const [deleteStep, setDeleteStep] = useState<'confirm' | 'otp'>('confirm');
+  const [deletePassword, setDeletePassword] = useState<string>('');
+  const [deleteConsent, setDeleteConsent] = useState<boolean>(false);
+  const [deleteOtp, setDeleteOtp] = useState<string>('');
+  const [sendingDeleteOtp, setSendingDeleteOtp] = useState<boolean>(false);
+  const [deleteCountdown, setDeleteCountdown] = useState<number>(0);
+  const [deletingAccount, setDeletingAccount] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (deleteCountdown <= 0) return;
+    const timer = setInterval(() => {
+      setDeleteCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [deleteCountdown]);
+
+  const resetDeleteDialog = () => {
+    setShowDeleteAccountModal(false);
+    setDeleteStep('confirm');
+    setDeletePassword('');
+    setDeleteConsent(false);
+    setDeleteOtp('');
+    setDeleteCountdown(0);
+  };
 
   const [prefs, setPrefs] = useState({
     emailNotifs: true,
@@ -247,6 +290,75 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
     }
   };
 
+  const handleRequestDeleteOtp = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    if (!deletePassword) {
+      toast('Please enter your current password', 'error');
+      return;
+    }
+    if (!deleteConsent) {
+      toast('Please confirm your consent before deleting your account', 'error');
+      return;
+    }
+
+    setSendingDeleteOtp(true);
+    try {
+      const res = await authApi.requestDeleteAccountOtp({ password: deletePassword });
+      toast(res.message || 'Verification OTP sent to your email.', 'success');
+      setDeleteOtp('');
+      setDeleteStep('otp');
+      setDeleteCountdown(60);
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : 'Failed to send verification OTP', 'error');
+    } finally {
+      setSendingDeleteOtp(false);
+    }
+  };
+
+  const handleResendDeleteOtp = async (): Promise<void> => {
+    if (deleteCountdown > 0 || sendingDeleteOtp || !deletePassword) return;
+    setSendingDeleteOtp(true);
+    try {
+      const res = await authApi.requestDeleteAccountOtp({ password: deletePassword });
+      toast(res.message || 'A new verification OTP has been sent to your email.', 'success');
+      setDeleteCountdown(60);
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : 'Failed to resend verification OTP', 'error');
+    } finally {
+      setSendingDeleteOtp(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    const cleanCode = deleteOtp.replace(/\D/g, '');
+    if (!deleteConsent) {
+      toast('Please confirm your consent that your account and data will be deleted permanently', 'error');
+      return;
+    }
+    if (cleanCode.length !== 6) {
+      toast('Please enter the 6-digit verification OTP sent to your email', 'error');
+      return;
+    }
+
+    setDeletingAccount(true);
+    try {
+      const res = await authApi.deleteAccount({
+        password: deletePassword,
+        code: cleanCode,
+        consent: true,
+      });
+      toast(res.message || 'Your account has been deleted.', 'success');
+      resetDeleteDialog();
+      await tokenHelpers.clearSession();
+      window.location.href = '/login';
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : 'Failed to delete account', 'error');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   const passwordFields: { key: keyof PasswordForm; label: string }[] = [
     { key: 'currentPassword', label: 'Current Password' },
     { key: 'newPassword', label: 'New Password (min 6 chars)' },
@@ -266,18 +378,24 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
           <div className="mb-8 flex gap-1 overflow-x-auto border-b border-border">
             {VALID_SETTINGS_TABS.map((t) => {
               const active = tab === t;
+              const isDangerTab = t === 'danger';
               return (
                 <Button
                   key={t}
                   render={<Link href={t === 'profile' ? '/settings' : `/settings?tab=${t}`} />}
                   variant="ghost"
-                  className={`-mb-px rounded-none border-0 border-b-2 px-4 text-sm font-medium capitalize transition-colors ${
+                  className={`-mb-px rounded-none border-0 border-b-2 px-4 text-sm font-medium transition-colors ${
                     active
-                      ? 'border-primary text-primary hover:bg-transparent hover:text-primary'
+                      ? isDangerTab
+                        ? 'border-danger text-danger-strong hover:bg-transparent hover:text-danger-strong'
+                        : 'border-primary text-primary hover:bg-transparent hover:text-primary'
+                      : isDangerTab
+                      ? 'border-transparent text-danger/80 hover:bg-transparent hover:text-danger-strong'
                       : 'border-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'
                   }`}
                 >
-                  {t}
+                  {isDangerTab && <AlertTriangle className="size-3.5" />}
+                  {SETTINGS_TAB_LABELS[t]}
                 </Button>
               );
             })}
@@ -724,6 +842,51 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
               </Card>
             </div>
           )}
+
+          {/* ══ DANGER ZONE TAB ══ */}
+          {tab === 'danger' && (
+            <div className="animate-slide-up">
+              <Card className="border-danger/35 bg-danger-soft/20 shadow-[var(--shadow-card)]">
+                <CardContent className="p-6">
+                  <div className="mb-5 flex items-center gap-3">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-danger-soft text-danger-strong">
+                      <AlertTriangle className="size-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold text-danger-strong">Danger Zone</h2>
+                      <p className="text-xs text-muted-foreground">Irreversible account actions</p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-danger/25 bg-surface p-4">
+                    <div className="space-y-1">
+                      <div className="text-sm font-medium text-foreground">Delete Account</div>
+                      <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
+                        {user?.isSuperAdmin
+                          ? 'Super Admin accounts cannot be deleted from Settings.'
+                          : 'Permanently delete your Karyoflow account, profile, attendance logs, check-ins, kudos, subscriptions, and workspace access. Requires your password, explicit consent, and email OTP verification.'}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={Boolean(user?.isSuperAdmin)}
+                      onClick={() => {
+                        setDeleteStep('confirm');
+                        setDeletePassword('');
+                        setDeleteConsent(false);
+                        setDeleteOtp('');
+                        setDeleteCountdown(0);
+                        setShowDeleteAccountModal(true);
+                      }}
+                    >
+                      <Trash2 className="size-4" /> Delete Account
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
       </main>
 
@@ -742,6 +905,195 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
           </>
         }
       />
+
+      <Dialog
+        open={showDeleteAccountModal}
+        onOpenChange={(open) => {
+          if (!open && !deletingAccount && !sendingDeleteOtp) {
+            resetDeleteDialog();
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-[460px]">
+          {deleteStep === 'confirm' ? (
+            <form onSubmit={handleRequestDeleteOtp}>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-danger-strong">
+                  <AlertTriangle className="size-5" />
+                  Delete Account Permanently
+                </DialogTitle>
+                <DialogDescription>
+                  Verify your identity to delete <strong className="text-foreground">{user?.email}</strong>. We will email a 6-digit OTP to complete deletion.
+                </DialogDescription>
+              </DialogHeader>
+
+              <Alert className="mt-4 border-danger/30 bg-danger-soft/30 text-danger-strong">
+                <AlertTriangle className="size-4" />
+                <AlertDescription className="text-xs leading-relaxed text-danger-strong">
+                  Your account, profile, attendance logs, check-ins, kudos, subscriptions, and workspace access will be deleted permanently.
+                </AlertDescription>
+              </Alert>
+
+              <div className="my-4 space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="delete-account-password" className="text-sm font-medium text-foreground">
+                    Current Password
+                  </Label>
+                  <Input
+                    id="delete-account-password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    value={deletePassword}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDeletePassword(e.target.value)}
+                  />
+                </div>
+
+                <label
+                  htmlFor="delete-account-consent"
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/30 p-3"
+                >
+                  <Checkbox
+                    id="delete-account-consent"
+                    checked={deleteConsent}
+                    onCheckedChange={(checked) => setDeleteConsent(Boolean(checked))}
+                    className="mt-0.5"
+                  />
+                  <span className="text-xs leading-relaxed text-foreground">
+                    I understand and consent that my account and all of its associated data will be deleted permanently.
+                  </span>
+                </label>
+              </div>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={sendingDeleteOtp}
+                  onClick={resetDeleteDialog}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={sendingDeleteOtp || !deletePassword || !deleteConsent}
+                >
+                  {sendingDeleteOtp ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      <span>Sending OTP…</span>
+                    </>
+                  ) : (
+                    'Send Verification OTP'
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          ) : (
+            <form onSubmit={handleDeleteAccount}>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-danger-strong">
+                  <AlertTriangle className="size-5" />
+                  Enter Verification OTP
+                </DialogTitle>
+                <DialogDescription>
+                  Enter the 6-digit OTP sent to <strong className="text-foreground">{user?.email}</strong> to permanently delete your account and data.
+                </DialogDescription>
+              </DialogHeader>
+
+              <Alert className="mt-4 border-border bg-[var(--color-primary-soft)] text-ink-muted">
+                <Mail className="size-4 text-brand" />
+                <AlertDescription className="text-xs leading-relaxed text-ink-muted">
+                  Check your inbox and spam folder for the deletion OTP. It expires in 15 minutes.
+                </AlertDescription>
+              </Alert>
+
+              <div className="my-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="delete-account-otp" className="text-sm font-medium text-foreground">
+                    6-Digit OTP
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    disabled={deletingAccount || sendingDeleteOtp}
+                    onClick={() => {
+                      setDeleteStep('confirm');
+                      setDeleteOtp('');
+                    }}
+                    className="h-auto p-0 text-xs"
+                  >
+                    Back
+                  </Button>
+                </div>
+
+                <div className="flex justify-center">
+                  <InputOTP
+                    id="delete-account-otp"
+                    maxLength={6}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={deleteOtp}
+                    onChange={(val) => setDeleteOtp(val.replace(/\D/g, '').slice(0, 6))}
+                  >
+                    <InputOTPGroup>
+                      {[0, 1, 2, 3, 4, 5].map((index) => (
+                        <InputOTPSlot key={index} index={index} className="h-11 w-11 text-base font-semibold" />
+                      ))}
+                    </InputOTPGroup>
+                  </InputOTP>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={handleResendDeleteOtp}
+                    disabled={deleteCountdown > 0 || sendingDeleteOtp || deletingAccount}
+                    className="h-auto gap-1 p-0 text-xs text-brand disabled:text-ink-muted"
+                  >
+                    <RefreshCw className={`size-3 ${sendingDeleteOtp ? 'animate-spin' : ''}`} />
+                    {deleteCountdown > 0
+                      ? `Resend OTP in ${deleteCountdown}s`
+                      : sendingDeleteOtp
+                      ? 'Resending…'
+                      : 'Resend OTP'}
+                  </Button>
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={deletingAccount}
+                  onClick={resetDeleteDialog}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={deletingAccount || deleteOtp.length !== 6 || !deleteConsent}
+                >
+                  {deletingAccount ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      <span>Deleting Account…</span>
+                    </>
+                  ) : (
+                    'Verify OTP & Delete Account'
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

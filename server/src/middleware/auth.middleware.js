@@ -59,7 +59,7 @@ exports.protect = async (req, res, next) => {
       if (user.isDeleted) {
         return res.status(403).json({
           success: false,
-          message: 'This account has been deleted. Only a Super Admin can restore it.',
+          message: 'This account has been deleted.',
         });
       }
       if (!user.isActive) {

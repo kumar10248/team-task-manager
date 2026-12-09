@@ -84,6 +84,8 @@ export default function AdminTrashClient({
 
   const filteredTrash = useMemo(() => {
     return trashItems.filter((item) => {
+      // Soft-deleted user accounts live in their own special Deleted Accounts tab (?type=user)
+      if (trashTypeFilter === 'all' && item.type === 'user') return false;
       if (trashTypeFilter !== 'all' && item.type !== trashTypeFilter) return false;
       if (trashSearch.trim()) {
         const q = trashSearch.trim().toLowerCase();
@@ -123,7 +125,7 @@ export default function AdminTrashClient({
 
       <ConfirmModal
         isOpen={Boolean(permanentTarget)}
-        title="Permanently Delete Item"
+        title={permanentTarget?.type === 'user' ? 'Permanently Delete User Account' : 'Permanently Delete Item'}
         confirmText="Delete Forever"
         variant="danger"
         iconType="trash"
@@ -131,11 +133,18 @@ export default function AdminTrashClient({
         onClose={() => setPermanentTarget(null)}
         onConfirm={confirmPermanentDelete}
         message={
-          <>
-            Permanently delete <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{permanentTarget?.title}</strong> (
-            {permanentTarget ? TRASH_TYPE_LABELS[permanentTarget.type]?.label || permanentTarget.type : ''})?
-            This action is irreversible and removes it from the database forever.
-          </>
+          permanentTarget?.type === 'user' ? (
+            <>
+              Permanently delete <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{permanentTarget.title}</strong> ({permanentTarget.subtitle})?
+              Their account, attendance logs, check-ins, kudos, subscriptions, and solo projects will be permanently erased from the database.
+            </>
+          ) : (
+            <>
+              Permanently delete <strong style={{ color: 'var(--color-text)', fontWeight: 600 }}>{permanentTarget?.title}</strong> (
+              {permanentTarget ? TRASH_TYPE_LABELS[permanentTarget.type]?.label || permanentTarget.type : ''})?
+              This action is irreversible and removes it from the database forever.
+            </>
+          )
         }
       />
     </div>
