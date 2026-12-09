@@ -1,3 +1,4 @@
+const Project = require('../models/Project');
 const ProjectMember = require('../models/ProjectMember');
 
 /** @type {Map<string, Set<import('express').Response>>} */
@@ -30,6 +31,7 @@ function registerClient(userId, req, res) {
 
   try {
     res.write(formatSseFrame('connected', { userId: key, timestamp: Date.now() }));
+    if (typeof res.flush === 'function') res.flush();
   } catch {
     // Stream closed immediately
   }
@@ -75,6 +77,7 @@ function emitToUser(userId, eventName, data) {
     try {
       if (!res.writableEnded) {
         res.write(frame);
+        if (typeof res.flush === 'function') res.flush();
         delivered += 1;
       } else {
         set.delete(res);
@@ -108,10 +111,21 @@ function emitToUsers(userIds, eventName, data) {
 async function emitToProject(projectId, eventName, data = {}) {
   if (!projectId) return 0;
   try {
-    const members = await ProjectMember.find({ project: projectId }).select('user').lean();
-    if (!Array.isArray(members) || members.length === 0) return 0;
-    const memberIds = members.map((m) => m.user).filter(Boolean);
-    return emitToUsers(memberIds, eventName, {
+    const [members, project] = await Promise.all([
+      Promise.resolve(ProjectMember.find({ project: projectId }).select('user').lean()).catch(() => []),
+      Promise.resolve(Project.findById(projectId).select('createdBy').lean()).catch(() => null),
+    ]);
+    const recipientIds = new Set();
+    if (Array.isArray(members)) {
+      members.forEach((m) => {
+        if (m?.user) recipientIds.add(String(m.user));
+      });
+    }
+    if (project?.createdBy) {
+      recipientIds.add(String(project.createdBy));
+    }
+    if (recipientIds.size === 0) return 0;
+    return emitToUsers(Array.from(recipientIds), eventName, {
       ...data,
       projectId: String(projectId),
       timestamp: data.timestamp || Date.now(),

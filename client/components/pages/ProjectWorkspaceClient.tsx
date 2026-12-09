@@ -328,12 +328,13 @@ export default function ProjectWorkspaceClient({
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [pRes, tRes, cRes, mRes, dRes, iRes, invRes] = await Promise.all([
+      const [pRes, tRes, cRes, mRes, dRes, meetRes, iRes, invRes] = await Promise.all([
         projectsApi.get(id),
         tasksApi.list(id, { limit: 1000 }),
         cyclesApi.list(id).catch(() => ({ success: false, cycles: [] })),
         modulesApi.list(id).catch(() => ({ success: false, modules: [] })),
         docsApi.list(id).catch(() => ({ success: false, docs: [] })),
+        meetingsApi.list({ projectId: id }).catch(() => ({ success: false, meetings: [] })),
         intakeApi.list(id).catch(() => ({ success: false, tickets: [], pendingCount: 0 })),
         projectsApi.getProjectInvitations(id).catch(() => ({ success: false, invitations: [] })),
       ]);
@@ -344,6 +345,7 @@ export default function ProjectWorkspaceClient({
       setTasks(tRes.tasks);
       if (cRes.success && cRes.cycles) setCycles(cRes.cycles);
       if (mRes.success && mRes.modules) setModules(mRes.modules);
+      if (meetRes.success && meetRes.meetings) setProjectMeetings(meetRes.meetings);
       if (dRes.success && dRes.docs) {
         setDocs(dRes.docs);
         setActiveDoc((prev) => prev ? (dRes.docs.find((d) => d._id === prev._id) || dRes.docs[0] || null) : (dRes.docs[0] || null));
@@ -540,12 +542,45 @@ export default function ProjectWorkspaceClient({
     }, 180);
   }, [user, id]);
 
+  const lastWorkspaceSyncRef = useRef<number>(0);
+
+  const syncWorkspaceScheduleItems = useCallback((force = false) => {
+    if (!user || !id) return;
+    const now = Date.now();
+    if (!force && now - lastWorkspaceSyncRef.current < 1500) return;
+    lastWorkspaceSyncRef.current = now;
+
+    tasksApi.list(id, { limit: 1000 })
+      .then((tRes) => {
+        setTasks(tRes.tasks);
+        setCommentTask((prev) => (prev ? (tRes.tasks.find((t) => t._id === prev._id) || null) : prev));
+      })
+      .catch(() => {});
+    cyclesApi.list(id)
+      .then((cRes) => {
+        if (cRes.success && cRes.cycles) setCycles(cRes.cycles);
+      })
+      .catch(() => {});
+    modulesApi.list(id)
+      .then((mRes) => {
+        if (mRes.success && mRes.modules) setModules(mRes.modules);
+      })
+      .catch(() => {});
+    meetingsApi.list({ projectId: id })
+      .then((res) => {
+        if (res.success) setProjectMeetings(res.meetings || []);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingMeetings(false));
+  }, [user, id]);
+
   useRealtimeEvent('task:updated', handleRealtimeTaskOrComment);
   useRealtimeEvent('comment:updated', handleRealtimeTaskOrComment);
   useRealtimeEvent('triage:updated', handleRealtimeTriage);
   useRealtimeEvent('cycle:updated', handleRealtimeCycles);
   useRealtimeEvent('module:updated', handleRealtimeModules);
   useRealtimeEvent('meeting:updated', handleRealtimeMeetings);
+  useRealtimeEvent('connected', () => syncWorkspaceScheduleItems(false));
 
   useEffect(() => {
     return () => {
@@ -556,6 +591,22 @@ export default function ProjectWorkspaceClient({
       if (realtimeMeetingTimerRef.current) clearTimeout(realtimeMeetingTimerRef.current);
     };
   }, []);
+
+  // Refresh tasks, cycles, modules, and meetings whenever returning to the browser tab
+  useEffect(() => {
+    if (!user || !id || typeof window === 'undefined') return;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        syncWorkspaceScheduleItems(false);
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [user, id, syncWorkspaceScheduleItems]);
 
   // Listen for global real-time time logged events to update task cards & stats instantly
   useEffect(() => {
@@ -572,23 +623,11 @@ export default function ProjectWorkspaceClient({
     return () => window.removeEventListener('taskforge:timelogged', handleGlobalTimeLogged);
   }, []);
 
-  // Load project meetings
+  // Refresh workspace schedule items whenever switching to Calendar / Meetings (or core schedule views)
   useEffect(() => {
     if (tab !== 'meetings' && tab !== 'calendar') return;
-    let active = true;
-    meetingsApi.list({ projectId: id })
-      .then((res) => {
-        if (active) setProjectMeetings(res.meetings || []);
-      })
-      .catch(console.error)
-      .finally(() => {
-        if (active) setLoadingMeetings(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [tab, id]);
+    syncWorkspaceScheduleItems(true);
+  }, [tab, syncWorkspaceScheduleItems]);
 
   const openScheduleProjectMeeting = () => {
     const nextStart = new Date(Date.now() + 15 * 60000);

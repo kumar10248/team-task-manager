@@ -13,17 +13,21 @@ const Meeting = require('../src/models/Meeting');
 const cycleController = require('../src/controllers/cycle.controller');
 const moduleController = require('../src/controllers/module.controller');
 const meetingController = require('../src/controllers/meeting.controller');
-const { registerClient } = require('../src/utils/realtime');
+const { registerClient, emitToProject } = require('../src/utils/realtime');
 const { runHandler, createStubRegistry, makeQuery } = require('./helpers/httpMock');
 
 const stubs = createStubRegistry();
 
 function attachMockSseClient(userId) {
   const chunks = [];
+  let flushCount = 0;
   const req = new EventEmitter();
   const res = new EventEmitter();
   res.setHeader = () => {};
   res.flushHeaders = () => {};
+  res.flush = () => {
+    flushCount += 1;
+  };
   res.write = (data) => {
     chunks.push(String(data));
     return true;
@@ -31,6 +35,7 @@ function attachMockSseClient(userId) {
   registerClient(userId, req, res);
   return {
     chunks,
+    getFlushCount: () => flushCount,
     close: () => req.emit('close'),
     hasEvent: (eventName) => chunks.some((c) => c.includes(`event: ${eventName}`)),
   };
@@ -153,6 +158,25 @@ describe('Realtime SSE events for cycles, modules, and meetings', () => {
       assert.equal(listener.chunks.some((c) => c.includes('"action":"created"')), true);
     } finally {
       listener.close();
+    }
+  });
+
+  it('delivers project updates to both non-admin members and project owner and flushes SSE stream', async () => {
+    const memberClient = attachMockSseClient('member-user-1');
+    const ownerClient = attachMockSseClient('owner-user-1');
+    try {
+      stubs.stub(ProjectMember, 'find', () => makeQuery([{ user: 'member-user-1' }]));
+      stubs.stub(Project, 'findById', () => makeQuery({ _id: 'proj-99', createdBy: 'owner-user-1' }));
+
+      const delivered = await emitToProject('proj-99', 'task:updated', { action: 'created', taskId: 't-99' });
+      assert.equal(delivered, 2);
+      assert.equal(memberClient.hasEvent('task:updated'), true);
+      assert.equal(ownerClient.hasEvent('task:updated'), true);
+      assert.ok(memberClient.getFlushCount() >= 2);
+      assert.ok(ownerClient.getFlushCount() >= 2);
+    } finally {
+      memberClient.close();
+      ownerClient.close();
     }
   });
 });

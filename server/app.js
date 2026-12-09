@@ -29,7 +29,15 @@ app.use(helmet({
   contentSecurityPolicy: false, // Managed by client / reverse proxy to allow WebRTC & external media
   crossOriginEmbedderPolicy: false,
 }));
-app.use(compression());
+app.use(compression({
+  filter: (req, res) => {
+    const url = req.originalUrl || req.url || '';
+    if (url.startsWith('/api/events') || req.headers.accept === 'text/event-stream') {
+      return false;
+    }
+    return compression.filter(req, res);
+  },
+}));
 
 const allowedOrigins = [
   process.env.CLIENT_URL,

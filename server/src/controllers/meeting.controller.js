@@ -9,12 +9,14 @@ function emitMeetingChange({ project, participants = [], createdBy, action, meet
   const payload = { action, meetingId, actorId };
   if (project) {
     void emitToProject(idStr(project), 'meeting:updated', payload);
-    return;
   }
   const recipientIds = new Set(participants.map(idStr).filter(Boolean));
   if (createdBy) recipientIds.add(idStr(createdBy));
   if (recipientIds.size > 0) {
-    emitToUsers(Array.from(recipientIds), 'meeting:updated', payload);
+    emitToUsers(Array.from(recipientIds), 'meeting:updated', {
+      ...payload,
+      ...(project ? { projectId: idStr(project) } : {}),
+    });
   }
 }
 

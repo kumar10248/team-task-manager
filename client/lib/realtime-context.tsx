@@ -90,8 +90,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const userId = user?._id || '';
+
   useEffect(() => {
-    if (!user || typeof window === 'undefined' || typeof EventSource === 'undefined') {
+    if (!userId || typeof window === 'undefined' || typeof EventSource === 'undefined') {
       const resetTimer = setTimeout(() => setConnected(false), 0);
       return () => clearTimeout(resetTimer);
     }
@@ -193,7 +195,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       es?.close();
       es = null;
     };
-  }, [user]);
+  }, [userId]);
 
   return (
     <RealtimeContext.Provider value={{ connected, subscribe }}>
