@@ -1,8 +1,22 @@
 const Meeting = require('../models/Meeting');
 const ProjectMember = require('../models/ProjectMember');
 const { createNotification } = require('./notification.controller');
+const { emitToProject, emitToUsers } = require('../utils/realtime');
 
 const idStr = (v) => (v && v._id ? v._id.toString() : v ? v.toString() : '');
+
+function emitMeetingChange({ project, participants = [], createdBy, action, meetingId, actorId }) {
+  const payload = { action, meetingId, actorId };
+  if (project) {
+    void emitToProject(idStr(project), 'meeting:updated', payload);
+    return;
+  }
+  const recipientIds = new Set(participants.map(idStr).filter(Boolean));
+  if (createdBy) recipientIds.add(idStr(createdBy));
+  if (recipientIds.size > 0) {
+    emitToUsers(Array.from(recipientIds), 'meeting:updated', payload);
+  }
+}
 
 /**
  * Returns the set of user ids (as strings) who share at least one project with `userId`,
@@ -247,6 +261,15 @@ exports.createMeeting = async (req, res) => {
       }
     });
 
+    emitMeetingChange({
+      project: meeting.project,
+      participants: finalParticipants,
+      createdBy: req.user._id,
+      action: 'created',
+      meetingId: meeting._id,
+      actorId: req.user._id,
+    });
+
     res.status(201).json({ success: true, meeting: populated });
   } catch (err) {
     console.error('Failed to create meeting:', err);
@@ -436,6 +459,15 @@ exports.updateMeeting = async (req, res) => {
       .populate('participants', 'name email avatar')
       .populate('project', 'name color');
 
+    emitMeetingChange({
+      project: meeting.project,
+      participants: meeting.participants,
+      createdBy: meeting.createdBy,
+      action: 'updated',
+      meetingId: meeting._id,
+      actorId: req.user._id,
+    });
+
     res.json({ success: true, meeting: populated });
   } catch (err) {
     console.error('Failed to update meeting:', err);
@@ -470,6 +502,14 @@ exports.deleteMeeting = async (req, res) => {
 
     if (isSuperAdmin) {
       await Meeting.findByIdAndDelete(req.params.id).setOptions({ includeDeleted: true });
+      emitMeetingChange({
+        project: meeting.project,
+        participants: meeting.participants,
+        createdBy: meeting.createdBy,
+        action: 'deleted',
+        meetingId: meeting._id,
+        actorId: req.user._id,
+      });
       return res.json({
         success: true,
         permanentlyDeleted: true,
@@ -478,6 +518,14 @@ exports.deleteMeeting = async (req, res) => {
     }
 
     await meeting.softDelete(req.user._id);
+    emitMeetingChange({
+      project: meeting.project,
+      participants: meeting.participants,
+      createdBy: meeting.createdBy,
+      action: 'deleted',
+      meetingId: meeting._id,
+      actorId: req.user._id,
+    });
     res.json({
       success: true,
       softDeleted: true,

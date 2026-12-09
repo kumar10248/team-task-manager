@@ -1,12 +1,13 @@
 'use client';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { Task, Meeting, getPersonalizedMeetLink } from '@/lib/api';
+import { Cycle, Meeting, Module, Task, getPersonalizedMeetLink } from '@/lib/api';
+import { buildCalendarDayBuckets } from '@/lib/calendarItems';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { PRIORITY_COLORS } from './projectShared';
-import { ArrowLeft, ArrowRight, Video, Plus, Clock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Video, Plus, Clock, Zap, Package } from 'lucide-react';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -30,6 +31,10 @@ function parseMonthParam(monthKey?: string): { year: number; month: number } | n
 interface CalendarTabProps {
   filteredTasks: Task[];
   projectMeetings: Meeting[];
+  cycles?: Cycle[];
+  modules?: Module[];
+  cycleFilter?: string;
+  moduleFilter?: string;
   isLocked: boolean;
   myRole: 'admin' | 'member';
   currentUserName?: string;
@@ -37,11 +42,17 @@ interface CalendarTabProps {
   buildMonthHref?: (monthKey: string | null) => string;
   onCreateTask: (presetDate?: string) => void;
   onOpenComments: (task: Task) => void;
+  onOpenCycle?: (cycle: Cycle) => void;
+  onOpenModule?: (mod: Module) => void;
 }
 
 export default function CalendarTab({
   filteredTasks,
   projectMeetings,
+  cycles = [],
+  modules = [],
+  cycleFilter,
+  moduleFilter,
   isLocked,
   myRole,
   currentUserName,
@@ -49,6 +60,8 @@ export default function CalendarTab({
   buildMonthHref,
   onCreateTask,
   onOpenComments,
+  onOpenCycle,
+  onOpenModule,
 }: CalendarTabProps) {
   const [localYm, setLocalYm] = useState<{ year: number; month: number }>(() => {
     const parsed = parseMonthParam(monthKey);
@@ -76,31 +89,24 @@ export default function CalendarTab({
     setLocalYm({ year: now.getFullYear(), month: now.getMonth() });
   };
 
-  const tasksByDate = useMemo(() => {
-    const map: Record<string, Task[]> = {};
-    filteredTasks.forEach((t) => {
-      if (t.dueDate) {
-        const d = new Date(t.dueDate);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        if (!map[key]) map[key] = [];
-        map[key].push(t);
-      }
-    });
-    return map;
-  }, [filteredTasks]);
-
-  const meetingsByDate = useMemo(() => {
-    const map: Record<string, Meeting[]> = {};
-    projectMeetings.forEach((m) => {
-      if (m.startTime) {
-        const d = new Date(m.startTime);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        if (!map[key]) map[key] = [];
-        map[key].push(m);
-      }
-    });
-    return map;
-  }, [projectMeetings]);
+  const {
+    tasksByDate,
+    meetingsByDate,
+    cycleMilestonesByDate,
+    moduleMilestonesByDate,
+    cycleRanges,
+  } = useMemo(
+    () =>
+      buildCalendarDayBuckets({
+        tasks: filteredTasks,
+        meetings: projectMeetings,
+        cycles,
+        modules,
+        cycleFilter,
+        moduleFilter,
+      }),
+    [filteredTasks, projectMeetings, cycles, modules, cycleFilter, moduleFilter],
+  );
 
   const calendarCells = useMemo(() => {
     const cells: Array<{
@@ -241,7 +247,15 @@ export default function CalendarTab({
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <Video size={12} color="var(--color-primary)" />
-              Video Syncs
+              Meetings
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <Zap size={12} color="var(--color-warning)" />
+              Cycles
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <Package size={12} color="var(--color-accent)" />
+              Modules
             </span>
           </div>
 
@@ -280,6 +294,11 @@ export default function CalendarTab({
             {calendarCells.map((cell, idx) => {
               const dayTasks = tasksByDate[cell.dateKey] || [];
               const dayMeetings = meetingsByDate[cell.dateKey] || [];
+              const dayCycles = cycleMilestonesByDate[cell.dateKey] || [];
+              const dayModules = moduleMilestonesByDate[cell.dateKey] || [];
+              const spanningCycle = cycleRanges.find(
+                (r) => cell.dateKey >= r.startKey && cell.dateKey <= r.endKey,
+              );
 
               return (
                 <div
@@ -292,6 +311,15 @@ export default function CalendarTab({
                     border: cell.isToday
                       ? '1px solid var(--color-primary)'
                       : '1px solid var(--color-border)',
+                    borderTop: spanningCycle && !cell.isToday
+                      ? `2px solid ${
+                          spanningCycle.cycle.status === 'current'
+                            ? 'var(--color-primary)'
+                            : spanningCycle.cycle.status === 'completed'
+                            ? 'var(--color-success)'
+                            : 'var(--color-warning)'
+                        }`
+                      : undefined,
                     borderRadius: 8,
                     padding: 8,
                     display: 'flex',
@@ -302,7 +330,7 @@ export default function CalendarTab({
                     position: 'relative',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = cell.isToday ? 'var(--color-primary)' : '#CBD5E1';
+                    e.currentTarget.style.borderColor = cell.isToday ? 'var(--color-primary)' : 'var(--color-border-strong)';
                     const addBtn = e.currentTarget.querySelector('.cal-quick-add') as HTMLElement | null;
                     if (addBtn) addBtn.style.opacity = '1';
                   }}
@@ -347,6 +375,62 @@ export default function CalendarTab({
                       </Button>
                     )}
                   </div>
+
+                  {dayCycles.map(({ cycle, kind }) => (
+                    <div
+                      key={`cycle-${cycle._id}-${kind}`}
+                      onClick={() => onOpenCycle?.(cycle)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        background: 'var(--color-warning-bg)',
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: 'var(--color-warning-text)',
+                        cursor: onOpenCycle ? 'pointer' : 'default',
+                        overflow: 'hidden',
+                        whiteSpace: 'nowrap',
+                        textOverflow: 'ellipsis',
+                      }}
+                      title={`Cycle (${cycle.status}): ${cycle.name} — ${kind === 'start' ? 'Starts' : kind === 'end' ? 'Ends' : 'Sprint Day'}`}
+                    >
+                      <Zap size={12} style={{ flexShrink: 0 }} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
+                        {kind === 'start' ? `Start: ${cycle.name}` : kind === 'end' ? `End: ${cycle.name}` : cycle.name}
+                      </span>
+                    </div>
+                  ))}
+
+                  {dayModules.map(({ module: mod, kind }) => (
+                    <div
+                      key={`module-${mod._id}-${kind}`}
+                      onClick={() => onOpenModule?.(mod)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        background: 'rgba(14, 165, 164, 0.14)',
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: 'var(--color-accent)',
+                        cursor: onOpenModule ? 'pointer' : 'default',
+                        overflow: 'hidden',
+                        whiteSpace: 'nowrap',
+                        textOverflow: 'ellipsis',
+                      }}
+                      title={`Module (${mod.status.replace('_', ' ')}): ${mod.name} — ${kind === 'start' ? 'Start date' : kind === 'target' ? 'Target date' : 'Milestone date'}`}
+                    >
+                      <Package size={12} style={{ flexShrink: 0 }} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
+                        {kind === 'start' ? `Mod Start: ${mod.name}` : kind === 'target' ? `Target: ${mod.name}` : mod.name}
+                      </span>
+                    </div>
+                  ))}
 
                   {dayMeetings.map((m) => (
                     <div

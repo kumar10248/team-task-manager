@@ -4,6 +4,7 @@ const Task = require('../models/Task');
 const ProjectMember = require('../models/ProjectMember');
 const { verifyProjectSubscription } = require('./subscription.controller');
 const { getProjectAccess } = require('../utils/projectAccess');
+const { emitToProject } = require('../utils/realtime');
 
 async function getMembership(projectId, userId, userObj = null) {
   const access = await getProjectAccess(projectId, userObj || { _id: userId });
@@ -54,6 +55,7 @@ exports.createModule = async (req, res) => {
       .populate('lead', 'name email avatar')
       .populate('createdBy', 'name email avatar');
 
+    void emitToProject(projectId, 'module:updated', { action: 'created', moduleId: newModule._id, actorId: req.user._id });
     res.status(201).json({ success: true, module: populated });
   } catch (err) {
     console.error('Create module error:', err);
@@ -194,6 +196,7 @@ exports.updateModule = async (req, res) => {
       .populate('lead', 'name email avatar')
       .populate('createdBy', 'name email avatar');
 
+    void emitToProject(projectId, 'module:updated', { action: 'updated', moduleId: mod._id, actorId: req.user._id });
     res.json({ success: true, module: populated });
   } catch (err) {
     console.error('Update module error:', err);
@@ -222,6 +225,8 @@ exports.deleteModule = async (req, res) => {
         return res.status(404).json({ success: false, message: 'Module not found' });
       }
       await Task.updateMany({ project: projectId, module: moduleId }, { module: null }).setOptions({ includeDeleted: true });
+      void emitToProject(projectId, 'module:updated', { action: 'deleted', moduleId, actorId: req.user._id });
+      void emitToProject(projectId, 'task:updated', { action: 'updated', moduleId, actorId: req.user._id });
       return res.json({
         success: true,
         permanentlyDeleted: true,
@@ -235,6 +240,7 @@ exports.deleteModule = async (req, res) => {
     }
 
     await mod.softDelete(req.user._id);
+    void emitToProject(projectId, 'module:updated', { action: 'deleted', moduleId, actorId: req.user._id });
     res.json({
       success: true,
       softDeleted: true,

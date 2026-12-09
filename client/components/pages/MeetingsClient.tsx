@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
 import {
   meetingsApi,
@@ -107,6 +108,29 @@ export default function MeetingsClient({
   const [deleteMeetingTarget, setDeleteMeetingTarget] = useState<Meeting | string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const realtimeMeetingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleRealtimeMeetings = useCallback(() => {
+    if (!user) return;
+    if (realtimeMeetingTimerRef.current) clearTimeout(realtimeMeetingTimerRef.current);
+    realtimeMeetingTimerRef.current = setTimeout(() => {
+      meetingsApi
+        .list({ scope })
+        .then((res) => {
+          setMeetings(res.meetings || []);
+        })
+        .catch(() => {});
+    }, 180);
+  }, [user, scope]);
+
+  useRealtimeEvent('meeting:updated', handleRealtimeMeetings);
+
+  useEffect(() => {
+    return () => {
+      if (realtimeMeetingTimerRef.current) clearTimeout(realtimeMeetingTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 15000);

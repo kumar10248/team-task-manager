@@ -18,12 +18,18 @@ export type RealtimeEventType =
   | 'attendance:updated'
   | 'task:updated'
   | 'comment:updated'
-  | 'triage:updated';
+  | 'triage:updated'
+  | 'cycle:updated'
+  | 'module:updated'
+  | 'meeting:updated';
 
 export interface RealtimeEventPayload {
   projectId?: string;
   taskId?: string;
   ticketId?: string;
+  cycleId?: string;
+  moduleId?: string;
+  meetingId?: string;
   userId?: string;
   actorId?: string;
   action?: string;
@@ -51,6 +57,9 @@ const SUBSCRIBED_EVENTS: RealtimeEventType[] = [
   'task:updated',
   'comment:updated',
   'triage:updated',
+  'cycle:updated',
+  'module:updated',
+  'meeting:updated',
 ];
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {

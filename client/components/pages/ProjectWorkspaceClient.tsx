@@ -378,10 +378,11 @@ export default function ProjectWorkspaceClient({
         cyclesApi.list(id).catch(() => ({ success: false, cycles: [] })),
         modulesApi.list(id).catch(() => ({ success: false, modules: [] })),
         docsApi.list(id).catch(() => ({ success: false, docs: [] })),
+        meetingsApi.list({ projectId: id }).catch(() => ({ success: false, meetings: [] })),
         intakeApi.list(id).catch(() => ({ success: false, tickets: [], pendingCount: 0 })),
         projectsApi.getProjectInvitations(id).catch(() => ({ success: false, invitations: [] })),
       ])
-        .then(([pRes, tRes, cRes, mRes, dRes, iRes, invRes]) => {
+        .then(([pRes, tRes, cRes, mRes, dRes, meetRes, iRes, invRes]) => {
           if (!active) return;
           setProject(pRes.project);
           if (pRes.project?.tags) setProjectTags(pRes.project.tags);
@@ -390,6 +391,10 @@ export default function ProjectWorkspaceClient({
           setTasks(tRes.tasks);
           if (cRes.success && cRes.cycles) setCycles(cRes.cycles);
           if (mRes.success && mRes.modules) setModules(mRes.modules);
+          if (meetRes.success && meetRes.meetings) {
+            setProjectMeetings(meetRes.meetings);
+            setLoadingMeetings(false);
+          }
           if (dRes.success && dRes.docs) {
             setDocs(dRes.docs);
             setActiveDoc((prev) => prev ? (dRes.docs.find((d) => d._id === prev._id) || dRes.docs[0] || null) : (dRes.docs[0] || null));
@@ -430,6 +435,11 @@ export default function ProjectWorkspaceClient({
             if (active && mRes.modules) setModules(mRes.modules);
           })
           .catch(console.error);
+        meetingsApi.list({ projectId: id })
+          .then((meetRes) => {
+            if (active && meetRes.meetings) setProjectMeetings(meetRes.meetings);
+          })
+          .catch(console.error);
         docsApi.list(id)
           .then((dRes) => {
             if (active && dRes.docs) setDocs(dRes.docs);
@@ -459,9 +469,12 @@ export default function ProjectWorkspaceClient({
     };
   }, [user, id, router, toast]);
 
-  // Real-time SSE updates for Kanban board tasks, comments, and triage tickets
+  // Real-time SSE updates for tasks, comments, triage tickets, cycles, modules, and meetings
   const realtimeTaskTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const realtimeTriageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const realtimeCycleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const realtimeModuleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const realtimeMeetingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleRealtimeTaskOrComment = useCallback((payload: { projectId?: string }) => {
     if (!user || (payload.projectId && payload.projectId !== id)) return;
@@ -491,14 +504,56 @@ export default function ProjectWorkspaceClient({
     }, 180);
   }, [user, id]);
 
+  const handleRealtimeCycles = useCallback((payload: { projectId?: string }) => {
+    if (!user || (payload.projectId && payload.projectId !== id)) return;
+    if (realtimeCycleTimerRef.current) clearTimeout(realtimeCycleTimerRef.current);
+    realtimeCycleTimerRef.current = setTimeout(() => {
+      cyclesApi.list(id)
+        .then((cRes) => {
+          if (cRes.success && cRes.cycles) setCycles(cRes.cycles);
+        })
+        .catch(() => {});
+    }, 180);
+  }, [user, id]);
+
+  const handleRealtimeModules = useCallback((payload: { projectId?: string }) => {
+    if (!user || (payload.projectId && payload.projectId !== id)) return;
+    if (realtimeModuleTimerRef.current) clearTimeout(realtimeModuleTimerRef.current);
+    realtimeModuleTimerRef.current = setTimeout(() => {
+      modulesApi.list(id)
+        .then((mRes) => {
+          if (mRes.success && mRes.modules) setModules(mRes.modules);
+        })
+        .catch(() => {});
+    }, 180);
+  }, [user, id]);
+
+  const handleRealtimeMeetings = useCallback((payload: { projectId?: string }) => {
+    if (!user || (payload.projectId && payload.projectId !== id)) return;
+    if (realtimeMeetingTimerRef.current) clearTimeout(realtimeMeetingTimerRef.current);
+    realtimeMeetingTimerRef.current = setTimeout(() => {
+      meetingsApi.list({ projectId: id })
+        .then((res) => {
+          if (res.success) setProjectMeetings(res.meetings || []);
+        })
+        .catch(() => {});
+    }, 180);
+  }, [user, id]);
+
   useRealtimeEvent('task:updated', handleRealtimeTaskOrComment);
   useRealtimeEvent('comment:updated', handleRealtimeTaskOrComment);
   useRealtimeEvent('triage:updated', handleRealtimeTriage);
+  useRealtimeEvent('cycle:updated', handleRealtimeCycles);
+  useRealtimeEvent('module:updated', handleRealtimeModules);
+  useRealtimeEvent('meeting:updated', handleRealtimeMeetings);
 
   useEffect(() => {
     return () => {
       if (realtimeTaskTimerRef.current) clearTimeout(realtimeTaskTimerRef.current);
       if (realtimeTriageTimerRef.current) clearTimeout(realtimeTriageTimerRef.current);
+      if (realtimeCycleTimerRef.current) clearTimeout(realtimeCycleTimerRef.current);
+      if (realtimeModuleTimerRef.current) clearTimeout(realtimeModuleTimerRef.current);
+      if (realtimeMeetingTimerRef.current) clearTimeout(realtimeMeetingTimerRef.current);
     };
   }, []);
 
@@ -2216,6 +2271,10 @@ export default function ProjectWorkspaceClient({
               <CalendarTab
                 filteredTasks={filteredTasks}
                 projectMeetings={projectMeetings}
+                cycles={cycles}
+                modules={modules}
+                cycleFilter={filterCycle}
+                moduleFilter={filterModule}
                 isLocked={project?.hasActiveSubscription === false}
                 myRole={myRole}
                 currentUserName={user?.name}
@@ -2227,6 +2286,14 @@ export default function ProjectWorkspaceClient({
                 }
                 onCreateTask={openCreateTask}
                 onOpenComments={setCommentTask}
+                onOpenCycle={(cycle) => {
+                  if (myRole === 'admin') openEditCycle(cycle);
+                  else updateProjectUrl({ cycle: cycle._id, tab: null });
+                }}
+                onOpenModule={(mod) => {
+                  if (myRole === 'admin') openEditModule(mod);
+                  else updateProjectUrl({ module: mod._id, tab: null });
+                }}
               />
             )}
 

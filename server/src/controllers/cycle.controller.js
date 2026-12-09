@@ -4,6 +4,7 @@ const Task = require('../models/Task');
 const ProjectMember = require('../models/ProjectMember');
 const { verifyProjectSubscription } = require('./subscription.controller');
 const { getProjectAccess } = require('../utils/projectAccess');
+const { emitToProject } = require('../utils/realtime');
 
 async function getMembership(projectId, userId, userObj = null) {
   const access = await getProjectAccess(projectId, userObj || { _id: userId });
@@ -63,6 +64,7 @@ exports.createCycle = async (req, res) => {
       createdBy: req.user._id,
     });
 
+    void emitToProject(projectId, 'cycle:updated', { action: 'created', cycleId: cycle._id, actorId: req.user._id });
     res.status(201).json({ success: true, cycle });
   } catch (err) {
     console.error('Create cycle error:', err);
@@ -225,6 +227,10 @@ exports.updateCycle = async (req, res) => {
     }
 
     res.json({ success: true, cycle, rolloverCount });
+    void emitToProject(projectId, 'cycle:updated', { action: 'updated', cycleId: cycle._id, actorId: req.user._id });
+    if (rolloverCount > 0) {
+      void emitToProject(projectId, 'task:updated', { action: 'rollover', cycleId: cycle._id, actorId: req.user._id });
+    }
   } catch (err) {
     console.error('Update cycle error:', err);
     res.status(500).json({ success: false, message: err.message || 'Failed to update cycle' });
@@ -250,6 +256,10 @@ exports.rolloverCycle = async (req, res) => {
 
     const result = await Task.updateMany(filter, update);
 
+    void emitToProject(projectId, 'cycle:updated', { action: 'rollover', cycleId, actorId: req.user._id });
+    if (result.modifiedCount > 0) {
+      void emitToProject(projectId, 'task:updated', { action: 'rollover', cycleId, actorId: req.user._id });
+    }
     res.json({
       success: true,
       message: `Rolled over ${result.modifiedCount} unfinished tasks`,
@@ -282,6 +292,8 @@ exports.deleteCycle = async (req, res) => {
         return res.status(404).json({ success: false, message: 'Cycle not found' });
       }
       await Task.updateMany({ project: projectId, cycle: cycleId }, { cycle: null }).setOptions({ includeDeleted: true });
+      void emitToProject(projectId, 'cycle:updated', { action: 'deleted', cycleId, actorId: req.user._id });
+      void emitToProject(projectId, 'task:updated', { action: 'updated', cycleId, actorId: req.user._id });
       return res.json({
         success: true,
         permanentlyDeleted: true,
@@ -295,6 +307,7 @@ exports.deleteCycle = async (req, res) => {
     }
 
     await cycle.softDelete(req.user._id);
+    void emitToProject(projectId, 'cycle:updated', { action: 'deleted', cycleId, actorId: req.user._id });
     res.json({
       success: true,
       softDeleted: true,
