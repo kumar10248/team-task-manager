@@ -12,9 +12,9 @@ const badgeVariants = cva(
         success: "bg-success-soft text-success-strong",
         warning: "bg-warning-soft text-warning-strong",
         danger: "bg-danger-soft text-danger-strong",
-        neutral: "bg-slate-100 text-slate-700",
+        neutral: "bg-[var(--color-neutral-soft)] text-[var(--color-neutral-text)]",
         secondary:
-          "bg-slate-100 text-slate-700",
+          "bg-[var(--color-neutral-soft)] text-[var(--color-neutral-text)]",
         destructive:
           "bg-danger-soft text-danger-strong",
         outline:

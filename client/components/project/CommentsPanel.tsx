@@ -949,7 +949,7 @@ export default function CommentsPanel({
                     {author.avatar && (
                       <AvatarImage src={author.avatar} alt={author.name} className="border border-border" />
                     )}
-                    <AvatarFallback className="bg-[var(--color-neutral-soft)] text-xs font-semibold text-navy">
+                    <AvatarFallback className="bg-[var(--color-neutral-soft)] text-xs font-semibold text-heading">
                       {userInitial}
                     </AvatarFallback>
                   </Avatar>
@@ -988,7 +988,7 @@ export default function CommentsPanel({
                     className="text-sm font-semibold"
                     style={{
                       background: isMe ? 'var(--color-primary)' : 'var(--color-neutral-soft)',
-                      color: isMe ? '#fff' : 'var(--color-navy)',
+                      color: isMe ? '#fff' : 'var(--color-heading)',
                     }}
                   >
                     {userInitial}

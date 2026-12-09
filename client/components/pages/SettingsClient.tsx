@@ -3,7 +3,9 @@ import { useEffect, useState, useCallback, useRef, ReactElement } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { authApi, projectsApi, tokenHelpers, ProjectInvitation, ProjectAddPrivacy } from '@/lib/api';
+import { applyDarkMode, readStoredDarkMode } from '@/lib/theme';
+import { authApi, projectsApi, tokenHelpers, ProjectInvitation, ProjectAddPrivacy, UserPreferences } from '@/lib/api';
+import { browserTimeZone, zoneChoices, tzShortName } from '@/lib/timezone';
 import { useToast } from '@/components/Toast';
 import Sidebar from '@/components/Sidebar';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -11,7 +13,7 @@ import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import {
   User, Lock, Save, Bell, Moon, Smartphone, ShieldCheck, Mail,
   Shield, Users, UserPlus, ShieldAlert, Check, X, Clock, CheckCircle2,
-  Camera, Trash2, Loader2, Cloud, AlertTriangle, RefreshCw
+  Camera, Trash2, Loader2, Cloud, AlertTriangle, RefreshCw, Globe
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -23,6 +25,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import {
@@ -100,22 +103,37 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
     setDeleteCountdown(0);
   };
 
-  const [prefs, setPrefs] = useState({
+  const [prefs, setPrefs] = useState<UserPreferences>({
     emailNotifs: true,
     pushNotifs: false,
-    weeklyReport: true,
-    darkMode: true,
+    darkMode: false,
   });
+  const [savingPrefKey, setSavingPrefKey] = useState<string | null>(null);
+  const [timezonePref, setTimezonePref] = useState<string>('');
+  const [browserNotifPermission, setBrowserNotifPermission] = useState<string>('default');
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
   }, [user, authLoading, router]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      queueMicrotask(() => setBrowserNotifPermission(window.Notification.permission));
+    }
+  }, []);
+
+  useEffect(() => {
     if (user) {
       queueMicrotask(() => {
         setProfile({ name: user.name, email: user.email });
         setPrivacy(user.projectAddPrivacy || 'anyone');
+        const fallbackDark = user.preferences?.darkMode === undefined ? (readStoredDarkMode() ?? false) : false;
+        setPrefs({
+          emailNotifs: user.preferences?.emailNotifs !== false,
+          pushNotifs: Boolean(user.preferences?.pushNotifs),
+          darkMode: user.preferences?.darkMode !== undefined ? Boolean(user.preferences.darkMode) : fallbackDark,
+        });
+        setTimezonePref(user.timezone || browserTimeZone());
       });
     }
   }, [user]);
@@ -290,6 +308,86 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
     }
   };
 
+  const updatePreference = async (key: keyof UserPreferences, nextVal: boolean) => {
+    if (key === 'pushNotifs' && nextVal) {
+      if (typeof window === 'undefined' || !('Notification' in window)) {
+        toast('Browser notifications are not supported in this browser.', 'error');
+        return;
+      }
+      let perm = window.Notification.permission;
+      if (perm === 'default') {
+        perm = await window.Notification.requestPermission();
+        setBrowserNotifPermission(perm);
+      }
+      if (perm !== 'granted') {
+        toast('Browser notification permission is blocked. Allow notifications in browser site settings to enable Push Notifications.', 'error');
+        return;
+      }
+    }
+
+    const previous = { ...prefs };
+    const optimistic = { ...prefs, [key]: nextVal };
+    setPrefs(optimistic);
+    if (key === 'darkMode') {
+      applyDarkMode(nextVal, true);
+    }
+
+    setSavingPrefKey(key);
+    try {
+      const res = await authApi.updateMe({ preferences: { [key]: nextVal } });
+      if (res.user) {
+        setUser({
+          ...res.user,
+          preferences: {
+            ...optimistic,
+            ...(res.user.preferences || {}),
+          },
+        });
+      }
+      if (key === 'emailNotifs') {
+        toast(nextVal ? 'Email notifications enabled' : 'Email notifications muted', 'success');
+      } else if (key === 'pushNotifs') {
+        toast(nextVal ? 'Browser push notifications enabled' : 'Browser push notifications disabled', 'success');
+        if (nextVal && typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+          try {
+            new window.Notification('Karyoflow', {
+              body: 'Browser push notifications are now active.',
+              icon: '/icon-192.png',
+            });
+          } catch {
+            // Ignore browser Notification fallback failure
+          }
+        }
+      } else if (key === 'darkMode') {
+        toast(nextVal ? 'Dark mode enabled' : 'Light mode enabled', 'success');
+      }
+    } catch (err: unknown) {
+      setPrefs(previous);
+      if (key === 'darkMode') {
+        applyDarkMode(previous.darkMode, true);
+      }
+      toast(err instanceof Error ? err.message : 'Failed to save preference', 'error');
+    } finally {
+      setSavingPrefKey(null);
+    }
+  };
+
+  const updateTimezonePreference = async (nextTz: string) => {
+    const previous = timezonePref;
+    setTimezonePref(nextTz);
+    setSavingPrefKey('timezone');
+    try {
+      const res = await authApi.updateMe({ timezone: nextTz });
+      if (res.user) setUser(res.user);
+      toast(`Time zone updated to ${nextTz} (${tzShortName(nextTz)})`, 'success');
+    } catch (err: unknown) {
+      setTimezonePref(previous);
+      toast(err instanceof Error ? err.message : 'Failed to update time zone', 'error');
+    } finally {
+      setSavingPrefKey(null);
+    }
+  };
+
   const handleRequestDeleteOtp = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     if (!deletePassword) {
@@ -421,7 +519,7 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
                         </Avatar>
 
                         {uploadingAvatar && (
-                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-full bg-white/85">
+                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-full bg-surface/85">
                             <Loader2 size={24} color="var(--color-primary)" className="animate-spin" />
                             <span className="text-xs text-ink">Uploading…</span>
                           </div>
@@ -742,52 +840,84 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
                   </div>
 
                   <div className="flex flex-col gap-6">
-                    <div className="flex items-center justify-between border-b border-border pb-6">
+                    <div className="flex items-center justify-between gap-4 border-b border-border pb-6">
                       <div className="flex items-center gap-4">
                         <Mail size={20} color="var(--color-text-muted)" />
                         <div>
                           <div className="mb-1 text-sm font-medium text-foreground">Email Notifications</div>
-                          <div className="text-sm text-muted-foreground">Receive task assignments and updates via email.</div>
+                          <div className="text-sm text-muted-foreground">Receive task assignments, mentions, and workspace updates via email.</div>
                         </div>
                       </div>
                       <Switch
                         checked={prefs.emailNotifs}
-                        onCheckedChange={(checked) => setPrefs({ ...prefs, emailNotifs: checked })}
+                        disabled={savingPrefKey === 'emailNotifs'}
+                        onCheckedChange={(checked) => void updatePreference('emailNotifs', checked)}
                         aria-label="Email Notifications"
                       />
                     </div>
 
-                    <div className="flex items-center justify-between border-b border-border pb-6">
+                    <div className="flex items-center justify-between gap-4 border-b border-border pb-6">
                       <div className="flex items-center gap-4">
                         <Smartphone size={20} color="var(--color-text-muted)" />
                         <div>
-                          <div className="mb-1 text-sm font-medium text-foreground">Push Notifications</div>
-                          <div className="text-sm text-muted-foreground">Get notified instantly in your browser.</div>
+                          <div className="mb-1 flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+                            <span>Push Notifications</span>
+                            {browserNotifPermission === 'granted' && prefs.pushNotifs && (
+                              <Badge variant="success">Active</Badge>
+                            )}
+                            {browserNotifPermission === 'denied' && (
+                              <Badge variant="danger">Blocked in browser</Badge>
+                            )}
+                          </div>
+                          <div className="text-sm text-muted-foreground">Get instant browser notifications for mentions, assignments, and comments.</div>
                         </div>
                       </div>
                       <Switch
                         checked={prefs.pushNotifs}
-                        onCheckedChange={(checked) => setPrefs({ ...prefs, pushNotifs: checked })}
+                        disabled={savingPrefKey === 'pushNotifs'}
+                        onCheckedChange={(checked) => void updatePreference('pushNotifs', checked)}
                         aria-label="Push Notifications"
                       />
                     </div>
 
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-4 border-b border-border pb-6">
                       <div className="flex items-center gap-4">
                         <Moon size={20} color="var(--color-text-muted)" />
                         <div>
                           <div className="mb-1 text-sm font-medium text-foreground">Dark Mode</div>
-                          <div className="text-sm text-muted-foreground">Enable the immersive glassmorphic dark theme.</div>
+                          <div className="text-sm text-muted-foreground">Switch between Karyoflow light and dark appearance across your workspace.</div>
                         </div>
                       </div>
                       <Switch
                         checked={prefs.darkMode}
-                        onCheckedChange={() => {
-                          toast('Dark mode is permanently locked in for this aesthetic!', 'success');
-                          setPrefs({ ...prefs, darkMode: true });
-                        }}
+                        disabled={savingPrefKey === 'darkMode'}
+                        onCheckedChange={(checked) => void updatePreference('darkMode', checked)}
                         aria-label="Dark Mode"
                       />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <Globe size={20} color="var(--color-text-muted)" />
+                        <div>
+                          <div className="mb-1 text-sm font-medium text-foreground">Time Zone</div>
+                          <div className="text-sm text-muted-foreground">Used for due date displays, daily check-ins, and team workload views.</div>
+                        </div>
+                      </div>
+                      <NativeSelect
+                        size="sm"
+                        value={timezonePref}
+                        disabled={savingPrefKey === 'timezone'}
+                        onChange={(e) => void updateTimezonePreference(e.target.value)}
+                        aria-label="Workspace Time Zone"
+                        className="w-60"
+                      >
+                        {zoneChoices([timezonePref, browserTimeZone()]).map((z) => (
+                          <NativeSelectOption key={z} value={z}>
+                            {z} ({tzShortName(z)})
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
                     </div>
                   </div>
                 </CardContent>

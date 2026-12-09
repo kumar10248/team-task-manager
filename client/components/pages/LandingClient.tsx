@@ -130,7 +130,7 @@ function SectionHeading({ eyebrow, title, desc }: { eyebrow: string; title: stri
   return (
     <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="text-[clamp(24px,3vw,32px)] font-semibold leading-tight tracking-[-0.01em] text-navy" style={{ color: "var(--color-navy)" }}>{title}</h2>
+      <h2 className="text-[clamp(24px,3vw,32px)] font-semibold leading-tight tracking-[-0.01em] text-heading" style={{ color: "var(--color-heading)" }}>{title}</h2>
       {desc && <p className="mt-3 text-base leading-relaxed text-ink-muted">{desc}</p>}
     </div>
   );
@@ -258,7 +258,7 @@ function PlanCard({ plan, signedIn }: { plan: Plan; signedIn: boolean }) {
       </div>
 
       <div className="flex items-baseline gap-2">
-        <span className="text-[40px] font-semibold leading-none tracking-[-0.01em] text-navy">{plan.price}</span>
+        <span className="text-[40px] font-semibold leading-none tracking-[-0.01em] text-heading">{plan.price}</span>
         <span className="text-sm text-ink-muted">{plan.period}</span>
       </div>
       <p className="mt-3 text-sm leading-relaxed text-ink-muted">{plan.blurb}</p>
@@ -419,7 +419,7 @@ export default function HomePage() {
           <div className="mx-auto max-w-6xl px-4 pb-10 pt-12 text-center sm:px-6 sm:pt-20 lg:px-8">
             <div className="animate-slide-up">
               <span className="badge badge-info mb-6">Co-operative CRM & project management</span>
-              <h1 className="mx-auto max-w-3xl text-[clamp(32px,6vw,52px)] font-semibold leading-[1.1] tracking-[-0.02em] text-navy" style={{ color: "var(--color-navy)" }}>
+              <h1 className="mx-auto max-w-3xl text-[clamp(32px,6vw,52px)] font-semibold leading-[1.1] tracking-[-0.02em] text-heading" style={{ color: "var(--color-heading)" }}>
                 Where teams turn <span className="text-brand">chaos</span> into execution
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">

@@ -667,6 +667,21 @@ exports.updateMe = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid privacy setting. Must be "anyone", "nobody", or "request"' });
     }
 
+    if (req.body.preferences !== undefined) {
+      if (!req.body.preferences || typeof req.body.preferences !== 'object' || Array.isArray(req.body.preferences)) {
+        return res.status(400).json({ success: false, message: 'Invalid preferences payload' });
+      }
+      const prefKeys = ['emailNotifs', 'pushNotifs', 'darkMode'];
+      for (const key of prefKeys) {
+        if (req.body.preferences[key] !== undefined) {
+          if (typeof req.body.preferences[key] !== 'boolean') {
+            return res.status(400).json({ success: false, message: `Preference "${key}" must be a boolean` });
+          }
+          updates[`preferences.${key}`] = req.body.preferences[key];
+        }
+      }
+    }
+
     const user = await User.findByIdAndUpdate(req.user._id, updates, {
       new: true,
       runValidators: true,

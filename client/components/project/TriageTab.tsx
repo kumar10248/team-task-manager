@@ -236,8 +236,8 @@ export default function TriageTab({
             const categoryColors: Record<string, { bg: string; text: string; label: string }> = {
               feature_request: { bg: 'var(--color-primary-soft)', text: 'var(--color-primary)', label: 'Feature Request' },
               bug_report:      { bg: 'var(--color-danger-bg)',    text: 'var(--color-danger-text)', label: 'Bug Report' },
-              inquiry:         { bg: 'var(--color-neutral-soft)', text: '#334155', label: 'Client Inquiry' },
-              support:         { bg: 'var(--color-neutral-soft)', text: '#334155', label: 'Support' },
+              inquiry:         { bg: 'var(--color-neutral-soft)', text: 'var(--color-neutral-text)', label: 'Client Inquiry' },
+              support:         { bg: 'var(--color-neutral-soft)', text: 'var(--color-neutral-text)', label: 'Support' },
             };
             const cat = categoryColors[t.category] || categoryColors.feature_request;
 
@@ -264,7 +264,7 @@ export default function TriageTab({
                     </Badge>
                     <Badge variant="secondary" className="h-auto capitalize" style={{
                       background: t.priority === 'urgent' ? 'var(--color-danger-bg)' : t.priority === 'high' ? 'var(--color-danger-bg)' : 'var(--color-neutral-soft)',
-                      color: t.priority === 'urgent' ? 'var(--color-danger-text)' : t.priority === 'high' ? 'var(--color-danger-text)' : '#334155',
+                      color: t.priority === 'urgent' ? 'var(--color-danger-text)' : t.priority === 'high' ? 'var(--color-danger-text)' : 'var(--color-neutral-text)',
                     }}>
                       {t.priority}
                     </Badge>

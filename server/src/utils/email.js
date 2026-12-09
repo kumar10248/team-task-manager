@@ -729,12 +729,171 @@ Open your workspace: ${dashboardUrl}
   });
 }
 
+function hasEmailProviderConfigured() {
+  const hasResend = Boolean((process.env.RESEND_API_KEY || '').trim() && normalizeSender(process.env.RESEND_FROM || process.env.EMAIL_FROM));
+  const hasBrevo = Boolean((process.env.BREVO_API_KEY || '').trim() && parseSenderIdentity(process.env.BREVO_SENDER || process.env.EMAIL_FROM).email);
+  const hasSmtp = Boolean((process.env.SMTP_USER || '').trim() && (process.env.SMTP_PASS || '').trim() && ((process.env.SMTP_HOST || '').trim() || (process.env.SMTP_SERVICE || '').trim() || (process.env.SMTP_USER || '').toLowerCase().includes('@gmail.com')));
+  return hasResend || hasBrevo || hasSmtp;
+}
+
+/**
+ * Sends a notification email when a user has `preferences.emailNotifs` enabled.
+ */
+function buildNotificationSummary({ text, senderName }) {
+  const trimmed = String(text || 'You have a new update in Karyoflow.').trim();
+  if (!trimmed) return { plain: 'You have a new update in Karyoflow.', html: escapeHtml('You have a new update in Karyoflow.') };
+
+  const cleanSender = senderName ? String(senderName).trim() : '';
+  const startsWithSystemActor = /^(super admin|admin|new client ticket)\b/i.test(trimmed);
+  const alreadyContainsSender = cleanSender && trimmed.toLowerCase().startsWith(cleanSender.toLowerCase());
+
+  if (cleanSender && !alreadyContainsSender && !startsWithSystemActor) {
+    return {
+      plain: `${cleanSender} ${trimmed}`,
+      html: `<strong style="color: #0F172A;">${escapeHtml(cleanSender)}</strong> ${escapeHtml(trimmed)}`,
+    };
+  }
+
+  const normalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  return {
+    plain: normalized,
+    html: escapeHtml(normalized),
+  };
+}
+
+async function sendNotificationEmail({
+  to,
+  name,
+  type,
+  text,
+  projectId,
+  senderName,
+  senderEmail,
+  projectName,
+  taskTitle,
+  taskPriority,
+  taskDueDate,
+}) {
+  const safeName = escapeHtml(name || 'there');
+  const rawType = String(type || 'update').toUpperCase();
+  const safeType = escapeHtml(rawType);
+  const summary = buildNotificationSummary({ text, senderName });
+  const workspaceUrl = resolveWorkspaceUrl();
+  const targetUrl = projectId ? `${workspaceUrl}/projects/${encodeURIComponent(String(projectId))}` : `${workspaceUrl}/dashboard`;
+  const safeTargetUrl = escapeHtml(targetUrl);
+
+  const actorLabel = rawType === 'ASSIGNMENT' ? 'Assigned by' : 'Triggered by';
+  const detailRows = [];
+  if (senderName) {
+    detailRows.push({
+      label: actorLabel,
+      value: senderEmail ? `${senderName} (${senderEmail})` : senderName,
+    });
+  }
+  if (projectName) {
+    detailRows.push({ label: 'Project', value: String(projectName) });
+  }
+  if (taskTitle) {
+    detailRows.push({ label: 'Task', value: String(taskTitle) });
+  }
+  if (taskPriority) {
+    const p = String(taskPriority);
+    detailRows.push({ label: 'Priority', value: p.charAt(0).toUpperCase() + p.slice(1) });
+  }
+  if (taskDueDate) {
+    const parsedDue = new Date(taskDueDate);
+    if (!Number.isNaN(parsedDue.getTime())) {
+      detailRows.push({
+        label: 'Due date',
+        value: parsedDue.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      });
+    }
+  }
+
+  const detailsTableHtml = detailRows.length > 0
+    ? `
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width: 100%; border-collapse: collapse; margin-bottom: 22px; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+        ${detailRows.map((row, idx) => `
+          <tr>
+            <td style="padding: 10px 14px; font-size: 12px; font-weight: 600; color: #64748B; background: #F8FAFC; width: 120px; ${idx > 0 ? 'border-top: 1px solid #E2E8F0;' : ''}">${escapeHtml(row.label)}</td>
+            <td style="padding: 10px 14px; font-size: 13px; font-weight: 500; color: #0F172A; background: #FFFFFF; ${idx > 0 ? 'border-top: 1px solid #E2E8F0;' : ''}">${escapeHtml(row.value)}</td>
+          </tr>
+        `).join('')}
+      </table>
+    `
+    : '';
+
+  const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Karyoflow Notification</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #F6F8FB; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F6F8FB; padding: 36px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" style="max-width: 520px; background-color: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 12px; overflow: hidden;" cellspacing="0" cellpadding="0">
+          <tr>
+            <td style="padding: 24px 28px; background-color: #0F1E3D; color: #FFFFFF;">
+              <div style="font-size: 16px; font-weight: 700;">Karyoflow</div>
+              <div style="font-size: 12px; color: #CBD5E1; margin-top: 2px;">Workspace Notification</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 28px;">
+              <span style="display: inline-block; padding: 3px 10px; border-radius: 999px; background: #EEF2FF; color: #2547D0; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; margin-bottom: 14px;">${safeType}</span>
+              <p style="margin: 0 0 12px; font-size: 14px; color: #475569;">Hi ${safeName},</p>
+              <div style="padding: 16px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; font-size: 14px; line-height: 1.6; color: #0F172A; margin-bottom: 18px;">
+                ${summary.html}
+              </div>
+              ${detailsTableHtml}
+              <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 11px 22px; background-color: #2547D0; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; border-radius: 8px;">
+                ${projectName ? `Open ${escapeHtml(projectName)} →` : 'View in Karyoflow →'}
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 16px 28px; background: #F6F8FB; border-top: 1px solid #E3E8EF; text-align: center; font-size: 11px; color: #64748B;">
+              You can turn off email notifications anytime in Settings → Preferences.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+
+  const detailsText = detailRows.length > 0
+    ? `\n${detailRows.map((row) => `${row.label}: ${row.value}`).join('\n')}\n`
+    : '\n';
+
+  const textContent = `Karyoflow Notification (${rawType})\n\nHi ${name || 'there'},\n\n${summary.plain}\n${detailsText}\nOpen workspace: ${targetUrl}\n`;
+  const subjectSuffix = projectName ? ` · ${projectName}` : '';
+
+  return deliverOtpEmail({
+    to,
+    name,
+    subject: `Karyoflow: ${summary.plain.slice(0, 64)}${subjectSuffix}`,
+    htmlContent,
+    textContent,
+    code: null,
+    purposeText: 'workspace notification',
+  });
+}
+
 module.exports = {
   normalizeSender,
   parseSenderIdentity,
+  hasEmailProviderConfigured,
   createTransporter,
   sendPasswordResetEmail,
   sendSignupOtpEmail,
   sendAccountDeleteOtpEmail,
   sendWelcomeEmail,
+  sendNotificationEmail,
 };

@@ -489,7 +489,7 @@ export default function AttendanceClient({
                     padding: '2px 10px',
                     borderRadius: 999,
                     background: sseConnected ? 'var(--color-success-bg)' : 'var(--color-neutral-soft)',
-                    color: sseConnected ? 'var(--color-success-text)' : '#334155',
+                    color: sseConnected ? 'var(--color-success-text)' : 'var(--color-neutral-text)',
                   }}
                 >
                   <Radio size={12} /> {sseConnected ? 'Live' : 'Syncing'}
@@ -627,7 +627,7 @@ export default function AttendanceClient({
                       <LogIn size={14} color="var(--color-success)" />
                       Last Check-In: <strong style={{ color: 'var(--color-text)', fontWeight: 500 }}>{new Date(user.lastClockIn).toLocaleString('en-IN')}</strong>
                       {user.lastClockInIp && (
-                        <code style={{ color: '#334155', background: 'var(--color-neutral-soft)', padding: '1px 8px', borderRadius: 999 }}>
+                        <code style={{ color: 'var(--color-neutral-text)', background: 'var(--color-neutral-soft)', padding: '1px 8px', borderRadius: 999 }}>
                           {user.lastClockInIp}
                         </code>
                       )}
@@ -638,7 +638,7 @@ export default function AttendanceClient({
                       <LogOut size={14} color="var(--color-text-muted)" />
                       Last Check-Out: <strong style={{ color: 'var(--color-text)', fontWeight: 500 }}>{new Date(user.lastClockOut).toLocaleString('en-IN')}</strong>
                       {user.lastClockOutIp && (
-                        <code style={{ color: '#334155', background: 'var(--color-neutral-soft)', padding: '1px 8px', borderRadius: 999 }}>
+                        <code style={{ color: 'var(--color-neutral-text)', background: 'var(--color-neutral-soft)', padding: '1px 8px', borderRadius: 999 }}>
                           {user.lastClockOutIp}
                         </code>
                       )}

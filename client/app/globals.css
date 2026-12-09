@@ -3,43 +3,75 @@
 @import "shadcn/tailwind.css";
 @config "../tailwind.config.js";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ───────────────────────────────────────────────────────────────────────────
    Karyoflow design tokens — single source of truth.
-   Everything else (shadcn vars, legacy vars, Tailwind theme) points here.
+   Base `--tf-*` values switch between :root and .dark, and both CSS variables
+   (--color-*) and Tailwind @theme utilities map from them with zero cycles.
    ─────────────────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light;
 
+  /* Theme-adaptive base palette */
+  --tf-navy: #0F1E3D;
+  --tf-heading: #0F1E3D;
+  --tf-primary: #2547D0;
+  --tf-primary-hover: #1D39A8;
+  --tf-accent: #0EA5A4;
+  --tf-bg: #F6F8FB;
+  --tf-surface: #FFFFFF;
+  --tf-border: #E3E8EF;
+  --tf-border-strong: #CBD5E1;
+  --tf-text: #0F172A;
+  --tf-text-muted: #64748B;
+  --tf-neutral-soft: #EEF2F6;
+  --tf-neutral-text: #334155;
+  --tf-skeleton: #EEF2F6;
+  --tf-skeleton-shine: #F6F8FB;
+  --tf-success: #16A34A;
+  --tf-success-bg: #DCFCE7;
+  --tf-success-text: #166534;
+  --tf-warning: #D97706;
+  --tf-warning-bg: #FEF3C7;
+  --tf-warning-text: #92400E;
+  --tf-danger: #DC2626;
+  --tf-danger-bg: #FEE2E2;
+  --tf-danger-text: #991B1B;
+
   /* Brand */
-  --color-navy: #0F1E3D;
-  --color-primary: #2547D0;
-  --color-primary-hover: #1D39A8;
-  --color-accent: #0EA5A4;
+  --color-navy: var(--tf-navy);
+  --color-heading: var(--tf-heading);
+  --color-primary: var(--tf-primary);
+  --color-primary-hover: var(--tf-primary-hover);
+  --color-accent: var(--tf-accent);
 
   /* Neutrals */
-  --color-bg: #F6F8FB;
-  --color-surface: #FFFFFF;
-  --color-border: #E3E8EF;
-  --color-text: #0F172A;
-  --color-text-muted: #64748B;
+  --color-bg: var(--tf-bg);
+  --color-surface: var(--tf-surface);
+  --color-border: var(--tf-border);
+  --color-border-strong: var(--tf-border-strong);
+  --color-text: var(--tf-text);
+  --color-text-muted: var(--tf-text-muted);
 
   /* Status */
-  --color-success: #16A34A;
-  --color-success-bg: #DCFCE7;
-  --color-success-text: #166534;
-  --color-warning: #D97706;
-  --color-warning-bg: #FEF3C7;
-  --color-warning-text: #92400E;
-  --color-danger: #DC2626;
-  --color-danger-bg: #FEE2E2;
-  --color-danger-text: #991B1B;
+  --color-success: var(--tf-success);
+  --color-success-bg: var(--tf-success-bg);
+  --color-success-text: var(--tf-success-text);
+  --color-warning: var(--tf-warning);
+  --color-warning-bg: var(--tf-warning-bg);
+  --color-warning-text: var(--tf-warning-text);
+  --color-danger: var(--tf-danger);
+  --color-danger-bg: var(--tf-danger-bg);
+  --color-danger-text: var(--tf-danger-text);
 
   /* Derived (tints of the tokens above, no new hues) */
   --color-primary-soft: rgba(37, 71, 208, 0.08);
   --color-primary-ring: rgba(37, 71, 208, 0.25);
-  --color-neutral-soft: #EEF2F6;
+  --color-neutral-soft: var(--tf-neutral-soft);
+  --color-neutral-text: var(--tf-neutral-text);
+  --color-skeleton: var(--tf-skeleton);
+  --color-skeleton-shine: var(--tf-skeleton-shine);
   --color-overlay: rgba(15, 30, 61, 0.45);
 
   /* Shape */
@@ -91,7 +123,6 @@
 }
 
 html, body {
-  color-scheme: light;
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -108,8 +139,8 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
 ::selection { background: var(--color-primary-ring); color: var(--color-text); }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 8px; }
-::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
 
 /* Surfaces (legacy class names kept so markup doesn't change) */
 .glass-panel,
@@ -121,7 +152,7 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
   box-shadow: var(--shadow-card);
 }
 .card { transition: border-color 0.15s ease; }
-.card:hover { border-color: #CBD5E1; }
+.card:hover { border-color: var(--color-border-strong); }
 
 /* Inputs */
 @layer base {
@@ -146,7 +177,7 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
     box-shadow: 0 0 0 3px var(--color-primary-ring);
   }
   input:disabled, textarea:disabled, select:disabled { background: var(--color-bg); color: var(--color-text-muted); cursor: not-allowed; }
-  input::placeholder, textarea::placeholder { color: #94A3B8; }
+  input::placeholder, textarea::placeholder { color: var(--color-text-muted); opacity: 0.75; }
   input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--color-danger); }
 
   input[type="date"],
@@ -190,7 +221,7 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
 .btn-ghost,
 .btn-secondary { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); }
 .btn-ghost:hover,
-.btn-secondary:hover { background: var(--color-bg); border-color: #CBD5E1; }
+.btn-secondary:hover { background: var(--color-bg); border-color: var(--color-border-strong); }
 .btn-danger { background: var(--color-danger); color: #fff; border: 1px solid var(--color-danger); }
 .btn-danger:hover { background: #B91C1C; border-color: #B91C1C; }
 .btn-primary:focus-visible,
@@ -214,7 +245,7 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
   border-radius: 999px;
   white-space: nowrap;
   background: var(--color-neutral-soft);
-  color: #334155;
+  color: var(--color-neutral-text);
 }
 .badge-success, .badge-done            { background: var(--color-success-bg); color: var(--color-success-text); }
 .badge-warning, .badge-medium, .badge-in_review    { background: var(--color-warning-bg); color: var(--color-warning-text); }
@@ -222,10 +253,10 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
 .badge-info, .badge-progress, .badge-in_progress,
 .badge-admin                                       { background: var(--color-primary-soft); color: var(--color-primary); }
 .badge-neutral, .badge-backlog, .badge-todo,
-.badge-canceled, .badge-member, .badge-low                   { background: var(--color-neutral-soft); color: #334155; }
+.badge-canceled, .badge-member, .badge-low                   { background: var(--color-neutral-soft); color: var(--color-neutral-text); }
 
 /* Shared typography helpers */
-.tf-page-title { font-size: var(--text-page); font-weight: 600; color: var(--color-navy); line-height: 1.3; letter-spacing: -0.01em; }
+.tf-page-title { font-size: var(--text-page); font-weight: 600; color: var(--color-heading); line-height: 1.3; letter-spacing: -0.01em; }
 .tf-section-title { font-size: var(--text-section); font-weight: 600; color: var(--color-text); line-height: 1.35; }
 .tf-caption { font-size: var(--text-caption); color: var(--color-text-muted); }
 .tf-muted { color: var(--color-text-muted); }
@@ -352,7 +383,7 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
 }
 .toggle-slider {
   position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
-  background-color: #CBD5E1; border-radius: 24px;
+  background-color: var(--color-border-strong); border-radius: 24px;
   transition: background-color .2s ease;
   border: 1px solid transparent;
 }
@@ -377,7 +408,7 @@ input:checked + .toggle-slider:before {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #EEF2F6 25%, #F6F8FB 50%, #EEF2F6 75%);
+  background: linear-gradient(90deg, var(--color-skeleton) 25%, var(--color-skeleton-shine) 50%, var(--color-skeleton) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.8s infinite ease-in-out;
   border-radius: 8px;
@@ -398,7 +429,7 @@ input:checked + .toggle-slider:before {
   border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
-  color: var(--color-navy);
+  color: var(--color-heading);
 }
 .comment-markdown pre {
   background: var(--color-bg);
@@ -441,7 +472,7 @@ input:checked + .toggle-slider:before {
 .doc-markdown h1 {
     font-size: 1.75em;
   font-weight: 600;
-  color: var(--color-navy);
+  color: var(--color-heading);
   margin: 0.9em 0 0.45em;
   padding-bottom: 0.25em;
   border-bottom: 1px solid var(--color-border);
@@ -451,7 +482,7 @@ input:checked + .toggle-slider:before {
 .doc-markdown h2 {
     font-size: 1.38em;
   font-weight: 600;
-  color: var(--color-navy);
+  color: var(--color-heading);
   margin: 1.15em 0 0.4em;
   line-height: 1.3;
 }
@@ -511,7 +542,7 @@ input:checked + .toggle-slider:before {
   border-radius: 5px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.86em;
-  color: var(--color-navy);
+  color: var(--color-heading);
 }
 .doc-markdown pre {
   background: var(--color-bg);
@@ -1081,26 +1112,27 @@ input:checked + .toggle-slider:before {
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Brand utilities: bg-navy, text-brand, bg-page, text-ink, text-ink-muted,
-     bg-success-soft text-success-strong, etc. */
-  --color-navy: #0F1E3D;
-  --color-brand: #2547D0;
-  --color-brand-hover: #1D39A8;
-  --color-teal: #0EA5A4;
-  --color-page: #F6F8FB;
-  --color-surface: #FFFFFF;
-  --color-line: #E3E8EF;
-  --color-ink: #0F172A;
-  --color-ink-muted: #64748B;
-  --color-success: #16A34A;
-  --color-success-soft: #DCFCE7;
-  --color-success-strong: #166534;
-  --color-warning: #D97706;
-  --color-warning-soft: #FEF3C7;
-  --color-warning-strong: #92400E;
-  --color-danger: #DC2626;
-  --color-danger-soft: #FEE2E2;
-  --color-danger-strong: #991B1B;
+  /* Brand utilities: bg-navy, text-heading, text-brand, bg-page, text-ink, text-ink-muted,
+     bg-success-soft text-success-strong, etc. (pointed at --tf-* to avoid cycles) */
+  --color-navy: var(--tf-navy);
+  --color-heading: var(--tf-heading);
+  --color-brand: var(--tf-primary);
+  --color-brand-hover: var(--tf-primary-hover);
+  --color-teal: var(--tf-accent);
+  --color-page: var(--tf-bg);
+  --color-surface: var(--tf-surface);
+  --color-line: var(--tf-border);
+  --color-ink: var(--tf-text);
+  --color-ink-muted: var(--tf-text-muted);
+  --color-success: var(--tf-success);
+  --color-success-soft: var(--tf-success-bg);
+  --color-success-strong: var(--tf-success-text);
+  --color-warning: var(--tf-warning);
+  --color-warning-soft: var(--tf-warning-bg);
+  --color-warning-strong: var(--tf-warning-text);
+  --color-danger: var(--tf-danger);
+  --color-danger-soft: var(--tf-danger-bg);
+  --color-danger-strong: var(--tf-danger-text);
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -1118,15 +1150,14 @@ input:checked + .toggle-slider:before {
 }
 
 /* shadcn/ui semantic variables, mapped onto the Karyoflow tokens */
-:root,
-.dark {
+:root {
   --background: var(--color-bg);
   --foreground: var(--color-text);
   --card: var(--color-surface);
   --card-foreground: var(--color-text);
   --popover: var(--color-surface);
   --popover-foreground: var(--color-text);
-  --primary: #2547D0;
+  --primary: var(--color-primary);
   --primary-foreground: #FFFFFF;
   --secondary: var(--color-surface);
   --secondary-foreground: var(--color-text);
@@ -1136,23 +1167,91 @@ input:checked + .toggle-slider:before {
   --accent-foreground: var(--color-text);
   --destructive: var(--color-danger);
   --destructive-foreground: #FFFFFF;
-  --border: #E3E8EF;
-  --input: #E3E8EF;
-  --ring: #2547D0;
+  --border: var(--color-border);
+  --input: var(--color-border);
+  --ring: var(--color-primary);
   --chart-1: #2547D0;
   --chart-2: #0EA5A4;
   --chart-3: #0F1E3D;
   --chart-4: #94A3B8;
   --chart-5: #CBD5E1;
   --radius: 8px;
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-text);
+  --sidebar-primary: var(--color-primary);
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: var(--color-bg);
+  --sidebar-accent-foreground: var(--color-text);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-primary);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --tf-navy: #0B152B;
+  --tf-heading: #F8FAFC;
+  --tf-primary: #4F6EF7;
+  --tf-primary-hover: #3B5BDB;
+  --tf-accent: #14B8A6;
+  --tf-bg: #0B1120;
+  --tf-surface: #111827;
+  --tf-border: #1E293B;
+  --tf-border-strong: #334155;
+  --tf-text: #F1F5F9;
+  --tf-text-muted: #94A3B8;
+  --tf-neutral-soft: #1E293B;
+  --tf-neutral-text: #CBD5E1;
+  --tf-skeleton: #1E293B;
+  --tf-skeleton-shine: #273449;
+  --tf-success: #22C55E;
+  --tf-success-bg: rgba(22, 163, 74, 0.18);
+  --tf-success-text: #86EFAC;
+  --tf-warning: #F59E0B;
+  --tf-warning-bg: rgba(217, 119, 6, 0.18);
+  --tf-warning-text: #FCD34D;
+  --tf-danger: #EF4444;
+  --tf-danger-bg: rgba(220, 38, 38, 0.18);
+  --tf-danger-text: #FCA5A5;
+
+  --color-primary-soft: rgba(79, 110, 247, 0.16);
+  --color-primary-ring: rgba(79, 110, 247, 0.32);
+  --color-overlay: rgba(2, 6, 23, 0.72);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-primary);
+  --primary-foreground: #FFFFFF;
+  --secondary: #1E293B;
+  --secondary-foreground: var(--color-text);
+  --muted: #1E293B;
+  --muted-foreground: var(--color-text-muted);
+  --accent: #1E293B;
+  --accent-foreground: var(--color-text);
+  --destructive: var(--color-danger);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--color-border);
+  --input: var(--color-border);
+  --ring: var(--color-primary);
+  --chart-1: #4F6EF7;
+  --chart-2: #14B8A6;
+  --chart-3: #93C5FD;
+  --chart-4: #64748B;
+  --chart-5: #334155;
   --sidebar: var(--color-navy);
   --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #2547D0;
+  --sidebar-primary: var(--color-primary);
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: rgba(255, 255, 255, 0.1);
   --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #2547D0;
+  --sidebar-ring: var(--color-primary);
 }
 
 @layer base {

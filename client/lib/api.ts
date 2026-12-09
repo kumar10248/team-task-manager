@@ -24,6 +24,12 @@ export type AppPageKey =
   | 'billing'
   | 'settings';
 
+export interface UserPreferences {
+  emailNotifs: boolean;
+  pushNotifs: boolean;
+  darkMode: boolean;
+}
+
 export interface User {
   _id: string;
   name: string;
@@ -46,6 +52,7 @@ export interface User {
   focusUntil?: string | null;
   /** IANA time zone, e.g. "Asia/Kolkata". */
   timezone?: string | null;
+  preferences?: UserPreferences;
   createdAt: string;
 }
 
@@ -404,7 +411,7 @@ export const authApi = {
     isImpersonating?: boolean;
     impersonator?: { _id: string; name: string; email: string } | null;
   }>('/auth/me'),
-  updateMe:       (d: Partial<Pick<User, 'name' | 'avatar' | 'projectAddPrivacy' | 'timezone'>>) => patch<{ success: boolean; user: User }>('/auth/me', d),
+  updateMe:       (d: Partial<Pick<User, 'name' | 'avatar' | 'projectAddPrivacy' | 'timezone'>> & { preferences?: Partial<UserPreferences> }) => patch<{ success: boolean; user: User }>('/auth/me', d),
   requestDeleteAccountOtp: (d: { password: string }) => post<{ success: boolean; message: string }>('/auth/me/delete-otp', d),
   deleteAccount:  (d: { password: string; code: string; consent: boolean }) => del<{ success: boolean; softDeleted?: boolean; message: string }>('/auth/me', { body: JSON.stringify(d) }),
   uploadAvatar:   (image: string)                                         => post<{ success: boolean; message: string; avatar: string; user: User; isCloudinary: boolean }>('/auth/avatar', { image }),

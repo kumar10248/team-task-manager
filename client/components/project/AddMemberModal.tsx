@@ -322,7 +322,7 @@ export default function AddMemberModal({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 8,
-                    color: '#334155',
+                    color: 'var(--color-neutral-text)',
                     fontSize: 12,
                   }}
                 >

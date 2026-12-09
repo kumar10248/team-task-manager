@@ -171,7 +171,7 @@ export default function TaskCard({
                 padding: '2px 10px',
                 borderRadius: 999,
                 background: 'var(--color-neutral-soft)',
-                color: '#334155',
+                color: 'var(--color-neutral-text)',
                 border: 'none',
               }}
             >
@@ -215,7 +215,7 @@ export default function TaskCard({
               </div>
               <Progress
                 value={pct}
-                className={`[&_[data-slot=progress-track]]:h-[3px] [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-slate-200 [&_[data-slot=progress-indicator]]:duration-300 ${doneCount === total ? '[&_[data-slot=progress-indicator]]:bg-success' : '[&_[data-slot=progress-indicator]]:bg-brand'}`}
+                className={`[&_[data-slot=progress-track]]:h-[3px] [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-[var(--color-neutral-soft)] [&_[data-slot=progress-indicator]]:duration-300 ${doneCount === total ? '[&_[data-slot=progress-indicator]]:bg-success' : '[&_[data-slot=progress-indicator]]:bg-brand'}`}
               />
 
               {showChecklist && (
@@ -328,9 +328,9 @@ export default function TaskCard({
                     width: 24, height: 24, borderRadius: '50%',
                     background: 'var(--color-neutral-soft)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 12, color: 'var(--color-navy)', fontWeight: 600,
+                    fontSize: 12, color: 'var(--color-heading)', fontWeight: 600,
                     marginLeft: -8,
-                    border: '2px solid #fff',
+                    border: '2px solid var(--color-surface)',
                   }}
                 >
                   +{assignees.length - 3}

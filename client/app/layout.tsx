@@ -51,9 +51,26 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const initialSession = await getServerSession();
+  const serverDarkMode = initialSession?.user?.preferences?.darkMode;
+  const hasServerTheme = typeof serverDarkMode === 'boolean';
+  const initialDark = Boolean(serverDarkMode);
 
   return (
-    <html lang="en" className={cn("font-sans", inter.variable)}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn("font-sans", inter.variable, initialDark && "dark")}
+    >
+      <head>
+        {!hasServerTheme && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                "(function(){try{if(localStorage.getItem('karyoflow:darkMode')==='1'){document.documentElement.classList.add('dark');}}catch(e){}})();",
+            }}
+          />
+        )}
+      </head>
       <body>
         <Suspense fallback={null}>
           <TopLoader />

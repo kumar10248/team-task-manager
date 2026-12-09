@@ -165,6 +165,11 @@ const userSchema = new mongoose.Schema(
       maxlength: 64,
       default: null,
     },
+    preferences: {
+      emailNotifs: { type: Boolean, default: true },
+      pushNotifs: { type: Boolean, default: false },
+      darkMode: { type: Boolean, default: false },
+    },
   },
   {
     timestamps: true,

@@ -122,7 +122,7 @@ function ForgotPasswordContent() {
       <div className="flex min-h-screen items-center justify-center bg-page p-4">
         <div className="text-center">
           <LogoMark size={40} className="mx-auto mb-4" />
-          <h2 className="mb-2 text-2xl font-semibold text-navy">Redirecting to Dashboard…</h2>
+          <h2 className="mb-2 text-2xl font-semibold text-heading">Redirecting to Dashboard…</h2>
         </div>
       </div>
     );
@@ -133,7 +133,7 @@ function ForgotPasswordContent() {
       <div className="animate-slide-up w-full max-w-[440px]">
         <div className="mb-6 text-center">
           <LogoMark size={40} className="mx-auto mb-4" />
-          <h1 className="mb-2 text-2xl font-semibold text-navy">
+          <h1 className="mb-2 text-2xl font-semibold text-heading">
             {step === 'request' ? 'Reset your password' : 'Create new password'}
           </h1>
           <p className="text-sm text-ink-muted">

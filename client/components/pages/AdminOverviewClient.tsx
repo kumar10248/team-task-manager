@@ -166,7 +166,7 @@ export default function AdminOverviewClient({
               </Card>
 
               <Link href="/admin/trash" className="block no-underline">
-                <Card className="h-full transition-colors hover:border-slate-300">
+                <Card className="h-full transition-colors hover:border-[var(--color-border-strong)]">
                   <CardContent className="p-5">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-foreground">Soft-Deleted Trash</span>
@@ -191,7 +191,7 @@ export default function AdminOverviewClient({
               const Icon = s.icon;
               return (
                 <Link key={s.href} href={s.href} className="block no-underline">
-                  <Card className="h-full transition-colors hover:border-slate-300">
+                  <Card className="h-full transition-colors hover:border-[var(--color-border-strong)]">
                     <CardContent className="flex h-full flex-col justify-between gap-4 p-6">
                       <div>
                         <div className="mb-3 flex items-center justify-between">

@@ -62,11 +62,11 @@ export default function AdminSidebar() {
         <Link
           href="/admin"
           onClick={() => isDrawer && setMobileOpen(false)}
-          className="flex items-center gap-2 rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:outline-none"
+          className="flex items-center gap-2 rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none"
           title="Karyoflow admin overview"
         >
-          <Logo size={28} tone="dark" />
-          <span className="rounded-full bg-white/10 px-2 py-px text-xs font-medium text-slate-300">Admin</span>
+          <Logo size={28} tone="auto" />
+          <span className="rounded-full bg-[var(--color-neutral-soft)] px-2 py-px text-xs font-medium text-[var(--color-neutral-text)] dark:bg-white/10 dark:text-slate-300">Admin</span>
         </Link>
 
         {isDrawer && (
@@ -76,7 +76,7 @@ export default function AdminSidebar() {
             size="icon"
             onClick={() => setMobileOpen(false)}
             aria-label="Close admin menu"
-            className="text-slate-300 hover:bg-white/10 hover:text-white"
+            className="text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X size={18} />
           </Button>
@@ -85,7 +85,7 @@ export default function AdminSidebar() {
 
       {/* Navigation */}
       <nav aria-label="Super Admin navigation" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-1">
-        <div className="px-3 pb-2 text-xs font-medium text-slate-400">Control Sections</div>
+        <div className="px-3 pb-2 text-xs font-medium text-ink-muted dark:text-slate-400">Control Sections</div>
         {ADMIN_NAV.map((item) => {
           const Icon = item.icon;
           const active = isNavActive(item.href);
@@ -96,13 +96,14 @@ export default function AdminSidebar() {
               onClick={() => isDrawer && setMobileOpen(false)}
               aria-current={active ? 'page' : undefined}
               title={item.description}
-              className={`flex h-9 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none ${
+              className={`relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/30 focus-visible:outline-none ${
                 active
-                  ? 'bg-white/10 font-medium text-white'
-                  : 'font-normal text-slate-300 hover:bg-white/5 hover:text-white'
+                  ? 'bg-primary/10 font-medium text-primary dark:bg-white/10 dark:text-white'
+                  : 'font-normal text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
               }`}
             >
-              <Icon size={18} className={active ? 'text-white' : 'text-slate-400'} />
+              {active && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary dark:bg-teal" />}
+              <Icon size={18} className={active ? 'text-primary dark:text-white' : 'text-ink-muted dark:text-slate-400'} />
               <span className="truncate">{item.label}</span>
             </Link>
           );
@@ -110,16 +111,16 @@ export default function AdminSidebar() {
       </nav>
 
       {/* Bottom Signed-in Admin Profile & Logout */}
-      <Separator className="bg-white/10" />
+      <Separator className="bg-border dark:bg-white/10" />
       <div className="flex flex-col gap-3 p-3">
         <div className="min-w-0 px-1">
-          <div className="flex items-center gap-1 text-xs font-medium text-slate-400">
+          <div className="flex items-center gap-1 text-xs font-medium text-ink-muted dark:text-slate-400">
             <ShieldCheck size={12} /> Root Admin Verified
           </div>
-          <div className="mt-1 truncate text-[13px] font-medium text-white">
+          <div className="mt-1 truncate text-[13px] font-medium text-ink dark:text-white">
             {user?.name || 'Super Admin'}
           </div>
-          <div className="truncate text-xs text-slate-400">
+          <div className="truncate text-xs text-ink-muted dark:text-slate-400">
             {user?.email}
           </div>
         </div>
@@ -127,7 +128,7 @@ export default function AdminSidebar() {
         <button
           type="button"
           onClick={() => logout('/admin/login')}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg text-[13px] text-slate-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none"
+          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg text-[13px] text-ink-muted transition-colors hover:bg-page hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white dark:focus-visible:ring-white/30"
         >
           <LogOut size={15} /> Sign Out
         </button>
@@ -146,13 +147,13 @@ export default function AdminSidebar() {
             size="icon"
             onClick={() => setMobileOpen(true)}
             aria-label="Open admin menu"
-            className="text-white hover:bg-white/10 hover:text-white"
+            className="text-ink hover:bg-page hover:text-ink dark:text-white dark:hover:bg-white/10 dark:hover:text-white"
           >
             <Menu size={20} />
           </Button>
           <Link href="/admin" className="flex items-center gap-2 no-underline" title="Karyoflow admin overview">
-            <Logo size={26} tone="dark" />
-            <span className="rounded-full bg-white/10 px-2 py-px text-xs font-medium text-slate-300">Admin</span>
+            <Logo size={26} tone="auto" />
+            <span className="rounded-full bg-[var(--color-neutral-soft)] px-2 py-px text-xs font-medium text-[var(--color-neutral-text)] dark:bg-white/10 dark:text-slate-300">Admin</span>
           </Link>
         </div>
 
@@ -162,7 +163,7 @@ export default function AdminSidebar() {
           size="sm"
           onClick={() => logout('/admin/login')}
           aria-label="Sign out of Admin Panel"
-          className="text-slate-300 hover:bg-white/10 hover:text-white"
+          className="text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
         >
           <LogOut size={14} /> Sign Out
         </Button>
@@ -171,7 +172,7 @@ export default function AdminSidebar() {
       {/* Desktop Fixed Sidebar (>= 1024px) */}
       <div className="tf-sidebar-spacer" aria-hidden="true" />
       <aside
-        className="tf-sidebar-desktop flex-col bg-navy"
+        className="tf-sidebar-desktop flex-col border-r border-border bg-surface text-ink transition-colors dark:border-white/10 dark:bg-navy dark:text-white"
         style={{
           width: 240,
           position: 'fixed',
@@ -192,7 +193,7 @@ export default function AdminSidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Super Admin navigation menu"
-          className="gap-0 overflow-y-auto border-r-0 bg-navy text-white outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw]"
+          className="gap-0 overflow-y-auto border-r border-border bg-surface text-ink outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/10 dark:bg-navy dark:text-white"
         >
           <SheetTitle className="sr-only">Super Admin navigation menu</SheetTitle>
           {renderBody(true)}

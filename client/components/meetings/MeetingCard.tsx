@@ -39,10 +39,10 @@ export default function MeetingCard({
     m.status === 'ongoing'
       ? { bg: 'var(--color-primary-soft)', text: 'var(--color-primary)' }
       : m.status === 'completed'
-      ? { bg: 'var(--color-neutral-soft)', text: '#334155' }
+      ? { bg: 'var(--color-neutral-soft)', text: 'var(--color-neutral-text)' }
       : m.status === 'cancelled'
       ? { bg: 'var(--color-danger-bg)', text: 'var(--color-danger-text)' }
-      : { bg: 'var(--color-neutral-soft)', text: '#334155' };
+      : { bg: 'var(--color-neutral-soft)', text: 'var(--color-neutral-text)' };
 
   return (
     <Card
@@ -56,7 +56,7 @@ export default function MeetingCard({
         position: 'relative',
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = '#CBD5E1';
+        e.currentTarget.style.borderColor = 'var(--color-border-strong)';
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.borderColor = 'var(--color-border)';
@@ -79,7 +79,7 @@ export default function MeetingCard({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                color: '#334155',
+                color: 'var(--color-neutral-text)',
                 background: 'var(--color-neutral-soft)',
               }}
             >
@@ -97,7 +97,7 @@ export default function MeetingCard({
             <Badge
               className="h-auto"
               style={{
-                color: '#334155',
+                color: 'var(--color-neutral-text)',
                 background: 'var(--color-neutral-soft)',
               }}
             >

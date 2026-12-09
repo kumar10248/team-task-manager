@@ -69,7 +69,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
             <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-danger-soft">
               <ShieldAlert size={24} className="text-danger" />
             </div>
-            <h1 className="mb-2 text-2xl font-semibold text-navy">
+            <h1 className="mb-2 text-2xl font-semibold text-heading">
               Restricted Super Admin Portal
             </h1>
             <p className="mb-6 text-sm leading-relaxed text-ink-muted">
@@ -104,7 +104,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
           >
             <Lock className="size-3" /> Standalone Admin Portal
           </Badge>
-          <h1 className="mb-2 text-2xl font-semibold text-navy">
+          <h1 className="mb-2 text-2xl font-semibold text-heading">
             Super Admin Sign In
           </h1>
           <p className="text-sm text-ink-muted">

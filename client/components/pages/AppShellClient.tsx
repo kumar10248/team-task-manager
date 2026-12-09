@@ -125,7 +125,7 @@ export default function AppShellClient({
                 <ShieldAlert size={24} />
               </div>
 
-              <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-navy)', margin: '0 0 8px' }}>
+              <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-heading)', margin: '0 0 8px' }}>
                 {currentPageMeta ? `${currentPageMeta.label} Access Restricted` : 'Page Access Restricted'}
               </h1>
               <p style={{ color: 'var(--color-text-muted)', fontSize: 14, margin: '0 0 24px', lineHeight: 1.6 }}>

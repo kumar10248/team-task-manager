@@ -57,6 +57,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [connected, setConnected] = useState(false);
   const listenersRef = useRef<Map<RealtimeEventType, Set<Listener>>>(new Map());
+  const pushEnabledRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    pushEnabledRef.current = Boolean(user?.preferences?.pushNotifs);
+  }, [user?.preferences?.pushNotifs]);
 
   const subscribe = useCallback((eventType: RealtimeEventType, listener: Listener) => {
     let set = listenersRef.current.get(eventType);
@@ -131,6 +136,32 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             }
           }
           dispatch(evt, parsed);
+          if (
+            evt === 'notification:new' &&
+            pushEnabledRef.current &&
+            typeof window !== 'undefined' &&
+            'Notification' in window &&
+            window.Notification.permission === 'granted'
+          ) {
+            try {
+              const title = 'Karyoflow';
+              const body =
+                typeof parsed.text === 'string' && parsed.text.trim()
+                  ? parsed.text
+                  : 'You have a new workspace notification.';
+              const browserNotif = new window.Notification(title, {
+                body,
+                icon: '/icon-192.png',
+                tag: typeof parsed._id === 'string' ? parsed._id : undefined,
+              });
+              browserNotif.onclick = () => {
+                window.focus();
+                browserNotif.close();
+              };
+            } catch {
+              // Ignore browser Notification constructor errors (e.g. mobile WebView)
+            }
+          }
         });
       }
 

@@ -96,7 +96,7 @@ export default function MeetingsTab({
                       variant="secondary"
                       className="h-auto capitalize"
                       style={{
-                        color: isOngoing ? 'var(--color-primary)' : m.status === 'completed' ? '#334155' : 'var(--color-primary)',
+                        color: isOngoing ? 'var(--color-primary)' : m.status === 'completed' ? 'var(--color-neutral-text)' : 'var(--color-primary)',
                         background: isOngoing ? 'var(--color-primary-soft)' : m.status === 'completed' ? 'var(--color-neutral-soft)' : 'var(--color-primary-soft)',
                       }}
                     >

@@ -9,9 +9,9 @@ const buttonVariants = cva(
       variant: {
         default: "border-primary bg-primary text-primary-foreground hover:border-brand-hover hover:bg-brand-hover",
         outline:
-          "border-border bg-surface text-ink hover:border-slate-300 hover:bg-page aria-expanded:bg-page",
+          "border-border bg-surface text-ink hover:border-[var(--color-border-strong)] hover:bg-page aria-expanded:bg-page",
         secondary:
-          "border-border bg-surface text-ink hover:border-slate-300 hover:bg-page aria-expanded:bg-page",
+          "border-border bg-surface text-ink hover:border-[var(--color-border-strong)] hover:bg-page aria-expanded:bg-page",
         ghost:
           "text-ink hover:bg-page aria-expanded:bg-page",
         destructive:

@@ -243,7 +243,7 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                     <Avatar size="lg" className="after:hidden">
                       {n.sender?.avatar && <AvatarImage src={n.sender.avatar} alt={userName} />}
                       <AvatarFallback
-                        className="bg-[var(--color-neutral-soft)] text-sm font-semibold text-[var(--color-navy)]"
+                        className="bg-[var(--color-neutral-soft)] text-sm font-semibold text-heading"
                       >
                         {n.sender?.name?.[0]?.toUpperCase() || 'S'}
                       </AvatarFallback>

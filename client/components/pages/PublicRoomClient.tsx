@@ -246,7 +246,7 @@ export default function MeetingRoomPage() {
             style={{
               fontSize: 24,
               fontWeight: 600,
-              color: 'var(--color-navy)',
+              color: 'var(--color-heading)',
               marginBottom: 8,
             }}
           >
@@ -351,7 +351,7 @@ export default function MeetingRoomPage() {
             style={{
               fontSize: 24,
               fontWeight: 600,
-              color: 'var(--color-navy)',
+              color: 'var(--color-heading)',
               marginBottom: 8,
             }}
           >
@@ -494,7 +494,7 @@ export default function MeetingRoomPage() {
               style={{
                 fontSize: 16,
                 fontWeight: 600,
-                color: 'var(--color-navy)',
+                color: 'var(--color-heading)',
                 letterSpacing: '-0.01em',
               }}
             >

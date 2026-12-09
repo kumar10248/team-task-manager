@@ -62,11 +62,11 @@ export default function ModulesTab({
             const leadObj = typeof m.lead === 'object' && m.lead ? m.lead : null;
 
             const statusColors: Record<ModuleStatus, { bg: string; text: string; border: string }> = {
-              planned: { bg: 'var(--color-neutral-soft)', text: '#334155', border: 'transparent' },
+              planned: { bg: 'var(--color-neutral-soft)', text: 'var(--color-neutral-text)', border: 'transparent' },
               in_progress: { bg: 'var(--color-primary-soft)', text: 'var(--color-primary)', border: 'transparent' },
               paused: { bg: 'var(--color-warning-bg)', text: 'var(--color-warning-text)', border: 'transparent' },
               completed: { bg: 'var(--color-success-bg)', text: 'var(--color-success-text)', border: 'transparent' },
-              canceled: { bg: 'var(--color-neutral-soft)', text: '#334155', border: 'transparent' },
+              canceled: { bg: 'var(--color-neutral-soft)', text: 'var(--color-neutral-text)', border: 'transparent' },
             };
             const sc = statusColors[m.status] || statusColors.planned;
 

@@ -146,7 +146,7 @@ function SignupContent() {
       <div className="flex min-h-screen items-center justify-center bg-page p-4">
         <div className="text-center">
           <LogoMark size={40} className="mx-auto mb-4" />
-          <h2 className="mb-2 text-2xl font-semibold text-navy">
+          <h2 className="mb-2 text-2xl font-semibold text-heading">
             {user ? 'Redirecting to Dashboard…' : 'Validating session…'}
           </h2>
           <p className="text-sm text-ink-muted">
@@ -166,7 +166,7 @@ function SignupContent() {
           <Link href="/" className="inline-block" title="Karyoflow Home">
             <LogoMark size={40} className="mx-auto mb-4" />
           </Link>
-          <h1 className="mb-2 text-2xl font-semibold text-navy">
+          <h1 className="mb-2 text-2xl font-semibold text-heading">
             {step === 'form' ? 'Create account' : 'Verify your email'}
           </h1>
           <p className="text-sm text-ink-muted">

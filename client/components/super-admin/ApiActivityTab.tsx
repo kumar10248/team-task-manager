@@ -49,7 +49,7 @@ const CATEGORY_STYLES: Record<string, { label: string; color: string; bg: string
   UPDATE: { label: 'Updated', color: 'var(--color-warning-text)', bg: 'var(--color-warning-bg)', border: 'transparent' },
   DELETE: { label: 'Deleted', color: 'var(--color-danger-text)', bg: 'var(--color-danger-bg)', border: 'transparent' },
   READ: { label: 'Read', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)', border: 'transparent' },
-  AUTH: { label: 'Auth', color: '#334155', bg: 'var(--color-neutral-soft)', border: 'transparent' },
+  AUTH: { label: 'Auth', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)', border: 'transparent' },
 };
 
 const CATEGORY_TABS = [
@@ -384,7 +384,7 @@ export default function ApiActivityTab({
                   </TableHeader>
                   <TableBody>
                     {activityLogs.map((log) => {
-                      const mc = METHOD_COLORS[log.method] || { color: '#334155', bg: 'var(--color-neutral-soft)' };
+                      const mc = METHOD_COLORS[log.method] || { color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' };
                       const catKey = (log.category || resolveFallbackCategory(log.method)).toUpperCase();
                       const cs = CATEGORY_STYLES[catKey] || CATEGORY_STYLES.READ;
                       const isErr = log.statusCode >= 400;

@@ -5,15 +5,15 @@ import { Badge } from '@/components/ui/badge';
 export const TRASH_TYPE_LABELS: Record<TrashItemType, { label: string; color: string; bg: string }> = {
   project: { label: 'Project', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)' },
   task: { label: 'Task', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)' },
-  comment: { label: 'Comment', color: '#334155', bg: 'var(--color-neutral-soft)' },
+  comment: { label: 'Comment', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' },
   meeting: { label: 'Meeting', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)' },
-  cycle: { label: 'Sprint Cycle', color: '#334155', bg: 'var(--color-neutral-soft)' },
-  module: { label: 'Module', color: '#334155', bg: 'var(--color-neutral-soft)' },
-  doc: { label: 'Document', color: '#334155', bg: 'var(--color-neutral-soft)' },
+  cycle: { label: 'Sprint Cycle', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' },
+  module: { label: 'Module', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' },
+  doc: { label: 'Document', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' },
   ticket: { label: 'Intake Ticket', color: 'var(--color-warning-text)', bg: 'var(--color-warning-bg)' },
   user: { label: 'User Account', color: 'var(--color-danger-text)', bg: 'var(--color-danger-bg)' },
-  member: { label: 'Removed Member', color: '#334155', bg: 'var(--color-neutral-soft)' },
-  invitation: { label: 'Invitation', color: '#334155', bg: 'var(--color-neutral-soft)' },
+  member: { label: 'Removed Member', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' },
+  invitation: { label: 'Invitation', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' },
 };
 
 export function getSubBadge(sub: AdminUser['subscription'], accessScope?: AccessScope | null) {

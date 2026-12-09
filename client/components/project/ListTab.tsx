@@ -179,9 +179,9 @@ export default function ListTab({
                               className="size-5 ring-0"
                               style={{
                                 background: 'var(--color-neutral-soft)',
-                                fontSize: 10, color: 'var(--color-navy)', fontWeight: 600,
+                                fontSize: 10, color: 'var(--color-heading)', fontWeight: 600,
                                 marginLeft: -6,
-                                border: '1.5px solid #fff',
+                                border: '1.5px solid var(--color-surface)',
                               }}
                             >
                               +{assignees.length - 3}

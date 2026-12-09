@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 type LogoProps = {
   /** Size of the square mark in px. Wordmark scales with it. */
   size?: number;
-  /** `light` = for light backgrounds (navy wordmark); `dark` = for the navy sidebar (white wordmark). */
-  tone?: 'light' | 'dark';
+  /** `light` = dark heading wordmark on light surfaces; `dark` = white wordmark on dark surfaces; `auto` = adapts to light/dark theme. */
+  tone?: 'light' | 'dark' | 'auto';
   /** Hide the "Karyoflow" wordmark and show only the mark. */
   markOnly?: boolean;
   className?: string;
@@ -42,7 +42,7 @@ export default function Logo({ size = 28, tone = 'light', markOnly = false, clas
           className="font-semibold leading-none tracking-[-0.01em]"
           style={{
             fontSize: Math.round(size * 0.64),
-            color: tone === 'dark' ? '#FFFFFF' : 'var(--color-navy)',
+            color: tone === 'dark' ? '#FFFFFF' : 'var(--color-heading)',
           }}
         >
           Karyoflow

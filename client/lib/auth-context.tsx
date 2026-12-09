@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { authApi, subscriptionApi, tokenHelpers, fetchClientIp, User, Subscription, SignupResponse } from './api';
 import type { ServerSessionPayload } from './serverApi';
+import { applyDarkMode, clearStoredDarkMode, readStoredDarkMode } from './theme';
 
 interface AuthContextValue {
   user: User | null;
@@ -21,6 +22,21 @@ interface AuthContextValue {
   setSubscription: (sub: Subscription | null) => void;
   refreshSubscription: () => Promise<Subscription | null>;
   refreshUser: () => Promise<User | null>;
+}
+
+function mergeFallbackPreferences(nextUser: User, prevUser?: User | null): User {
+  if (nextUser.preferences !== undefined) return nextUser;
+  if (prevUser && prevUser._id === nextUser._id && prevUser.preferences !== undefined) {
+    return { ...nextUser, preferences: prevUser.preferences };
+  }
+  const storedDark = readStoredDarkMode();
+  if (storedDark !== null) {
+    return {
+      ...nextUser,
+      preferences: { emailNotifs: true, pushNotifs: false, darkMode: storedDark },
+    };
+  }
+  return nextUser;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -46,19 +62,22 @@ export function AuthProvider({
       const d = await authApi.getMe();
       if (d.success && d.user) {
         setUser((prev) => {
+          const resolvedUser = mergeFallbackPreferences(d.user, prev);
           if (
             prev &&
-            prev._id === d.user._id &&
-            prev.accessScope === d.user.accessScope &&
-            prev.pageAccessOverride === d.user.pageAccessOverride &&
-            JSON.stringify(prev.allowedPages || []) === JSON.stringify(d.user.allowedPages || []) &&
-            prev.isActive === d.user.isActive &&
-            prev.isSuperAdmin === d.user.isSuperAdmin &&
-            prev.isClockedIn === d.user.isClockedIn
+            prev._id === resolvedUser._id &&
+            prev.accessScope === resolvedUser.accessScope &&
+            prev.pageAccessOverride === resolvedUser.pageAccessOverride &&
+            JSON.stringify(prev.allowedPages || []) === JSON.stringify(resolvedUser.allowedPages || []) &&
+            prev.isActive === resolvedUser.isActive &&
+            prev.isSuperAdmin === resolvedUser.isSuperAdmin &&
+            prev.isClockedIn === resolvedUser.isClockedIn &&
+            prev.timezone === resolvedUser.timezone &&
+            JSON.stringify(prev.preferences || {}) === JSON.stringify(resolvedUser.preferences || {})
           ) {
             return prev;
           }
-          return d.user;
+          return resolvedUser;
         });
         setIsImpersonating(Boolean(d.isImpersonating));
         setImpersonator(d.impersonator || null);
@@ -93,13 +112,30 @@ export function AuthProvider({
   }, []);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (user?.preferences !== undefined) {
+      applyDarkMode(Boolean(user.preferences.darkMode), true);
+      return;
+    }
+    if (!loading && !user) {
+      applyDarkMode(false, false);
+      clearStoredDarkMode();
+      return;
+    }
+    const storedDark = readStoredDarkMode();
+    if (storedDark !== null) {
+      applyDarkMode(storedDark, false);
+    }
+  }, [user, loading]);
+
+  useEffect(() => {
     let isMounted = true;
     void fetchClientIp();
     (async () => {
       try {
         const d = await authApi.getMe();
         if (!isMounted) return;
-        setUser(d.user);
+        setUser((prev) => mergeFallbackPreferences(d.user, prev));
         setIsImpersonating(Boolean(d.isImpersonating));
         setImpersonator(d.impersonator || null);
 
@@ -175,6 +211,8 @@ export function AuthProvider({
       // Ignore network errors on logout
     } finally {
       await tokenHelpers.clearSession();
+      applyDarkMode(false, false);
+      clearStoredDarkMode();
       setUser(null);
       setSubscription(null);
       setIsCoveredByAdmin(false);

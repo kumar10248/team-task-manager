@@ -331,7 +331,7 @@ export default function TrashTab({
               </TableHeader>
               <TableBody>
                 {filteredTrash.map((item) => {
-                  const badge = TRASH_TYPE_LABELS[item.type] || { label: item.type, color: '#334155', bg: 'var(--color-neutral-soft)' };
+                  const badge = TRASH_TYPE_LABELS[item.type] || { label: item.type, color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' };
                   return (
                     <TableRow key={`${item.type}-${item._id}`}>
                       <TableCell className="px-4 py-3">

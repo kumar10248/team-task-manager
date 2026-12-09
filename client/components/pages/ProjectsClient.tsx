@@ -70,7 +70,7 @@ function ProjectCard({ project, currentUserId, onDelete, onArchive, onRestore, o
 
   return (
     <Card
-      className="relative gap-0 overflow-hidden rounded-xl border border-line bg-surface p-0 ring-0 transition-colors duration-150 hover:border-slate-300"
+      className="relative gap-0 overflow-hidden rounded-xl border border-line bg-surface p-0 ring-0 transition-colors duration-150 hover:border-[var(--color-border-strong)]"
       style={{ boxShadow: 'var(--shadow-card)' }}
     >
       {/* Top accent line (project colour) */}
@@ -115,7 +115,7 @@ function ProjectCard({ project, currentUserId, onDelete, onArchive, onRestore, o
             <span className="text-muted-foreground">{done}/{total} tasks</span>
             <span className="font-medium text-foreground">{pct}%</span>
           </div>
-          <Progress value={pct} trackClassName="h-1.5 bg-slate-100" indicatorStyle={{ background: baseColor }} />
+          <Progress value={pct} trackClassName="h-1.5 bg-[var(--color-neutral-soft)]" indicatorStyle={{ background: baseColor }} />
         </div>
 
         <div className="flex items-center justify-between gap-2">

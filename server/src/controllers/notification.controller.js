@@ -2,8 +2,10 @@ const Notification = require('../models/Notification');
 const ProjectMember = require('../models/ProjectMember');
 const ProjectInvitation = require('../models/ProjectInvitation');
 const Project = require('../models/Project');
+const Task = require('../models/Task');
 const User = require('../models/User');
 const { shouldHold, isFocusing, endFocus, HOLDABLE_TYPES } = require('../utils/focus');
+const { hasEmailProviderConfigured, sendNotificationEmail } = require('../utils/email');
 
 /**
  * GET /api/notifications
@@ -152,12 +154,53 @@ exports.markAsRead = async (req, res) => {
 exports.createNotification = async ({ recipient, sender, type, project, task, invitation, text }) => {
   try {
     if (sender && recipient && recipient.toString() === sender.toString()) return; // don't notify self
-    let held = false;
-    if (HOLDABLE_TYPES.has(type)) {
-      const recipientUser = await User.findById(recipient).select('focusUntil').lean();
-      held = shouldHold(type, recipientUser);
+
+    let recipientUser = null;
+    const needsUserLookup = HOLDABLE_TYPES.has(type) || hasEmailProviderConfigured();
+    if (needsUserLookup) {
+      try {
+        recipientUser = await User.findById(recipient)
+          .select('name email focusUntil preferences')
+          .lean();
+      } catch {
+        recipientUser = null;
+      }
     }
+
+    const held = HOLDABLE_TYPES.has(type) ? shouldHold(type, recipientUser) : false;
     await Notification.create({ recipient, sender, type, project, task, invitation, text, held });
+
+    if (
+      !held &&
+      recipientUser?.email &&
+      recipientUser.preferences?.emailNotifs !== false &&
+      hasEmailProviderConfigured()
+    ) {
+      const safeLookup = (promise) => Promise.resolve(promise).catch(() => null);
+      const [senderUser, projectDoc, taskDoc] = await Promise.all([
+        sender ? safeLookup(User.findById(sender).select('name email').lean()) : Promise.resolve(null),
+        project ? safeLookup(Project.findById(project).select('name').lean()) : Promise.resolve(null),
+        task ? safeLookup(Task.findById(task).select('title priority status dueDate').lean()) : Promise.resolve(null),
+      ]);
+
+      void sendNotificationEmail({
+        to: recipientUser.email,
+        name: recipientUser.name,
+        type,
+        text,
+        projectId: project,
+        taskId: task,
+        senderName: senderUser?.name || null,
+        senderEmail: senderUser?.email || null,
+        projectName: projectDoc?.name || null,
+        taskTitle: taskDoc?.title || null,
+        taskPriority: taskDoc?.priority || null,
+        taskStatus: taskDoc?.status || null,
+        taskDueDate: taskDoc?.dueDate || null,
+      }).catch((emailErr) => {
+        console.error('[Email Service] Failed to send notification email:', emailErr.message);
+      });
+    }
   } catch (err) {
     console.error('Failed to create notification', err);
   }

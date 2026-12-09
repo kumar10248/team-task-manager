@@ -82,7 +82,7 @@ export default function PageAccessModal({
               className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3 text-left font-normal transition-colors ${
                 accessScope === 'all'
                   ? 'border-primary bg-primary/8 text-primary ring-1 ring-primary hover:bg-primary/8'
-                  : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
+                  : 'border-border bg-surface text-muted-foreground hover:border-[var(--color-border-strong)] hover:bg-page'
               }`}
             >
               <div className="flex items-center gap-1.5 text-sm font-medium">
@@ -100,7 +100,7 @@ export default function PageAccessModal({
               className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3 text-left font-normal transition-colors ${
                 accessScope === 'custom'
                   ? 'border-primary bg-primary/8 text-primary ring-1 ring-primary hover:bg-primary/8'
-                  : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
+                  : 'border-border bg-surface text-muted-foreground hover:border-[var(--color-border-strong)] hover:bg-page'
               }`}
             >
               <div className="flex items-center gap-1.5 text-sm font-medium">
@@ -161,7 +161,7 @@ export default function PageAccessModal({
                     className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-left font-normal leading-normal transition-colors ${
                       checked
                         ? 'border-primary/30 bg-primary/8 text-foreground'
-                        : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
+                        : 'border-border bg-surface text-muted-foreground hover:border-[var(--color-border-strong)] hover:bg-page'
                     }`}
                   >
                     <Checkbox

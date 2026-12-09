@@ -423,7 +423,7 @@ export default function TasksClient({
                                     </Button>
                                     <Progress
                                       value={pctChecklist}
-                                      trackClassName="bg-slate-100"
+                                      trackClassName="bg-[var(--color-neutral-soft)]"
                                       className={`w-24 ${
                                         doneChecklist === totalChecklist
                                           ? '[&_[data-slot=progress-indicator]]:bg-success'

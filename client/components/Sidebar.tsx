@@ -143,7 +143,7 @@ export default function Sidebar() {
     } catch {}
   };
 
-  const bellButton = (onDark: boolean, onClick: () => void) => (
+  const bellButton = (inSidebar: boolean, onClick: () => void) => (
     <Button
       type="button"
       variant="ghost"
@@ -152,7 +152,9 @@ export default function Sidebar() {
       aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
       className={cn(
         'relative',
-        onDark ? 'text-slate-300 hover:bg-white/10 hover:text-white' : 'text-ink-muted hover:bg-page hover:text-ink',
+        inSidebar
+          ? 'text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
+          : 'text-ink-muted hover:bg-page hover:text-ink',
       )}
     >
       <Bell size={18} />
@@ -160,7 +162,7 @@ export default function Sidebar() {
         <span
           className={cn(
             'absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-white ring-2',
-            onDark ? 'ring-navy' : 'ring-surface',
+            inSidebar ? 'ring-surface dark:ring-navy' : 'ring-surface',
           )}
         >
           {unreadLabel}
@@ -185,10 +187,10 @@ export default function Sidebar() {
         <Link
           href="/dashboard"
           onClick={() => isDrawer && setMobileOpen(false)}
-          className="rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:outline-none"
+          className="rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none"
           title="Karyoflow dashboard"
         >
-          <Logo size={28} tone="dark" />
+          <Logo size={28} tone="auto" />
         </Link>
 
         {isDrawer ? (
@@ -198,7 +200,7 @@ export default function Sidebar() {
             size="icon"
             onClick={() => setMobileOpen(false)}
             aria-label="Close navigation menu"
-            className="text-slate-300 hover:bg-white/10 hover:text-white"
+            className="text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X size={18} />
           </Button>
@@ -215,13 +217,13 @@ export default function Sidebar() {
             if (isDrawer) setMobileOpen(false);
             openSearch();
           }}
-          className="flex h-9 w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 text-[13px] text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none"
+          className="flex h-9 w-full items-center justify-between rounded-lg border border-border bg-page px-3 text-[13px] text-ink-muted transition-colors hover:border-[var(--color-border-strong)] hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:border-white/15 dark:hover:bg-white/10 dark:hover:text-slate-200 dark:focus-visible:ring-white/30"
         >
           <span className="flex items-center gap-2">
             <Search size={14} />
             <span>Search…</span>
           </span>
-          <kbd className="rounded border border-white/10 px-1.5 py-px text-[11px] text-slate-400">⌘K</kbd>
+          <kbd className="rounded border border-border bg-surface px-1.5 py-px text-[11px] text-ink-muted dark:border-white/10 dark:bg-transparent dark:text-slate-400">⌘K</kbd>
         </button>
       </div>
 
@@ -232,7 +234,7 @@ export default function Sidebar() {
           if (items.length === 0) return null;
           return (
             <div key={group.label} className="pt-4">
-              <div className="px-3 pb-1.5 text-xs font-medium text-slate-400">{group.label}</div>
+              <div className="px-3 pb-1.5 text-xs font-medium text-ink-muted dark:text-slate-400">{group.label}</div>
               <div className="flex flex-col gap-0.5">
                 {items.map(({ label, href, icon: Icon }) => {
                   const active = isActive(href);
@@ -243,14 +245,14 @@ export default function Sidebar() {
                       onClick={() => isDrawer && setMobileOpen(false)}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none',
+                        'relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
                         active
-                          ? 'bg-white/10 font-medium text-white'
-                          : 'font-normal text-slate-300 hover:bg-white/5 hover:text-white',
+                          ? 'bg-primary/10 font-medium text-primary dark:bg-white/10 dark:text-white'
+                          : 'font-normal text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white',
                       )}
                     >
-                      {active && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-teal" />}
-                      <Icon size={18} className={active ? 'text-white' : 'text-slate-400'} />
+                      {active && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary dark:bg-teal" />}
+                      <Icon size={18} className={active ? 'text-primary dark:text-white' : 'text-ink-muted dark:text-slate-400'} />
                       {label}
                     </Link>
                   );
@@ -263,9 +265,9 @@ export default function Sidebar() {
 
       {/* Persistent Free Trial Card */}
       {isTrialing && (
-        <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-white/5 p-3">
+        <div className="mx-3 mb-3 rounded-xl border border-border bg-page p-3 dark:border-white/10 dark:bg-white/5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-xs font-medium text-white">
+            <span className="flex items-center gap-1 text-xs font-medium text-ink dark:text-white">
               <Sparkles size={12} /> Free trial
             </span>
             <span className={`rounded-full px-2 py-px text-xs font-medium ${isUrgent ? 'bg-danger-soft text-danger-strong' : 'bg-warning-soft text-warning-strong'}`}>
@@ -276,19 +278,19 @@ export default function Sidebar() {
           <Progress
             value={percentUsed}
             aria-label="Trial period used"
-            className={`mb-2 **:data-[slot=progress-track]:h-1 **:data-[slot=progress-track]:rounded-full **:data-[slot=progress-track]:bg-white/10 **:data-[slot=progress-indicator]:rounded-full ${
+            className={`mb-2 **:data-[slot=progress-track]:h-1 **:data-[slot=progress-track]:rounded-full **:data-[slot=progress-track]:bg-[var(--color-neutral-soft)] dark:**:data-[slot=progress-track]:bg-white/10 **:data-[slot=progress-indicator]:rounded-full ${
               isUrgent ? '**:data-[slot=progress-indicator]:bg-danger' : '**:data-[slot=progress-indicator]:bg-warning'
             }`}
           />
 
-          <div className="mb-3 text-xs leading-snug text-slate-400">
-            Ends on <strong className="font-medium text-slate-200">{formattedEndDate}</strong>
+          <div className="mb-3 text-xs leading-snug text-ink-muted dark:text-slate-400">
+            Ends on <strong className="font-medium text-ink dark:text-slate-200">{formattedEndDate}</strong>
           </div>
 
           <Link
             href="/billing"
             onClick={() => isDrawer && setMobileOpen(false)}
-            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-white text-xs font-medium text-navy no-underline transition-colors hover:bg-slate-100 focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:outline-none"
+            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-medium text-white no-underline transition-colors hover:bg-brand-hover focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:bg-white dark:text-navy dark:hover:bg-slate-100 dark:focus-visible:ring-white/40"
           >
             <CreditCard size={13} />
             <span>Upgrade plan</span>
@@ -298,23 +300,25 @@ export default function Sidebar() {
       )}
 
       {/* Clock status */}
-      <div className="mx-3 mb-3 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 py-2 pr-2 pl-3">
+      <div className="mx-3 mb-3 flex items-center justify-between gap-2 rounded-xl border border-border bg-page py-2 pr-2 pl-3 dark:border-white/10 dark:bg-white/5">
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className={cn('size-2 shrink-0 rounded-full', user?.isClockedIn ? 'bg-teal ring-4 ring-teal/20' : 'bg-slate-500')}
+            className={cn('size-2 shrink-0 rounded-full', user?.isClockedIn ? 'bg-teal ring-4 ring-teal/20' : 'bg-slate-400 dark:bg-slate-500')}
           />
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-[13px] font-medium text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
-            <div className="truncate text-xs text-slate-400">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
+            <div className="truncate text-[13px] font-medium text-ink dark:text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
+            <div className="truncate text-xs text-ink-muted dark:text-slate-400">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
           </div>
         </div>
         <button
           type="button"
           onClick={toggleClock}
           className={cn(
-            'h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:outline-none',
-            user?.isClockedIn ? 'border border-white/15 text-white hover:bg-white/10' : 'bg-white text-navy hover:bg-slate-100',
+            'h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/40',
+            user?.isClockedIn
+              ? 'border border-border bg-surface text-ink hover:bg-page dark:border-white/15 dark:bg-transparent dark:text-white dark:hover:bg-white/10'
+              : 'bg-primary text-white hover:bg-brand-hover dark:bg-white dark:text-navy dark:hover:bg-slate-100',
           )}
         >
           {user?.isClockedIn ? 'Clock out' : 'Clock in'}
@@ -322,18 +326,18 @@ export default function Sidebar() {
       </div>
 
       {/* User */}
-      <Separator className="bg-white/10" />
+      <Separator className="bg-border dark:bg-white/10" />
       <div className="flex items-center justify-between gap-2 p-3">
         <Link
           href="/settings"
           onClick={() => isDrawer && setMobileOpen(false)}
-          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 no-underline transition-colors hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-white/30 focus-visible:outline-none"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 no-underline transition-colors hover:bg-page focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:hover:bg-white/5 dark:focus-visible:ring-white/30"
           title="Account settings"
         >
           {userAvatar()}
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-medium text-white">{user?.name}</div>
-            <div className="truncate text-xs text-slate-400">{user?.email}</div>
+            <div className="truncate text-[13px] font-medium text-ink dark:text-white">{user?.name}</div>
+            <div className="truncate text-xs text-ink-muted dark:text-slate-400">{user?.email}</div>
           </div>
         </Link>
         <Button
@@ -343,7 +347,7 @@ export default function Sidebar() {
           onClick={() => logout()}
           aria-label="Log out"
           title="Log out"
-          className="shrink-0 text-slate-400 hover:bg-white/10 hover:text-white"
+          className="shrink-0 text-ink-muted hover:bg-page hover:text-ink dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
         >
           <LogOut size={17} />
         </Button>
@@ -419,7 +423,7 @@ export default function Sidebar() {
       {/* Desktop & Laptop Fixed Sidebar (>= 1024px) */}
       <div className="tf-sidebar-spacer" aria-hidden="true" />
       <aside
-        className="tf-sidebar-desktop flex-col bg-navy"
+        className="tf-sidebar-desktop flex-col border-r border-border bg-surface text-ink transition-colors dark:border-white/10 dark:bg-navy dark:text-white"
         style={{
           width: 240,
           position: 'fixed',
@@ -440,7 +444,7 @@ export default function Sidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Navigation menu"
-          className="gap-0 overflow-y-auto border-r-0 bg-navy text-white outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw]"
+          className="gap-0 overflow-y-auto border-r border-border bg-surface text-ink outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/10 dark:bg-navy dark:text-white"
         >
           <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           {sidebarBody(true)}

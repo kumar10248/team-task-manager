@@ -139,7 +139,7 @@ export default function PublicIntakePage() {
         <Badge variant="default" className="mb-4 gap-1.5 px-2.5 text-xs font-medium">
           <Sparkles className="w-3.5 h-3.5" /> Karyoflow Client Intake
         </Badge>
-        <h1 className="text-2xl font-semibold text-navy mb-2">
+        <h1 className="text-2xl font-semibold text-heading mb-2">
           {projectInfo.name}
         </h1>
         {projectInfo.description && (

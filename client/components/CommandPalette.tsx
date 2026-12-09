@@ -328,7 +328,7 @@ export default function CommandPalette() {
                       style={{
                         fontSize: 12,
                         fontWeight: 500,
-                        color: '#334155',
+                        color: 'var(--color-neutral-text)',
                         padding: '2px 8px',
                         borderRadius: 999,
                         background: 'var(--color-neutral-soft)',

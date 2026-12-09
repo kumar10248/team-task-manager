@@ -89,7 +89,7 @@ export default function SubscriptionAccessModal({
                 className={`h-auto cursor-pointer flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3 text-left font-normal transition-colors ${
                   customPlan === p.id
                     ? 'border-primary bg-primary/8 ring-1 ring-primary hover:bg-primary/8'
-                    : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
+                    : 'border-border bg-surface text-muted-foreground hover:border-[var(--color-border-strong)] hover:bg-page'
                 }`}
               >
                 <div className="text-sm font-medium text-foreground">{p.name}</div>
@@ -118,7 +118,7 @@ export default function SubscriptionAccessModal({
                 className={`h-auto cursor-pointer justify-start whitespace-normal rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors ${
                   customStatus === s.id
                     ? 'border-primary bg-primary/8 text-primary ring-1 ring-primary hover:bg-primary/8'
-                    : 'border-border bg-surface text-muted-foreground hover:border-slate-300 hover:bg-page'
+                    : 'border-border bg-surface text-muted-foreground hover:border-[var(--color-border-strong)] hover:bg-page'
                 }`}
               >
                 {s.label}

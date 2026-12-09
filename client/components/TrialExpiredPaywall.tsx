@@ -170,7 +170,7 @@ export default function TrialExpiredPaywall() {
           <h1 style={{
             fontSize: 24,
             fontWeight: 600,
-            color: 'var(--color-navy)',
+            color: 'var(--color-heading)',
             margin: '0 0 8px',
           }}>
             Your Free Trial Has Ended

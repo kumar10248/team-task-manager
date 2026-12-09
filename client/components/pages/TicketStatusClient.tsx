@@ -94,7 +94,7 @@ export default function TicketStatusClient({ token }: { token: string }) {
           <Radar className="w-3.5 h-3.5" /> Request tracker
         </Badge>
         <div className="text-sm text-ink-muted">{status.project.name}</div>
-        <h1 className="text-2xl font-semibold text-navy mt-1">{headline(status)}</h1>
+        <h1 className="text-2xl font-semibold text-heading mt-1">{headline(status)}</h1>
       </div>
 
       <Card className="max-w-[600px] w-full shadow-[var(--shadow-card)]">

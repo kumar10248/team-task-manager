@@ -75,7 +75,7 @@ export default function LoginPage() {
           <Link href="/" className="inline-block" title="Karyoflow Home">
             <LogoMark size={40} className="mx-auto mb-4" />
           </Link>
-          <h2 className="mb-2 text-2xl font-semibold text-navy">
+          <h2 className="mb-2 text-2xl font-semibold text-heading">
             {user
               ? isAuthorizedSuperAdminAccount(user)
                 ? 'Redirecting to Super Admin Panel…'
@@ -97,7 +97,7 @@ export default function LoginPage() {
           <Link href="/" className="inline-block" title="Karyoflow Home">
             <LogoMark size={40} className="mx-auto mb-4" />
           </Link>
-          <h1 className="mb-2 text-2xl font-semibold text-navy">Welcome back</h1>
+          <h1 className="mb-2 text-2xl font-semibold text-heading">Welcome back</h1>
           <p className="text-sm text-ink-muted">Sign in to continue to Karyoflow</p>
         </div>
 

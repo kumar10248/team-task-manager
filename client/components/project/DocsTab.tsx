@@ -348,7 +348,7 @@ export default function DocsTab({
                 fontSize: 12,
                 fontWeight: 500,
                 background: !docTagFilter ? 'var(--color-primary-soft)' : 'var(--color-neutral-soft)',
-                color: !docTagFilter ? 'var(--color-primary)' : '#334155',
+                color: !docTagFilter ? 'var(--color-primary)' : 'var(--color-neutral-text)',
                 cursor: 'pointer',
               }}
             >
@@ -364,7 +364,7 @@ export default function DocsTab({
               style={{
                 fontSize: 12,
                 background: !docTagFilter ? 'var(--color-primary-soft)' : 'var(--color-neutral-soft)',
-                color: !docTagFilter ? 'var(--color-primary)' : '#334155',
+                color: !docTagFilter ? 'var(--color-primary)' : 'var(--color-neutral-text)',
               }}
             >
               All
@@ -382,7 +382,7 @@ export default function DocsTab({
                   fontSize: 12,
                   fontWeight: 500,
                   background: docTagFilter === t ? 'var(--color-primary-soft)' : 'var(--color-neutral-soft)',
-                  color: docTagFilter === t ? 'var(--color-primary)' : '#334155',
+                  color: docTagFilter === t ? 'var(--color-primary)' : 'var(--color-neutral-text)',
                   cursor: 'pointer',
                 }}
               >
@@ -399,7 +399,7 @@ export default function DocsTab({
                 style={{
                   fontSize: 12,
                   background: docTagFilter === t ? 'var(--color-primary-soft)' : 'var(--color-neutral-soft)',
-                  color: docTagFilter === t ? 'var(--color-primary)' : '#334155',
+                  color: docTagFilter === t ? 'var(--color-primary)' : 'var(--color-neutral-text)',
                 }}
               >
                 #{t}
@@ -469,7 +469,7 @@ export default function DocsTab({
               {d.tags && d.tags.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
                   {d.tags.slice(0, 3).map((tg) => (
-                    <Badge key={tg} variant="outline" className="h-auto border-transparent font-normal" style={{ fontSize: 12, color: '#334155', background: 'var(--color-neutral-soft)', padding: '0 8px', borderRadius: 999 }}>
+                    <Badge key={tg} variant="outline" className="h-auto border-transparent font-normal" style={{ fontSize: 12, color: 'var(--color-neutral-text)', background: 'var(--color-neutral-soft)', padding: '0 8px', borderRadius: 999 }}>
                       #{tg}
                     </Badge>
                   ))}
@@ -675,7 +675,7 @@ export default function DocsTab({
               <Eye size={12} /> Live Preview
             </div>
             {docTitle.trim() && (
-              <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-navy)', margin: '0 0 8px' }}>
+              <h1 style={{ fontSize: 24, fontWeight: 600, color: 'var(--color-heading)', margin: '0 0 8px' }}>
                 {docTitle}
               </h1>
             )}

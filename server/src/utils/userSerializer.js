@@ -48,6 +48,11 @@ function serializePublicUser(user, options = {}) {
 
   if (user.focusUntil && new Date(user.focusUntil) > new Date()) payload.focusUntil = user.focusUntil;
   if (user.timezone) payload.timezone = user.timezone;
+  payload.preferences = {
+    emailNotifs: user.preferences?.emailNotifs !== false,
+    pushNotifs: Boolean(user.preferences?.pushNotifs),
+    darkMode: Boolean(user.preferences?.darkMode),
+  };
   if (user.lastClockIn) payload.lastClockIn = user.lastClockIn;
   if (user.lastClockOut) payload.lastClockOut = user.lastClockOut;
   if (user.lastClockInIp) payload.lastClockInIp = user.lastClockInIp;

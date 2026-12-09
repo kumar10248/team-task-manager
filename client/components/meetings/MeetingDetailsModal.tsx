@@ -165,7 +165,7 @@ export default function MeetingDetailsModal({
                       ? 'var(--color-primary)'
                       : meeting.status === 'cancelled'
                       ? 'var(--color-danger-text)'
-                      : '#334155',
+                      : 'var(--color-neutral-text)',
                 }}
               >
                 {meeting.status === 'ongoing' && (

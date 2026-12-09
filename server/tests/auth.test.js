@@ -604,4 +604,116 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
     assert.equal(body.logs[0].category, 'CREATE');
     assert.equal(body.logs[0].actionLabel, 'Task Created');
   });
+
+  it('updateMe persists app preferences and createNotification honors emailNotifs', async () => {
+    const badRes = await runHandler(authController.updateMe, {
+      user: { _id: 'u-pref-1' },
+      body: { preferences: { darkMode: 'yes' } },
+    });
+    assert.equal(badRes.statusCode, 400);
+    assert.match(badRes.body.message, /must be a boolean/i);
+
+    let capturedUpdate = null;
+    stubs.stub(User, 'findByIdAndUpdate', (id, updates) => {
+      capturedUpdate = updates;
+      return makeQuery({
+        toPublicJSON: () => serializePublicUser({
+          _id: id,
+          name: 'User',
+          email: 'user@example.com',
+          preferences: { emailNotifs: false, pushNotifs: true, darkMode: true },
+        }),
+      });
+    });
+
+    const okRes = await runHandler(authController.updateMe, {
+      user: { _id: 'u-pref-1' },
+      body: { preferences: { emailNotifs: false, pushNotifs: true, darkMode: true }, timezone: 'Asia/Kolkata' },
+    });
+    assert.equal(okRes.statusCode, 200);
+    assert.equal(capturedUpdate['preferences.emailNotifs'], false);
+    assert.equal(capturedUpdate['preferences.pushNotifs'], true);
+    assert.equal(capturedUpdate['preferences.darkMode'], true);
+    assert.equal(capturedUpdate.timezone, 'Asia/Kolkata');
+    assert.deepEqual(okRes.body.user.preferences, {
+      emailNotifs: false,
+      pushNotifs: true,
+      darkMode: true,
+    });
+
+    const Notification = require('../src/models/Notification');
+    const notificationController = require('../src/controllers/notification.controller');
+    const prevFetch = global.fetch;
+    const prevKey = process.env.RESEND_API_KEY;
+    const prevFrom = process.env.RESEND_FROM;
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.RESEND_FROM = 'Karyoflow Security <no-reply@karyoflow.com>';
+
+    const emailedPayloads = [];
+    global.fetch = async (url, options) => {
+      const payload = JSON.parse(options.body);
+      emailedPayloads.push(payload);
+      return { ok: true, status: 200, json: async () => ({ id: 'notif-email-1' }) };
+    };
+
+    try {
+      const Project = require('../src/models/Project');
+      const Task = require('../src/models/Task');
+      stubs.stub(Notification, 'create', async (doc) => doc);
+
+      stubs.stub(User, 'findById', () =>
+        makeQuery({
+          name: 'Muted User',
+          email: 'muted@example.com',
+          preferences: { emailNotifs: false },
+        })
+      );
+      await notificationController.createNotification({
+        recipient: 'u-muted',
+        sender: 'u-other',
+        type: 'assignment',
+        text: 'assigned you to "ui design"',
+      });
+      assert.equal(emailedPayloads.length, 0);
+
+      stubs.stub(User, 'findById', (id) =>
+        makeQuery(
+          id === 'u-sender'
+            ? { name: 'Priya Sharma', email: 'priya@example.com' }
+            : { name: 'Kumar Devashish', email: 'active@example.com', preferences: { emailNotifs: true } }
+        )
+      );
+      stubs.stub(Project, 'findById', () => makeQuery({ name: 'Website Redesign' }));
+      stubs.stub(Task, 'findById', () =>
+        makeQuery({ title: 'ui design', priority: 'high', status: 'todo' })
+      );
+
+      await notificationController.createNotification({
+        recipient: 'u-active',
+        sender: 'u-sender',
+        type: 'assignment',
+        project: 'p-website',
+        task: 't-ui-design',
+        text: 'assigned you to "ui design"',
+      });
+      await new Promise((r) => setTimeout(r, 15));
+      assert.equal(emailedPayloads.length, 1);
+      assert.equal(emailedPayloads[0].to[0], 'active@example.com');
+      assert.match(emailedPayloads[0].subject, /Priya Sharma assigned you to "ui design"/);
+      assert.match(emailedPayloads[0].subject, /Website Redesign/);
+      assert.match(emailedPayloads[0].html, /Priya Sharma/);
+      assert.match(emailedPayloads[0].html, /Assigned by/);
+      assert.match(emailedPayloads[0].html, /Website Redesign/);
+      assert.match(emailedPayloads[0].html, /ui design/);
+      assert.match(emailedPayloads[0].text, /Assigned by: Priya Sharma/);
+      assert.match(emailedPayloads[0].text, /Project: Website Redesign/);
+      assert.match(emailedPayloads[0].text, /Task: ui design/);
+    } finally {
+      global.fetch = prevFetch;
+      if (prevKey === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = prevKey;
+      if (prevFrom === undefined) delete process.env.RESEND_FROM;
+      else process.env.RESEND_FROM = prevFrom;
+    }
+  });
 });

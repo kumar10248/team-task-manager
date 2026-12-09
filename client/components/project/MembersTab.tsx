@@ -214,7 +214,7 @@ export default function MembersTab({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 220px', minWidth: 0 }}>
                     <Avatar className="size-9 after:hidden">
                       {typeof inv.user === 'object' && inv.user?.avatar && <AvatarImage src={inv.user.avatar} alt={inviteeName} />}
-                      <AvatarFallback className="text-sm font-semibold" style={{ background: 'var(--color-neutral-soft)', color: 'var(--color-navy)' }}>
+                      <AvatarFallback className="text-sm font-semibold" style={{ background: 'var(--color-neutral-soft)', color: 'var(--color-heading)' }}>
                         {inviteeName.charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
