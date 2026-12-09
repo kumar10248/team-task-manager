@@ -23,6 +23,7 @@ const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/ip');
 const { emitAttendanceToTeam } = require('../utils/realtime');
 const { autoClockOutIfExceeded, buildAuthCookieOptions } = require('./auth.controller');
+const { hasEmailProviderConfigured, sendSubscriptionConfirmationEmail } = require('../utils/email');
 const { ALL_PAGE_KEYS, normalizePageAccess, getUserAllowedPages } = require('../utils/pageAccess');
 const { serializePublicUser } = require('../utils/userSerializer');
 const { ACTIVITY_CATEGORIES, classifyApiActivity } = require('../utils/activityClassifier');
@@ -1124,6 +1125,32 @@ exports.updateUserSubscription = async (req, res) => {
           text: notifyText,
         });
       } catch {}
+    }
+
+    if (grantsAccessAutomatically && user?.email && hasEmailProviderConfigured()) {
+      const planLabel = updated?.isLifetime
+        ? 'Lifetime VIP Subscription'
+        : updated?.plan === 'pro'
+        ? 'Pro Plan'
+        : updated?.plan === 'standard'
+        ? 'Standard Plan'
+        : 'Workspace Trial';
+      void sendSubscriptionConfirmationEmail({
+        to: user.email,
+        name: user.name,
+        planName: planLabel,
+        status: updated?.status || 'active',
+        amount: updated?.amount || 0,
+        currency: updated?.currency || 'INR',
+        billingCycle: updated?.billingCycle || 'custom',
+        currentPeriodStart: updated?.currentPeriodStart,
+        currentPeriodEnd: updated?.currentPeriodEnd,
+        isLifetime: Boolean(updated?.isLifetime),
+        grantedByAdmin: true,
+        summaryNote: notifyText || undefined,
+      }).catch((emailErr) => {
+        console.error('[Email Service] Failed to send admin subscription grant email:', emailErr.message);
+      });
     }
 
     res.json({

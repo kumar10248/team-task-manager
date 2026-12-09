@@ -9,6 +9,7 @@ const {
   sendSignupOtpEmail,
   sendAccountDeleteOtpEmail,
   sendWelcomeEmail,
+  sendSubscriptionConfirmationEmail,
 } = require('../src/utils/email');
 
 const ENV_KEYS = [
@@ -238,6 +239,45 @@ describe('Email configuration & password reset delivery', () => {
     assert.match(captured.html, /Priya &lt;PM&gt;/);
     assert.match(captured.html, /https:\/\/karyoflow\.kumardevashish\.in\/dashboard/);
     assert.match(captured.text, /Welcome to Karyoflow!/);
+  });
+
+  it('sends styled subscription confirmation email with plan, amount, and transaction details', async () => {
+    clearEmailEnv();
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.RESEND_FROM = 'Karyoflow Security <no-reply@karyoflow.com>';
+    process.env.CLIENT_URL = 'https://karyoflow.kumardevashish.in';
+
+    let captured = null;
+    global.fetch = async (url, options) => {
+      captured = JSON.parse(options.body);
+      return { ok: true, status: 200, json: async () => ({ id: 'resend-sub-1' }) };
+    };
+
+    const result = await sendSubscriptionConfirmationEmail({
+      to: 'owner@example.com',
+      name: 'Kumar Devashish',
+      planName: 'Pro Plan',
+      status: 'active',
+      amount: 3000,
+      currency: 'INR',
+      billingCycle: 'monthly',
+      currentPeriodStart: new Date('2026-12-09T00:00:00.000Z'),
+      currentPeriodEnd: new Date('2027-01-08T00:00:00.000Z'),
+      paymentId: 'pay_pro_123',
+      orderId: 'order_pro_123',
+      paymentMethod: 'UPI',
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(captured.subject, 'Karyoflow: Pro Plan is now active!');
+    assert.deepEqual(captured.to, ['owner@example.com']);
+    assert.match(captured.html, /Pro Plan/);
+    assert.match(captured.html, /₹3,000/);
+    assert.match(captured.html, /pay_pro_123/);
+    assert.match(captured.html, /UPI/);
+    assert.match(captured.html, /https:\/\/karyoflow\.kumardevashish\.in\/billing/);
+    assert.match(captured.text, /Plan: Pro Plan/);
+    assert.match(captured.text, /Transaction ID: pay_pro_123/);
   });
 
   it('throws clear error when no email provider is configured', async () => {

@@ -5,6 +5,8 @@ const Subscription = require('../models/Subscription');
 const User = require('../models/User');
 const { ALL_PAGE_KEYS, hasPageAccess, hasManualPageGrant } = require('../utils/pageAccess');
 const { normalizeSubscriptionOutput } = require('../utils/subscriptionMeta');
+const { hasEmailProviderConfigured, sendSubscriptionConfirmationEmail } = require('../utils/email');
+const { buildPaymentInvoicePdf } = require('../utils/invoicePdf');
 
 const PLANS = {
   free: {
@@ -290,9 +292,115 @@ const checkUserSubscriptionCoverage = async (userId) => {
   };
 };
 
+/**
+ * Shared helper: activates a paid subscription, unlocks all workspace pages on User,
+ * creates an in-app notification, and sends the confirmation email receipt.
+ */
+const activatePaidSubscription = async ({
+  userId,
+  user = null,
+  selectedPlan,
+  orderId,
+  paymentId,
+  signature,
+  paymentMethod = 'UPI',
+  notificationText,
+  now = new Date(),
+  periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+}) => {
+  const historyEntry = {
+    paymentId,
+    orderId,
+    amount: selectedPlan.price,
+    plan: selectedPlan.name,
+    paidAt: now,
+    gateway: 'Razorpay',
+    method: paymentMethod,
+    paymentMethod,
+  };
+
+  const updateFields = {
+    user: userId,
+    plan: selectedPlan.id,
+    status: 'active',
+    amount: selectedPlan.price,
+    currency: 'INR',
+    billingCycle: 'monthly',
+    cancelAtPeriodEnd: false,
+    isLifetime: false,
+    isManualGrant: false,
+    isCustomGrant: false,
+    customDays: null,
+    currentPeriodStart: now,
+    currentPeriodEnd: periodEnd,
+    razorpayPaymentId: paymentId,
+    $push: { history: historyEntry },
+  };
+
+  if (orderId) {
+    updateFields.razorpayOrderId = orderId;
+  }
+  if (signature) {
+    updateFields.razorpaySignature = signature;
+  }
+
+  const updatedSub = await Subscription.findOneAndUpdate(
+    { user: userId },
+    updateFields,
+    { upsert: true, new: true }
+  );
+
+  let unlockedUser = null;
+  try {
+    unlockedUser = await User.findByIdAndUpdate(
+      userId,
+      {
+        accessScope: 'all',
+        allowedPages: [...ALL_PAGE_KEYS],
+        pageAccessOverride: false,
+      },
+      { new: true }
+    );
+  } catch {}
+
+  if (notificationText) {
+    try {
+      require('./notification.controller').createNotification({
+        recipient: userId,
+        sender: userId,
+        type: 'comment',
+        text: notificationText,
+      });
+    } catch {}
+  }
+
+  const recipientUser = user?.email ? user : unlockedUser;
+  if (recipientUser?.email && hasEmailProviderConfigured()) {
+    void sendSubscriptionConfirmationEmail({
+      to: recipientUser.email,
+      name: recipientUser.name,
+      planName: selectedPlan.name,
+      status: 'active',
+      amount: selectedPlan.price,
+      currency: 'INR',
+      billingCycle: 'monthly',
+      currentPeriodStart: now,
+      currentPeriodEnd: periodEnd,
+      paymentId,
+      orderId,
+      paymentMethod,
+    }).catch((emailErr) => {
+      console.error('[Email Service] Failed to send subscription confirmation email:', emailErr.message);
+    });
+  }
+
+  return { updatedSub, unlockedUser: unlockedUser || user };
+};
+
 exports.verifyProjectSubscription = verifyProjectSubscription;
 exports.getProjectsSubscriptionMap = getProjectsSubscriptionMap;
 exports.checkUserSubscriptionCoverage = checkUserSubscriptionCoverage;
+exports.activatePaidSubscription = activatePaidSubscription;
 
 /**
  * GET /api/subscriptions
@@ -518,10 +626,24 @@ exports.verifyPayment = async (req, res) => {
     const existingUserSub = await Subscription.findOne({ user: req.user._id });
     const alreadyCredited = existingUserSub?.history?.some((h) => h.paymentId === resolvedPaymentId);
     if (alreadyCredited) {
+      let currentUser = req.user;
+      if (hasManualPageGrant(req.user)) {
+        try {
+          currentUser = (await User.findByIdAndUpdate(
+            req.user._id,
+            {
+              accessScope: 'all',
+              allowedPages: [...ALL_PAGE_KEYS],
+              pageAccessOverride: false,
+            },
+            { new: true }
+          )) || req.user;
+        } catch {}
+      }
       return res.status(200).json({
         success: true,
         message: 'Payment already verified and active.',
-        subscription: existingUserSub,
+        subscription: normalizeSubscriptionOutput(existingUserSub, currentUser),
       });
     }
 
@@ -531,63 +653,23 @@ exports.verifyPayment = async (req, res) => {
     // Detect payment method (UPI, Card, Netbanking, etc.) from Razorpay API or request
     let detectedMethod = (paymentDetails.method || req.body?.payment_method || req.body?.method || 'UPI').toUpperCase();
 
-    const updatedSub = await Subscription.findOneAndUpdate(
-      { user: req.user._id },
-      {
-        user: req.user._id,
-        plan: selectedPlan.id,
-        status: 'active',
-        amount: selectedPlan.price,
-        currency: 'INR',
-        billingCycle: 'monthly',
-        isLifetime: false,
-        isManualGrant: false,
-        isCustomGrant: false,
-        customDays: null,
-        currentPeriodStart: now,
-        currentPeriodEnd: periodEnd,
-        razorpayOrderId: resolvedOrderId,
-        razorpayPaymentId: resolvedPaymentId,
-        razorpaySignature: resolvedSignature,
-        $push: {
-          history: {
-            paymentId: resolvedPaymentId,
-            orderId: resolvedOrderId,
-            amount: selectedPlan.price,
-            plan: selectedPlan.name,
-            paidAt: now,
-            gateway: 'Razorpay',
-            method: detectedMethod,
-            paymentMethod: detectedMethod,
-          },
-        },
-      },
-      { upsert: true, new: true }
-    );
-
-    // Unlock all pages automatically when user completes subscription payment
-    try {
-      await User.findByIdAndUpdate(req.user._id, {
-        accessScope: 'all',
-        allowedPages: [...ALL_PAGE_KEYS],
-        pageAccessOverride: false,
-      });
-    } catch {}
-
-    // Send in-app notification
-    try {
-      require('./notification.controller').createNotification({
-        recipient: req.user._id,
-        sender: req.user._id,
-        type: 'comment',
-        text: `Your ${selectedPlan.name} (₹${selectedPlan.price.toLocaleString('en-IN')}/mo) is now active! Valid until ${periodEnd.toLocaleDateString('en-IN')}.`,
-      });
-    } catch {}
+    const { updatedSub, unlockedUser } = await activatePaidSubscription({
+      userId: req.user._id,
+      user: req.user,
+      selectedPlan,
+      orderId: resolvedOrderId,
+      paymentId: resolvedPaymentId,
+      signature: resolvedSignature,
+      paymentMethod: detectedMethod,
+      notificationText: `Your ${selectedPlan.name} (₹${selectedPlan.price.toLocaleString('en-IN')}/mo) is now active! Valid until ${periodEnd.toLocaleDateString('en-IN')}.`,
+      now,
+      periodEnd,
+    });
 
     res.json({
       success: true,
       message: `🎉 Success! Your ${selectedPlan.name} is now active.`,
-      subscription: normalizeSubscriptionOutput(updatedSub),
+      subscription: normalizeSubscriptionOutput(updatedSub, unlockedUser),
     });
   } catch (err) {
     console.error('Verify payment error:', err);
@@ -614,6 +696,66 @@ exports.cancelSubscription = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to cancel subscription' });
+  }
+};
+
+/**
+ * GET /api/subscriptions/invoices/:paymentRef
+ * Generate and download a PDF invoice for a specific payment history entry.
+ */
+exports.downloadInvoice = async (req, res) => {
+  try {
+    const rawRef = req.params?.paymentRef ? decodeURIComponent(String(req.params.paymentRef)).trim() : '';
+    if (!rawRef) {
+      return res.status(400).json({ success: false, message: 'Payment reference is required' });
+    }
+
+    const sub = await Subscription.findOne({ user: req.user._id }).lean();
+    const history = Array.isArray(sub?.history) ? sub.history : [];
+    if (!sub || history.length === 0) {
+      return res.status(404).json({ success: false, message: 'No payment history found for this account' });
+    }
+
+    let entry = history.find(
+      (item) => (item?.paymentId && item.paymentId === rawRef) || (item?.orderId && item.orderId === rawRef)
+    );
+
+    if (!entry) {
+      const idxMatch = /^idx-(\d+)$/.exec(rawRef);
+      if (idxMatch) {
+        const index = Number(idxMatch[1]);
+        if (Number.isInteger(index) && index >= 0 && index < history.length) {
+          entry = history[index];
+        }
+      }
+    }
+
+    if (!entry) {
+      return res.status(404).json({ success: false, message: 'Invoice not found for this payment reference' });
+    }
+
+    const { pdfBuffer, invoiceNumber } = buildPaymentInvoicePdf({
+      user: {
+        name: req.user?.name,
+        email: req.user?.email,
+      },
+      subscription: sub,
+      entry,
+    });
+
+    const safeFileRef = invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '');
+    const filename = `Karyoflow-${safeFileRef}.pdf`;
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', String(pdfBuffer.length));
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+
+    return res.status(200).send(pdfBuffer);
+  } catch (err) {
+    console.error('Download invoice error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to generate invoice PDF' });
   }
 };
 
@@ -750,11 +892,12 @@ exports.handleWebhook = async (req, res) => {
 
     if (event === 'order.paid' || event === 'payment.captured') {
       const payment = payload?.payment?.entity;
-      const notes = payment?.notes || {};
+      const orderNotes = payload?.order?.entity?.notes || {};
+      const notes = { ...orderNotes, ...(payment?.notes || {}) };
       const userId = notes.userId;
       const plan = notes.plan;
 
-      if (userId && plan && PLANS[plan]) {
+      if (userId && plan && PLANS[plan] && payment) {
         const selectedPlan = PLANS[plan];
 
         // Verify captured payment amount matches plan price
@@ -778,42 +921,16 @@ exports.handleWebhook = async (req, res) => {
         const now = new Date();
         const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
-        await Subscription.findOneAndUpdate(
-          { user: userId },
-          {
-            plan: selectedPlan.id,
-            status: 'active',
-            amount: selectedPlan.price,
-            billingCycle: 'monthly',
-            isLifetime: false,
-            isManualGrant: false,
-            isCustomGrant: false,
-            customDays: null,
-            currentPeriodStart: now,
-            currentPeriodEnd: periodEnd,
-            razorpayPaymentId: payment.id,
-            $push: {
-              history: {
-                paymentId: payment.id,
-                orderId: payment.order_id,
-                amount: selectedPlan.price,
-                plan: selectedPlan.name,
-                paidAt: now,
-                method: payment.method || 'razorpay',
-              },
-            },
-          },
-          { upsert: true }
-        );
-
-        // Unlock all pages automatically after verified webhook payment
-        try {
-          await User.findByIdAndUpdate(userId, {
-            accessScope: 'all',
-            allowedPages: [...ALL_PAGE_KEYS],
-            pageAccessOverride: false,
-          });
-        } catch {}
+        await activatePaidSubscription({
+          userId,
+          selectedPlan,
+          orderId: payment.order_id,
+          paymentId: payment.id,
+          paymentMethod: payment.method ? String(payment.method).toUpperCase() : 'Razorpay',
+          notificationText: `Your ${selectedPlan.name} (₹${selectedPlan.price.toLocaleString('en-IN')}/mo) is now active!`,
+          now,
+          periodEnd,
+        });
       }
     }
 

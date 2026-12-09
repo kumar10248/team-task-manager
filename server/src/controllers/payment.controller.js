@@ -2,6 +2,10 @@ const crypto = require('crypto');
 const path = require('path');
 const Razorpay = require('razorpay');
 const Subscription = require('../models/Subscription');
+const User = require('../models/User');
+const { ALL_PAGE_KEYS, hasManualPageGrant } = require('../utils/pageAccess');
+const { normalizeSubscriptionOutput } = require('../utils/subscriptionMeta');
+const { activatePaidSubscription } = require('./subscription.controller');
 
 /**
  * Server-authoritative plan catalog and pricing in paise & rupees.
@@ -301,62 +305,56 @@ exports.verifyPayment = async (req, res) => {
       const existingUserSub = await Subscription.findOne({ user: req.user._id });
       const alreadyCredited = existingUserSub?.history?.some((h) => h.paymentId === resolvedPaymentId);
       if (alreadyCredited) {
+        let currentUser = req.user;
+        if (hasManualPageGrant(req.user)) {
+          try {
+            currentUser = (await User.findByIdAndUpdate(
+              req.user._id,
+              {
+                accessScope: 'all',
+                allowedPages: [...ALL_PAGE_KEYS],
+                pageAccessOverride: false,
+              },
+              { new: true }
+            )) || req.user;
+          } catch {}
+        }
         return res.status(200).json({
           success: true,
           isPaid: true,
           message: 'Payment already verified and active.',
           order_id: resolvedOrderId,
           payment_id: resolvedPaymentId,
-          subscription: existingUserSub,
+          subscription: normalizeSubscriptionOutput(existingUserSub, currentUser),
         });
       }
     }
 
-    // If an authenticated user is paying for a plan, activate subscription
+    // If an authenticated user is paying for a plan, activate subscription & unlock workspace
     let updatedSub = null;
     if (req.user?._id && planConfig) {
       const now = new Date();
       const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
       const detectedMethod = (paymentDetails.method || req.body?.payment_method || req.body?.method || 'UPI').toUpperCase();
 
-      updatedSub = await Subscription.findOneAndUpdate(
-        { user: req.user._id },
-        {
-          user: req.user._id,
-          plan: planConfig.id,
-          status: 'active',
-          amount: planConfig.rupees,
-          currency: 'INR',
-          billingCycle: 'monthly',
-          currentPeriodStart: now,
-          currentPeriodEnd: periodEnd,
-          razorpayOrderId: resolvedOrderId,
-          razorpayPaymentId: resolvedPaymentId,
-          razorpaySignature: resolvedSignature,
-          $push: {
-            history: {
-              paymentId: resolvedPaymentId,
-              orderId: resolvedOrderId,
-              amount: planConfig.rupees,
-              plan: planConfig.name,
-              paidAt: now,
-              gateway: 'Razorpay',
-              method: detectedMethod,
-              paymentMethod: detectedMethod,
-            },
-          },
+      const { updatedSub: activatedSub, unlockedUser } = await activatePaidSubscription({
+        userId: req.user._id,
+        user: req.user,
+        selectedPlan: {
+          id: planConfig.id,
+          name: planConfig.name,
+          price: planConfig.rupees,
         },
-        { upsert: true, new: true }
-      ).catch(() => null);
+        orderId: resolvedOrderId,
+        paymentId: resolvedPaymentId,
+        signature: resolvedSignature,
+        paymentMethod: detectedMethod,
+        notificationText: `Payment confirmed! Transaction ID: ${resolvedPaymentId}. ${planConfig.name} active for 30 days.`,
+        now,
+        periodEnd,
+      });
 
-      try {
-        require('./notification.controller').createNotification({
-          recipient: req.user._id,
-          sender: req.user._id,
-          type: 'comment',
-          text: `Payment confirmed! Transaction ID: ${resolvedPaymentId}. ${planConfig.name} active for 30 days.`,
-        });
-      } catch {}
+      updatedSub = normalizeSubscriptionOutput(activatedSub, unlockedUser);
     }
 
     return res.status(200).json({

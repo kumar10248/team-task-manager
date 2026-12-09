@@ -1,7 +1,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatTimeAgo } from '../lib/format.ts';
-import { fetchClientIp, tokenHelpers, authApi, dashboardApi, adminApi } from '../lib/api.ts';
+import { fetchClientIp, tokenHelpers, authApi, dashboardApi, adminApi, subscriptionApi } from '../lib/api.ts';
 import { buildUrlWithParams } from '../lib/urlNav.ts';
 import { getSubscriptionDisplayMeta } from '../lib/subscriptionMeta.ts';
 
@@ -275,6 +275,40 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
     assert.equal(metaAllPages.isCustomGrant, true);
     assert.equal(metaAllPages.customDays, 30);
     assert.equal(metaAllPages.isPaidActivePlan('pro'), false);
+  });
+
+  it('subscriptionApi.downloadInvoice sends bearer auth and extracts filename from Content-Disposition', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'http://localhost:8000';
+    const store = new Map([['token', 'jwt_tok_123']]);
+    globalThis.window = { location: { pathname: '/billing', protocol: 'http:' } };
+    globalThis.document = { cookie: '' };
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    };
+
+    const requests = [];
+    const expectedBlob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+    globalThis.fetch = async (url, init = {}) => {
+      requests.push({ url: String(url), init });
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers({
+          'content-disposition': 'attachment; filename="Karyoflow-INV-202612-PAY123.pdf"',
+        }),
+        async blob() {
+          return expectedBlob;
+        },
+      };
+    };
+
+    const result = await subscriptionApi.downloadInvoice('pay_123');
+    assert.equal(requests[0].url, 'http://localhost:8000/api/subscriptions/invoices/pay_123');
+    assert.equal(requests[0].init.headers.Authorization, 'Bearer jwt_tok_123');
+    assert.equal(result.filename, 'Karyoflow-INV-202612-PAY123.pdf');
+    assert.equal(result.blob, expectedBlob);
   });
 
   it('rejects cleanly when NEXT_PUBLIC_API_URL is missing', async () => {

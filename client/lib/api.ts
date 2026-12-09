@@ -262,7 +262,7 @@ async function handleInvalidSession(): Promise<void> {
   window.location.replace(loginPath);
 }
 
-async function request<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+function buildRequestContext(path: string, customHeaders?: HeadersInit): { url: string; headers: Record<string, string> } {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) {
     throw new Error('API base URL is not configured (set NEXT_PUBLIC_API_URL in environment variables).');
@@ -273,21 +273,29 @@ async function request<T = unknown>(path: string, options: RequestInit = {}): Pr
     // Non-blocking warm-up so subsequent requests include client IP header
     void fetchClientIp();
   }
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(cachedClientIp ? { 'X-Client-IP': cachedClientIp } : {}),
-    ...(options.headers as Record<string, string> | undefined),
-  };
 
-  // Ensure clean path and avoid duplicate /api prefix
   const cleanPath = path.startsWith('/api/')
     ? path.replace(/^\/api/, '')
     : path.startsWith('/')
     ? path
     : `/${path}`;
 
-  const res = await fetch(`${baseUrl}/api${cleanPath}`, {
+  const headers: Record<string, string> = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(cachedClientIp ? { 'X-Client-IP': cachedClientIp } : {}),
+    ...(customHeaders as Record<string, string> | undefined),
+  };
+
+  return { url: `${baseUrl}/api${cleanPath}`, headers };
+}
+
+async function request<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+  const { url, headers } = buildRequestContext(path, {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string> | undefined),
+  });
+
+  const res = await fetch(url, {
     ...options,
     headers,
     credentials: 'include', // Ensures HTTP-only cookies are sent and received
@@ -316,6 +324,29 @@ async function request<T = unknown>(path: string, options: RequestInit = {}): Pr
     throw error;
   }
   return data as T;
+}
+
+async function downloadBlob(path: string, fallbackFilename: string): Promise<{ blob: Blob; filename: string }> {
+  const { url, headers } = buildRequestContext(path);
+  const res = await fetch(url, {
+    method: 'GET',
+    headers,
+    credentials: 'include',
+  });
+
+  if (!res.ok) {
+    const payload = await res.json().catch(() => ({} as { message?: string; code?: string }));
+    if (res.status === 401 && typeof window !== 'undefined' && payload.code === 'SESSION_INVALID') {
+      void handleInvalidSession();
+    }
+    throw new Error(payload.message ?? `Download failed: ${res.status}`);
+  }
+
+  const disposition = res.headers.get('content-disposition') || '';
+  const match = /filename="?([^";\n]+)"?/i.exec(disposition);
+  const filename = match?.[1]?.trim() || fallbackFilename;
+  const blob = await res.blob();
+  return { blob, filename };
 }
 
 const get   = <T>(path: string, opts?: RequestInit) => request<T>(path, { method: 'GET', ...opts });
@@ -1188,6 +1219,8 @@ export const subscriptionApi = {
   }) => post<{ success: boolean; message: string; subscription: Subscription }>('/subscriptions/verify-payment', data),
   cancel: () =>
     post<{ success: boolean; message: string; subscription: Subscription }>('/subscriptions/cancel', {}),
+  downloadInvoice: (paymentRef: string) =>
+    downloadBlob(`/subscriptions/invoices/${encodeURIComponent(paymentRef)}`, `Karyoflow-Invoice-${paymentRef}.pdf`),
   resetTrial: () =>
     post<{ success: boolean; message: string; subscription: Subscription }>('/subscriptions/reset-trial', {}),
   expireTrial: () =>

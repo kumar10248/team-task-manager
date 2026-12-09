@@ -886,6 +886,172 @@ async function sendNotificationEmail({
   });
 }
 
+function formatEmailDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/**
+ * Sends a polished subscription activation / confirmation email with plan & billing details.
+ */
+async function sendSubscriptionConfirmationEmail({
+  to,
+  name,
+  planName,
+  status = 'active',
+  amount = 0,
+  currency = 'INR',
+  billingCycle = 'monthly',
+  currentPeriodStart,
+  currentPeriodEnd,
+  isLifetime = false,
+  paymentId,
+  orderId,
+  paymentMethod,
+  grantedByAdmin = false,
+  summaryNote,
+}) {
+  const safeName = escapeHtml(name || 'there');
+  const resolvedPlanName = String(planName || (isLifetime ? 'Lifetime VIP' : 'Karyoflow Subscription')).trim();
+  const normalizedStatus = String(status || 'active').toLowerCase();
+  const isTrial = normalizedStatus === 'trialing';
+  const badgeText = isLifetime
+    ? '★ Lifetime VIP Active'
+    : isTrial
+    ? '✓ Trial Activated'
+    : '✓ Subscription Confirmed';
+  const statusLabel = isLifetime
+    ? 'Lifetime VIP'
+    : isTrial
+    ? 'Trialing'
+    : 'Active';
+  const currencySymbol = String(currency || 'INR').toUpperCase() === 'INR' ? '₹' : `${String(currency).toUpperCase()} `;
+  const numericAmount = Number(amount) || 0;
+  const amountLabel = numericAmount > 0
+    ? `${currencySymbol}${numericAmount.toLocaleString('en-IN')}`
+    : (grantedByAdmin ? 'Complimentary (Admin Grant)' : `${currencySymbol}0`);
+  const cycleLabel = isLifetime
+    ? 'Lifetime'
+    : billingCycle === 'custom'
+    ? 'Custom Term'
+    : billingCycle
+    ? `${String(billingCycle).charAt(0).toUpperCase()}${String(billingCycle).slice(1)}`
+    : 'Monthly';
+  const startLabel = formatEmailDate(currentPeriodStart);
+  const endLabel = isLifetime ? 'Never expires' : formatEmailDate(currentPeriodEnd);
+
+  const detailRows = [
+    { label: 'Plan', value: resolvedPlanName },
+    { label: 'Status', value: statusLabel },
+    { label: numericAmount > 0 ? 'Amount Paid' : 'Billing', value: amountLabel },
+    { label: 'Billing Cycle', value: cycleLabel },
+  ];
+  if (startLabel) detailRows.push({ label: 'Active From', value: startLabel });
+  if (endLabel) detailRows.push({ label: 'Valid Until', value: endLabel });
+  if (paymentMethod) detailRows.push({ label: 'Payment Method', value: String(paymentMethod) });
+  if (paymentId) detailRows.push({ label: 'Transaction ID', value: String(paymentId) });
+  if (orderId) detailRows.push({ label: 'Order ID', value: String(orderId) });
+
+  const workspaceUrl = resolveWorkspaceUrl();
+  const billingUrl = `${workspaceUrl}/billing`;
+  const safeBillingUrl = escapeHtml(billingUrl);
+  const safeTo = escapeHtml(to);
+  const introText = summaryNote
+    ? String(summaryNote)
+    : grantedByAdmin
+    ? `Your ${resolvedPlanName} access has been activated by a Super Admin and all workspace pages are now unlocked.`
+    : `Thank you for subscribing to Karyoflow! Your ${resolvedPlanName} is now active and all workspace features are unlocked for you and your team.`;
+
+  const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Karyoflow Subscription Confirmed</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #F6F8FB; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F6F8FB; padding: 40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" style="max-width: 560px; background-color: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(15, 30, 61, 0.06);" cellspacing="0" cellpadding="0">
+          <tr>
+            <td style="padding: 36px 36px 28px; text-align: center; background: linear-gradient(135deg, #0F1E3D 0%, #1B356B 100%);">
+              <div style="display: inline-block; width: 48px; height: 48px; background-color: #2547D0; border-radius: 12px; line-height: 48px; text-align: center; color: #FFFFFF; font-weight: 700; font-size: 22px; margin-bottom: 14px;">
+                K
+              </div>
+              <div style="margin-bottom: 10px;">
+                <span style="display: inline-block; padding: 4px 12px; border-radius: 999px; background-color: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.35); color: #6EE7B7; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;">
+                  ${escapeHtml(badgeText)}
+                </span>
+              </div>
+              <h1 style="margin: 0; font-size: 24px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">
+                ${escapeHtml(resolvedPlanName)}
+              </h1>
+              <p style="margin: 8px 0 0; font-size: 13px; color: #CBD5E1; line-height: 1.5;">
+                Your Karyoflow subscription receipt &amp; activation confirmation
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 32px 36px 28px;">
+              <p style="margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #0F172A;">
+                Hi ${safeName},
+              </p>
+              <p style="margin: 0 0 22px; font-size: 14px; line-height: 1.65; color: #475569;">
+                ${escapeHtml(introText)}
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width: 100%; border-collapse: collapse; margin-bottom: 24px; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden;">
+                ${detailRows.map((row, idx) => `
+                  <tr>
+                    <td style="padding: 10px 14px; font-size: 12px; font-weight: 600; color: #64748B; background: #F8FAFC; width: 140px; ${idx > 0 ? 'border-top: 1px solid #E2E8F0;' : ''}">${escapeHtml(row.label)}</td>
+                    <td style="padding: 10px 14px; font-size: 13px; font-weight: 500; color: #0F172A; background: #FFFFFF; ${idx > 0 ? 'border-top: 1px solid #E2E8F0;' : ''}">${escapeHtml(row.value)}</td>
+                  </tr>
+                `).join('')}
+              </table>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="center" style="padding: 4px 0 6px;">
+                    <a href="${safeBillingUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 26px; background-color: #2547D0; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; border-radius: 10px; box-shadow: 0 4px 14px rgba(37, 71, 208, 0.3);">
+                      View Subscription &amp; Billing →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 18px 36px; background-color: #F6F8FB; border-top: 1px solid #E3E8EF; text-align: center;">
+              <p style="margin: 0; font-size: 12px; color: #64748B; line-height: 1.5;">
+                Confirmation sent to <strong>${safeTo}</strong> • Powered by <strong style="color: #0F1E3D;">Karyoflow</strong>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+
+  const textContent = `Karyoflow Subscription Confirmation\n\nHi ${name || 'there'},\n\n${introText}\n\n${detailRows.map((row) => `${row.label}: ${row.value}`).join('\n')}\n\nManage billing: ${billingUrl}\n\n— The Karyoflow Team\n`;
+
+  return deliverOtpEmail({
+    to,
+    name,
+    subject: `Karyoflow: ${resolvedPlanName} is now active!`,
+    htmlContent,
+    textContent,
+    code: null,
+    purposeText: 'subscription confirmation',
+  });
+}
+
 module.exports = {
   normalizeSender,
   parseSenderIdentity,
@@ -896,4 +1062,5 @@ module.exports = {
   sendAccountDeleteOtpEmail,
   sendWelcomeEmail,
   sendNotificationEmail,
+  sendSubscriptionConfirmationEmail,
 };

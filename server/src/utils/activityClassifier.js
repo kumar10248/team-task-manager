@@ -101,6 +101,9 @@ function classifyApiActivity(method, rawPath) {
   if (cleanPath === '/api/subscriptions/cancel') {
     return { category: 'UPDATE', actionLabel: 'Subscription Cancelled' };
   }
+  if (cleanPath.startsWith('/api/subscriptions/invoices')) {
+    return { category: 'READ', actionLabel: 'Payment Invoice Downloaded' };
+  }
   if (cleanPath === '/api/subscriptions/webhook') {
     return { category: 'UPDATE', actionLabel: 'Razorpay Webhook' };
   }

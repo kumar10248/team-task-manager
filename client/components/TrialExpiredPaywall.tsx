@@ -37,7 +37,7 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 export default function TrialExpiredPaywall() {
-  const { user, refreshSubscription } = useAuth();
+  const { user, refreshSubscription, refreshUser } = useAuth();
   const toast = useToast();
   const [subscribingPlan, setSubscribingPlan] = useState<'standard' | 'pro' | null>(null);
 
@@ -105,7 +105,7 @@ export default function TrialExpiredPaywall() {
             if (verifyRes.success) {
               toast(verifyRes.message || '🎉 Subscription activated! Welcome back.', 'success');
               triggerConfetti();
-              await refreshSubscription();
+              await Promise.all([refreshSubscription(), refreshUser()]);
             } else {
               toast('Payment signature verification failed.', 'error');
             }

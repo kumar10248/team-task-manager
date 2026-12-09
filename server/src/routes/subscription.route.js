@@ -11,6 +11,7 @@ router.post('/webhook', subscriptionController.handleWebhook);
 router.use(protect);
 
 router.get('/', subscriptionController.getSubscription);
+router.get('/invoices/:paymentRef', subscriptionController.downloadInvoice);
 router.post('/create-order', subscriptionController.createOrder);
 router.post('/verify-payment', subscriptionController.verifyPayment);
 router.post('/cancel', subscriptionController.cancelSubscription);

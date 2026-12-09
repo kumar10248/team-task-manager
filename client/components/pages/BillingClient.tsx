@@ -11,7 +11,7 @@ import ConfirmModal from '@/components/ConfirmModal';
 import { triggerConfetti } from '@/lib/confetti';
 import {
   Check, Sparkles, Zap, ShieldCheck,
-  Calendar, ArrowRight, RefreshCw, HelpCircle, FileText, Lock
+  Calendar, ArrowRight, RefreshCw, HelpCircle, FileText, Lock, Download
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -51,7 +51,7 @@ export default function BillingClient({
   initialIsConfigured?: boolean | null;
   initialRazorpayKeyId?: string;
 } = {}) {
-  const { user, loading: authLoading, setSubscription: setGlobalSubscription, refreshSubscription, isCoveredByAdmin, coveringAdminName } = useAuth();
+  const { user, loading: authLoading, setSubscription: setGlobalSubscription, refreshSubscription, refreshUser, isCoveredByAdmin, coveringAdminName } = useAuth();
   const router = useRouter();
   const toast = useToast();
 
@@ -63,6 +63,7 @@ export default function BillingClient({
   const [razorpayKeyId, setRazorpayKeyId] = useState(initialRazorpayKeyId);
   const [canceling, setCanceling] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [downloadingInvoiceKey, setDownloadingInvoiceKey] = useState<string | null>(null);
 
   const syncSubscription = useCallback(
     (sub: Subscription | null) => {
@@ -177,7 +178,7 @@ export default function BillingClient({
               toast(verifyRes.message || '🎉 Subscription activated successfully!', 'success');
               triggerConfetti();
               syncSubscription(verifyRes.subscription);
-              await refreshSubscription();
+              await Promise.all([refreshSubscription(), refreshUser()]);
             } else {
               toast('Payment signature verification failed on server.', 'error');
             }
@@ -602,51 +603,96 @@ export default function BillingClient({
                     <TableHead className="px-4 text-xs font-medium text-muted-foreground">Payment Method</TableHead>
                     <TableHead className="px-4 text-xs font-medium text-muted-foreground">Transaction ID</TableHead>
                     <TableHead className="px-4 text-xs font-medium text-muted-foreground">Status</TableHead>
+                    <TableHead className="px-4 text-right text-xs font-medium text-muted-foreground">Invoice</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {subscription.history.map((tx, idx) => (
-                    <TableRow key={idx}>
-                      <TableCell className="px-4 text-sm text-foreground">
-                        {new Date(tx.paidAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      </TableCell>
-                      <TableCell className="px-4 text-sm text-muted-foreground">{tx.plan}</TableCell>
-                      <TableCell className="px-4 text-sm font-semibold text-foreground">
-                        ₹{tx.amount.toLocaleString('en-IN')}
-                      </TableCell>
-                      <TableCell className="px-4">
-                        <Badge
-                          variant="outline"
-                          className={
-                            tx.gateway === 'Admin Panel'
-                              ? 'border-transparent bg-warning-soft text-warning-strong'
-                              : 'border-transparent bg-primary/8 text-primary'
-                          }
-                        >
-                          {tx.gateway || 'Razorpay'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-4">
-                        <Badge variant="neutral">
-                          {tx.paymentMethod || tx.method || 'UPI'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-4 font-mono text-xs text-muted-foreground">
-                        {tx.paymentId || '—'}
-                      </TableCell>
-                      <TableCell className="px-4">
-                        {tx.gateway === 'Admin Panel' ? (
-                          <Badge variant="default">
-                            Admin Grant
-                          </Badge>
-                        ) : (
-                          <Badge variant="success">
-                            Paid
-                          </Badge>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {[...subscription.history]
+                    .map((tx, originalIndex) => ({ tx, originalIndex }))
+                    .sort((a, b) => new Date(b.tx.paidAt).getTime() - new Date(a.tx.paidAt).getTime())
+                    .map(({ tx, originalIndex }) => {
+                      const invoiceRef = tx.paymentId || tx.orderId || `idx-${originalIndex}`;
+                      const isDownloading = downloadingInvoiceKey === invoiceRef;
+                      return (
+                        <TableRow key={`${invoiceRef}-${originalIndex}`}>
+                          <TableCell className="px-4 text-sm text-foreground">
+                            {new Date(tx.paidAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </TableCell>
+                          <TableCell className="px-4 text-sm text-muted-foreground">{tx.plan}</TableCell>
+                          <TableCell className="px-4 text-sm font-semibold text-foreground">
+                            ₹{tx.amount.toLocaleString('en-IN')}
+                          </TableCell>
+                          <TableCell className="px-4">
+                            <Badge
+                              variant="outline"
+                              className={
+                                tx.gateway === 'Admin Panel'
+                                  ? 'border-transparent bg-warning-soft text-warning-strong'
+                                  : 'border-transparent bg-primary/8 text-primary'
+                              }
+                            >
+                              {tx.gateway || 'Razorpay'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="px-4">
+                            <Badge variant="neutral">
+                              {tx.paymentMethod || tx.method || 'UPI'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="px-4 font-mono text-xs text-muted-foreground">
+                            {tx.paymentId || '—'}
+                          </TableCell>
+                          <TableCell className="px-4">
+                            {tx.gateway === 'Admin Panel' ? (
+                              <Badge variant="default">
+                                Admin Grant
+                              </Badge>
+                            ) : (
+                              <Badge variant="success">
+                                Paid
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="px-4 text-right">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isDownloading}
+                              onClick={async () => {
+                                setDownloadingInvoiceKey(invoiceRef);
+                                try {
+                                  const { blob, filename } = await subscriptionApi.downloadInvoice(invoiceRef);
+                                  const objectUrl = URL.createObjectURL(blob);
+                                  const link = document.createElement('a');
+                                  link.href = objectUrl;
+                                  link.download = filename;
+                                  document.body.appendChild(link);
+                                  link.click();
+                                  link.remove();
+                                  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+                                } catch (err) {
+                                  toast(err instanceof Error ? err.message : 'Failed to download invoice', 'error');
+                                } finally {
+                                  setDownloadingInvoiceKey((prev) => (prev === invoiceRef ? null : prev));
+                                }
+                              }}
+                              className="gap-1.5"
+                            >
+                              {isDownloading ? (
+                                <>
+                                  <RefreshCw className="size-3.5 animate-spin" /> Downloading…
+                                </>
+                              ) : (
+                                <>
+                                  <Download className="size-3.5" /> Invoice
+                                </>
+                              )}
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                 </TableBody>
               </Table>
             </CardContent>
