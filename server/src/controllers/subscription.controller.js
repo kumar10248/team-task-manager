@@ -700,59 +700,72 @@ exports.cancelSubscription = async (req, res) => {
 };
 
 /**
+ * Shared helper: resolves a user's payment history item and streams its PDF invoice.
+ */
+const streamSubscriptionInvoice = async ({ targetUser, paymentRef, res }) => {
+  const rawRef = paymentRef ? decodeURIComponent(String(paymentRef)).trim() : '';
+  if (!rawRef) {
+    return res.status(400).json({ success: false, message: 'Payment reference is required' });
+  }
+
+  const sub = await Subscription.findOne({ user: targetUser._id }).lean();
+  const history = Array.isArray(sub?.history) ? sub.history : [];
+  if (!sub || history.length === 0) {
+    return res.status(404).json({ success: false, message: 'No payment history found for this account' });
+  }
+
+  let entry = history.find(
+    (item) => (item?.paymentId && item.paymentId === rawRef) || (item?.orderId && item.orderId === rawRef)
+  );
+
+  if (!entry) {
+    const idxMatch = /^idx-(\d+)$/.exec(rawRef);
+    if (idxMatch) {
+      const index = Number(idxMatch[1]);
+      if (Number.isInteger(index) && index >= 0 && index < history.length) {
+        entry = history[index];
+      }
+    }
+  }
+
+  if (!entry) {
+    return res.status(404).json({ success: false, message: 'Invoice not found for this payment reference' });
+  }
+
+  const { pdfBuffer, invoiceNumber } = buildPaymentInvoicePdf({
+    user: {
+      name: targetUser?.name,
+      email: targetUser?.email,
+    },
+    subscription: sub,
+    entry,
+  });
+
+  const safeFileRef = invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '');
+  const filename = `Karyoflow-${safeFileRef}.pdf`;
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.setHeader('Content-Length', String(pdfBuffer.length));
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+
+  return res.status(200).send(pdfBuffer);
+};
+
+exports.streamSubscriptionInvoice = streamSubscriptionInvoice;
+
+/**
  * GET /api/subscriptions/invoices/:paymentRef
  * Generate and download a PDF invoice for a specific payment history entry.
  */
 exports.downloadInvoice = async (req, res) => {
   try {
-    const rawRef = req.params?.paymentRef ? decodeURIComponent(String(req.params.paymentRef)).trim() : '';
-    if (!rawRef) {
-      return res.status(400).json({ success: false, message: 'Payment reference is required' });
-    }
-
-    const sub = await Subscription.findOne({ user: req.user._id }).lean();
-    const history = Array.isArray(sub?.history) ? sub.history : [];
-    if (!sub || history.length === 0) {
-      return res.status(404).json({ success: false, message: 'No payment history found for this account' });
-    }
-
-    let entry = history.find(
-      (item) => (item?.paymentId && item.paymentId === rawRef) || (item?.orderId && item.orderId === rawRef)
-    );
-
-    if (!entry) {
-      const idxMatch = /^idx-(\d+)$/.exec(rawRef);
-      if (idxMatch) {
-        const index = Number(idxMatch[1]);
-        if (Number.isInteger(index) && index >= 0 && index < history.length) {
-          entry = history[index];
-        }
-      }
-    }
-
-    if (!entry) {
-      return res.status(404).json({ success: false, message: 'Invoice not found for this payment reference' });
-    }
-
-    const { pdfBuffer, invoiceNumber } = buildPaymentInvoicePdf({
-      user: {
-        name: req.user?.name,
-        email: req.user?.email,
-      },
-      subscription: sub,
-      entry,
+    return await streamSubscriptionInvoice({
+      targetUser: req.user,
+      paymentRef: req.params?.paymentRef,
+      res,
     });
-
-    const safeFileRef = invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '');
-    const filename = `Karyoflow-${safeFileRef}.pdf`;
-
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.setHeader('Content-Length', String(pdfBuffer.length));
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
-
-    return res.status(200).send(pdfBuffer);
   } catch (err) {
     console.error('Download invoice error:', err);
     return res.status(500).json({ success: false, message: 'Failed to generate invoice PDF' });

@@ -309,6 +309,10 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
     assert.equal(requests[0].init.headers.Authorization, 'Bearer jwt_tok_123');
     assert.equal(result.filename, 'Karyoflow-INV-202612-PAY123.pdf');
     assert.equal(result.blob, expectedBlob);
+
+    const adminResult = await adminApi.downloadInvoice('u-cust-9', 'pay_123');
+    assert.equal(requests[1].url, 'http://localhost:8000/api/admin/payments/u-cust-9/invoices/pay_123');
+    assert.equal(adminResult.filename, 'Karyoflow-INV-202612-PAY123.pdf');
   });
 
   it('rejects cleanly when NEXT_PUBLIC_API_URL is missing', async () => {

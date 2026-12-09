@@ -1,7 +1,8 @@
 'use client';
 import { useState, useRef, useId } from 'react';
 import Link from 'next/link';
-import { AdminUser, AdminUserFullDetails } from '@/lib/api';
+import { adminApi, AdminUser, AdminUserFullDetails, triggerBlobDownload } from '@/lib/api';
+import { useToast } from '@/components/Toast';
 import { ALL_APP_PAGES, getUserAllowedPages } from '@/lib/pageAccess';
 import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
 import { useFocusTrap } from '@/lib/useFocusTrap';
@@ -22,6 +23,8 @@ import {
   X,
   Sparkles,
   Activity,
+  Download,
+  RefreshCw,
 } from 'lucide-react';
 
 interface UserAccountModalProps {
@@ -57,7 +60,9 @@ export default function UserAccountModal({
 }: UserAccountModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const toast = useToast();
   const [userDetailTab, setUserDetailTab] = useState<'overview' | 'projects' | 'tasks' | 'attendance'>('overview');
+  const [downloadingInvoiceKey, setDownloadingInvoiceKey] = useState<string | null>(null);
 
   useFocusTrap({
     containerRef: dialogRef,
@@ -408,18 +413,55 @@ export default function UserAccountModal({
                           <TableHead className="px-4 text-xs font-medium text-muted-foreground">Amount</TableHead>
                           <TableHead className="px-4 text-xs font-medium text-muted-foreground">Source</TableHead>
                           <TableHead className="px-4 text-xs font-medium text-muted-foreground">ID</TableHead>
+                          <TableHead className="px-4 text-right text-xs font-medium text-muted-foreground">Invoice</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {[...viewingUserDetails.subscription.history].reverse().map((h, i) => (
-                          <TableRow key={i}>
-                            <TableCell className="px-4 py-3 text-muted-foreground">{new Date(h.paidAt).toLocaleDateString('en-IN')}</TableCell>
-                            <TableCell className="px-4 py-3 text-foreground">{h.plan}</TableCell>
-                            <TableCell className="px-4 py-3 font-medium text-teal">₹{h.amount}</TableCell>
-                            <TableCell className="px-4 py-3 text-muted-foreground">{h.gateway || h.method || 'Razorpay'}</TableCell>
-                            <TableCell className="px-4 py-3 text-muted-foreground">{h.paymentId || '—'}</TableCell>
-                          </TableRow>
-                        ))}
+                        {[...viewingUserDetails.subscription.history].reverse().map((h, i, arr) => {
+                          const originalIndex = arr.length - 1 - i;
+                          const invoiceRef = h.paymentId || h.orderId || `idx-${originalIndex}`;
+                          const dlKey = `${viewingUserDetails.user._id}:${invoiceRef}:${originalIndex}`;
+                          const isDownloading = downloadingInvoiceKey === dlKey;
+                          return (
+                            <TableRow key={`${invoiceRef}-${originalIndex}`}>
+                              <TableCell className="px-4 py-3 text-muted-foreground">{new Date(h.paidAt).toLocaleDateString('en-IN')}</TableCell>
+                              <TableCell className="px-4 py-3 text-foreground">{h.plan}</TableCell>
+                              <TableCell className="px-4 py-3 font-medium text-teal">₹{h.amount}</TableCell>
+                              <TableCell className="px-4 py-3 text-muted-foreground">{h.gateway || h.method || 'Razorpay'}</TableCell>
+                              <TableCell className="px-4 py-3 text-muted-foreground">{h.paymentId || '—'}</TableCell>
+                              <TableCell className="px-4 py-3 text-right">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={isDownloading}
+                                  onClick={async () => {
+                                    setDownloadingInvoiceKey(dlKey);
+                                    try {
+                                      const { blob, filename } = await adminApi.downloadInvoice(viewingUserDetails.user._id, invoiceRef);
+                                      triggerBlobDownload(blob, filename);
+                                    } catch (err) {
+                                      toast(err instanceof Error ? err.message : 'Failed to download invoice', 'error');
+                                    } finally {
+                                      setDownloadingInvoiceKey((prev) => (prev === dlKey ? null : prev));
+                                    }
+                                  }}
+                                  title="Download Payment Invoice PDF"
+                                >
+                                  {isDownloading ? (
+                                    <>
+                                      <RefreshCw className="size-3 animate-spin" /> Downloading…
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Download className="size-3" /> Invoice
+                                    </>
+                                  )}
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
                       </TableBody>
                     </Table>
                   </div>

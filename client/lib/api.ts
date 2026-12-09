@@ -349,6 +349,18 @@ async function downloadBlob(path: string, fallbackFilename: string): Promise<{ b
   return { blob, filename };
 }
 
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
 const get   = <T>(path: string, opts?: RequestInit) => request<T>(path, { method: 'GET', ...opts });
 const post  = <T>(path: string, body: unknown, opts?: RequestInit) => request<T>(path, { method: 'POST',  body: JSON.stringify(body), ...opts });
 const patch = <T>(path: string, body: unknown, opts?: RequestInit) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body), ...opts });
@@ -1286,6 +1298,7 @@ export interface AdminMetrics {
   recentPayments: Array<{
     paymentId?: string;
     orderId?: string;
+    historyIndex?: number;
     amount: number;
     plan: string;
     paidAt: string;
@@ -1485,6 +1498,11 @@ export const adminApi = {
     const qs = new URLSearchParams(cleanParams).toString();
     return get<AdminPaymentsResponse>(`/admin/payments${qs ? `?${qs}` : ''}`);
   },
+  downloadInvoice: (userId: string, paymentRef: string) =>
+    downloadBlob(
+      `/admin/payments/${encodeURIComponent(userId)}/invoices/${encodeURIComponent(paymentRef)}`,
+      `Karyoflow-Invoice-${paymentRef}.pdf`
+    ),
   getUsers: (params: { search?: string; status?: string; plan?: string; page?: number; limit?: number } = {}) => {
     const qs = new URLSearchParams(params as Record<string, string>).toString();
     return get<{ success: boolean; users: AdminUser[]; totalCount: number; page: number; limit: number }>(`/admin/users${qs ? `?${qs}` : ''}`);

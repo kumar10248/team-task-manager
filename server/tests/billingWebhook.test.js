@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const Subscription = require('../src/models/Subscription');
 const User = require('../src/models/User');
 const subscriptionController = require('../src/controllers/subscription.controller');
+const adminController = require('../src/controllers/admin.controller');
 const { buildPaymentInvoicePdf } = require('../src/utils/invoicePdf');
 const { classifyApiActivity } = require('../src/utils/activityClassifier');
 const { runHandler, createStubRegistry, makeQuery } = require('./helpers/httpMock');
@@ -378,6 +379,49 @@ describe('Billing & Razorpay Webhook Security', () => {
     assert.deepEqual(classifyApiActivity('GET', '/api/subscriptions/invoices/pay_abc_111'), {
       category: 'READ',
       actionLabel: 'Payment Invoice Downloaded',
+    });
+  });
+
+  it('admin downloadUserInvoice generates PDF for any user (including soft-deleted owners) and rejects invalid userId', async () => {
+    const invalidRes = await runHandler(adminController.downloadUserInvoice, {
+      method: 'GET',
+      params: { userId: 'bad-id', paymentRef: 'pay_1' },
+    });
+    assert.equal(invalidRes.statusCode, 400);
+
+    const targetId = '507f1f77bcf86cd799439011';
+    stubs.stub(User, 'findById', () => makeQuery({ _id: targetId, name: 'Archived Customer', email: 'arch@example.com' }));
+    stubs.stub(Subscription, 'findOne', () =>
+      makeQuery({
+        user: targetId,
+        billingCycle: 'monthly',
+        history: [
+          {
+            paymentId: 'pay_admin_view_1',
+            orderId: 'order_admin_view_1',
+            amount: 3000,
+            plan: 'Pro Plan',
+            paidAt: '2026-12-08T12:00:00.000Z',
+            gateway: 'Razorpay',
+            paymentMethod: 'UPI',
+          },
+        ],
+      })
+    );
+
+    const pdfRes = await runHandler(adminController.downloadUserInvoice, {
+      method: 'GET',
+      params: { userId: targetId, paymentRef: 'pay_admin_view_1' },
+    });
+    assert.equal(pdfRes.statusCode, 200);
+    assert.equal(pdfRes.res.headers['content-type'], 'application/pdf');
+    const text = pdfRes.body.toString('utf8');
+    assert.ok(text.includes('Archived Customer'));
+    assert.ok(text.includes('pay_admin_view_1'));
+
+    assert.deepEqual(classifyApiActivity('GET', `/api/admin/payments/${targetId}/invoices/pay_admin_view_1`), {
+      category: 'READ',
+      actionLabel: 'Admin Payment Invoice Downloaded',
     });
   });
 });

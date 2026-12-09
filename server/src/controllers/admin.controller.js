@@ -28,6 +28,7 @@ const { ALL_PAGE_KEYS, normalizePageAccess, getUserAllowedPages } = require('../
 const { serializePublicUser } = require('../utils/userSerializer');
 const { ACTIVITY_CATEGORIES, classifyApiActivity } = require('../utils/activityClassifier');
 const { normalizeSubscriptionOutput, classifyUserSubscription } = require('../utils/subscriptionMeta');
+const { streamSubscriptionInvoice } = require('./subscription.controller');
 
 /**
  * Helper: Permanently delete a user and all of their personal data.
@@ -316,7 +317,7 @@ exports.getPayments = async (req, res) => {
     const pipeline = [
       // Super Admins' own subscriptions never appear in the ledger (matches getMetrics).
       { $match: { user: { $nin: superAdminIds.map((u) => u._id) } } },
-      { $unwind: '$history' },
+      { $unwind: { path: '$history', includeArrayIndex: 'historyIndex' } },
       // Raw $lookup intentionally includes soft-deleted users so historic payments keep their owner.
       {
         $lookup: {
@@ -332,6 +333,7 @@ exports.getPayments = async (req, res) => {
           _id: 0,
           paymentId: '$history.paymentId',
           orderId: '$history.orderId',
+          historyIndex: '$historyIndex',
           amount: '$history.amount',
           plan: '$history.plan',
           paidAt: '$history.paidAt',
@@ -2259,5 +2261,32 @@ exports.forceClockOutUser = async (req, res) => {
   } catch (err) {
     console.error('Admin forceClockOutUser error:', err);
     res.status(500).json({ success: false, message: 'Failed to clock out user' });
+  }
+};
+
+/**
+ * GET /api/admin/payments/:userId/invoices/:paymentRef
+ * Allows Super Admin to download any user's payment invoice PDF (including archived/deleted users).
+ */
+exports.downloadUserInvoice = async (req, res) => {
+  try {
+    const userId = req.params?.userId;
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ success: false, message: 'Invalid user ID' });
+    }
+
+    const targetUser = await User.findById(userId)
+      .setOptions({ includeDeleted: true })
+      .select('name email')
+      .lean();
+
+    return await streamSubscriptionInvoice({
+      targetUser: targetUser || { _id: userId, name: 'Karyoflow Customer', email: '' },
+      paymentRef: req.params?.paymentRef,
+      res,
+    });
+  } catch (err) {
+    console.error('Admin downloadUserInvoice error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to generate invoice PDF' });
   }
 };

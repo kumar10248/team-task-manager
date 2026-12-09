@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { subscriptionApi, Subscription, RazorpayOptions, RazorpayResponse } from '@/lib/api';
+import { subscriptionApi, Subscription, RazorpayOptions, RazorpayResponse, triggerBlobDownload } from '@/lib/api';
 import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
 import { ALL_PAGE_KEYS, getUserAllowedPages } from '@/lib/pageAccess';
 import { useToast } from '@/components/Toast';
@@ -663,14 +663,7 @@ export default function BillingClient({
                                 setDownloadingInvoiceKey(invoiceRef);
                                 try {
                                   const { blob, filename } = await subscriptionApi.downloadInvoice(invoiceRef);
-                                  const objectUrl = URL.createObjectURL(blob);
-                                  const link = document.createElement('a');
-                                  link.href = objectUrl;
-                                  link.download = filename;
-                                  document.body.appendChild(link);
-                                  link.click();
-                                  link.remove();
-                                  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+                                  triggerBlobDownload(blob, filename);
                                 } catch (err) {
                                   toast(err instanceof Error ? err.message : 'Failed to download invoice', 'error');
                                 } finally {

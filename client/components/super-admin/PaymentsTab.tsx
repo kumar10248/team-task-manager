@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { AdminMetrics, AdminPaymentsResponse, AdminPaymentGatewayFilter } from '@/lib/api';
+import { adminApi, AdminMetrics, AdminPaymentsResponse, AdminPaymentGatewayFilter, triggerBlobDownload } from '@/lib/api';
+import { useToast } from '@/components/Toast';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { ALL_PAGE_KEYS } from '@/lib/pageAccess';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,6 +20,8 @@ import {
   X,
   Copy,
   Check,
+  Download,
+  RefreshCw,
 } from 'lucide-react';
 
 interface PaymentsTabProps {
@@ -51,7 +54,9 @@ export default function PaymentsTab({
   actionLoading,
   onManageUserAccess,
 }: PaymentsTabProps) {
+  const toast = useToast();
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
 
   // Platform-wide totals for the KPI strip (independent of the ledger filters).
   const summary = metrics.paymentSummary ?? {
@@ -236,6 +241,7 @@ export default function PaymentsTab({
                     <TableHead className="px-4 text-xs font-medium text-muted-foreground">Plan &amp; Source</TableHead>
                     <TableHead className="px-4 text-xs font-medium text-muted-foreground">Amount</TableHead>
                     <TableHead className="px-4 text-xs font-medium text-muted-foreground">Reference ID</TableHead>
+                    <TableHead className="px-4 text-xs font-medium text-muted-foreground">Invoice</TableHead>
                     <TableHead className="px-4 text-right text-xs font-medium text-muted-foreground">Access Scope</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -317,6 +323,51 @@ export default function PaymentsTab({
                           ) : (
                             <span className="text-muted-foreground">—</span>
                           )}
+                        </TableCell>
+
+                        <TableCell className="px-4 py-3">
+                          {(() => {
+                            const uid = tx.userId ? String(tx.userId) : '';
+                            const invoiceRef =
+                              tx.paymentId ||
+                              tx.orderId ||
+                              (typeof tx.historyIndex === 'number' ? `idx-${tx.historyIndex}` : '');
+                            const dlKey = `${uid}:${invoiceRef}:${idx}`;
+                            const isDownloading = downloadingKey === dlKey;
+                            if (!uid || !invoiceRef) {
+                              return <span className="text-xs text-muted-foreground">—</span>;
+                            }
+                            return (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isDownloading}
+                                onClick={async () => {
+                                  setDownloadingKey(dlKey);
+                                  try {
+                                    const { blob, filename } = await adminApi.downloadInvoice(uid, invoiceRef);
+                                    triggerBlobDownload(blob, filename);
+                                  } catch (err) {
+                                    toast(err instanceof Error ? err.message : 'Failed to download invoice', 'error');
+                                  } finally {
+                                    setDownloadingKey((prev) => (prev === dlKey ? null : prev));
+                                  }
+                                }}
+                                title="Download Payment Invoice PDF"
+                              >
+                                {isDownloading ? (
+                                  <>
+                                    <RefreshCw className="size-3 animate-spin" /> Downloading…
+                                  </>
+                                ) : (
+                                  <>
+                                    <Download className="size-3" /> Invoice
+                                  </>
+                                )}
+                              </Button>
+                            );
+                          })()}
                         </TableCell>
 
                         <TableCell className="px-4 py-3 text-right">

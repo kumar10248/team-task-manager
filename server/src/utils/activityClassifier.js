@@ -101,6 +101,9 @@ function classifyApiActivity(method, rawPath) {
   if (cleanPath === '/api/subscriptions/cancel') {
     return { category: 'UPDATE', actionLabel: 'Subscription Cancelled' };
   }
+  if (cleanPath.startsWith('/api/admin/payments/') && cleanPath.includes('/invoices/')) {
+    return { category: 'READ', actionLabel: 'Admin Payment Invoice Downloaded' };
+  }
   if (cleanPath.startsWith('/api/subscriptions/invoices')) {
     return { category: 'READ', actionLabel: 'Payment Invoice Downloaded' };
   }
