@@ -8,11 +8,17 @@ import { RealtimeProvider } from '../lib/realtime-context';
 import TopLoader from '../components/TopLoader';
 import { getServerSession } from '../lib/serverApi';
 import type { Viewport } from 'next';
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { cn } from "@/lib/utils";
 import { getSiteUrl } from '../lib/siteUrl';
 
-const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter', display: 'swap' });
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
+  style: "normal",
+  variable: "--font-inter",
+  display: "swap",
+});
 const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
