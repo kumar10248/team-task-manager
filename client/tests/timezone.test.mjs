@@ -26,9 +26,9 @@ describe('client timezone helpers', () => {
 
   it('formats with the deadline zone and the viewer local time when different', () => {
     const f = formatDue(timed, 'America/New_York');
-    assert.match(f.short, /5:00/);
+    assert.match(f.short, /^8 Dec, 5:00 PM /);
     assert.match(f.short, new RegExp(tzShortName('Asia/Kolkata', new Date(timed.dueDate)).replace('+', '\\+')));
-    assert.match(f.detail, /6:30.*your time/);
+    assert.match(f.detail, /6:30 AM your time/);
     assert.doesNotMatch(formatDue(timed, 'Asia/Kolkata').detail, /your time/);
     assert.equal(formatDue({ dueDate: null }).short, '—');
   });

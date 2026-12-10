@@ -11,7 +11,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex shrink-0 flex-col gap-(--card-spacing) overflow-hidden rounded-xl border border-border bg-card py-(--card-spacing) text-sm text-card-foreground shadow-sm [--card-spacing:1.25rem] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:0.75rem] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        "group/card flex shrink-0 flex-col gap-(--card-spacing) overflow-hidden rounded-xl border border-[var(--tf-glass-edge)] bg-card py-(--card-spacing) text-sm text-card-foreground shadow-[var(--shadow-card)] backdrop-blur-md [--card-spacing:1.25rem] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:0.75rem] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         className
       )}
       {...props}
@@ -83,7 +83,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center rounded-b-xl border-t bg-page p-(--card-spacing)",
+        "flex items-center rounded-b-xl border-t border-[var(--tf-glass-edge)] bg-[var(--tf-glass-subtle)] p-(--card-spacing) backdrop-blur-sm",
         className
       )}
       {...props}

@@ -455,7 +455,7 @@ export default function TasksClient({
                                 </Badge>
                               </TableCell>
                               <TableCell className={`px-4 py-3 text-sm font-medium ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
-                                <span title={formatDue(t).detail}>{formatDue(t).short}</span>
+                                <span suppressHydrationWarning title={formatDue(t).detail}>{formatDue(t).short}</span>
                               </TableCell>
                               <TableCell className="px-4 py-3">
                                 {t.isProjectLocked ? (

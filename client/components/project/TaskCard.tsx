@@ -345,7 +345,7 @@ export default function TaskCard({
           </div>
         )}
         {task.dueDate && (
-          <span title={formatDue(task).detail} style={{ fontSize: 12, fontWeight: 500, color: isOverdue ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
+          <span suppressHydrationWarning title={formatDue(task).detail} style={{ fontSize: 12, fontWeight: 500, color: isOverdue ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
             {isOverdue ? '⚠ ' : ''}{formatDue(task).short}
           </span>
         )}

@@ -7,15 +7,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-primary bg-primary text-primary-foreground hover:border-brand-hover hover:bg-brand-hover",
+        default: "border-primary bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_2px_10px_rgba(37,71,208,0.18)] hover:border-brand-hover hover:bg-brand-hover",
         outline:
-          "border-border bg-surface text-ink hover:border-[var(--color-border-strong)] hover:bg-page aria-expanded:bg-page",
+          "border-[var(--tf-glass-edge)] bg-[var(--tf-glass-subtle)] text-ink shadow-[var(--tf-glass-highlight)] backdrop-blur-sm hover:border-[var(--color-border-strong)] hover:bg-[var(--tf-glass-elevated)] aria-expanded:bg-[var(--tf-glass-elevated)]",
         secondary:
-          "border-border bg-surface text-ink hover:border-[var(--color-border-strong)] hover:bg-page aria-expanded:bg-page",
+          "border-[var(--tf-glass-edge)] bg-[var(--tf-glass-subtle)] text-ink shadow-[var(--tf-glass-highlight)] backdrop-blur-sm hover:border-[var(--color-border-strong)] hover:bg-[var(--tf-glass-elevated)] aria-expanded:bg-[var(--tf-glass-elevated)]",
         ghost:
-          "text-ink hover:bg-page aria-expanded:bg-page",
+          "text-ink hover:bg-[var(--tf-glass-subtle)] hover:backdrop-blur-sm aria-expanded:bg-[var(--tf-glass-subtle)]",
         destructive:
-          "border-danger bg-danger text-white hover:border-red-700 hover:bg-red-700",
+          "border-danger bg-danger text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_10px_rgba(220,38,38,0.18)] hover:border-red-700 hover:bg-red-700",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

@@ -65,10 +65,12 @@ export default function CheckInPrompt() {
         zIndex: 99998,
         width: 320,
         maxWidth: 'calc(100vw - 32px)',
-        background: 'var(--color-surface)',
-        border: '1px solid var(--color-border)',
+        background: 'var(--tf-glass-elevated)',
+        backdropFilter: 'blur(22px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(22px) saturate(180%)',
+        border: '1px solid var(--tf-glass-edge)',
         boxShadow: 'var(--shadow-popover)',
-        borderRadius: 12,
+        borderRadius: 14,
         padding: 16,
       }}
     >

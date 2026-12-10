@@ -39,6 +39,22 @@
   --tf-danger-bg: #FEE2E2;
   --tf-danger-text: #991B1B;
 
+  /* Glassmorphism system tokens (Light) */
+  --tf-canvas-bg:
+    radial-gradient(1200px 620px at 8% -8%, rgba(37, 71, 208, 0.11), transparent 58%),
+    radial-gradient(960px 560px at 94% 4%, rgba(14, 165, 164, 0.10), transparent 56%),
+    radial-gradient(880px 520px at 52% 106%, rgba(99, 102, 241, 0.08), transparent 60%),
+    #F4F7FC;
+  --tf-glass-bg: rgba(255, 255, 255, 0.72);
+  --tf-glass-elevated: rgba(255, 255, 255, 0.86);
+  --tf-glass-subtle: rgba(255, 255, 255, 0.52);
+  --tf-glass-sidebar: rgba(255, 255, 255, 0.74);
+  --tf-glass-edge: rgba(15, 23, 42, 0.08);
+  --tf-glass-border-strong: rgba(255, 255, 255, 0.75);
+  --tf-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  --tf-glass-shadow: 0 8px 30px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --tf-glass-popover-shadow: 0 20px 48px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+
   /* Brand */
   --color-navy: var(--tf-navy);
   --color-heading: var(--tf-heading);
@@ -48,8 +64,8 @@
 
   /* Neutrals */
   --color-bg: var(--tf-bg);
-  --color-surface: var(--tf-surface);
-  --color-border: var(--tf-border);
+  --color-surface: var(--tf-glass-bg);
+  --color-border: var(--tf-glass-edge);
   --color-border-strong: var(--tf-border-strong);
   --color-text: var(--tf-text);
   --color-text-muted: var(--tf-text-muted);
@@ -72,13 +88,13 @@
   --color-neutral-text: var(--tf-neutral-text);
   --color-skeleton: var(--tf-skeleton);
   --color-skeleton-shine: var(--tf-skeleton-shine);
-  --color-overlay: rgba(15, 30, 61, 0.45);
+  --color-overlay: rgba(15, 30, 61, 0.36);
 
   /* Shape */
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-popover: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --shadow-card: var(--tf-glass-shadow), var(--tf-glass-highlight);
+  --shadow-popover: var(--tf-glass-popover-shadow), var(--tf-glass-highlight);
 
   /* Spacing (8px scale) */
   --space-1: 4px;
@@ -123,7 +139,8 @@
 }
 
 html, body {
-  background: var(--color-bg);
+  background: var(--tf-canvas-bg);
+  background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-size: var(--text-body);
@@ -134,6 +151,13 @@ html, body {
   overflow-x: clip;
 }
 
+/* Let full-viewport page shells show the ambient canvas gradient behind glass components */
+[style*="min-height: 100vh"][style*="var(--color-bg)"],
+.min-h-screen.bg-page {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
 h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.01em; }
 
 ::selection { background: var(--color-primary-ring); color: var(--color-text); }
@@ -142,16 +166,24 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
 ::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: 8px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
 
-/* Surfaces (legacy class names kept so markup doesn't change) */
+/* Glassmorphic Surfaces (legacy class names + global glass tokens) */
 .glass-panel,
 .glass-panel-elevated,
 .card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: var(--tf-glass-bg);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--tf-glass-edge);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
-.card { transition: border-color 0.15s ease; }
+.glass-panel-elevated {
+  background: var(--tf-glass-elevated);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--shadow-popover);
+}
+.card { transition: border-color 0.15s ease, box-shadow 0.2s ease, transform 0.2s ease; }
 .card:hover { border-color: var(--color-border-strong); }
 
 /* Inputs */
@@ -159,8 +191,11 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
   textarea,
   select {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--tf-glass-subtle);
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    border: 1px solid var(--tf-glass-edge);
+    box-shadow: var(--tf-glass-highlight);
     color: var(--color-text);
     font-family: inherit;
     font-size: var(--text-body);
@@ -168,7 +203,7 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
     padding: 8px 12px;
     outline: none;
     width: 100%;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
   }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus,
   textarea:focus,
@@ -193,7 +228,7 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
   input[type="datetime-local"]::-webkit-inner-spin-button,
   input[type="time"]::-webkit-inner-spin-button { display: none; -webkit-appearance: none; }
 
-  option { background: var(--color-surface); color: var(--color-text); }
+  option { background: var(--tf-surface); color: var(--color-text); }
 }
 
 /* Buttons — one shape for every variant */
@@ -216,12 +251,24 @@ h1, h2, h3, h4 { font-weight: 600; color: var(--color-text); letter-spacing: -0.
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.btn-primary { background: var(--color-primary); color: #fff; border: 1px solid var(--color-primary); }
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  border: 1px solid var(--color-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px rgba(37, 71, 208, 0.22);
+}
 .btn-primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
 .btn-ghost,
-.btn-secondary { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); }
+.btn-secondary {
+  background: var(--tf-glass-subtle);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  color: var(--color-text);
+  border: 1px solid var(--tf-glass-edge);
+  box-shadow: var(--tf-glass-highlight);
+}
 .btn-ghost:hover,
-.btn-secondary:hover { background: var(--color-bg); border-color: var(--color-border-strong); }
+.btn-secondary:hover { background: var(--tf-glass-elevated); border-color: var(--color-border-strong); }
 .btn-danger { background: var(--color-danger); color: #fff; border: 1px solid var(--color-danger); }
 .btn-danger:hover { background: #B91C1C; border-color: #B91C1C; }
 .btn-primary:focus-visible,
@@ -697,8 +744,11 @@ input:checked + .toggle-slider:before {
     z-index: 60;
     height: calc(60px + env(safe-area-inset-bottom));
     padding: 0 4px env(safe-area-inset-bottom);
-    background: var(--color-surface);
-    border-top: 1px solid var(--color-border);
+    background: var(--tf-glass-sidebar);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    border-top: 1px solid var(--tf-glass-edge);
+    box-shadow: 0 -4px 24px rgba(15, 23, 42, 0.06);
   }
 
   /* Keep page content and floating widgets (timer pill, toasts) clear of the bar */
@@ -824,9 +874,12 @@ input:checked + .toggle-slider:before {
     right: 0;
     height: 56px;
     padding: 0 12px 0 16px;
-    background: var(--color-surface);
+    background: var(--tf-glass-sidebar);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
     color: var(--color-text);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--tf-glass-edge);
+    box-shadow: var(--tf-glass-highlight);
     z-index: 60;
     width: 100%;
     flex-shrink: 0;
@@ -984,6 +1037,8 @@ input:checked + .toggle-slider:before {
   position: fixed;
   inset: 0;
   background: var(--color-overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -993,8 +1048,10 @@ input:checked + .toggle-slider:before {
 }
 
 .tf-modal-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: var(--tf-glass-elevated);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--tf-glass-edge);
   border-radius: var(--radius-card);
   width: 100%;
   max-height: 90vh;
@@ -1013,8 +1070,8 @@ input:checked + .toggle-slider:before {
   gap: 12px;
   flex-shrink: 0;
   padding: 16px 24px;
-  border-bottom: 1px solid var(--color-border);
-  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--tf-glass-edge);
+  background-color: transparent;
 }
 
 .tf-modal-title {
@@ -1058,6 +1115,8 @@ input:checked + .toggle-slider:before {
   position: fixed;
   inset: 0;
   background: var(--color-overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   z-index: 100;
 }
 
@@ -1068,8 +1127,10 @@ input:checked + .toggle-slider:before {
   bottom: 0;
   width: 400px;
   max-width: 100%;
-  background: var(--color-surface);
-  border-left: 1px solid var(--color-border);
+  background: var(--tf-glass-elevated);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-left: 1px solid var(--tf-glass-edge);
   z-index: 101;
   display: flex;
   flex-direction: column;
@@ -1120,8 +1181,8 @@ input:checked + .toggle-slider:before {
   --color-brand-hover: var(--tf-primary-hover);
   --color-teal: var(--tf-accent);
   --color-page: var(--tf-bg);
-  --color-surface: var(--tf-surface);
-  --color-line: var(--tf-border);
+  --color-surface: var(--tf-glass-bg);
+  --color-line: var(--tf-glass-edge);
   --color-ink: var(--tf-text);
   --color-ink-muted: var(--tf-text-muted);
   --color-success: var(--tf-success);
@@ -1136,53 +1197,53 @@ input:checked + .toggle-slider:before {
 
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --radius-2xl: 12px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 4px 16px rgba(15, 23, 42, 0.08);
-  --shadow-xl: 0 4px 16px rgba(15, 23, 42, 0.08);
-  --shadow-2xl: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --shadow-sm: var(--tf-glass-shadow), var(--tf-glass-highlight);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05), var(--tf-glass-highlight);
+  --shadow: var(--tf-glass-shadow), var(--tf-glass-highlight);
+  --shadow-md: var(--tf-glass-popover-shadow), var(--tf-glass-highlight);
+  --shadow-lg: var(--tf-glass-popover-shadow), var(--tf-glass-highlight);
+  --shadow-xl: var(--tf-glass-popover-shadow), var(--tf-glass-highlight);
+  --shadow-2xl: var(--tf-glass-popover-shadow), var(--tf-glass-highlight);
 }
 
-/* shadcn/ui semantic variables, mapped onto the Karyoflow tokens */
+/* shadcn/ui semantic variables, mapped onto the Karyoflow glassmorphism tokens */
 :root {
   --background: var(--color-bg);
   --foreground: var(--color-text);
-  --card: var(--color-surface);
+  --card: var(--tf-glass-bg);
   --card-foreground: var(--color-text);
-  --popover: var(--color-surface);
+  --popover: var(--tf-glass-elevated);
   --popover-foreground: var(--color-text);
   --primary: var(--color-primary);
   --primary-foreground: #FFFFFF;
-  --secondary: var(--color-surface);
+  --secondary: var(--tf-glass-subtle);
   --secondary-foreground: var(--color-text);
-  --muted: var(--color-bg);
+  --muted: rgba(241, 245, 249, 0.68);
   --muted-foreground: var(--color-text-muted);
-  --accent: var(--color-bg);
+  --accent: rgba(241, 245, 249, 0.72);
   --accent-foreground: var(--color-text);
   --destructive: var(--color-danger);
   --destructive-foreground: #FFFFFF;
-  --border: var(--color-border);
-  --input: var(--color-border);
+  --border: var(--tf-glass-edge);
+  --input: var(--tf-glass-edge);
   --ring: var(--color-primary);
   --chart-1: #2547D0;
   --chart-2: #0EA5A4;
   --chart-3: #0F1E3D;
   --chart-4: #94A3B8;
   --chart-5: #CBD5E1;
-  --radius: 8px;
-  --sidebar: var(--color-surface);
+  --radius: 10px;
+  --sidebar: var(--tf-glass-sidebar);
   --sidebar-foreground: var(--color-text);
   --sidebar-primary: var(--color-primary);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: var(--color-bg);
+  --sidebar-accent: var(--tf-glass-subtle);
   --sidebar-accent-foreground: var(--color-text);
-  --sidebar-border: var(--color-border);
+  --sidebar-border: var(--tf-glass-edge);
   --sidebar-ring: var(--color-primary);
 }
 
@@ -1214,30 +1275,46 @@ input:checked + .toggle-slider:before {
   --tf-danger-bg: rgba(220, 38, 38, 0.18);
   --tf-danger-text: #FCA5A5;
 
+  /* Glassmorphism system tokens (Dark) */
+  --tf-canvas-bg:
+    radial-gradient(1200px 620px at 8% -8%, rgba(79, 110, 247, 0.18), transparent 58%),
+    radial-gradient(960px 560px at 94% 4%, rgba(20, 184, 166, 0.14), transparent 56%),
+    radial-gradient(880px 520px at 52% 106%, rgba(139, 92, 246, 0.10), transparent 60%),
+    #0B1120;
+  --tf-glass-bg: rgba(17, 24, 39, 0.64);
+  --tf-glass-elevated: rgba(15, 23, 42, 0.80);
+  --tf-glass-subtle: rgba(30, 41, 59, 0.48);
+  --tf-glass-sidebar: rgba(11, 21, 43, 0.74);
+  --tf-glass-edge: rgba(255, 255, 255, 0.10);
+  --tf-glass-border-strong: rgba(255, 255, 255, 0.18);
+  --tf-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  --tf-glass-shadow: 0 10px 32px rgba(2, 6, 23, 0.46), 0 1px 2px rgba(2, 6, 23, 0.30);
+  --tf-glass-popover-shadow: 0 24px 54px rgba(2, 6, 23, 0.66), 0 2px 10px rgba(2, 6, 23, 0.45);
+
   --color-primary-soft: rgba(79, 110, 247, 0.16);
   --color-primary-ring: rgba(79, 110, 247, 0.32);
-  --color-overlay: rgba(2, 6, 23, 0.72);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
-  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --color-overlay: rgba(2, 6, 23, 0.62);
+  --shadow-card: var(--tf-glass-shadow), var(--tf-glass-highlight);
+  --shadow-popover: var(--tf-glass-popover-shadow), var(--tf-glass-highlight);
 
   --background: var(--color-bg);
   --foreground: var(--color-text);
-  --card: var(--color-surface);
+  --card: var(--tf-glass-bg);
   --card-foreground: var(--color-text);
-  --popover: var(--color-surface);
+  --popover: var(--tf-glass-elevated);
   --popover-foreground: var(--color-text);
   --primary: var(--color-primary);
   --primary-foreground: #FFFFFF;
-  --secondary: #1E293B;
+  --secondary: var(--tf-glass-subtle);
   --secondary-foreground: var(--color-text);
-  --muted: #1E293B;
+  --muted: rgba(30, 41, 59, 0.62);
   --muted-foreground: var(--color-text-muted);
-  --accent: #1E293B;
+  --accent: rgba(30, 41, 59, 0.68);
   --accent-foreground: var(--color-text);
   --destructive: var(--color-danger);
   --destructive-foreground: #FFFFFF;
-  --border: var(--color-border);
-  --input: var(--color-border);
+  --border: var(--tf-glass-edge);
+  --input: var(--tf-glass-edge);
   --ring: var(--color-primary);
   --chart-1: #4F6EF7;
   --chart-2: #14B8A6;
@@ -1264,6 +1341,49 @@ input:checked + .toggle-slider:before {
 .tf-landing-stat:not(:last-child) { border-right: 1px solid var(--color-border); }
 @media (max-width: 1023px) {
   .tf-landing-stat:not(:last-child) { border-right: none; }
+}
+
+/* Global frosted glass layers across all shadcn slots and nested tables */
+[data-slot="card"],
+[data-slot="alert"],
+[data-slot="accordion-item"] {
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"],
+[data-slot="sheet-overlay"],
+[data-slot="drawer-overlay"] {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="select-content"],
+[data-slot="sheet-content"],
+[data-slot="drawer-popup"],
+[data-slot="hover-card-content"],
+[data-slot="context-menu-content"],
+[data-slot="context-menu-sub-content"],
+[data-slot="combobox-content"],
+[data-slot="menubar-content"],
+[data-slot="navigation-menu-content"],
+[data-slot="toast"],
+[data-slot="tooltip-content"] {
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--shadow-popover);
+}
+
+[data-slot="card"] [data-slot="table"] {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* shadcn Card adds its own vertical padding; when a CardContent already sets its own padding

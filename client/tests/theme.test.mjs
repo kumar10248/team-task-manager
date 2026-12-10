@@ -36,6 +36,10 @@ describe('Dark mode CSS tokens and theme helpers', () => {
     assert.match(compiled, /\.dark\s*\{[\s\S]*--tf-heading:\s*#F8FAFC;/);
     assert.match(compiled, /\.dark\s*\{[\s\S]*--tf-neutral-text:\s*#CBD5E1;/);
     assert.match(compiled, /\.dark\s*\{[\s\S]*--sidebar:\s*var\(--color-navy\);/);
+    assert.match(compiled, /--tf-glass-bg:\s*rgba\(255,\s*255,\s*255/);
+    assert.match(compiled, /\.dark\s*\{[\s\S]*--tf-glass-bg:\s*rgba\(17,\s*24,\s*39/);
+    assert.match(compiled, /\[data-slot="card"\]/);
+    assert.match(compiled, /backdrop-filter:\s*blur\(/);
     assert.match(compiled, /&:where\(\.dark, \.dark \*\)/);
   });
 

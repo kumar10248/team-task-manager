@@ -457,7 +457,7 @@ export default function DashboardClient({
                         <div className="min-w-0 flex-1">
                           <div className="mb-1 text-sm font-medium text-foreground">{t.title}</div>
                           {t.dueDate && (
-                            <div className="text-xs text-muted-foreground">
+                            <div suppressHydrationWarning className="text-xs text-muted-foreground">
                               {formatDue(t).detail}
                             </div>
                           )}
@@ -511,7 +511,7 @@ export default function DashboardClient({
                         <span className="truncate text-sm font-medium text-foreground">{member.name}</span>
                         <FocusBadge until={member.focusUntil} compact />
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div suppressHydrationWarning className="text-xs text-muted-foreground">
                         {member.isClockedIn
                           ? `Clocked in at ${member.lastClockIn ? new Date(member.lastClockIn).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Unknown'}`
                           : member.lastClockOut
@@ -585,8 +585,8 @@ export default function DashboardClient({
                               {userEmail && <div className="text-xs text-muted-foreground">{userEmail}</div>}
                             </div>
                           </TableCell>
-                          <TableCell className="px-4 text-muted-foreground">{new Date(log.clockIn).toLocaleString('en-IN')}</TableCell>
-                          <TableCell className="px-4 text-muted-foreground">{new Date(log.clockOut).toLocaleString('en-IN')}</TableCell>
+                          <TableCell suppressHydrationWarning className="px-4 text-muted-foreground">{new Date(log.clockIn).toLocaleString('en-IN')}</TableCell>
+                          <TableCell suppressHydrationWarning className="px-4 text-muted-foreground">{new Date(log.clockOut).toLocaleString('en-IN')}</TableCell>
                           <TableCell className="px-4 font-mono text-xs text-muted-foreground">
                             {log.clockInIp || '—'} / {log.clockOutIp || '—'}
                           </TableCell>

@@ -25,8 +25,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div style={{ position:'fixed', bottom:'calc(24px + var(--tf-bottom-offset, 0px))', right:24, display:'flex', flexDirection:'column', gap:8, zIndex:9998 }}>
         {toasts.map((t) => (
           <div key={t.id} className="animate-slide-up" style={{
-            background:'var(--color-surface)', border:'1px solid var(--color-border)',
-            borderRadius:8, padding:'12px 16px', display:'flex', alignItems:'center', gap:12,
+            background:'var(--tf-glass-elevated)', border:'1px solid var(--tf-glass-edge)',
+            backdropFilter:'blur(20px) saturate(180%)', WebkitBackdropFilter:'blur(20px) saturate(180%)',
+            borderRadius:12, padding:'12px 16px', display:'flex', alignItems:'center', gap:12,
             minWidth:260, boxShadow:'var(--shadow-popover)',
           }}>
             {t.type === 'error'

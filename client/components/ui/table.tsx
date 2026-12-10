@@ -11,7 +11,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom bg-surface text-sm text-ink", className)}
+        className={cn("w-full caption-bottom bg-card/80 text-sm text-ink backdrop-blur-md", className)}
         {...props}
       />
     </div>
@@ -43,7 +43,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "border-t bg-page font-medium [&>tr]:last:border-b-0",
+        "border-t border-[var(--tf-glass-edge)] bg-[var(--tf-glass-subtle)] font-medium [&>tr]:last:border-b-0",
         className
       )}
       {...props}
@@ -56,7 +56,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-border transition-colors hover:bg-page has-aria-expanded:bg-page data-[state=selected]:bg-page",
+        "border-b border-border transition-colors hover:bg-[var(--tf-glass-subtle)] has-aria-expanded:bg-[var(--tf-glass-subtle)] data-[state=selected]:bg-[var(--tf-glass-subtle)]",
         className
       )}
       {...props}

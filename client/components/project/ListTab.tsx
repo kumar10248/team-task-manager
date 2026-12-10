@@ -204,7 +204,7 @@ export default function ListTab({
                   )}
                 </TableCell>
                 <TableCell style={{ padding: '12px 16px', fontSize: 14, fontWeight: 500, color: isOverdue ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
-                  <span title={formatDue(t).detail}>{formatDue(t).short}</span>
+                  <span suppressHydrationWarning title={formatDue(t).detail}>{formatDue(t).short}</span>
                 </TableCell>
                 <TableCell style={{ padding: '12px 16px' }}>
                   <Button

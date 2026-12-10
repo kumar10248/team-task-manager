@@ -94,6 +94,8 @@ export default function UserAccountModal({
         position: 'fixed',
         inset: 0,
         background: 'var(--color-overlay)',
+        backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -111,9 +113,11 @@ export default function UserAccountModal({
         onClick={(e) => e.stopPropagation()}
         className="tf-card-pad"
         style={{
-          background: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
-          borderRadius: 12,
+          background: 'var(--tf-glass-elevated)',
+          backdropFilter: 'blur(24px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+          border: '1px solid var(--tf-glass-edge)',
+          borderRadius: 14,
           maxWidth: 880,
           width: '100%',
           maxHeight: '90vh',

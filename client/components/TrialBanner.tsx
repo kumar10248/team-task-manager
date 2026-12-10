@@ -44,7 +44,7 @@ export default function TrialBanner() {
 
   return (
     <aside
-      className="tf-trial-banner sticky top-0 z-60 w-full px-6 py-2"
+      className="tf-trial-banner sticky top-0 z-60 w-full px-6 py-2 backdrop-blur-md"
       aria-label="Subscription Trial Status"
       style={{
         background: isUrgent ? 'var(--color-danger-bg)' : 'var(--color-warning-bg)',

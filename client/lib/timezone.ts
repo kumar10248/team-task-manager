@@ -66,11 +66,20 @@ export function isDueOverdue(t: DueLike, now: number = Date.now()): boolean {
 }
 
 function fmtTime(date: Date, tz: string) {
-  return date.toLocaleTimeString(undefined, { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date);
 }
 
 function fmtDay(date: Date, tz: string) {
-  return date.toLocaleDateString(undefined, { timeZone: tz, day: 'numeric', month: 'short' });
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz,
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
 }
 
 /**
@@ -82,7 +91,12 @@ export function formatDue(t: DueLike, viewerTz: string = browserTimeZone()): { s
   if (!t.dueDate) return { short: '—', detail: '' };
   if (!isTimedDue(t)) {
     const [y, m, d] = t.dueDate.slice(0, 10).split('-').map(Number);
-    const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+    const label = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(Date.UTC(y, m - 1, d)));
     return { short: label, detail: `Due ${label} (end of day)` };
   }
   const at = new Date(t.dueDate);

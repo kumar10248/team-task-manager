@@ -423,7 +423,7 @@ export default function Sidebar() {
       {/* Desktop & Laptop Fixed Sidebar (>= 1024px) */}
       <div className="tf-sidebar-spacer" aria-hidden="true" />
       <aside
-        className="tf-sidebar-desktop flex-col border-r border-border bg-surface text-ink transition-colors dark:border-white/10 dark:bg-navy dark:text-white"
+        className="tf-sidebar-desktop flex-col border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink shadow-[var(--tf-glass-highlight)] backdrop-blur-xl transition-colors dark:border-white/10 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
         style={{
           width: 240,
           position: 'fixed',
@@ -444,7 +444,7 @@ export default function Sidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Navigation menu"
-          className="gap-0 overflow-y-auto border-r border-border bg-surface text-ink outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/10 dark:bg-navy dark:text-white"
+          className="gap-0 overflow-y-auto border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink backdrop-blur-2xl outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/10 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
         >
           <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           {sidebarBody(true)}

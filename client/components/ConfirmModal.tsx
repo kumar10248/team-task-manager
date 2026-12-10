@@ -59,7 +59,7 @@ export default function ConfirmModal({
       }}
     >
       <AlertDialogContent
-        className="w-[calc(100%-2rem)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-0 shadow-[var(--shadow-popover)] sm:max-w-none"
+        className="w-[calc(100%-2rem)] overflow-hidden rounded-xl border border-[var(--tf-glass-edge)] bg-popover p-0 shadow-[var(--shadow-popover)] backdrop-blur-2xl sm:max-w-none"
         style={{ maxWidth: width }}
       >
 

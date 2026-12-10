@@ -25,7 +25,7 @@ export default function ImpersonationBanner() {
 
   return (
     <div
-      className="sticky top-0 z-[1200] flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2 text-[var(--color-warning-text)]"
+      className="sticky top-0 z-[1200] flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2 text-[var(--color-warning-text)] backdrop-blur-md"
       style={{
         background: 'var(--color-warning-bg)',
         borderBottomColor: 'rgba(217, 119, 6, 0.3)',
