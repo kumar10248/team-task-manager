@@ -746,23 +746,28 @@ input:checked + .toggle-slider:before {
 @media (max-width: 1023px) {
   .tf-bottom-nav {
     display: flex;
+    align-items: center;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 60;
-    height: calc(60px + env(safe-area-inset-bottom));
-    padding: 0 4px env(safe-area-inset-bottom);
+    height: 62px;
+    padding: 4px 6px;
+    border-radius: 22px;
     background: var(--tf-glass-sidebar);
-    backdrop-filter: blur(18px) saturate(170%);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
-    border-top: 1px solid var(--tf-glass-edge);
-    box-shadow: 0 -4px 24px rgba(15, 23, 42, 0.06);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid var(--tf-glass-edge);
+    box-shadow: var(--tf-glass-popover-shadow), var(--tf-glass-highlight);
+  }
+  .dark .tf-bottom-nav {
+    border-color: rgba(255, 255, 255, 0.14);
   }
 
-  /* Keep page content and floating widgets (timer pill, toasts) clear of the bar */
+  /* Keep page content and floating widgets (timer pill, toasts) clear of the glass dock */
   body:has(.tf-bottom-nav) {
-    --tf-bottom-offset: calc(60px + env(safe-area-inset-bottom));
+    --tf-bottom-offset: calc(80px + env(safe-area-inset-bottom));
     padding-bottom: var(--tf-bottom-offset);
   }
 }

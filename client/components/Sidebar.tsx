@@ -482,8 +482,8 @@ export default function Sidebar() {
         </div>
       </header>
 
-      {/* Phone / Tablet Bottom Tab Bar (< 1024px) */}
-      <nav className="tf-bottom-nav" aria-label="Primary">
+      {/* Phone / Tablet Floating Glass Bottom Menu (< 1024px) */}
+      <nav className="tf-bottom-nav gap-1" aria-label="Primary">
         {tabItems.map(({ label, href, icon: Icon }) => {
           const active = isActive(href);
           return (
@@ -492,14 +492,16 @@ export default function Sidebar() {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex flex-1 flex-col items-center justify-center gap-1 text-[11px] no-underline transition-colors',
-                active ? 'font-medium text-brand' : 'text-ink-muted hover:text-ink',
+                'flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] no-underline transition-all',
+                active
+                  ? 'border border-primary/20 bg-primary/12 font-medium text-brand shadow-[var(--tf-glass-highlight)] backdrop-blur-md dark:border-white/15 dark:bg-white/12 dark:text-white'
+                  : 'border border-transparent text-ink-muted hover:bg-white/40 hover:text-ink dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white',
               )}
             >
-              <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand/10')}>
-                <Icon size={20} />
+              <span className="flex items-center justify-center">
+                <Icon size={19} />
               </span>
-              {TAB_LABELS[href] ?? label}
+              <span className="leading-none">{TAB_LABELS[href] ?? label}</span>
             </Link>
           );
         })}
@@ -507,12 +509,12 @@ export default function Sidebar() {
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open navigation menu"
-          className="flex flex-1 flex-col items-center justify-center gap-1 text-[11px] text-ink-muted transition-colors hover:text-ink"
+          className="flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border border-transparent text-[11px] text-ink-muted transition-all hover:bg-white/40 hover:text-ink dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white"
         >
-          <span className="flex h-7 w-12 items-center justify-center rounded-full">
-            <Menu size={20} />
+          <span className="flex items-center justify-center">
+            <Menu size={19} />
           </span>
-          More
+          <span className="leading-none">More</span>
         </button>
       </nav>
 
