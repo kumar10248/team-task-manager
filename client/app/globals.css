@@ -48,7 +48,7 @@
   --tf-glass-bg: rgba(255, 255, 255, 0.72);
   --tf-glass-elevated: rgba(255, 255, 255, 0.86);
   --tf-glass-subtle: rgba(255, 255, 255, 0.52);
-  --tf-glass-sidebar: rgba(255, 255, 255, 0.74);
+  --tf-glass-sidebar: rgba(255, 255, 255, 0.56);
   --tf-glass-edge: rgba(15, 23, 42, 0.08);
   --tf-glass-border-strong: rgba(255, 255, 255, 0.75);
   --tf-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
@@ -721,12 +721,21 @@ input:checked + .toggle-slider:before {
 .tf-sidebar-desktop {
   display: flex;
   overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--tf-glass-sidebar);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.55), 4px 0 28px rgba(15, 23, 42, 0.06);
+}
+.dark .tf-sidebar-desktop {
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08), 6px 0 32px rgba(2, 6, 23, 0.45);
 }
 
 .tf-sidebar-spacer {
   display: block;
   width: 240px;
   flex-shrink: 0;
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Phone/tablet bottom tab bar (rendered by Sidebar, shown below 1024px) */
@@ -762,6 +771,11 @@ input:checked + .toggle-slider:before {
   .tf-trial-banner {
     margin-left: 240px;
     width: calc(100% - 240px) !important;
+    transition: margin-left 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body:has([data-sidebar-collapsed="true"]) .tf-trial-banner {
+    margin-left: 76px;
+    width: calc(100% - 76px) !important;
   }
 }
 
@@ -1284,7 +1298,7 @@ input:checked + .toggle-slider:before {
   --tf-glass-bg: rgba(17, 24, 39, 0.64);
   --tf-glass-elevated: rgba(15, 23, 42, 0.80);
   --tf-glass-subtle: rgba(30, 41, 59, 0.48);
-  --tf-glass-sidebar: rgba(11, 21, 43, 0.74);
+  --tf-glass-sidebar: rgba(11, 21, 43, 0.60);
   --tf-glass-edge: rgba(255, 255, 255, 0.10);
   --tf-glass-border-strong: rgba(255, 255, 255, 0.18);
   --tf-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);

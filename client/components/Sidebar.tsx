@@ -10,7 +10,7 @@ import { useRealtimeEvent } from '../lib/realtime-context';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Settings, LogOut,
   Bell, LucideIcon, Search, Video, CreditCard,
-  Sparkles, ArrowRight, Menu, X, Clock
+  Sparkles, ArrowRight, Menu, X, Clock, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import NotificationsPanel from './NotificationsPanel';
 import CommandPalette from './CommandPalette';
@@ -44,13 +44,36 @@ const NAV_GROUPS: Array<{ label: string; keys: AppPageKey[] }> = [
 const TAB_KEYS: AppPageKey[] = ['dashboard', 'projects', 'tasks', 'meetings', 'attendance'];
 const TAB_LABELS: Record<string, string> = { '/dashboard': 'Home', '/tasks': 'Tasks' };
 
+const SIDEBAR_COLLAPSE_KEY = 'karyoflow:sidebarCollapsed';
+
 export default function Sidebar() {
   const { user, logout, setUser, subscription, isCoveredByAdmin, ownedProjectsCount, isImpersonating } = useAuth();
   const pathname = usePathname();
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [now, setNow] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SIDEBAR_COLLAPSE_KEY);
+      if (saved === '1') {
+        const timer = setTimeout(() => setCollapsed(true), 0);
+        return () => clearTimeout(timer);
+      }
+    } catch {}
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -180,17 +203,22 @@ export default function Sidebar() {
     </Avatar>
   );
 
-  const sidebarBody = (isDrawer: boolean) => (
+  const sidebarBody = (isDrawer: boolean, isCompact = false) => (
     <>
-      {/* Logo + notifications */}
-      <div className="flex items-center justify-between gap-2 px-4 pt-5 pb-4">
+      {/* Logo + collapse & notifications */}
+      <div
+        className={cn(
+          'flex items-center gap-2 pt-5 pb-4',
+          isCompact ? 'flex-col justify-center px-2.5 gap-2.5' : 'justify-between px-4',
+        )}
+      >
         <Link
           href="/dashboard"
           onClick={() => isDrawer && setMobileOpen(false)}
           className="rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none"
           title="Karyoflow dashboard"
         >
-          <Logo size={28} tone="auto" />
+          <Logo size={28} tone="auto" markOnly={isCompact} />
         </Link>
 
         {isDrawer ? (
@@ -205,36 +233,58 @@ export default function Sidebar() {
             <X size={18} />
           </Button>
         ) : (
-          bellButton(true, () => setNotifsOpen(true))
+          <div className={cn('flex items-center gap-1', isCompact && 'flex-col')}>
+            {bellButton(true, () => setNotifsOpen(true))}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={toggleCollapsed}
+              aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="border border-[var(--tf-glass-edge)] bg-white/55 text-ink-muted backdrop-blur-md hover:bg-white/80 hover:text-ink dark:border-white/15 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20 dark:hover:text-white"
+            >
+              {isCompact ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            </Button>
+          </div>
         )}
       </div>
 
       {/* ⌘K Command Palette Quick Launcher */}
-      <div className="px-3 pb-2">
+      <div className={cn('pb-2', isCompact ? 'px-2.5' : 'px-3')}>
         <button
           type="button"
           onClick={() => {
             if (isDrawer) setMobileOpen(false);
             openSearch();
           }}
-          className="flex h-9 w-full items-center justify-between rounded-lg border border-border bg-page px-3 text-[13px] text-ink-muted transition-colors hover:border-[var(--color-border-strong)] hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:border-white/15 dark:hover:bg-white/10 dark:hover:text-slate-200 dark:focus-visible:ring-white/30"
+          title="Quick search (⌘K)"
+          aria-label="Quick search"
+          className={cn(
+            'flex h-9 w-full items-center rounded-lg border border-[var(--tf-glass-edge)] bg-white/50 text-[13px] text-ink-muted backdrop-blur-md transition-colors hover:border-[var(--color-border-strong)] hover:bg-white/75 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:border-white/20 dark:hover:bg-white/12 dark:hover:text-slate-200 dark:focus-visible:ring-white/30',
+            isCompact ? 'justify-center px-0' : 'justify-between px-3',
+          )}
         >
           <span className="flex items-center gap-2">
             <Search size={14} />
-            <span>Search…</span>
+            {!isCompact && <span>Search…</span>}
           </span>
-          <kbd className="rounded border border-border bg-surface px-1.5 py-px text-[11px] text-ink-muted dark:border-white/10 dark:bg-transparent dark:text-slate-400">⌘K</kbd>
+          {!isCompact && (
+            <kbd className="rounded border border-[var(--tf-glass-edge)] bg-white/60 px-1.5 py-px text-[11px] text-ink-muted dark:border-white/10 dark:bg-white/5 dark:text-slate-400">⌘K</kbd>
+          )}
         </button>
       </div>
 
       {/* Nav, grouped */}
-      <nav className="flex flex-1 flex-col overflow-y-auto px-3 pb-3" aria-label="Main">
+      <nav className={cn('flex flex-1 flex-col overflow-y-auto pb-3', isCompact ? 'px-2.5' : 'px-3')} aria-label="Main">
         {NAV_GROUPS.map((group) => {
           const items = visibleNav.filter((item) => group.keys.includes(item.key));
           if (items.length === 0) return null;
           return (
-            <div key={group.label} className="pt-4">
-              <div className="px-3 pb-1.5 text-xs font-medium text-ink-muted dark:text-slate-400">{group.label}</div>
+            <div key={group.label} className={isCompact ? 'pt-3' : 'pt-4'}>
+              {!isCompact && (
+                <div className="px-3 pb-1.5 text-xs font-medium text-ink-muted dark:text-slate-400">{group.label}</div>
+              )}
               <div className="flex flex-col gap-0.5">
                 {items.map(({ label, href, icon: Icon }) => {
                   const active = isActive(href);
@@ -244,16 +294,19 @@ export default function Sidebar() {
                       href={href}
                       onClick={() => isDrawer && setMobileOpen(false)}
                       aria-current={active ? 'page' : undefined}
+                      aria-label={isCompact ? label : undefined}
+                      title={isCompact ? label : undefined}
                       className={cn(
-                        'relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
+                        'relative flex h-9 items-center rounded-lg text-sm no-underline transition-all focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
+                        isCompact ? 'justify-center px-0' : 'gap-3 px-3',
                         active
-                          ? 'bg-primary/10 font-medium text-primary dark:bg-white/10 dark:text-white'
-                          : 'font-normal text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white',
+                          ? 'border border-primary/20 bg-primary/12 font-medium text-primary shadow-[var(--tf-glass-highlight)] backdrop-blur-sm dark:border-white/15 dark:bg-white/12 dark:text-white'
+                          : 'border border-transparent font-normal text-ink-muted hover:bg-white/55 hover:text-ink dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white',
                       )}
                     >
                       {active && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary dark:bg-teal" />}
                       <Icon size={18} className={active ? 'text-primary dark:text-white' : 'text-ink-muted dark:text-slate-400'} />
-                      {label}
+                      {!isCompact && label}
                     </Link>
                   );
                 })}
@@ -264,8 +317,8 @@ export default function Sidebar() {
       </nav>
 
       {/* Persistent Free Trial Card */}
-      {isTrialing && (
-        <div className="mx-3 mb-3 rounded-xl border border-border bg-page p-3 dark:border-white/10 dark:bg-white/5">
+      {isTrialing && !isCompact && (
+        <div className="mx-3 mb-3 rounded-xl border border-[var(--tf-glass-edge)] bg-white/55 p-3 shadow-[var(--tf-glass-highlight)] backdrop-blur-md dark:border-white/12 dark:bg-white/8">
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-1 text-xs font-medium text-ink dark:text-white">
               <Sparkles size={12} /> Free trial
@@ -290,7 +343,7 @@ export default function Sidebar() {
           <Link
             href="/billing"
             onClick={() => isDrawer && setMobileOpen(false)}
-            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-medium text-white no-underline transition-colors hover:bg-brand-hover focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:bg-white dark:text-navy dark:hover:bg-slate-100 dark:focus-visible:ring-white/40"
+            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-medium text-white no-underline shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors hover:bg-brand-hover focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:bg-white dark:text-navy dark:hover:bg-slate-100 dark:focus-visible:ring-white/40"
           >
             <CreditCard size={13} />
             <span>Upgrade plan</span>
@@ -299,46 +352,89 @@ export default function Sidebar() {
         </div>
       )}
 
-      {/* Clock status */}
-      <div className="mx-3 mb-3 flex items-center justify-between gap-2 rounded-xl border border-border bg-page py-2 pr-2 pl-3 dark:border-white/10 dark:bg-white/5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={cn('size-2 shrink-0 rounded-full', user?.isClockedIn ? 'bg-teal ring-4 ring-teal/20' : 'bg-slate-400 dark:bg-slate-500')}
-          />
-          <div className="min-w-0 leading-tight">
-            <div className="truncate text-[13px] font-medium text-ink dark:text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
-            <div className="truncate text-xs text-ink-muted dark:text-slate-400">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
-          </div>
+      {isTrialing && isCompact && (
+        <div className="px-2.5 pb-2">
+          <Link
+            href="/billing"
+            title={`Free trial: ${daysRemaining}d left — Upgrade plan`}
+            aria-label={`Free trial (${daysRemaining} days left) — Upgrade plan`}
+            className={cn(
+              'flex h-9 w-full items-center justify-center rounded-xl border border-[var(--tf-glass-edge)] backdrop-blur-md transition-colors',
+              isUrgent ? 'bg-danger-soft text-danger-strong' : 'bg-warning-soft text-warning-strong',
+            )}
+          >
+            <Sparkles size={16} />
+          </Link>
         </div>
-        <button
-          type="button"
-          onClick={toggleClock}
-          className={cn(
-            'h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/40',
-            user?.isClockedIn
-              ? 'border border-border bg-surface text-ink hover:bg-page dark:border-white/15 dark:bg-transparent dark:text-white dark:hover:bg-white/10'
-              : 'bg-primary text-white hover:bg-brand-hover dark:bg-white dark:text-navy dark:hover:bg-slate-100',
-          )}
-        >
-          {user?.isClockedIn ? 'Clock out' : 'Clock in'}
-        </button>
-      </div>
+      )}
+
+      {/* Clock status */}
+      {!isCompact ? (
+        <div className="mx-3 mb-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--tf-glass-edge)] bg-white/55 py-2 pr-2 pl-3 shadow-[var(--tf-glass-highlight)] backdrop-blur-md dark:border-white/12 dark:bg-white/8">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={cn('size-2 shrink-0 rounded-full', user?.isClockedIn ? 'bg-teal ring-4 ring-teal/20' : 'bg-slate-400 dark:bg-slate-500')}
+            />
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-[13px] font-medium text-ink dark:text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
+              <div className="truncate text-xs text-ink-muted dark:text-slate-400">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleClock}
+            className={cn(
+              'h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/40',
+              user?.isClockedIn
+                ? 'border border-[var(--tf-glass-edge)] bg-white/60 text-ink hover:bg-white/85 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/20'
+                : 'bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-brand-hover dark:bg-white dark:text-navy dark:hover:bg-slate-100',
+            )}
+          >
+            {user?.isClockedIn ? 'Clock out' : 'Clock in'}
+          </button>
+        </div>
+      ) : (
+        <div className="px-2.5 pb-2">
+          <button
+            type="button"
+            onClick={toggleClock}
+            title={user?.isClockedIn ? `Clock out (${durationStr || '0h 0m'})` : 'Clock in'}
+            aria-label={user?.isClockedIn ? 'Clock out' : 'Clock in'}
+            className={cn(
+              'relative flex h-9 w-full items-center justify-center rounded-xl border border-[var(--tf-glass-edge)] backdrop-blur-md transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none',
+              user?.isClockedIn
+                ? 'bg-teal/15 text-teal border-teal/30 hover:bg-teal/25'
+                : 'bg-white/55 text-ink-muted hover:bg-white/80 hover:text-ink dark:border-white/12 dark:bg-white/8 dark:text-slate-300 dark:hover:bg-white/15',
+            )}
+          >
+            <Clock size={16} />
+            {user?.isClockedIn && (
+              <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2 rounded-full bg-teal" />
+            )}
+          </button>
+        </div>
+      )}
 
       {/* User */}
-      <Separator className="bg-border dark:bg-white/10" />
-      <div className="flex items-center justify-between gap-2 p-3">
+      <Separator className="bg-[var(--tf-glass-edge)] dark:bg-white/10" />
+      <div className={cn('flex items-center gap-2 p-3', isCompact ? 'flex-col justify-center px-2' : 'justify-between')}>
         <Link
           href="/settings"
           onClick={() => isDrawer && setMobileOpen(false)}
-          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 no-underline transition-colors hover:bg-page focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:hover:bg-white/5 dark:focus-visible:ring-white/30"
-          title="Account settings"
+          className={cn(
+            'flex items-center rounded-lg p-1 no-underline transition-colors hover:bg-white/55 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:hover:bg-white/8 dark:focus-visible:ring-white/30',
+            isCompact ? 'justify-center' : 'min-w-0 flex-1 gap-2.5',
+          )}
+          title={isCompact ? `${user?.name || 'User'} — Account settings` : 'Account settings'}
         >
-          {userAvatar()}
-          <div className="min-w-0">
-            <div className="truncate text-[13px] font-medium text-ink dark:text-white">{user?.name}</div>
-            <div className="truncate text-xs text-ink-muted dark:text-slate-400">{user?.email}</div>
-          </div>
+          {userAvatar(isCompact ? 'size-8' : undefined)}
+          {!isCompact && (
+            <div className="min-w-0">
+              <div className="truncate text-[13px] font-medium text-ink dark:text-white">{user?.name}</div>
+              <div className="truncate text-xs text-ink-muted dark:text-slate-400">{user?.email}</div>
+            </div>
+          )}
         </Link>
         <Button
           type="button"
@@ -347,7 +443,7 @@ export default function Sidebar() {
           onClick={() => logout()}
           aria-label="Log out"
           title="Log out"
-          className="shrink-0 text-ink-muted hover:bg-page hover:text-ink dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+          className="shrink-0 text-ink-muted hover:bg-white/60 hover:text-ink dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
         >
           <LogOut size={17} />
         </Button>
@@ -421,21 +517,28 @@ export default function Sidebar() {
       </nav>
 
       {/* Desktop & Laptop Fixed Sidebar (>= 1024px) */}
-      <div className="tf-sidebar-spacer" aria-hidden="true" />
+      <div
+        className="tf-sidebar-spacer"
+        aria-hidden="true"
+        style={{ width: collapsed ? 76 : 240 }}
+      />
       <aside
-        className="tf-sidebar-desktop flex-col border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink shadow-[var(--tf-glass-highlight)] backdrop-blur-xl transition-colors dark:border-white/10 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
+        data-sidebar-collapsed={collapsed ? 'true' : 'false'}
+        className="tf-sidebar-desktop flex-col border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink backdrop-blur-2xl transition-colors dark:border-white/12 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
         style={{
-          width: 240,
+          width: collapsed ? 76 : 240,
           position: 'fixed',
           top: isImpersonating ? 46 : 0,
           left: 0,
           bottom: 0,
           overflowY: 'auto',
+          overflowX: 'hidden',
           flexShrink: 0,
           zIndex: 70,
+          transition: 'width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease',
         }}
       >
-        {sidebarBody(false)}
+        {sidebarBody(false, collapsed)}
       </aside>
 
       {/* Mobile / Tablet Slide-Over Drawer */}
@@ -444,10 +547,10 @@ export default function Sidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Navigation menu"
-          className="gap-0 overflow-y-auto border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink backdrop-blur-2xl outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/10 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
+          className="gap-0 overflow-y-auto border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink backdrop-blur-2xl outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/12 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
         >
           <SheetTitle className="sr-only">Navigation menu</SheetTitle>
-          {sidebarBody(true)}
+          {sidebarBody(true, false)}
         </SheetContent>
       </Sheet>
 
