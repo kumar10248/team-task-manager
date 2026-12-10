@@ -10,7 +10,7 @@ import { useRealtimeEvent } from '../lib/realtime-context';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Settings, LogOut,
   Bell, LucideIcon, Search, Video, CreditCard,
-  Sparkles, ArrowRight, Menu, X, Clock, ChevronLeft, ChevronRight
+  Sparkles, Menu, X, Clock, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import NotificationsPanel from './NotificationsPanel';
 import CommandPalette from './CommandPalette';
@@ -170,22 +170,23 @@ export default function Sidebar() {
     <Button
       type="button"
       variant="ghost"
-      size="icon"
+      size="icon-sm"
       onClick={onClick}
       aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
+      title="Notifications"
       className={cn(
-        'relative',
+        'relative rounded-full',
         inSidebar
-          ? 'text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
+          ? 'border border-[var(--tf-glass-edge)] bg-white/50 text-ink-muted backdrop-blur-md hover:bg-white/80 hover:text-ink dark:border-white/20 dark:bg-white/12 dark:text-slate-100 dark:hover:bg-white/22 dark:hover:text-white'
           : 'text-ink-muted hover:bg-page hover:text-ink',
       )}
     >
-      <Bell size={18} />
+      <Bell size={16} />
       {unreadCount > 0 && (
         <span
           className={cn(
             'absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-white ring-2',
-            inSidebar ? 'ring-surface dark:ring-navy' : 'ring-surface',
+            inSidebar ? 'ring-white/80 dark:ring-[#1c3259]' : 'ring-surface',
           )}
         >
           {unreadLabel}
@@ -195,9 +196,9 @@ export default function Sidebar() {
   );
 
   const userAvatar = (className?: string) => (
-    <Avatar className={cn('after:hidden', className)}>
+    <Avatar className={cn('ring-2 ring-white/60 after:hidden dark:ring-white/25', className)}>
       {user?.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
-      <AvatarFallback className="bg-brand text-sm font-medium text-white">
+      <AvatarFallback className="bg-brand text-sm font-semibold text-white">
         {user?.name?.[0]?.toUpperCase() ?? 'U'}
       </AvatarFallback>
     </Avatar>
@@ -205,35 +206,45 @@ export default function Sidebar() {
 
   const sidebarBody = (isDrawer: boolean, isCompact = false) => (
     <>
-      {/* Logo + collapse & notifications */}
+      {/* Logo Badge Header + Circular `<` Collapse Toggle */}
       <div
         className={cn(
           'flex items-center gap-2 pt-5 pb-4',
-          isCompact ? 'flex-col justify-center px-2.5 gap-2.5' : 'justify-between px-4',
+          isCompact ? 'flex-col justify-center gap-2.5 px-2.5' : 'justify-between px-4',
         )}
       >
         <Link
           href="/dashboard"
           onClick={() => isDrawer && setMobileOpen(false)}
-          className="rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none"
-          title="Karyoflow dashboard"
+          className={cn(
+            'flex items-center gap-2.5 rounded-full no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none',
+          )}
+          title="Karyoflow workspace"
         >
-          <Logo size={28} tone="auto" markOnly={isCompact} />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/70 shadow-sm backdrop-blur-md dark:border-white/25 dark:bg-white/15">
+            <Logo size={22} tone="auto" markOnly />
+          </span>
+          {!isCompact && (
+            <div className="min-w-0 leading-tight">
+              <div className="text-[15px] font-semibold tracking-tight text-ink dark:text-white">Karyoflow</div>
+              <div className="text-[11px] text-ink-muted dark:text-blue-100/75">Team workspace</div>
+            </div>
+          )}
         </Link>
 
         {isDrawer ? (
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             onClick={() => setMobileOpen(false)}
             aria-label="Close navigation menu"
-            className="text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            className="rounded-full border border-[var(--tf-glass-edge)] bg-white/50 text-ink-muted backdrop-blur-md hover:bg-white/80 hover:text-ink dark:border-white/20 dark:bg-white/12 dark:text-slate-100 dark:hover:bg-white/22 dark:hover:text-white"
           >
-            <X size={18} />
+            <X size={16} />
           </Button>
         ) : (
-          <div className={cn('flex items-center gap-1', isCompact && 'flex-col')}>
+          <div className={cn('flex items-center gap-1.5', isCompact && 'flex-col')}>
             {bellButton(true, () => setNotifsOpen(true))}
             <Button
               type="button"
@@ -242,16 +253,16 @@ export default function Sidebar() {
               onClick={toggleCollapsed}
               aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
               title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="border border-[var(--tf-glass-edge)] bg-white/55 text-ink-muted backdrop-blur-md hover:bg-white/80 hover:text-ink dark:border-white/15 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20 dark:hover:text-white"
+              className="rounded-full border border-[var(--tf-glass-edge)] bg-white/55 text-ink-muted shadow-xs backdrop-blur-md hover:bg-white/85 hover:text-ink dark:border-white/25 dark:bg-white/15 dark:text-white dark:hover:bg-white/25"
             >
-              {isCompact ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+              {isCompact ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
             </Button>
           </div>
         )}
       </div>
 
-      {/* ⌘K Command Palette Quick Launcher */}
-      <div className={cn('pb-2', isCompact ? 'px-2.5' : 'px-3')}>
+      {/* ⌘K Command Palette Pill Search */}
+      <div className={cn('pb-3', isCompact ? 'px-2.5' : 'px-3.5')}>
         <button
           type="button"
           onClick={() => {
@@ -261,8 +272,8 @@ export default function Sidebar() {
           title="Quick search (⌘K)"
           aria-label="Quick search"
           className={cn(
-            'flex h-9 w-full items-center rounded-lg border border-[var(--tf-glass-edge)] bg-white/50 text-[13px] text-ink-muted backdrop-blur-md transition-colors hover:border-[var(--color-border-strong)] hover:bg-white/75 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:border-white/20 dark:hover:bg-white/12 dark:hover:text-slate-200 dark:focus-visible:ring-white/30',
-            isCompact ? 'justify-center px-0' : 'justify-between px-3',
+            'flex h-10 w-full items-center rounded-full border border-white/75 bg-white/50 text-[13px] text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md transition-all hover:border-white hover:bg-white/75 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/18 dark:bg-white/10 dark:text-blue-100/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:border-white/30 dark:hover:bg-white/16 dark:hover:text-white dark:focus-visible:ring-white/30',
+            isCompact ? 'justify-center px-0' : 'justify-between px-3.5',
           )}
         >
           <span className="flex items-center gap-2">
@@ -270,22 +281,22 @@ export default function Sidebar() {
             {!isCompact && <span>Search…</span>}
           </span>
           {!isCompact && (
-            <kbd className="rounded border border-[var(--tf-glass-edge)] bg-white/60 px-1.5 py-px text-[11px] text-ink-muted dark:border-white/10 dark:bg-white/5 dark:text-slate-400">⌘K</kbd>
+            <kbd className="rounded-full border border-black/10 bg-white/60 px-2 py-0.5 text-[10px] font-medium text-ink-muted dark:border-white/20 dark:bg-white/12 dark:text-blue-100/90">⌘K</kbd>
           )}
         </button>
       </div>
 
-      {/* Nav, grouped */}
-      <nav className={cn('flex flex-1 flex-col overflow-y-auto pb-3', isCompact ? 'px-2.5' : 'px-3')} aria-label="Main">
+      {/* Glass Capsule Navigation */}
+      <nav className={cn('flex flex-1 flex-col overflow-y-auto pb-3', isCompact ? 'px-2.5' : 'pl-3.5 pr-0')} aria-label="Main">
         {NAV_GROUPS.map((group) => {
           const items = visibleNav.filter((item) => group.keys.includes(item.key));
           if (items.length === 0) return null;
           return (
-            <div key={group.label} className={isCompact ? 'pt-3' : 'pt-4'}>
+            <div key={group.label} className={isCompact ? 'pt-3' : 'pt-3.5'}>
               {!isCompact && (
-                <div className="px-3 pb-1.5 text-xs font-medium text-ink-muted dark:text-slate-400">{group.label}</div>
+                <div className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider text-ink-muted/85 uppercase dark:text-blue-100/60">{group.label}</div>
               )}
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-1.5">
                 {items.map(({ label, href, icon: Icon }) => {
                   const active = isActive(href);
                   return (
@@ -297,16 +308,18 @@ export default function Sidebar() {
                       aria-label={isCompact ? label : undefined}
                       title={isCompact ? label : undefined}
                       className={cn(
-                        'relative flex h-9 items-center rounded-lg text-sm no-underline transition-all focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
-                        isCompact ? 'justify-center px-0' : 'gap-3 px-3',
-                        active
-                          ? 'border border-primary/20 bg-primary/12 font-medium text-primary shadow-[var(--tf-glass-highlight)] backdrop-blur-sm dark:border-white/15 dark:bg-white/12 dark:text-white'
-                          : 'border border-transparent font-normal text-ink-muted hover:bg-white/55 hover:text-ink dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white',
+                        'relative flex h-10 items-center text-[13.5px] no-underline transition-all focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
+                        isCompact
+                          ? active
+                            ? 'justify-center rounded-full bg-white font-semibold text-slate-900 shadow-lg dark:bg-blue-600 dark:text-white dark:shadow-[0_6px_18px_rgba(37,99,235,0.45)]'
+                            : 'justify-center rounded-full border border-white/60 bg-white/40 text-ink-muted backdrop-blur-md hover:bg-white/70 hover:text-ink dark:border-white/14 dark:bg-white/8 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white'
+                          : active
+                          ? 'tf-nav-pill-active gap-3 pl-4 pr-5'
+                          : 'mr-3.5 gap-3 rounded-full border border-white/65 bg-white/45 px-4 font-medium text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-md hover:border-white hover:bg-white/70 hover:text-ink dark:border-white/14 dark:bg-white/8 dark:text-slate-100/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:hover:border-white/25 dark:hover:bg-white/14 dark:hover:text-white',
                       )}
                     >
-                      {active && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary dark:bg-teal" />}
-                      <Icon size={18} className={active ? 'text-primary dark:text-white' : 'text-ink-muted dark:text-slate-400'} />
-                      {!isCompact && label}
+                      <Icon size={17} className={active ? 'text-primary dark:text-white' : 'text-ink-muted dark:text-blue-100/80'} />
+                      {!isCompact && <span className="truncate">{label}</span>}
                     </Link>
                   );
                 })}
@@ -318,37 +331,38 @@ export default function Sidebar() {
 
       {/* Persistent Free Trial Card */}
       {isTrialing && !isCompact && (
-        <div className="mx-3 mb-3 rounded-xl border border-[var(--tf-glass-edge)] bg-white/55 p-3 shadow-[var(--tf-glass-highlight)] backdrop-blur-md dark:border-white/12 dark:bg-white/8">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-xs font-medium text-ink dark:text-white">
-              <Sparkles size={12} /> Free trial
-            </span>
-            <span className={`rounded-full px-2 py-px text-xs font-medium ${isUrgent ? 'bg-danger-soft text-danger-strong' : 'bg-warning-soft text-warning-strong'}`}>
-              {daysRemaining}d left
-            </span>
+        <div className="mx-3.5 mb-2.5 rounded-2xl border border-white/75 bg-white/55 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md dark:border-white/15 dark:bg-white/8 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-amber-400/40 bg-amber-400/20 text-amber-600 dark:text-amber-300">
+                <Sparkles size={13} />
+              </span>
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-xs font-semibold text-ink dark:text-white">Free trial</div>
+                <div className="truncate text-[11px] text-ink-muted dark:text-blue-100/70">{daysRemaining}d left • {percentUsed}% used</div>
+              </div>
+            </div>
+
+            <Link
+              href="/billing"
+              onClick={() => isDrawer && setMobileOpen(false)}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 text-xs font-semibold text-slate-950 no-underline shadow-sm transition-colors hover:bg-amber-300 focus-visible:ring-3 focus-visible:ring-amber-400/50 focus-visible:outline-none"
+            >
+              Upgrade
+            </Link>
           </div>
 
           <Progress
             value={percentUsed}
             aria-label="Trial period used"
-            className={`mb-2 **:data-[slot=progress-track]:h-1 **:data-[slot=progress-track]:rounded-full **:data-[slot=progress-track]:bg-[var(--color-neutral-soft)] dark:**:data-[slot=progress-track]:bg-white/10 **:data-[slot=progress-indicator]:rounded-full ${
-              isUrgent ? '**:data-[slot=progress-indicator]:bg-danger' : '**:data-[slot=progress-indicator]:bg-warning'
+            className={`mb-1.5 **:data-[slot=progress-track]:h-1.5 **:data-[slot=progress-track]:rounded-full **:data-[slot=progress-track]:bg-black/10 dark:**:data-[slot=progress-track]:bg-white/15 **:data-[slot=progress-indicator]:rounded-full ${
+              isUrgent ? '**:data-[slot=progress-indicator]:bg-danger' : '**:data-[slot=progress-indicator]:bg-amber-400'
             }`}
           />
 
-          <div className="mb-3 text-xs leading-snug text-ink-muted dark:text-slate-400">
-            Ends on <strong className="font-medium text-ink dark:text-slate-200">{formattedEndDate}</strong>
+          <div className="text-[11px] text-ink-muted dark:text-blue-100/70">
+            Ends on <strong className="font-medium text-ink dark:text-white">{formattedEndDate}</strong>
           </div>
-
-          <Link
-            href="/billing"
-            onClick={() => isDrawer && setMobileOpen(false)}
-            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-medium text-white no-underline shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors hover:bg-brand-hover focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:bg-white dark:text-navy dark:hover:bg-slate-100 dark:focus-visible:ring-white/40"
-          >
-            <CreditCard size={13} />
-            <span>Upgrade plan</span>
-            <ArrowRight size={13} />
-          </Link>
         </div>
       )}
 
@@ -358,10 +372,7 @@ export default function Sidebar() {
             href="/billing"
             title={`Free trial: ${daysRemaining}d left — Upgrade plan`}
             aria-label={`Free trial (${daysRemaining} days left) — Upgrade plan`}
-            className={cn(
-              'flex h-9 w-full items-center justify-center rounded-xl border border-[var(--tf-glass-edge)] backdrop-blur-md transition-colors',
-              isUrgent ? 'bg-danger-soft text-danger-strong' : 'bg-warning-soft text-warning-strong',
-            )}
+            className="flex h-10 w-full items-center justify-center rounded-full bg-amber-400 text-slate-950 shadow-sm transition-colors hover:bg-amber-300"
           >
             <Sparkles size={16} />
           </Link>
@@ -370,25 +381,25 @@ export default function Sidebar() {
 
       {/* Clock status */}
       {!isCompact ? (
-        <div className="mx-3 mb-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--tf-glass-edge)] bg-white/55 py-2 pr-2 pl-3 shadow-[var(--tf-glass-highlight)] backdrop-blur-md dark:border-white/12 dark:bg-white/8">
+        <div className="mx-3.5 mb-3 flex items-center justify-between gap-2 rounded-2xl border border-white/75 bg-white/50 py-2 pr-2 pl-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md dark:border-white/15 dark:bg-white/8 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
           <div className="flex min-w-0 items-center gap-2">
             <span
               aria-hidden="true"
-              className={cn('size-2 shrink-0 rounded-full', user?.isClockedIn ? 'bg-teal ring-4 ring-teal/20' : 'bg-slate-400 dark:bg-slate-500')}
+              className={cn('size-2 shrink-0 rounded-full', user?.isClockedIn ? 'bg-teal ring-4 ring-teal/25' : 'bg-slate-400 dark:bg-slate-400')}
             />
             <div className="min-w-0 leading-tight">
-              <div className="truncate text-[13px] font-medium text-ink dark:text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
-              <div className="truncate text-xs text-ink-muted dark:text-slate-400">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
+              <div className="truncate text-[12.5px] font-medium text-ink dark:text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
+              <div className="truncate text-[11px] text-ink-muted dark:text-blue-100/70">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={toggleClock}
             className={cn(
-              'h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/40',
+              'h-7 shrink-0 rounded-full px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/40',
               user?.isClockedIn
-                ? 'border border-[var(--tf-glass-edge)] bg-white/60 text-ink hover:bg-white/85 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/20'
-                : 'bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-brand-hover dark:bg-white dark:text-navy dark:hover:bg-slate-100',
+                ? 'border border-[var(--tf-glass-edge)] bg-white/70 text-ink hover:bg-white dark:border-white/20 dark:bg-white/14 dark:text-white dark:hover:bg-white/24'
+                : 'bg-primary text-white shadow-sm hover:bg-brand-hover dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100',
             )}
           >
             {user?.isClockedIn ? 'Clock out' : 'Clock in'}
@@ -402,50 +413,50 @@ export default function Sidebar() {
             title={user?.isClockedIn ? `Clock out (${durationStr || '0h 0m'})` : 'Clock in'}
             aria-label={user?.isClockedIn ? 'Clock out' : 'Clock in'}
             className={cn(
-              'relative flex h-9 w-full items-center justify-center rounded-xl border border-[var(--tf-glass-edge)] backdrop-blur-md transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none',
+              'relative flex h-10 w-full items-center justify-center rounded-full border border-[var(--tf-glass-edge)] backdrop-blur-md transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none',
               user?.isClockedIn
-                ? 'bg-teal/15 text-teal border-teal/30 hover:bg-teal/25'
-                : 'bg-white/55 text-ink-muted hover:bg-white/80 hover:text-ink dark:border-white/12 dark:bg-white/8 dark:text-slate-300 dark:hover:bg-white/15',
+                ? 'border-teal/40 bg-teal/20 text-teal hover:bg-teal/30 dark:text-teal-300'
+                : 'bg-white/50 text-ink-muted hover:bg-white/80 hover:text-ink dark:border-white/15 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20',
             )}
           >
             <Clock size={16} />
             {user?.isClockedIn && (
-              <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2 rounded-full bg-teal" />
+              <span aria-hidden="true" className="absolute top-2 right-2 size-2 rounded-full bg-teal" />
             )}
           </button>
         </div>
       )}
 
-      {/* User */}
-      <Separator className="bg-[var(--tf-glass-edge)] dark:bg-white/10" />
-      <div className={cn('flex items-center gap-2 p-3', isCompact ? 'flex-col justify-center px-2' : 'justify-between')}>
+      {/* User Footer */}
+      <Separator className="bg-black/8 dark:bg-white/12" />
+      <div className={cn('flex items-center gap-2 p-3', isCompact ? 'flex-col justify-center px-2' : 'justify-between px-3.5')}>
         <Link
           href="/settings"
           onClick={() => isDrawer && setMobileOpen(false)}
           className={cn(
-            'flex items-center rounded-lg p-1 no-underline transition-colors hover:bg-white/55 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:hover:bg-white/8 dark:focus-visible:ring-white/30',
-            isCompact ? 'justify-center' : 'min-w-0 flex-1 gap-2.5',
+            'flex items-center rounded-full p-1 no-underline transition-colors hover:bg-white/55 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:hover:bg-white/10 dark:focus-visible:ring-white/30',
+            isCompact ? 'justify-center' : 'min-w-0 flex-1 gap-2.5 pr-2',
           )}
           title={isCompact ? `${user?.name || 'User'} — Account settings` : 'Account settings'}
         >
-          {userAvatar(isCompact ? 'size-8' : undefined)}
+          {userAvatar(isCompact ? 'size-8' : 'size-9')}
           {!isCompact && (
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-medium text-ink dark:text-white">{user?.name}</div>
-              <div className="truncate text-xs text-ink-muted dark:text-slate-400">{user?.email}</div>
+              <div className="truncate text-[13px] font-semibold text-ink dark:text-white">{user?.name}</div>
+              <div className="truncate text-[11.5px] text-ink-muted dark:text-blue-100/70">{user?.email}</div>
             </div>
           )}
         </Link>
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           onClick={() => logout()}
           aria-label="Log out"
           title="Log out"
-          className="shrink-0 text-ink-muted hover:bg-white/60 hover:text-ink dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+          className="shrink-0 rounded-full text-ink-muted hover:bg-white/60 hover:text-ink dark:text-blue-100/80 dark:hover:bg-white/15 dark:hover:text-white"
         >
-          <LogOut size={17} />
+          <LogOut size={16} />
         </Button>
       </div>
     </>
@@ -494,7 +505,7 @@ export default function Sidebar() {
               className={cn(
                 'flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] no-underline transition-all',
                 active
-                  ? 'border border-primary/20 bg-primary/12 font-medium text-brand shadow-[var(--tf-glass-highlight)] backdrop-blur-md dark:border-white/15 dark:bg-white/12 dark:text-white'
+                  ? 'border border-primary/20 bg-primary/12 font-medium text-brand shadow-[var(--tf-glass-highlight)] backdrop-blur-md dark:border-blue-400/35 dark:bg-blue-600/85 dark:text-white dark:shadow-[0_4px_14px_rgba(37,99,235,0.45)]'
                   : 'border border-transparent text-ink-muted hover:bg-white/40 hover:text-ink dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white',
               )}
             >
@@ -518,26 +529,26 @@ export default function Sidebar() {
         </button>
       </nav>
 
-      {/* Desktop & Laptop Fixed Sidebar (>= 1024px) */}
+      {/* Desktop & Laptop Floating Glassy Sidebar (>= 1024px) */}
       <div
         className="tf-sidebar-spacer"
         aria-hidden="true"
-        style={{ width: collapsed ? 76 : 240 }}
+        style={{ width: collapsed ? 100 : 268 }}
       />
       <aside
         data-sidebar-collapsed={collapsed ? 'true' : 'false'}
-        className="tf-sidebar-desktop flex-col border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink backdrop-blur-2xl transition-colors dark:border-white/12 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
+        className="tf-sidebar-desktop flex-col text-ink transition-colors dark:text-white"
         style={{
-          width: collapsed ? 76 : 240,
+          width: collapsed ? 76 : 246,
           position: 'fixed',
-          top: isImpersonating ? 46 : 0,
-          left: 0,
-          bottom: 0,
+          top: isImpersonating ? 58 : 12,
+          left: 12,
+          bottom: 12,
           overflowY: 'auto',
           overflowX: 'hidden',
           flexShrink: 0,
           zIndex: 70,
-          transition: 'width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease',
+          transition: 'width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease',
         }}
       >
         {sidebarBody(false, collapsed)}
@@ -549,7 +560,7 @@ export default function Sidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Navigation menu"
-          className="gap-0 overflow-y-auto border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink backdrop-blur-2xl outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/12 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
+          className="tf-glass-sheet-sidebar gap-0 overflow-y-auto border-r border-white/70 text-ink outline-none data-[side=left]:w-[282px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/15 dark:text-white"
         >
           <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           {sidebarBody(true, false)}

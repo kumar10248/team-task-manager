@@ -34,11 +34,11 @@ afterEach(() => {
 });
 
 describe('SEO siteUrl, robots, and sitemap', () => {
-  it('falls back to https://karyoflow.kumardevashish.in when no env vars are set', () => {
+  it('falls back to https://karyoflow.com when no env vars are set', () => {
     delete process.env.NEXT_PUBLIC_SITE_URL;
     delete process.env.SITE_URL;
     delete process.env.NEXT_PUBLIC_CLIENT_URL;
-    assert.equal(getSiteUrl(), 'https://karyoflow.kumardevashish.in');
+    assert.equal(getSiteUrl(), 'https://karyoflow.com');
   });
 
   it('ignores loopback NEXT_PUBLIC_CLIENT_URL in production unless NEXT_PUBLIC_SITE_URL is explicit', () => {
@@ -46,19 +46,19 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     delete process.env.NEXT_PUBLIC_SITE_URL;
     delete process.env.SITE_URL;
     process.env.NEXT_PUBLIC_CLIENT_URL = 'http://localhost:3000/';
-    assert.equal(getSiteUrl(), 'https://karyoflow.kumardevashish.in');
+    assert.equal(getSiteUrl(), 'https://karyoflow.com');
 
-    process.env.NEXT_PUBLIC_CLIENT_URL = 'https://karyoflow.kumardevashish.in';
-    assert.equal(getSiteUrl(), 'https://karyoflow.kumardevashish.in');
+    process.env.NEXT_PUBLIC_CLIENT_URL = 'https://karyoflow.com';
+    assert.equal(getSiteUrl(), 'https://karyoflow.com');
   });
 
   it('prefers NEXT_PUBLIC_SITE_URL and strips trailing paths/slashes', () => {
-    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.kumardevashish.in/workspace/';
-    assert.equal(getSiteUrl(), 'https://karyoflow.kumardevashish.in');
+    process.env.NEXT_PUBLIC_SITE_URL = 'http://karyoflow.com/workspace/';
+    assert.equal(getSiteUrl(), 'https://karyoflow.com');
   });
 
   it('robots allows public pages, disallows private areas, and points to sitemap.xml', () => {
-    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.kumardevashish.in';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.com';
     const robots = loadRouteModule('app/robots.ts');
     const config = robots();
     const rule = Array.isArray(config.rules) ? config.rules[0] : config.rules;
@@ -68,18 +68,18 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     assert.ok(rule.disallow.includes('/dashboard'));
     assert.ok(rule.disallow.includes('/api/'));
     assert.ok(rule.disallow.includes('/intake/'));
-    assert.equal(config.sitemap, 'https://karyoflow.kumardevashish.in/sitemap.xml');
-    assert.equal(config.host, 'https://karyoflow.kumardevashish.in');
+    assert.equal(config.sitemap, 'http://karyoflow.com/sitemap.xml');
+    assert.equal(config.host, 'https://karyoflow.com');
   });
 
   it('sitemap emits canonical public URLs', () => {
-    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.kumardevashish.in';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.com';
     const sitemap = loadRouteModule('app/sitemap.ts');
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
     assert.deepEqual(urls, [
-      'https://karyoflow.kumardevashish.in/',
-      'https://karyoflow.kumardevashish.in/signup',
+      'http://karyoflow.com/',
+      'http://karyoflow.com/signup',
     ]);
     assert.equal(entries[0].priority, 1.0);
   });

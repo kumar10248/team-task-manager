@@ -583,7 +583,7 @@ function resolveWorkspaceUrl() {
       continue;
     }
   }
-  return 'https://karyoflow.kumardevashish.in';
+  return 'https://karyoflow.com';
 }
 
 /**

@@ -82,21 +82,29 @@ export default function AdminSidebar() {
 
   const renderBody = (isDrawer: boolean, isCompact = false) => (
     <>
-      {/* Brand Header */}
+      {/* Brand Badge Header + Circular `<` Toggle */}
       <div
         className={`flex items-center gap-2 pt-5 pb-4 ${
-          isCompact ? 'flex-col justify-center px-2.5 gap-2.5' : 'justify-between px-4'
+          isCompact ? 'flex-col justify-center gap-2.5 px-2.5' : 'justify-between px-4'
         }`}
       >
         <Link
           href="/admin"
           onClick={() => isDrawer && setMobileOpen(false)}
-          className="flex items-center gap-2 rounded-lg no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none"
+          className="flex items-center gap-2.5 rounded-full no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none"
           title="Karyoflow admin overview"
         >
-          <Logo size={28} tone="auto" markOnly={isCompact} />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/70 shadow-sm backdrop-blur-md dark:border-white/25 dark:bg-white/15">
+            <Logo size={22} tone="auto" markOnly />
+          </span>
           {!isCompact && (
-            <span className="rounded-full border border-[var(--tf-glass-edge)] bg-white/55 px-2 py-px text-xs font-medium text-[var(--color-neutral-text)] backdrop-blur-sm dark:border-white/10 dark:bg-white/10 dark:text-slate-300">Admin</span>
+            <div className="min-w-0 leading-tight">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[15px] font-semibold tracking-tight text-ink dark:text-white">Karyoflow</span>
+                <span className="rounded-full border border-black/10 bg-white/60 px-1.5 py-px text-[10px] font-semibold text-ink-muted dark:border-white/20 dark:bg-white/14 dark:text-blue-100">Admin</span>
+              </div>
+              <div className="text-[11px] text-ink-muted dark:text-blue-100/75">Control console</div>
+            </div>
           )}
         </Link>
 
@@ -104,12 +112,12 @@ export default function AdminSidebar() {
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             onClick={() => setMobileOpen(false)}
             aria-label="Close admin menu"
-            className="text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            className="rounded-full border border-[var(--tf-glass-edge)] bg-white/50 text-ink-muted backdrop-blur-md hover:bg-white/80 hover:text-ink dark:border-white/20 dark:bg-white/12 dark:text-slate-100 dark:hover:bg-white/22 dark:hover:text-white"
           >
-            <X size={18} />
+            <X size={16} />
           </Button>
         ) : (
           <Button
@@ -119,17 +127,17 @@ export default function AdminSidebar() {
             onClick={toggleCollapsed}
             aria-label={isCompact ? 'Expand admin sidebar' : 'Collapse admin sidebar'}
             title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="border border-[var(--tf-glass-edge)] bg-white/55 text-ink-muted backdrop-blur-md hover:bg-white/80 hover:text-ink dark:border-white/15 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20 dark:hover:text-white"
+            className="rounded-full border border-[var(--tf-glass-edge)] bg-white/55 text-ink-muted shadow-xs backdrop-blur-md hover:bg-white/85 hover:text-ink dark:border-white/25 dark:bg-white/15 dark:text-white dark:hover:bg-white/25"
           >
-            {isCompact ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            {isCompact ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
           </Button>
         )}
       </div>
 
-      {/* Navigation */}
-      <nav aria-label="Super Admin navigation" className={`flex flex-1 flex-col gap-0.5 overflow-y-auto py-1 ${isCompact ? 'px-2.5' : 'px-3'}`}>
+      {/* Glass Capsule Navigation */}
+      <nav aria-label="Super Admin navigation" className={`flex flex-1 flex-col gap-1.5 overflow-y-auto pt-2 pb-3 ${isCompact ? 'px-2.5' : 'pl-3.5 pr-0'}`}>
         {!isCompact && (
-          <div className="px-3 pb-2 text-xs font-medium text-ink-muted dark:text-slate-400">Control Sections</div>
+          <div className="px-3.5 pb-1 text-[11px] font-semibold tracking-wider text-ink-muted/85 uppercase dark:text-blue-100/60">Control Sections</div>
         )}
         {ADMIN_NAV.map((item) => {
           const Icon = item.icon;
@@ -142,16 +150,17 @@ export default function AdminSidebar() {
               aria-current={active ? 'page' : undefined}
               aria-label={isCompact ? item.label : undefined}
               title={isCompact ? `${item.label} — ${item.description}` : item.description}
-              className={`relative flex h-9 items-center rounded-lg text-sm no-underline transition-all focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/30 focus-visible:outline-none ${
-                isCompact ? 'justify-center px-0' : 'gap-3 px-3'
-              } ${
-                active
-                  ? 'border border-primary/20 bg-primary/12 font-medium text-primary shadow-[var(--tf-glass-highlight)] backdrop-blur-sm dark:border-white/15 dark:bg-white/12 dark:text-white'
-                  : 'border border-transparent font-normal text-ink-muted hover:bg-white/55 hover:text-ink dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white'
+              className={`relative flex h-10 items-center text-[13.5px] no-underline transition-all focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/30 focus-visible:outline-none ${
+                isCompact
+                  ? active
+                    ? 'justify-center rounded-full bg-white font-semibold text-slate-900 shadow-lg dark:bg-blue-600 dark:text-white dark:shadow-[0_6px_18px_rgba(37,99,235,0.45)]'
+                    : 'justify-center rounded-full border border-white/60 bg-white/40 text-ink-muted backdrop-blur-md hover:bg-white/70 hover:text-ink dark:border-white/14 dark:bg-white/8 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white'
+                  : active
+                  ? 'tf-nav-pill-active gap-3 pl-4 pr-5'
+                  : 'mr-3.5 gap-3 rounded-full border border-white/65 bg-white/45 px-4 font-medium text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-md hover:border-white hover:bg-white/70 hover:text-ink dark:border-white/14 dark:bg-white/8 dark:text-slate-100/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:hover:border-white/25 dark:hover:bg-white/14 dark:hover:text-white'
               }`}
             >
-              {active && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-primary dark:bg-teal" />}
-              <Icon size={18} className={active ? 'text-primary dark:text-white' : 'text-ink-muted dark:text-slate-400'} />
+              <Icon size={17} className={active ? 'text-primary dark:text-white' : 'text-ink-muted dark:text-blue-100/80'} />
               {!isCompact && <span className="truncate">{item.label}</span>}
             </Link>
           );
@@ -159,26 +168,26 @@ export default function AdminSidebar() {
       </nav>
 
       {/* Bottom Signed-in Admin Profile & Logout */}
-      <Separator className="bg-[var(--tf-glass-edge)] dark:bg-white/10" />
-      <div className={`flex flex-col gap-3 p-3 ${isCompact ? 'items-center px-2' : ''}`}>
+      <Separator className="bg-black/8 dark:bg-white/12" />
+      <div className={`flex flex-col gap-2.5 p-3 ${isCompact ? 'items-center px-2' : 'px-3.5'}`}>
         {!isCompact ? (
-          <div className="min-w-0 px-1">
-            <div className="flex items-center gap-1 text-xs font-medium text-ink-muted dark:text-slate-400">
+          <div className="rounded-2xl border border-white/75 bg-white/50 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md dark:border-white/15 dark:bg-white/8 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-primary dark:text-emerald-300">
               <ShieldCheck size={12} /> Root Admin Verified
             </div>
-            <div className="mt-1 truncate text-[13px] font-medium text-ink dark:text-white">
+            <div className="mt-1 truncate text-[13px] font-semibold text-ink dark:text-white">
               {user?.name || 'Super Admin'}
             </div>
-            <div className="truncate text-xs text-ink-muted dark:text-slate-400">
+            <div className="truncate text-[11.5px] text-ink-muted dark:text-blue-100/70">
               {user?.email}
             </div>
           </div>
         ) : (
           <div
             title={`Root Admin Verified: ${user?.name || 'Super Admin'}`}
-            className="flex size-8 items-center justify-center rounded-lg border border-[var(--tf-glass-edge)] bg-white/55 text-ink-muted backdrop-blur-md dark:border-white/12 dark:bg-white/10 dark:text-slate-300"
+            className="flex size-9 items-center justify-center rounded-full border border-white/70 bg-white/55 text-ink-muted backdrop-blur-md dark:border-white/18 dark:bg-white/12 dark:text-emerald-300"
           >
-            <ShieldCheck size={15} />
+            <ShieldCheck size={16} />
           </div>
         )}
 
@@ -187,7 +196,7 @@ export default function AdminSidebar() {
           onClick={() => logout('/admin/login')}
           aria-label="Sign out of Admin Panel"
           title="Sign Out"
-          className={`flex h-9 items-center justify-center gap-2 rounded-lg text-[13px] text-ink-muted transition-colors hover:bg-white/60 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:ring-white/30 ${
+          className={`flex h-9 items-center justify-center gap-2 rounded-full border border-white/65 bg-white/45 text-[13px] font-medium text-ink-muted backdrop-blur-md transition-colors hover:bg-white/75 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/14 dark:bg-white/8 dark:text-slate-200 dark:hover:bg-white/16 dark:hover:text-white dark:focus-visible:ring-white/30 ${
             isCompact ? 'w-9' : 'w-full'
           }`}
         >
@@ -230,26 +239,26 @@ export default function AdminSidebar() {
         </Button>
       </header>
 
-      {/* Desktop Fixed Sidebar (>= 1024px) */}
+      {/* Desktop Floating Glassy Sidebar (>= 1024px) */}
       <div
         className="tf-sidebar-spacer"
         aria-hidden="true"
-        style={{ width: collapsed ? 76 : 240 }}
+        style={{ width: collapsed ? 100 : 268 }}
       />
       <aside
         data-sidebar-collapsed={collapsed ? 'true' : 'false'}
-        className="tf-sidebar-desktop flex-col border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink backdrop-blur-2xl transition-colors dark:border-white/12 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
+        className="tf-sidebar-desktop flex-col text-ink transition-colors dark:text-white"
         style={{
-          width: collapsed ? 76 : 240,
+          width: collapsed ? 76 : 246,
           position: 'fixed',
-          top: isImpersonating ? 46 : 0,
-          left: 0,
-          bottom: 0,
+          top: isImpersonating ? 58 : 12,
+          left: 12,
+          bottom: 12,
           overflowY: 'auto',
           overflowX: 'hidden',
           flexShrink: 0,
           zIndex: 70,
-          transition: 'width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease',
+          transition: 'width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease',
         }}
       >
         {renderBody(false, collapsed)}
@@ -261,7 +270,7 @@ export default function AdminSidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Super Admin navigation menu"
-          className="gap-0 overflow-y-auto border-r border-[var(--tf-glass-edge)] bg-[var(--tf-glass-sidebar)] text-ink backdrop-blur-2xl outline-none data-[side=left]:w-[276px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/12 dark:bg-[var(--tf-glass-sidebar)] dark:text-white"
+          className="tf-glass-sheet-sidebar gap-0 overflow-y-auto border-r border-white/70 text-ink outline-none data-[side=left]:w-[282px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/15 dark:text-white"
         >
           <SheetTitle className="sr-only">Super Admin navigation menu</SheetTitle>
           {renderBody(true, false)}
