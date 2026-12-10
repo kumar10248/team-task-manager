@@ -9,6 +9,7 @@ const compression = require('compression');
 const { globalApiLimiter } = require('./src/middleware/rateLimit.middleware');
 const { apiActivityLogger } = require('./src/middleware/activityLogger.middleware');
 const { cleanResponseMiddleware } = require('./src/middleware/cleanResponse.middleware');
+const { isOriginAllowed } = require('./src/utils/corsOrigins');
  
 const authRoutes = require('./src/routes/auth.route');
 const projectRoutes = require('./src/routes/project.route');
@@ -28,6 +29,7 @@ app.set('trust proxy', 1);
 app.use(helmet({
   contentSecurityPolicy: false, // Managed by client / reverse proxy to allow WebRTC & external media
   crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 app.use(compression({
   filter: (req, res) => {
@@ -39,30 +41,30 @@ app.use(compression({
   },
 }));
 
-const allowedOrigins = [
-  process.env.CLIENT_URL,
-  ...(process.env.CORS_ALLOWED_ORIGINS || '').split(','),
-]
-  .map((origin) => (origin || '').trim().replace(/\/+$/, ''))
-  .filter(Boolean);
-
 app.use(cors({
   origin: (origin, callback) => {
-    const normalizedOrigin = origin ? origin.trim().replace(/\/+$/, '') : '';
-    if (
-      !origin ||
-      allowedOrigins.includes(normalizedOrigin) ||
-      (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalizedOrigin))
-    ) {
+    if (isOriginAllowed(origin)) {
       return callback(null, true);
     }
-    const corsError = new Error('Origin is not allowed by CORS configuration (check CLIENT_URL / CORS_ALLOWED_ORIGINS in .env).');
+    const corsError = new Error(
+      `Origin "${origin}" is not allowed by CORS configuration (check CLIENT_URL / CORS_ALLOWED_ORIGINS in .env).`
+    );
     corsError.statusCode = 403;
     return callback(corsError);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-razorpay-signature', 'X-Client-IP'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'x-razorpay-signature',
+    'X-Client-IP',
+    'Cache-Control',
+    'Pragma',
+    'Accept',
+  ],
+  exposedHeaders: ['Content-Disposition'],
 }));
 
 // Log every API request (including rate limits, failed logins/signups & invalid JSON)
