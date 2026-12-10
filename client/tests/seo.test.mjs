@@ -53,7 +53,7 @@ describe('SEO siteUrl, robots, and sitemap', () => {
   });
 
   it('prefers NEXT_PUBLIC_SITE_URL and strips trailing paths/slashes', () => {
-    process.env.NEXT_PUBLIC_SITE_URL = 'http://karyoflow.com/workspace/';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.com/workspace/';
     assert.equal(getSiteUrl(), 'https://karyoflow.com');
   });
 
@@ -68,7 +68,7 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     assert.ok(rule.disallow.includes('/dashboard'));
     assert.ok(rule.disallow.includes('/api/'));
     assert.ok(rule.disallow.includes('/intake/'));
-    assert.equal(config.sitemap, 'http://karyoflow.com/sitemap.xml');
+    assert.equal(config.sitemap, 'https://karyoflow.com/sitemap.xml');
     assert.equal(config.host, 'https://karyoflow.com');
   });
 
@@ -78,8 +78,8 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
     assert.deepEqual(urls, [
-      'http://karyoflow.com/',
-      'http://karyoflow.com/signup',
+      'https://karyoflow.com/',
+      'https://karyoflow.com/signup',
     ]);
     assert.equal(entries[0].priority, 1.0);
   });
