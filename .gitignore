@@ -17,3 +17,6 @@ logs/
 *.log
 .DS_Store
 tmp/
+
+# Self-hosted MiroTalk deploy kit (kept local, not pushed)
+deploy/

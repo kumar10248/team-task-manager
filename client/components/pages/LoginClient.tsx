@@ -3,7 +3,7 @@ import { useState, useEffect, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
+import { isAdminPanelAccount } from '@/lib/adminConfig';
 import { getDefaultHomeRoute } from '@/lib/pageAccess';
 import { tokenHelpers, authApi } from '@/lib/api';
 import { useToast } from '@/components/Toast';
@@ -32,7 +32,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!authLoading && user) {
-      router.replace(isAuthorizedSuperAdminAccount(user) ? '/admin' : getDefaultHomeRoute(user));
+      router.replace(isAdminPanelAccount(user) ? '/admin' : getDefaultHomeRoute(user));
     }
   }, [user, authLoading, router]);
 
@@ -42,7 +42,7 @@ export default function LoginPage() {
     setUnverifiedEmail(null);
     try {
       const loggedInUser = await login(form.email, form.password);
-      router.replace(isAuthorizedSuperAdminAccount(loggedInUser) ? '/admin' : getDefaultHomeRoute(loggedInUser));
+      router.replace(isAdminPanelAccount(loggedInUser) ? '/admin' : getDefaultHomeRoute(loggedInUser));
     } catch (err: unknown) {
       const authErr = err as Error & { requiresVerification?: boolean; email?: string };
       if (authErr?.requiresVerification) {
@@ -77,8 +77,8 @@ export default function LoginPage() {
           </Link>
           <h2 className="mb-2 text-2xl font-semibold text-heading">
             {user
-              ? isAuthorizedSuperAdminAccount(user)
-                ? 'Redirecting to Super Admin Panel…'
+              ? isAdminPanelAccount(user)
+                ? 'Redirecting to Admin Panel…'
                 : 'Redirecting to Dashboard…'
               : 'Validating session…'}
           </h2>

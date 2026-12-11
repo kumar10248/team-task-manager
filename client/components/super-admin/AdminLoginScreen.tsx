@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Lock, LogOut, ArrowLeft, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/Toast';
-import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
+import { getAdminHomeRoute, isAdminPanelAccount } from '@/lib/adminConfig';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,19 +38,19 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
     setSubmitting(true);
     try {
       const loggedInUser = await login(normalizedEmail, password);
-      if (!isAuthorizedSuperAdminAccount(loggedInUser)) {
-        const msg = 'This account does not have authorized Super Admin privileges.';
+      if (!isAdminPanelAccount(loggedInUser)) {
+        const msg = 'This account does not have admin panel access.';
         setErrorMsg(msg);
         toast(msg, 'error');
         logout('/admin/login');
         return;
       }
 
-      toast('Welcome to the Super Admin Control Center', 'success');
+      toast(loggedInUser.isSuperAdmin ? 'Welcome to the Super Admin Control Center' : 'Welcome to the Admin Panel', 'success');
       if (onSuccess) {
         onSuccess();
       } else {
-        router.replace('/admin');
+        router.replace(getAdminHomeRoute(loggedInUser) || '/admin');
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Invalid Super Admin credentials';
@@ -61,7 +61,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
     }
   };
 
-  if (user && !isAuthorizedSuperAdminAccount(user)) {
+  if (user && !isAdminPanelAccount(user)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-page p-4">
         <Card className="w-full max-w-[34.2857rem] rounded-xl border border-line bg-surface text-center shadow-[var(--shadow-card)]">
@@ -70,10 +70,10 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
               <ShieldAlert size={24} className="text-danger" />
             </div>
             <h1 className="mb-2 text-2xl font-semibold text-heading">
-              Restricted Super Admin Portal
+              Restricted Admin Portal
             </h1>
             <p className="mb-6 text-sm leading-relaxed text-ink-muted">
-              You are signed in as <strong className="font-medium text-ink">{user.email}</strong>. This account does not have permission to open the Super Admin panel.
+              You are signed in as <strong className="font-medium text-ink">{user.email}</strong>. This account does not have permission to open the admin panel.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button render={<Link href="/dashboard" />} variant="outline" size="lg">
@@ -105,7 +105,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
             <Lock className="size-3" /> Standalone Admin Portal
           </Badge>
           <h1 className="mb-2 text-2xl font-semibold text-heading">
-            Super Admin Sign In
+            Admin Sign In
           </h1>
           <p className="text-sm text-ink-muted">
             Restricted platform governance console for Karyoflow
@@ -123,7 +123,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="admin-email" className="text-sm font-medium text-ink">
-                  Super Admin email
+                  Admin email
                 </Label>
                 <Input
                   id="admin-email"

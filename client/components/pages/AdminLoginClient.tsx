@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
+import { getAdminHomeRoute, isAdminPanelAccount } from '@/lib/adminConfig';
 import AdminLoginScreen from '@/components/super-admin/AdminLoginScreen';
 
 export default function AdminLoginPage() {
@@ -10,8 +10,8 @@ export default function AdminLoginPage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && isAuthorizedSuperAdminAccount(user)) {
-      router.replace('/admin');
+    if (!loading && isAdminPanelAccount(user)) {
+      router.replace(getAdminHomeRoute(user) || '/admin');
     }
   }, [loading, user, router]);
 
@@ -23,5 +23,5 @@ export default function AdminLoginPage() {
     );
   }
 
-  return <AdminLoginScreen onSuccess={() => router.replace('/admin')} />;
+  return <AdminLoginScreen />;
 }

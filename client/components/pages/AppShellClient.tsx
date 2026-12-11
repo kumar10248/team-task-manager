@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import type { ServerSessionPayload } from '@/lib/serverApi';
-import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
+import { isAdminPanelAccount, isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
 import { ALL_APP_PAGES, getPageKeyForPath, getUserAllowedPages, hasPageAccess, hasManualPageGrant } from '@/lib/pageAccess';
 import Sidebar from '@/components/Sidebar';
 import AdminSidebar from '@/components/super-admin/AdminSidebar';
@@ -45,8 +45,9 @@ export default function AppShellClient({
   const isImpersonating = ctxUser ? ctxImpersonating : Boolean(initialSession?.isImpersonating);
   const loading = ctxLoading && !initialSession;
 
-  const isExclusiveAdmin = Boolean(user && !isImpersonating && isAuthorizedSuperAdminAccount(user));
-  const isAdminInspectingProject = Boolean(isExclusiveAdmin && /^\/projects\/[^/]+/.test(pathname || ''));
+  // Super Admin and staff admin accounts live in the /admin panel, not the workspace.
+  const isExclusiveAdmin = Boolean(user && !isImpersonating && isAdminPanelAccount(user));
+  const isAdminInspectingProject = Boolean(isExclusiveAdmin && isAuthorizedSuperAdminAccount(user) && /^\/projects\/[^/]+/.test(pathname || ''));
   const shouldRedirectAdmin = Boolean(isExclusiveAdmin && !isAdminInspectingProject);
   const currentPageKey = getPageKeyForPath(pathname);
   const currentPageMeta = ALL_APP_PAGES.find((p) => p.key === currentPageKey) || null;

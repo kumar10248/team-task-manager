@@ -71,6 +71,8 @@ export function AuthProvider({
             JSON.stringify(prev.allowedPages || []) === JSON.stringify(resolvedUser.allowedPages || []) &&
             prev.isActive === resolvedUser.isActive &&
             prev.isSuperAdmin === resolvedUser.isSuperAdmin &&
+            prev.isAdmin === resolvedUser.isAdmin &&
+            JSON.stringify(prev.adminPermissions || {}) === JSON.stringify(resolvedUser.adminPermissions || {}) &&
             prev.isClockedIn === resolvedUser.isClockedIn &&
             prev.timezone === resolvedUser.timezone &&
             JSON.stringify(prev.preferences || {}) === JSON.stringify(resolvedUser.preferences || {})
@@ -139,7 +141,7 @@ export function AuthProvider({
         setIsImpersonating(Boolean(d.isImpersonating));
         setImpersonator(d.impersonator || null);
 
-        if (d.user?.isSuperAdmin) {
+        if (d.user?.isSuperAdmin || d.user?.isAdmin) {
           setSubscription(null);
           setIsCoveredByAdmin(false);
           setCoveringAdminName(null);
@@ -178,7 +180,7 @@ export function AuthProvider({
     const d = await authApi.login({ email, password });
     await tokenHelpers.setSession(d.token);
     setUser(d.user);
-    if (!d.user?.isSuperAdmin) {
+    if (!d.user?.isSuperAdmin && !d.user?.isAdmin) {
       refreshSubscription();
     }
     return d.user;
@@ -198,7 +200,7 @@ export function AuthProvider({
     const d = await authApi.verifySignupOtp({ email, code });
     await tokenHelpers.setSession(d.token);
     setUser(d.user);
-    if (!d.user?.isSuperAdmin) {
+    if (!d.user?.isSuperAdmin && !d.user?.isAdmin) {
       refreshSubscription();
     }
     return d.user;

@@ -3,7 +3,7 @@ import { useState, useEffect, Suspense, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
+import { isAdminPanelAccount } from '@/lib/adminConfig';
 import { getDefaultHomeRoute } from '@/lib/pageAccess';
 import { authApi, tokenHelpers } from '@/lib/api';
 import { useToast } from '@/components/Toast';
@@ -63,7 +63,7 @@ function SignupContent() {
 
   useEffect(() => {
     if (!authLoading && user) {
-      router.replace(isAuthorizedSuperAdminAccount(user) ? '/admin' : getDefaultHomeRoute(user));
+      router.replace(isAdminPanelAccount(user) ? '/admin' : getDefaultHomeRoute(user));
     }
   }, [user, authLoading, router]);
 
@@ -119,7 +119,7 @@ function SignupContent() {
     try {
       const verifiedUser = await verifySignupOtp(pendingEmail, cleanOtp);
       toast('Email verified! Welcome to Karyoflow.', 'success');
-      router.replace(isAuthorizedSuperAdminAccount(verifiedUser) ? '/admin' : getDefaultHomeRoute(verifiedUser));
+      router.replace(isAdminPanelAccount(verifiedUser) ? '/admin' : getDefaultHomeRoute(verifiedUser));
     } catch (err) {
       toast(err instanceof Error ? err.message : 'OTP verification failed', 'error');
     } finally {

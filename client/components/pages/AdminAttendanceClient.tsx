@@ -12,6 +12,7 @@ import {
   TeamAttendanceMember,
 } from '@/lib/api';
 import { useToast } from '@/components/Toast';
+import { useAdminCan } from '@/lib/useAdminCan';
 import Modal from '@/components/Model';
 import ConfirmModal from '@/components/ConfirmModal';
 import AdminPageHeader from '@/components/super-admin/AdminPageHeader';
@@ -65,6 +66,8 @@ export default function AdminAttendanceClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
+  const can = useAdminCan();
+  const canManage = can('attendance', 'update');
 
   const selectedUserId = searchParams?.get('userId') ?? initialUserId;
   const urlSearch = searchParams?.get('search') ?? initialSearch;
@@ -269,19 +272,21 @@ export default function AdminAttendanceClient({
         refreshing={loading}
         actions={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={openPolicyModal}
-              className={
-                policy?.strictEnforcement
-                  ? 'text-success-strong'
-                  : undefined
-              }
-            >
-              <Shield className="size-3.5" />
-              Office IP Policy ({policy?.allowedOfficeIps?.length || 0})
-            </Button>
+            {canManage && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={openPolicyModal}
+                className={
+                  policy?.strictEnforcement
+                    ? 'text-success-strong'
+                    : undefined
+                }
+              >
+                <Shield className="size-3.5" />
+                Office IP Policy ({policy?.allowedOfficeIps?.length || 0})
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -439,7 +444,7 @@ export default function AdminAttendanceClient({
                           {isSelected ? 'Clear Filter' : 'Filter User Logs'}
                         </Button>
 
-                        {u.isClockedIn && (
+                        {canManage && u.isClockedIn && (
                           <Button
                             type="button"
                             size="sm"

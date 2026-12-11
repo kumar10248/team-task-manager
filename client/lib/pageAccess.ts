@@ -1,4 +1,4 @@
-import { isAuthorizedSuperAdminAccount } from './adminConfig';
+import { getAdminHomeRoute, isAdminPanelAccount, isAuthorizedSuperAdminAccount } from './adminConfig';
 import type { AccessScope, AppPageKey, User } from './api';
 
 export interface AppPageOption {
@@ -98,10 +98,10 @@ export function hasManualPageGrant(
 }
 
 export function getDefaultHomeRoute(
-  user: Pick<User, 'email' | 'isSuperAdmin' | 'accessScope' | 'allowedPages'> | null | undefined
+  user: Pick<User, 'email' | 'isSuperAdmin' | 'isAdmin' | 'adminPermissions' | 'accessScope' | 'allowedPages'> | null | undefined
 ): string {
   if (!user) return '/login';
-  if (user.isSuperAdmin || isAuthorizedSuperAdminAccount(user)) return '/admin';
+  if (isAdminPanelAccount(user)) return getAdminHomeRoute(user) || '/admin';
   const allowed = getUserAllowedPages(user);
   const firstPage = ALL_APP_PAGES.find((p) => allowed.includes(p.key));
   return firstPage ? firstPage.href : '/dashboard';

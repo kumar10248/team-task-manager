@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import Logo from '@/components/brand/Logo';
-import LiquidWordmark from '@/components/brand/LiquidWordmark';
+import SiteFooter from '@/components/brand/SiteFooter';
 import { cn } from '@/lib/utils';
 import {
   ArrowRight, BarChart3, CalendarClock, Check, Clock, CreditCard, Layers, LucideIcon,
@@ -117,6 +117,9 @@ const navLinks: Array<[string, string]> = [
   ['How it works', '#how-it-works'],
   ['Pricing', '#pricing'],
 ];
+
+/** Links to other pages (kept out of the section scrollspy above). */
+const pageLinks: Array<[string, string]> = [['Blog', '/blog']];
 
 /** Project-related words cycled every 2 seconds in the hero headline. */
 const HERO_CYCLE_WORDS = ['chaos', 'tasks', 'plans', 'cycles', 'sprints', 'shifts'] as const;
@@ -470,6 +473,24 @@ export default function HomePage() {
                 {label}
               </a>
             ))}
+            {pageLinks.map(([label, href]) => (
+              <Link
+                key={href}
+                href={href}
+                ref={(el) => {
+                  navLinkRefs.current[href] = el;
+                }}
+                onMouseEnter={() => setHoveredHref(href)}
+                onFocus={() => setHoveredHref(href)}
+                onBlur={() => setHoveredHref(null)}
+                className={cn(
+                  'relative z-10 rounded-full px-4 py-1.5 text-[1rem] font-medium no-underline transition-colors duration-200',
+                  indicatorTarget === href ? 'text-ink dark:text-white' : 'text-ink-muted hover:text-ink dark:hover:text-white',
+                )}
+              >
+                {label}
+              </Link>
+            ))}
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -538,6 +559,16 @@ export default function HomePage() {
               >
                 {label}
               </a>
+            ))}
+            {pageLinks.map(([label, href]) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setMenuOpen(false)}
+                className="border-b border-line py-3 text-[1rem] font-medium text-ink no-underline"
+              >
+                {label}
+              </Link>
             ))}
           </div>
           <div className="mt-6 grid gap-3">
@@ -737,48 +768,7 @@ export default function HomePage() {
       </div>
 
       {/* ── Footer: frosted glass panel with a glass wordmark ── */}
-      <footer className="tf-footer relative isolate overflow-hidden px-3 pb-3 pt-16 sm:px-5 sm:pb-5 sm:pt-24">
-        <div className="tf-glass-panel relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] sm:rounded-[2.5714rem]">
-          <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1fr_1.6fr] lg:gap-10 lg:p-10">
-            <div className="flex flex-col justify-between gap-6">
-              <div>
-                <Link href="/" className="inline-flex items-center no-underline" title="Karyoflow home">
-                  <Logo size={26} />
-                </Link>
-                <p className="mt-4 max-w-xs text-[1.5714rem] font-medium leading-snug tracking-[-0.01em] text-heading" style={{ color: 'var(--color-heading)' }}>
-                  Co-operative CRM and project management for teams that ship.
-                </p>
-              </div>
-            </div>
-
-            <div className="tf-glass-card grid grid-cols-2 gap-6 rounded-[1.5714rem] p-5 sm:p-6">
-              <div>
-                <div className="mb-3 text-xs font-medium text-ink-muted">Product</div>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                  {navLinks.map(([label, href]) => (
-                    <li key={href}><a href={href} className="text-sm text-ink no-underline hover:text-brand">{label}</a></li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <div className="mb-3 text-xs font-medium text-ink-muted">Account</div>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                  {([['Sign in', '/login'], ['Sign up', '/signup'], ['Dashboard', '/dashboard']] as const).map(([label, href]) => (
-                    <li key={href}><Link href={href} className="text-sm text-ink no-underline hover:text-brand">{label}</Link></li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          {/* Glass wordmark: see-through letters with lit bevels; melts like liquid under the cursor */}
-          <LiquidWordmark text="Karyoflow" />
-
-          <div className="relative border-t border-white/40 px-5 py-4 text-center text-xs text-ink-muted dark:border-white/10 sm:px-8">
-            © {new Date().getFullYear()} Karyoflow · karyoflow.com
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

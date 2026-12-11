@@ -38,13 +38,14 @@ interface UsersTabProps {
   onStatusFilterChange?: (val: string) => void;
   buildStatusHref?: (statusId: string) => string;
   onOpenUserDetails: (userId: string) => void;
-  onImpersonate: (userId: string, name: string) => void;
-  onCustomizeAccess: (u: AdminUser) => void;
-  onEditPageAccess: (u: AdminUser) => void;
-  onGrantLifetime: (u: AdminUser) => void;
-  onToggleUserStatus: (u: AdminUser) => void;
-  onToggleSuperAdmin: (u: AdminUser) => void;
-  onDeleteUser: (u: AdminUser) => void;
+  /** Each action below is optional: leave it out to hide its button (no permission). */
+  onImpersonate?: (userId: string, name: string) => void;
+  onCustomizeAccess?: (u: AdminUser) => void;
+  onEditPageAccess?: (u: AdminUser) => void;
+  onGrantLifetime?: (u: AdminUser) => void;
+  onToggleUserStatus?: (u: AdminUser) => void;
+  onToggleSuperAdmin?: (u: AdminUser) => void;
+  onDeleteUser?: (u: AdminUser) => void;
 }
 
 export default function UsersTab({
@@ -244,16 +245,18 @@ export default function UsersTab({
 
                       <TableCell className="px-4 py-3 text-right">
                         <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            onClick={() => onImpersonate(u._id, u.name)}
-                            disabled={actionLoading === u._id}
-                            title="Open Full Live App View as This User"
-                          >
-                            <Eye className="size-3" /> View Account
-                          </Button>
+                          {onImpersonate && (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => onImpersonate(u._id, u.name)}
+                              disabled={actionLoading === u._id}
+                              title="Open Full Live App View as This User"
+                            >
+                              <Eye className="size-3" /> View Account
+                            </Button>
+                          )}
 
                           <Button
                             type="button"
@@ -265,27 +268,31 @@ export default function UsersTab({
                             <FileText className="size-3" />
                           </Button>
 
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            onClick={() => onEditPageAccess(u)}
-                            title="Page-Wise Access Control (Does Not Activate Subscription)"
-                          >
-                            <Layers className="size-3" /> Page Access
-                          </Button>
+                          {onEditPageAccess && (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => onEditPageAccess(u)}
+                              title="Page-Wise Access Control (Does Not Activate Subscription)"
+                            >
+                              <Layers className="size-3" /> Page Access
+                            </Button>
+                          )}
 
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            onClick={() => onCustomizeAccess(u)}
-                            title="Customize Subscription Plan & Days"
-                          >
-                            <SlidersHorizontal className="size-3" /> Custom Days
-                          </Button>
+                          {onCustomizeAccess && (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => onCustomizeAccess(u)}
+                              title="Customize Subscription Plan & Days"
+                            >
+                              <SlidersHorizontal className="size-3" /> Custom Days
+                            </Button>
+                          )}
 
-                          {!u.subscription.isLifetime && (
+                          {onGrantLifetime && !u.subscription.isLifetime && (
                             <Button
                               type="button"
                               size="xs"
@@ -298,23 +305,25 @@ export default function UsersTab({
                             </Button>
                           )}
 
-                          <Button
-                            type="button"
-                            size="icon-sm"
-                            variant="outline"
-                            onClick={() => onToggleUserStatus(u)}
-                            disabled={actionLoading === u._id}
-                            title={u.isActive !== false ? 'Suspend Account' : 'Activate Account'}
-                            className={
-                              u.isActive !== false
-                                ? 'text-muted-foreground'
-                                : 'text-success-strong'
-                            }
-                          >
-                            {u.isActive !== false ? <Ban className="size-3" /> : <UserCheck className="size-3" />}
-                          </Button>
+                          {onToggleUserStatus && (
+                            <Button
+                              type="button"
+                              size="icon-sm"
+                              variant="outline"
+                              onClick={() => onToggleUserStatus(u)}
+                              disabled={actionLoading === u._id}
+                              title={u.isActive !== false ? 'Suspend Account' : 'Activate Account'}
+                              className={
+                                u.isActive !== false
+                                  ? 'text-muted-foreground'
+                                  : 'text-success-strong'
+                              }
+                            >
+                              {u.isActive !== false ? <Ban className="size-3" /> : <UserCheck className="size-3" />}
+                            </Button>
+                          )}
 
-                          {u.isSuperAdmin && (
+                          {onToggleSuperAdmin && u.isSuperAdmin && (
                             <Button
                               type="button"
                               size="icon-sm"
@@ -334,17 +343,19 @@ export default function UsersTab({
                             </Button>
                           )}
 
-                          <Button
-                            type="button"
-                            size="icon-sm"
-                            variant="ghost"
-                            onClick={() => onDeleteUser(u)}
-                            disabled={actionLoading === u._id || u._id === currentUserId}
-                            title="Permanently Delete User"
-                            className="text-danger hover:bg-danger-soft hover:text-danger-strong"
-                          >
-                            <Trash2 className="size-3" />
-                          </Button>
+                          {onDeleteUser && (
+                            <Button
+                              type="button"
+                              size="icon-sm"
+                              variant="ghost"
+                              onClick={() => onDeleteUser(u)}
+                              disabled={actionLoading === u._id || u._id === currentUserId}
+                              title="Permanently Delete User"
+                              className="text-danger hover:bg-danger-soft hover:text-danger-strong"
+                            >
+                              <Trash2 className="size-3" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

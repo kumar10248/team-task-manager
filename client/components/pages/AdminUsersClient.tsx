@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { useAdminCan } from '@/lib/useAdminCan';
 import { adminApi, tokenHelpers, AdminUser, AdminUserFullDetails, AccessScope, AppPageKey } from '@/lib/api';
 import { getDefaultHomeRoute } from '@/lib/pageAccess';
 import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
@@ -25,6 +26,10 @@ export default function AdminUsersClient({
   initialStatus?: string;
 } = {}) {
   const { user } = useAuth();
+  const can = useAdminCan();
+  const isSuper = Boolean(user?.isSuperAdmin);
+  const canUpdate = can('users', 'update');
+  const canDelete = can('users', 'delete');
   const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
@@ -342,13 +347,13 @@ export default function AdminUsersClient({
           })
         }
         onOpenUserDetails={openFullUserView}
-        onImpersonate={handleImpersonateUser}
-        onCustomizeAccess={setEditingUser}
-        onEditPageAccess={setEditingPageAccessUser}
-        onGrantLifetime={handleGrantLifetime}
-        onToggleUserStatus={handleToggleUserStatus}
-        onToggleSuperAdmin={handleToggleSuperAdmin}
-        onDeleteUser={handleDeleteUser}
+        onImpersonate={isSuper ? handleImpersonateUser : undefined}
+        onCustomizeAccess={canUpdate ? setEditingUser : undefined}
+        onEditPageAccess={canUpdate ? setEditingPageAccessUser : undefined}
+        onGrantLifetime={canUpdate ? handleGrantLifetime : undefined}
+        onToggleUserStatus={canUpdate ? handleToggleUserStatus : undefined}
+        onToggleSuperAdmin={isSuper ? handleToggleSuperAdmin : undefined}
+        onDeleteUser={canDelete ? handleDeleteUser : undefined}
       />
 
       {editingUser && (
@@ -376,23 +381,23 @@ export default function AdminUsersClient({
           currentUserId={user?._id}
           users={users}
           onClose={() => setViewingUserDetails(null)}
-          onImpersonate={handleImpersonateUser}
-          onOpenApiActivity={(targetId, targetName) => {
+          onImpersonate={isSuper ? handleImpersonateUser : undefined}
+          onOpenApiActivity={!can('activity') ? undefined : (targetId, targetName) => {
             setViewingUserDetails(null);
             pushWithLoader(
               router,
               `/admin/activity?userId=${encodeURIComponent(targetId)}&userLabel=${encodeURIComponent(targetName)}`
             );
           }}
-          onOpenAttendance={(targetId) => {
+          onOpenAttendance={!can('attendance') ? undefined : (targetId) => {
             setViewingUserDetails(null);
             pushWithLoader(router, `/admin/attendance?userId=${encodeURIComponent(targetId)}`);
           }}
-          onCustomizeAccess={setEditingUser}
-          onEditPageAccess={setEditingPageAccessUser}
-          onGrantLifetime={handleGrantLifetime}
-          onToggleUserStatus={handleToggleUserStatus}
-          onDeleteUser={handleDeleteUser}
+          onCustomizeAccess={canUpdate ? setEditingUser : undefined}
+          onEditPageAccess={canUpdate ? setEditingPageAccessUser : undefined}
+          onGrantLifetime={canUpdate ? handleGrantLifetime : undefined}
+          onToggleUserStatus={canUpdate ? handleToggleUserStatus : undefined}
+          onDeleteUser={canDelete ? handleDeleteUser : undefined}
         />
       )}
 

@@ -91,6 +91,22 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Staff admin account created by the Super Admin; can open only the admin
+    // pages and actions granted in `adminPermissions` (see utils/adminPermissions).
+    isAdmin: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    adminPermissions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: undefined,
+    },
+    createdByAdmin: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     accessScope: {
       type: String,
       enum: ['all', 'custom'],

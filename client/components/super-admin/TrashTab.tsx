@@ -22,8 +22,9 @@ interface TrashTabProps {
   onTrashTypeFilterChange?: (type: string) => void;
   buildTrashTypeHref?: (type: string) => string;
   onTrashSearchChange: (val: string) => void;
-  onRestoreItem: (item: TrashItem) => void;
-  onPermanentDeleteItem: (item: TrashItem) => void;
+  /** Leave out to hide the button (no permission). */
+  onRestoreItem?: (item: TrashItem) => void;
+  onPermanentDeleteItem?: (item: TrashItem) => void;
 }
 
 const WORKSPACE_TRASH_TYPES = (Object.keys(TRASH_TYPE_LABELS) as TrashItemType[]).filter(
@@ -291,25 +292,29 @@ export default function TrashTab({
                       </TableCell>
                       <TableCell className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => onRestoreItem(item)}
-                            disabled={actionLoading === item._id}
-                          >
-                            <RotateCcw className="size-3" /> Restore Account
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="text-danger hover:bg-danger-soft hover:text-danger-strong"
-                            onClick={() => onPermanentDeleteItem(item)}
-                            disabled={actionLoading === item._id}
-                          >
-                            <Trash2 className="size-3" /> Delete Permanently
-                          </Button>
+                          {onRestoreItem && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onRestoreItem(item)}
+                              disabled={actionLoading === item._id}
+                            >
+                              <RotateCcw className="size-3" /> Restore Account
+                            </Button>
+                          )}
+                          {onPermanentDeleteItem && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="text-danger hover:bg-danger-soft hover:text-danger-strong"
+                              onClick={() => onPermanentDeleteItem(item)}
+                              disabled={actionLoading === item._id}
+                            >
+                              <Trash2 className="size-3" /> Delete Permanently
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -359,25 +364,29 @@ export default function TrashTab({
                       </TableCell>
                       <TableCell className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => onRestoreItem(item)}
-                            disabled={actionLoading === item._id}
-                          >
-                            <RotateCcw className="size-3" /> Restore
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="text-danger hover:bg-danger-soft hover:text-danger-strong"
-                            onClick={() => onPermanentDeleteItem(item)}
-                            disabled={actionLoading === item._id}
-                          >
-                            <Trash2 className="size-3" /> Delete Forever
-                          </Button>
+                          {onRestoreItem && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onRestoreItem(item)}
+                              disabled={actionLoading === item._id}
+                            >
+                              <RotateCcw className="size-3" /> Restore
+                            </Button>
+                          )}
+                          {onPermanentDeleteItem && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="text-danger hover:bg-danger-soft hover:text-danger-strong"
+                              onClick={() => onPermanentDeleteItem(item)}
+                              disabled={actionLoading === item._id}
+                            >
+                              <Trash2 className="size-3" /> Delete Forever
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

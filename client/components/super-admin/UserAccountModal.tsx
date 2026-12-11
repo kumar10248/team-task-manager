@@ -33,14 +33,15 @@ interface UserAccountModalProps {
   currentUserId?: string;
   users: AdminUser[];
   onClose: () => void;
-  onImpersonate: (userId: string, name: string) => void;
-  onOpenApiActivity: (userId: string, name: string) => void;
+  /** Optional actions: leave one out to hide its button (no permission). */
+  onImpersonate?: (userId: string, name: string) => void;
+  onOpenApiActivity?: (userId: string, name: string) => void;
   onOpenAttendance?: (userId: string) => void;
-  onCustomizeAccess: (u: AdminUser) => void;
+  onCustomizeAccess?: (u: AdminUser) => void;
   onEditPageAccess?: (u: AdminUser) => void;
-  onGrantLifetime: (u: AdminUser) => void;
-  onToggleUserStatus: (u: AdminUser) => void;
-  onDeleteUser: (u: AdminUser) => void;
+  onGrantLifetime?: (u: AdminUser) => void;
+  onToggleUserStatus?: (u: AdminUser) => void;
+  onDeleteUser?: (u: AdminUser) => void;
 }
 
 export default function UserAccountModal({
@@ -196,34 +197,40 @@ export default function UserAccountModal({
 
             {/* Quick Root Actions */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24, padding: 12, borderRadius: 12, background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onImpersonate(viewingUserDetails.user._id, viewingUserDetails.user.name)}
-              >
-                <Eye size={13} /> Open Live View as User
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onOpenApiActivity(viewingUserDetails.user._id, viewingUserDetails.user.name)}
-              >
-                <Activity size={13} /> API Activity & IPs
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const match = users.find((u) => u._id === viewingUserDetails.user._id);
-                  onCustomizeAccess(match || buildSummaryAdminUser(viewingUserDetails));
-                }}
-              >
-                <SlidersHorizontal size={13} /> Customize Access / Custom Days
-              </Button>
-              {!viewingUserDetails.subscription.isLifetime && (
+              {onImpersonate && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onImpersonate(viewingUserDetails.user._id, viewingUserDetails.user.name)}
+                >
+                  <Eye size={13} /> Open Live View as User
+                </Button>
+              )}
+              {onOpenApiActivity && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onOpenApiActivity(viewingUserDetails.user._id, viewingUserDetails.user.name)}
+                >
+                  <Activity size={13} /> API Activity & IPs
+                </Button>
+              )}
+              {onCustomizeAccess && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const match = users.find((u) => u._id === viewingUserDetails.user._id);
+                    onCustomizeAccess(match || buildSummaryAdminUser(viewingUserDetails));
+                  }}
+                >
+                  <SlidersHorizontal size={13} /> Customize Access / Custom Days
+                </Button>
+              )}
+              {onGrantLifetime && !viewingUserDetails.subscription.isLifetime && (
                 <Button
                   type="button"
                   variant="outline"
@@ -233,16 +240,18 @@ export default function UserAccountModal({
                   <Crown size={13} /> Grant VIP Lifetime
                 </Button>
               )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onToggleUserStatus(buildSummaryAdminUser(viewingUserDetails))}
-              >
-                {viewingUserDetails.user.isActive !== false ? <Ban size={13} /> : <UserCheck size={13} />}
-                {viewingUserDetails.user.isActive !== false ? 'Suspend Account' : 'Activate Account'}
-              </Button>
-              {viewingUserDetails.user._id !== currentUserId && (
+              {onToggleUserStatus && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onToggleUserStatus(buildSummaryAdminUser(viewingUserDetails))}
+                >
+                  {viewingUserDetails.user.isActive !== false ? <Ban size={13} /> : <UserCheck size={13} />}
+                  {viewingUserDetails.user.isActive !== false ? 'Suspend Account' : 'Activate Account'}
+                </Button>
+              )}
+              {onDeleteUser && viewingUserDetails.user._id !== currentUserId && (
                 <Button
                   type="button"
                   variant="outline"
@@ -358,22 +367,24 @@ export default function UserAccountModal({
                         Controls which workspace pages this user can open after payment or on custom plans.
                       </div>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const match = users.find((u) => u._id === viewingUserDetails.user._id);
-                        const summary = match || buildSummaryAdminUser(viewingUserDetails);
-                        if (onEditPageAccess) {
-                          onEditPageAccess(summary);
-                        } else {
-                          onCustomizeAccess(summary);
-                        }
-                      }}
-                    >
-                      <SlidersHorizontal size={12} /> Change Page Access
-                    </Button>
+                    {(onEditPageAccess || onCustomizeAccess) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const match = users.find((u) => u._id === viewingUserDetails.user._id);
+                          const summary = match || buildSummaryAdminUser(viewingUserDetails);
+                          if (onEditPageAccess) {
+                            onEditPageAccess(summary);
+                          } else if (onCustomizeAccess) {
+                            onCustomizeAccess(summary);
+                          }
+                        }}
+                      >
+                        <SlidersHorizontal size={12} /> Change Page Access
+                      </Button>
+                    )}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {(() => {

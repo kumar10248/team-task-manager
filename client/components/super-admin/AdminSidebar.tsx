@@ -33,10 +33,16 @@ import {
   Moon,
   Sun,
   Bell,
+  Newspaper,
+  UserCog,
   LucideIcon,
 } from 'lucide-react';
+import type { AdminSection } from '@/lib/api';
+import { hasAdminPermission, isAuthorizedSuperAdminAccount } from '@/lib/adminConfig';
 
 interface AdminNavItem {
+  /** Admin page this link opens; `'admins'` is Super Admin only. */
+  section: AdminSection | 'admins';
   label: string;
   href: string;
   icon: LucideIcon;
@@ -44,13 +50,15 @@ interface AdminNavItem {
 }
 
 const ADMIN_NAV: AdminNavItem[] = [
-  { label: 'Overview',          href: '/admin',          icon: LayoutDashboard, description: 'Platform KPIs' },
-  { label: 'Users & Access',    href: '/admin/users',      icon: Users,           description: 'Accounts & trials' },
-  { label: 'Attendance',        href: '/admin/attendance', icon: Clock,           description: 'Live shifts & logs' },
-  { label: 'Workspaces',        href: '/admin/projects',   icon: FolderKanban,    description: 'Projects & tasks' },
-  { label: 'Trash & Recovery',  href: '/admin/trash',    icon: ArchiveRestore,  description: 'Soft-deleted items' },
-  { label: 'Payments & Log',    href: '/admin/payments', icon: TrendingUp,      description: 'Revenue & overrides' },
-  { label: 'API Activity & IPs',href: '/admin/activity', icon: Activity,        description: 'Live audit trail' },
+  { section: 'overview',   label: 'Overview',          href: '/admin',            icon: LayoutDashboard, description: 'Platform KPIs' },
+  { section: 'users',      label: 'Users & Access',    href: '/admin/users',      icon: Users,           description: 'Accounts & trials' },
+  { section: 'attendance', label: 'Attendance',        href: '/admin/attendance', icon: Clock,           description: 'Live shifts & logs' },
+  { section: 'projects',   label: 'Workspaces',        href: '/admin/projects',   icon: FolderKanban,    description: 'Projects & tasks' },
+  { section: 'trash',      label: 'Trash & Recovery',  href: '/admin/trash',      icon: ArchiveRestore,  description: 'Soft-deleted items' },
+  { section: 'payments',   label: 'Payments & Log',    href: '/admin/payments',   icon: TrendingUp,      description: 'Revenue & overrides' },
+  { section: 'activity',   label: 'API Activity & IPs',href: '/admin/activity',   icon: Activity,        description: 'Live audit trail' },
+  { section: 'blogs',      label: 'Blog',              href: '/admin/blogs',      icon: Newspaper,       description: 'Public blog posts' },
+  { section: 'admins',     label: 'Admins & Roles',    href: '/admin/admins',     icon: UserCog,         description: 'Admin accounts & permissions' },
 ];
 
 const ADMIN_SIDEBAR_COLLAPSE_KEY = 'karyoflow:adminSidebarCollapsed';
@@ -100,9 +108,16 @@ export default function AdminSidebar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [togglingTheme, setTogglingTheme] = useState(false);
   const { collapsed, animateWidth, toggleCollapsed } = usePersistedSidebarCollapse(ADMIN_SIDEBAR_COLLAPSE_KEY);
+  const isSuper = isAuthorizedSuperAdminAccount(user);
+  const roleLabel = isSuper ? 'Super Admin' : 'Admin';
+  // Page-wise access: only show the admin pages this account may open.
+  const navItems = ADMIN_NAV.filter((item) =>
+    item.section === 'admins' ? isSuper : hasAdminPermission(user, item.section, 'read'),
+  );
+  const canSeeActivity = hasAdminPermission(user, 'activity', 'read');
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !canSeeActivity) return;
     let active = true;
     adminApi.getNotifications({ page: 1, limit: 20 })
       .then((res) => {
@@ -114,7 +129,7 @@ export default function AdminSidebar() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, canSeeActivity]);
 
   useRealtimeEvent('admin:activity', () => {
     if (!notifsOpen) {
@@ -124,7 +139,7 @@ export default function AdminSidebar() {
 
   const unreadLabel = unreadCount > 99 ? '99+' : String(unreadCount);
 
-  const bellButton = (
+  const bellButton = !canSeeActivity ? null : (
     <Button
       type="button"
       variant="ghost"
@@ -232,7 +247,7 @@ export default function AdminSidebar() {
           {!isCompact && (
             <div className="min-w-0 leading-tight">
               <div className="text-[1.0714rem] font-semibold tracking-tight text-ink dark:text-white">Karyoflow</div>
-              <div className="text-[0.7857rem] font-medium text-primary dark:text-blue-200/90">Super Admin</div>
+              <div className="text-[0.7857rem] font-medium text-primary dark:text-blue-200/90">{roleLabel}</div>
             </div>
           )}
         </Link>
@@ -260,7 +275,7 @@ export default function AdminSidebar() {
         {!isCompact && (
           <div className="px-3.5 pb-1 text-[0.7857rem] font-semibold tracking-wider text-ink-muted/85 uppercase dark:text-blue-100/60">Control Sections</div>
         )}
-        {ADMIN_NAV.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const active = isNavActive(item.href);
           return (
@@ -312,10 +327,10 @@ export default function AdminSidebar() {
 
             <div className="rounded-2xl border border-white/75 bg-white/50 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md dark:border-white/15 dark:bg-white/8 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
               <div className="flex items-center gap-1.5 text-[0.7857rem] font-semibold text-primary dark:text-emerald-300">
-                <ShieldCheck size={12} /> Super Admin Verified
+                <ShieldCheck size={12} /> {roleLabel} Verified
               </div>
               <div className="mt-1 truncate text-[0.9286rem] font-semibold text-ink dark:text-white">
-                {user?.name || 'Super Admin'}
+                {user?.name || roleLabel}
               </div>
               <div className="truncate text-[0.8214rem] text-ink-muted dark:text-blue-100/70">
                 {user?.email}
@@ -380,7 +395,7 @@ export default function AdminSidebar() {
           <Link href="/admin" className="flex items-center gap-2 no-underline" title="Karyoflow super admin overview">
             <Logo size={26} tone="auto" />
             <span className="rounded-full border border-black/10 bg-white/65 px-2 py-0.5 text-[0.7857rem] font-semibold text-primary dark:border-white/20 dark:bg-white/14 dark:text-blue-200">
-              Super Admin
+              {roleLabel}
             </span>
           </Link>
         </div>
@@ -472,11 +487,13 @@ export default function AdminSidebar() {
         </SheetContent>
       </Sheet>
 
-      <AdminNotificationsPanel
-        isOpen={notifsOpen}
-        onClose={() => setNotifsOpen(false)}
-        onUnreadChange={setUnreadCount}
-      />
+      {canSeeActivity && (
+        <AdminNotificationsPanel
+          isOpen={notifsOpen}
+          onClose={() => setNotifsOpen(false)}
+          onUnreadChange={setUnreadCount}
+        />
+      )}
     </>
   );
 }

@@ -11,13 +11,17 @@ import { Users, ExternalLink, Trash2 } from 'lucide-react';
 interface ProjectsTabProps {
   projects: AdminProject[];
   actionLoading: string | null;
-  onDeleteProject: (p: AdminProject) => void;
+  /** Leave out to hide "Delete Forever" (no permission). */
+  onDeleteProject?: (p: AdminProject) => void;
+  /** Only the Super Admin can open a workspace from the admin panel. */
+  canOpenProject?: boolean;
 }
 
 export default function ProjectsTab({
   projects,
   actionLoading,
   onDeleteProject,
+  canOpenProject = true,
 }: ProjectsTabProps) {
   return (
     <Card>
@@ -96,23 +100,27 @@ export default function ProjectsTab({
 
                   <TableCell className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-2">
-                      <Button
-                        render={<Link href={`/projects/${p._id}`} />}
-                        size="sm"
-                        variant="outline"
-                      >
-                        <ExternalLink className="size-3" /> Open
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="text-danger hover:bg-danger-soft hover:text-danger-strong"
-                        onClick={() => onDeleteProject(p)}
-                        disabled={actionLoading === p._id}
-                      >
-                        <Trash2 className="size-3" /> Delete Forever
-                      </Button>
+                      {canOpenProject && (
+                        <Button
+                          render={<Link href={`/projects/${p._id}`} />}
+                          size="sm"
+                          variant="outline"
+                        >
+                          <ExternalLink className="size-3" /> Open
+                        </Button>
+                      )}
+                      {onDeleteProject && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="text-danger hover:bg-danger-soft hover:text-danger-strong"
+                          onClick={() => onDeleteProject(p)}
+                          disabled={actionLoading === p._id}
+                        >
+                          <Trash2 className="size-3" /> Delete Forever
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

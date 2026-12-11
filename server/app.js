@@ -21,6 +21,7 @@ const adminRoutes = require('./src/routes/admin.route');
 const paymentRoutes = require('./src/routes/payment.route');
 const intakeRoutes = require('./src/routes/intake.route');
 const eventsRoutes = require('./src/routes/events.route');
+const blogRoutes = require('./src/routes/blog.route');
  
 const app = express();
 app.set('trust proxy', 1);
@@ -101,6 +102,7 @@ app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/intake', intakeRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/blogs', blogRoutes);
 app.use('/api', paymentRoutes);
  
 // Health check

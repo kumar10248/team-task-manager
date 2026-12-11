@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { adminApi, TrashItem, TrashSummary } from '@/lib/api';
 import { buildUrlWithParams } from '@/lib/urlNav';
 import { useToast } from '@/components/Toast';
+import { useAdminCan } from '@/lib/useAdminCan';
 import ConfirmModal from '@/components/ConfirmModal';
 import AdminPageHeader from '@/components/super-admin/AdminPageHeader';
 import TrashTab from '@/components/super-admin/TrashTab';
@@ -20,6 +21,7 @@ export default function AdminTrashClient({
 } = {}) {
   const searchParams = useSearchParams();
   const toast = useToast();
+  const can = useAdminCan();
   const [trashItems, setTrashItems] = useState<TrashItem[]>(initialItems || []);
   const [trashSummary, setTrashSummary] = useState<TrashSummary | null>(initialSummary);
   const trashTypeFilter = searchParams?.get('type') || initialTypeFilter || 'all';
@@ -119,8 +121,8 @@ export default function AdminTrashClient({
           })
         }
         onTrashSearchChange={setTrashSearch}
-        onRestoreItem={handleRestore}
-        onPermanentDeleteItem={setPermanentTarget}
+        onRestoreItem={can('trash', 'update') ? handleRestore : undefined}
+        onPermanentDeleteItem={can('trash', 'delete') ? setPermanentTarget : undefined}
       />
 
       <ConfirmModal

@@ -18,6 +18,7 @@ const Notification = require('../models/Notification');
 const WorkspaceSetting = require('../models/WorkspaceSetting');
 const CheckIn = require('../models/CheckIn');
 const Kudos = require('../models/Kudos');
+const Blog = require('../models/Blog');
 const { permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
 const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/ip');
@@ -90,6 +91,7 @@ async function countTrashItems() {
     members,
     invitations,
     commentTasks,
+    blogs,
   ] = await Promise.all([
     Project.countDocuments({ isDeleted: true }),
     Task.countDocuments({ isDeleted: true }),
@@ -107,11 +109,12 @@ async function countTrashItems() {
       { $match: { 'comments.isDeleted': true } },
       { $count: 'count' },
     ]).option({ includeDeleted: true }),
+    Blog.countDocuments({ isDeleted: true }),
   ]);
 
   const comments = commentTasks[0]?.count || 0;
   return {
-    total: projects + tasks + comments + meetings + cycles + modules + docs + tickets + users + members + invitations,
+    total: projects + tasks + comments + meetings + cycles + modules + docs + tickets + users + members + invitations + blogs,
     byType: {
       project: projects,
       task: tasks,
@@ -124,6 +127,7 @@ async function countTrashItems() {
       user: users,
       member: members,
       invitation: invitations,
+      blog: blogs,
     },
   };
 }
@@ -145,6 +149,7 @@ exports.getMetrics = async (req, res) => {
     ] = await Promise.all([
       User.countDocuments({
         isSuperAdmin: { $ne: true },
+        isAdmin: { $ne: true },
       }),
       Project.countDocuments(),
       Task.countDocuments(),
@@ -152,7 +157,7 @@ exports.getMetrics = async (req, res) => {
       Subscription.find().lean(),
       countTrashItems(),
       User.find()
-        .select('name email isSuperAdmin isDeleted accessScope allowedPages createdAt')
+        .select('name email isSuperAdmin isAdmin isDeleted accessScope allowedPages createdAt')
         .setOptions({ includeDeleted: true })
         .lean(),
     ]);
@@ -164,7 +169,7 @@ exports.getMetrics = async (req, res) => {
       userLookup[u._id.toString()] = u;
       if (u.isSuperAdmin) {
         superAdminIds.add(u._id.toString());
-      } else if (!u.isDeleted) {
+      } else if (!u.isDeleted && !u.isAdmin) {
         activeRegularUsers.push(u);
       }
     });
@@ -448,6 +453,7 @@ exports.getUsers = async (req, res) => {
 
     const query = {
       isSuperAdmin: { $ne: true },
+      isAdmin: { $ne: true },
     };
     if (search) {
       query.$or = [
@@ -1367,6 +1373,7 @@ exports.getTrashItems = async (req, res) => {
       members,
       invitations,
       tasksWithDeletedComments,
+      blogs,
     ] = await Promise.all([
       type === 'all' || type === 'project'
         ? Project.find({ isDeleted: true })
@@ -1438,6 +1445,12 @@ exports.getTrashItems = async (req, res) => {
             .populate('project', 'name color')
             .populate('comments.user', 'name email')
             .populate('comments.deletedBy', 'name email avatar')
+            .lean()
+        : [],
+      type === 'all' || type === 'blog'
+        ? Blog.find({ isDeleted: true })
+            .select('title slug status authorName deletedAt deletedBy updatedAt')
+            .populate('deletedBy', 'name email avatar')
             .lean()
         : [],
     ]);
@@ -1581,6 +1594,18 @@ exports.getTrashItems = async (req, res) => {
       });
     });
 
+    blogs.forEach((b) => {
+      items.push({
+        _id: b._id,
+        type: 'blog',
+        title: b.title,
+        subtitle: `/blog/${b.slug} • ${b.status === 'published' ? 'Was published' : 'Draft'}${b.authorName ? ` • ${b.authorName}` : ''}`,
+        projectName: 'Blog',
+        deletedAt: b.deletedAt || b.updatedAt,
+        deletedBy: b.deletedBy || null,
+      });
+    });
+
     items.sort((a, b) => new Date(b.deletedAt).getTime() - new Date(a.deletedAt).getTime());
     const summary = await countTrashItems();
 
@@ -1614,6 +1639,7 @@ exports.restoreTrashItem = async (req, res) => {
       user: User,
       member: ProjectMember,
       invitation: ProjectInvitation,
+      blog: Blog,
     };
 
     if (type === 'comment') {
@@ -1720,6 +1746,7 @@ exports.permanentDeleteTrashItem = async (req, res) => {
       ticket: IntakeTicket,
       member: ProjectMember,
       invitation: ProjectInvitation,
+      blog: Blog,
     };
 
     const Model = simpleModelMap[type];
@@ -2082,6 +2109,7 @@ exports.getAttendance = async (req, res) => {
 
     const regularUserFilter = {
       isSuperAdmin: { $ne: true },
+      isAdmin: { $ne: true },
     };
 
     const allRegularUsers = await User.find(regularUserFilter)

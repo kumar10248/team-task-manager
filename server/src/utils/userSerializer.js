@@ -1,4 +1,5 @@
 const { getUserAllowedPages } = require('./pageAccess');
+const { normalizeAdminPermissions } = require('./adminPermissions');
 
 /**
  * Serializes a User document (Mongoose doc or lean plain object) into a clean public JSON payload.
@@ -33,6 +34,10 @@ function serializePublicUser(user, options = {}) {
       payload.projectAddPrivacy = user.projectAddPrivacy;
     }
   } else {
+    if (user.isAdmin === true) {
+      payload.isAdmin = true;
+      payload.adminPermissions = normalizeAdminPermissions(user.adminPermissions);
+    }
     payload.isClockedIn = Boolean(user.isClockedIn);
     payload.accessScope = scope;
     if (scope === 'custom') {

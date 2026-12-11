@@ -2,6 +2,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { adminApi, AdminProject } from '@/lib/api';
 import { useToast } from '@/components/Toast';
+import { useAuth } from '@/lib/auth-context';
+import { useAdminCan } from '@/lib/useAdminCan';
 import ConfirmModal from '@/components/ConfirmModal';
 import AdminPageHeader from '@/components/super-admin/AdminPageHeader';
 import ProjectsTab from '@/components/super-admin/ProjectsTab';
@@ -12,6 +14,8 @@ export default function AdminProjectsClient({
   initialProjects?: AdminProject[] | null;
 } = {}) {
   const toast = useToast();
+  const { user } = useAuth();
+  const can = useAdminCan();
   const [projects, setProjects] = useState<AdminProject[]>(initialProjects || []);
   const [loading, setLoading] = useState(!initialProjects);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -66,7 +70,8 @@ export default function AdminProjectsClient({
       <ProjectsTab
         projects={projects}
         actionLoading={actionLoading}
-        onDeleteProject={setDeleteTarget}
+        onDeleteProject={can('projects', 'delete') ? setDeleteTarget : undefined}
+        canOpenProject={Boolean(user?.isSuperAdmin)}
       />
 
       <ConfirmModal

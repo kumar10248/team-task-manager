@@ -24,6 +24,18 @@ export type AppPageKey =
   | 'billing'
   | 'settings';
 
+export type AdminSection =
+  | 'overview'
+  | 'users'
+  | 'attendance'
+  | 'projects'
+  | 'trash'
+  | 'payments'
+  | 'activity'
+  | 'blogs';
+export type AdminAction = 'read' | 'create' | 'update' | 'delete';
+export type AdminPermissions = Record<AdminSection, Record<AdminAction, boolean>>;
+
 export interface UserPreferences {
   emailNotifs: boolean;
   pushNotifs: boolean;
@@ -44,6 +56,9 @@ export interface User {
   lastClockOutReportedIp?: string | null;
   projectAddPrivacy?: ProjectAddPrivacy;
   isSuperAdmin?: boolean;
+  /** Staff admin created by the Super Admin; limited by `adminPermissions`. */
+  isAdmin?: boolean;
+  adminPermissions?: Partial<AdminPermissions>;
   accessScope?: AccessScope;
   allowedPages?: AppPageKey[];
   pageAccessOverride?: boolean;
@@ -1268,7 +1283,8 @@ export type TrashItemType =
   | 'ticket'
   | 'user'
   | 'member'
-  | 'invitation';
+  | 'invitation'
+  | 'blog';
 
 export interface TrashItem {
   _id: string;
@@ -1608,7 +1624,94 @@ export const adminApi = {
     post<{ success: boolean; message: string }>(`/admin/trash/${type}/${id}/restore`, {}),
   permanentDeleteTrashItem: (type: TrashItemType, id: string) =>
     del<{ success: boolean; message: string }>(`/admin/trash/${type}/${id}`),
+
+  // Staff admin accounts (Super Admin only)
+  getAdmins: () => get<{ success: boolean; admins: StaffAdmin[] }>('/admin/admins'),
+  createAdmin: (data: { name: string; email: string; password: string; permissions: AdminPermissions }) =>
+    post<{ success: boolean; message: string; admin: StaffAdmin }>('/admin/admins', data),
+  updateAdmin: (
+    adminId: string,
+    data: { name?: string; permissions?: AdminPermissions; isActive?: boolean; password?: string }
+  ) => patch<{ success: boolean; message: string; admin: StaffAdmin }>(`/admin/admins/${adminId}`, data),
+  deleteAdmin: (adminId: string) => del<{ success: boolean; message: string }>(`/admin/admins/${adminId}`),
+
+  // Blog posts
+  getBlogs: (params: { search?: string; status?: 'all' | BlogStatus } = {}) => {
+    const clean: Record<string, string> = {};
+    if (params.search) clean.search = params.search;
+    if (params.status && params.status !== 'all') clean.status = params.status;
+    const qs = new URLSearchParams(clean).toString();
+    return get<{ success: boolean; posts: BlogPost[]; counts: { all: number; published: number; draft: number } }>(
+      `/admin/blogs${qs ? `?${qs}` : ''}`
+    );
+  },
+  /** Uploads a blog image (data URI) to Cloudinary; returns its https URL. */
+  uploadBlogImage: (image: string, kind: 'cover' | 'inline' = 'inline') =>
+    post<{ success: boolean; url: string; width?: number; height?: number }>('/admin/blogs/upload-image', { image, kind }),
+  getBlog: (postId: string) => get<{ success: boolean; post: BlogPost }>(`/admin/blogs/${postId}`),
+  createBlog: (data: BlogPayload) => post<{ success: boolean; message: string; post: BlogPost }>('/admin/blogs', data),
+  updateBlog: (postId: string, data: Partial<BlogPayload>) =>
+    patch<{ success: boolean; message: string; post: BlogPost }>(`/admin/blogs/${postId}`, data),
+  /** Moves the post to Trash (restore it from Trash & Recovery). */
+  deleteBlog: (postId: string) => del<{ success: boolean; softDeleted?: boolean; message: string }>(`/admin/blogs/${postId}`),
 };
+
+// ─── Staff admins & blog ──────────────────────────────────────────────────────
+
+export interface StaffAdmin {
+  _id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+  isActive: boolean;
+  adminPermissions: AdminPermissions;
+  lastLogin?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export type BlogStatus = 'draft' | 'published';
+
+export interface BlogPost {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt?: string;
+  content?: string;
+  coverImage?: string;
+  tags: string[];
+  status: BlogStatus;
+  publishedAt?: string | null;
+  metaTitle?: string;
+  metaDescription?: string;
+  readingMinutes?: number;
+  authorName?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BlogPayload {
+  title: string;
+  slug?: string;
+  excerpt?: string;
+  content: string;
+  coverImage?: string;
+  tags?: string[];
+  status: BlogStatus;
+  metaTitle?: string;
+  metaDescription?: string;
+  authorName?: string;
+}
+
+export interface PublicBlogListResponse {
+  success: boolean;
+  posts: BlogPost[];
+  tags: string[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
 // ─── Token helpers ────────────────────────────────────────────────────────────
 
