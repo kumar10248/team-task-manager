@@ -16,7 +16,7 @@ import type {
 } from '@/lib/api';
 import { useRealtimeEvent } from '@/lib/realtime-context';
 import { useToast } from '@/components/Toast';
-import Sidebar from '@/components/Sidebar';
+import { getErrorMessage, runOptimistic } from '@/lib/optimistic';
 import Modal from '@/components/Model';
 import ConfirmModal from '@/components/ConfirmModal';
 import { BoardSkeleton } from '@/components/Skeletons';
@@ -63,7 +63,6 @@ const MeetingsTab = dynamic(() => import('@/components/project/MeetingsTab'), { 
 const TaskFormModal = dynamic(() => import('@/components/project/TaskFormModal'), { ssr: false });
 const AddMemberModal = dynamic(() => import('@/components/project/AddMemberModal'), { ssr: false });
 const CreateDocModal = dynamic(() => import('@/components/project/CreateDocModal'), { ssr: false });
-const AdminSidebar = dynamic(() => import('@/components/super-admin/AdminSidebar'), { ssr: false });
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
@@ -687,13 +686,25 @@ export default function ProjectWorkspaceClient({
     const meetingId = deleteMeetingTarget;
     setIsDeletingItem(true);
     try {
-      const res = await meetingsApi.delete(meetingId);
-      setProjectMeetings((prev) => prev.filter((m) => m._id !== meetingId));
-      toast(res.message || 'Meeting cancelled', 'success');
-      setDeleteMeetingTarget(null);
-    } catch (err) {
-      console.error(err);
-      toast('Failed to delete meeting', 'error');
+      await runOptimistic({
+        snapshot: () => ({ prevMeetings: projectMeetings, target: meetingId }),
+        apply: () => {
+          setProjectMeetings((prev) => prev.filter((m) => m._id !== meetingId));
+          setDeleteMeetingTarget(null);
+        },
+        commit: () => meetingsApi.delete(meetingId),
+        rollback: (snap) => {
+          setProjectMeetings(snap.prevMeetings);
+          setDeleteMeetingTarget(snap.target);
+        },
+        onSuccess: (res) => {
+          toast(res.message || 'Meeting cancelled', 'success');
+        },
+        onError: (err) => {
+          console.error(err);
+          toast('Failed to delete meeting', 'error');
+        },
+      });
     } finally {
       setIsDeletingItem(false);
     }
@@ -773,15 +784,25 @@ export default function ProjectWorkspaceClient({
   };
 
   const handleStartSprintNow = async (cycleId: string) => {
-    try {
-      const res = await cyclesApi.update(id, cycleId, { status: 'current' });
-      if (res.success) {
-        toast('Sprint is now active! ⚡', 'success');
-        await load(true);
-      }
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to start sprint', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => cycles,
+      apply: () => {
+        setCycles((prev) => prev.map((c) => (c._id === cycleId ? { ...c, status: 'current' } : c)));
+      },
+      commit: () => cyclesApi.update(id, cycleId, { status: 'current' }),
+      rollback: (prevCycles) => {
+        setCycles(prevCycles);
+      },
+      onSuccess: (res) => {
+        if (res.success) {
+          toast('Sprint is now active! ⚡', 'success');
+          void load(true);
+        }
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to start sprint'), 'error');
+      },
+    });
   };
 
   const openCompleteAndRolloverModal = (cycle: Cycle) => {
@@ -821,15 +842,26 @@ export default function ProjectWorkspaceClient({
 
   const confirmDeleteCycle = async () => {
     if (!deleteCycleTarget) return;
-    try {
-      const res = await cyclesApi.delete(id, deleteCycleTarget._id);
-      toast(res.message || 'Sprint cycle deleted', 'success');
-      setCycles((prev) => prev.filter((c) => c._id !== deleteCycleTarget._id));
-      setDeleteCycleTarget(null);
-      await load(true);
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to delete cycle', 'error');
-    }
+    const target = deleteCycleTarget;
+    await runOptimistic({
+      snapshot: () => ({ prevCycles: cycles, target }),
+      apply: () => {
+        setCycles((prev) => prev.filter((c) => c._id !== target._id));
+        setDeleteCycleTarget(null);
+      },
+      commit: () => cyclesApi.delete(id, target._id),
+      rollback: (snap) => {
+        setCycles(snap.prevCycles);
+        setDeleteCycleTarget(snap.target);
+      },
+      onSuccess: (res) => {
+        toast(res.message || 'Sprint cycle deleted', 'success');
+        void load(true);
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to delete cycle'), 'error');
+      },
+    });
   };
 
   // ── Feature Module Actions ──────────────────────────────────────────────────
@@ -896,15 +928,26 @@ export default function ProjectWorkspaceClient({
 
   const confirmDeleteModule = async () => {
     if (!deleteModuleTarget) return;
-    try {
-      const res = await modulesApi.delete(id, deleteModuleTarget._id);
-      toast(res.message || 'Feature module deleted', 'success');
-      setModules((prev) => prev.filter((m) => m._id !== deleteModuleTarget._id));
-      setDeleteModuleTarget(null);
-      await load(true);
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to delete module', 'error');
-    }
+    const target = deleteModuleTarget;
+    await runOptimistic({
+      snapshot: () => ({ prevModules: modules, target }),
+      apply: () => {
+        setModules((prev) => prev.filter((m) => m._id !== target._id));
+        setDeleteModuleTarget(null);
+      },
+      commit: () => modulesApi.delete(id, target._id),
+      rollback: (snap) => {
+        setModules(snap.prevModules);
+        setDeleteModuleTarget(snap.target);
+      },
+      onSuccess: (res) => {
+        toast(res.message || 'Feature module deleted', 'success');
+        void load(true);
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to delete module'), 'error');
+      },
+    });
   };
 
   // ── Project Docs & Wiki Actions ──────────────────────────────────────────
@@ -1019,41 +1062,81 @@ export default function ProjectWorkspaceClient({
   };
 
   const handleTogglePinDoc = async (doc: Doc) => {
-    try {
-      const newPinned = !doc.isPinned;
-      const res = await docsApi.update(id, doc._id, { isPinned: newPinned });
-      if (res.success && res.doc) {
-        toast(newPinned ? 'Document pinned to top 📌' : 'Document unpinned', 'success');
+    const newPinned = !doc.isPinned;
+    await runOptimistic({
+      snapshot: () => ({ prevDocs: docs, prevActive: resolvedActiveDoc }),
+      apply: () => {
+        const optimisticDoc = { ...doc, isPinned: newPinned };
         setDocs((prev) =>
           prev
-            .map((d) => (d._id === doc._id ? res.doc : d))
+            .map((d) => (d._id === doc._id ? optimisticDoc : d))
             .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0))
         );
-        if (resolvedActiveDoc?._id === doc._id) setActiveDoc(res.doc);
-      }
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to toggle pin', 'error');
-    }
+        if (resolvedActiveDoc?._id === doc._id) setActiveDoc(optimisticDoc);
+      },
+      commit: () => docsApi.update(id, doc._id, { isPinned: newPinned }),
+      rollback: (snap) => {
+        setDocs(snap.prevDocs);
+        if (snap.prevActive && snap.prevActive._id === doc._id) {
+          setActiveDoc(snap.prevActive);
+        }
+      },
+      onSuccess: (res) => {
+        if (res.success && res.doc) {
+          toast(newPinned ? 'Document pinned to top 📌' : 'Document unpinned', 'success');
+          setDocs((prev) =>
+            prev
+              .map((d) => (d._id === doc._id ? res.doc : d))
+              .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0))
+          );
+          if (resolvedActiveDoc?._id === doc._id) setActiveDoc(res.doc);
+        }
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to toggle pin'), 'error');
+      },
+    });
   };
 
   const confirmDeleteDoc = async () => {
     if (!deleteDocTarget) return;
-    try {
-      const res = await docsApi.delete(id, deleteDocTarget._id);
-      toast(res.message || 'Document deleted', 'success');
-      const remaining = docs.filter((d) => d._id !== deleteDocTarget._id);
-      setDocs(remaining);
-      if (resolvedActiveDoc?._id === deleteDocTarget._id) {
-        setActiveDoc(remaining[0] || null);
-        setIsEditingDoc(false);
-        if (urlDocId === deleteDocTarget._id) {
+    const target = deleteDocTarget;
+    const remaining = docs.filter((d) => d._id !== target._id);
+    const wasActive = resolvedActiveDoc?._id === target._id;
+    await runOptimistic({
+      snapshot: () => ({
+        prevDocs: docs,
+        prevActive: resolvedActiveDoc,
+        prevIsEditing: isEditingDoc,
+        target,
+      }),
+      apply: () => {
+        setDocs(remaining);
+        if (wasActive) {
+          setActiveDoc(remaining[0] || null);
+          setIsEditingDoc(false);
+        }
+        setDeleteDocTarget(null);
+      },
+      commit: () => docsApi.delete(id, target._id),
+      rollback: (snap) => {
+        setDocs(snap.prevDocs);
+        if (wasActive) {
+          setActiveDoc(snap.prevActive || null);
+          setIsEditingDoc(snap.prevIsEditing);
+        }
+        setDeleteDocTarget(snap.target);
+      },
+      onSuccess: (res) => {
+        toast(res.message || 'Document deleted', 'success');
+        if (wasActive && urlDocId === target._id) {
           updateProjectUrl({ doc: remaining[0]?._id || null });
         }
-      }
-      setDeleteDocTarget(null);
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to delete document', 'error');
-    }
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to delete document'), 'error');
+      },
+    });
   };
 
   const downloadDocMarkdown = (doc: Doc) => {
@@ -1382,27 +1465,46 @@ export default function ProjectWorkspaceClient({
     if (!clean) return;
     const lower = clean.toLowerCase();
 
-    // 1. Add to current taskForm.tags if not already present (case-insensitive check)
     const isAlreadySelected = taskForm.tags.some((t) => t.trim().toLowerCase() === lower);
-    if (!isAlreadySelected) {
-      setTaskForm((prev) => ({ ...prev, tags: [...prev.tags, clean] }));
+    const isAlreadyInProject = projectTags.some((t) => t.trim().toLowerCase() === lower);
+
+    if (isAlreadyInProject) {
+      if (!isAlreadySelected) {
+        setTaskForm((prev) => ({ ...prev, tags: [...prev.tags, clean] }));
+      }
+      setNewTagInput('');
+      return;
     }
 
-    // 2. If it's a unique custom tag not yet in this project's tags, save to DB for this project
-    const isAlreadyInProject = projectTags.some((t) => t.trim().toLowerCase() === lower);
-    if (!isAlreadyInProject) {
-      setProjectTags((prev) => [...prev, clean]);
-      try {
-        const res = await projectsApi.addTag(id, clean);
+    await runOptimistic({
+      snapshot: () => ({
+        prevTaskTags: taskForm.tags,
+        prevProjectTags: projectTags,
+        prevInput: newTagInput,
+      }),
+      apply: () => {
+        if (!isAlreadySelected) {
+          setTaskForm((prev) => ({ ...prev, tags: [...prev.tags, clean] }));
+        }
+        setProjectTags((prev) => [...prev, clean]);
+        setNewTagInput('');
+      },
+      commit: () => projectsApi.addTag(id, clean),
+      rollback: (snap) => {
+        setTaskForm((prev) => ({ ...prev, tags: snap.prevTaskTags }));
+        setProjectTags(snap.prevProjectTags);
+        setNewTagInput(snap.prevInput);
+      },
+      onSuccess: (res) => {
         if (res.success && res.tags) {
           setProjectTags(res.tags);
         }
-      } catch (err) {
+      },
+      onError: (err) => {
         console.error('Failed to save custom tag to project:', err);
-      }
-    }
-
-    setNewTagInput('');
+        toast(getErrorMessage(err, 'Failed to save custom tag'), 'error');
+      },
+    });
   };
 
   const toggleTag = (tag: string) => {
@@ -1432,41 +1534,54 @@ export default function ProjectWorkspaceClient({
   const confirmDeleteTagline = async () => {
     if (!deleteTagTarget) return;
     const clean = deleteTagTarget;
+    const lower = clean.toLowerCase();
     setIsDeletingItem(true);
     try {
-      const res = await projectsApi.deleteTag(id, clean);
-      if (res.success) {
-        toast(`Tagline "${clean}" deleted from database`, 'success');
-        const lower = clean.toLowerCase();
-
-        // 1. Remove from projectTags state
-        setProjectTags((prev) => prev.filter((t) => t.trim().toLowerCase() !== lower));
-
-        // 2. Also remove from project.tags if present
-        if (project?.tags) {
-          setProject((prev) =>
-            prev ? { ...prev, tags: (prev.tags || []).filter((t) => t.trim().toLowerCase() !== lower) } : null
+      await runOptimistic({
+        snapshot: () => ({
+          prevProjectTags: projectTags,
+          prevProject: project,
+          prevTaskTags: taskForm.tags,
+          prevTasks: tasks,
+          target: clean,
+        }),
+        apply: () => {
+          setProjectTags((prev) => prev.filter((t) => t.trim().toLowerCase() !== lower));
+          if (project?.tags) {
+            setProject((prev) =>
+              prev ? { ...prev, tags: (prev.tags || []).filter((t) => t.trim().toLowerCase() !== lower) } : null
+            );
+          }
+          setTaskForm((prev) => ({
+            ...prev,
+            tags: prev.tags.filter((t) => t.trim().toLowerCase() !== lower),
+          }));
+          setTasks((prev) =>
+            prev.map((t) => ({
+              ...t,
+              tags: (t.tags || []).filter((tg) => tg.trim().toLowerCase() !== lower),
+            }))
           );
-        }
-
-        // 3. Remove from current task form if selected
-        setTaskForm((prev) => ({
-          ...prev,
-          tags: prev.tags.filter((t) => t.trim().toLowerCase() !== lower),
-        }));
-
-        // 4. Remove from loaded tasks in state so cards update immediately
-        setTasks((prev) =>
-          prev.map((t) => ({
-            ...t,
-            tags: (t.tags || []).filter((tg) => tg.trim().toLowerCase() !== lower),
-          }))
-        );
-      }
-      setDeleteTagTarget(null);
-    } catch (err) {
-      console.error(err);
-      toast(err instanceof Error ? err.message : 'Failed to delete tagline', 'error');
+          setDeleteTagTarget(null);
+        },
+        commit: () => projectsApi.deleteTag(id, clean),
+        rollback: (snap) => {
+          setProjectTags(snap.prevProjectTags);
+          setProject(snap.prevProject);
+          setTaskForm((prev) => ({ ...prev, tags: snap.prevTaskTags }));
+          setTasks(snap.prevTasks);
+          setDeleteTagTarget(snap.target);
+        },
+        onSuccess: (res) => {
+          if (res.success) {
+            toast(`Tagline "${clean}" deleted from database`, 'success');
+          }
+        },
+        onError: (err) => {
+          console.error(err);
+          toast(getErrorMessage(err, 'Failed to delete tagline'), 'error');
+        },
+      });
     } finally {
       setIsDeletingItem(false);
     }
@@ -1596,49 +1711,91 @@ export default function ProjectWorkspaceClient({
     const prevTask = tasks.find((t) => t._id === taskId);
     if (!prevTask || prevTask.status === status) return;
 
-    // Optimistic update
-    setTasks((prev) => prev.map((t) => (t._id === taskId ? { ...t, status } : t)));
-
-    if (status === 'done') {
-      toast('Task completed! 🎉');
-      triggerConfetti();
-    }
-
-    try {
-      await tasksApi.update(id, taskId, { status });
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to update', 'error');
-      await load(); // revert
-    }
+    await runOptimistic({
+      snapshot: () => prevTask.status,
+      apply: () => {
+        setTasks((prev) => prev.map((t) => (t._id === taskId ? { ...t, status } : t)));
+        if (commentTask && commentTask._id === taskId) {
+          setCommentTask((prev) => (prev ? { ...prev, status } : null));
+        }
+        if (status === 'done') {
+          toast('Task completed! 🎉');
+          triggerConfetti();
+        }
+      },
+      commit: () => tasksApi.update(id, taskId, { status }),
+      rollback: (prevStatus) => {
+        setTasks((prev) => prev.map((t) => (t._id === taskId ? { ...t, status: prevStatus } : t)));
+        if (commentTask && commentTask._id === taskId) {
+          setCommentTask((prev) => (prev ? { ...prev, status: prevStatus } : null));
+        }
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to update'), 'error');
+      },
+    });
   };
 
   const handleChecklistUpdate = async (taskId: string, newChecklist: ChecklistItem[]) => {
-    // Optimistic update
-    setTasks((prev) =>
-      prev.map((t) => (t._id === taskId ? { ...t, checklist: newChecklist } : t))
-    );
-    if (commentTask && commentTask._id === taskId) {
-      setCommentTask((prev) => prev ? { ...prev, checklist: newChecklist } : null);
-    }
-    try {
-      await tasksApi.update(id, taskId, { checklist: newChecklist });
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to update subtasks', 'error');
-      load(true);
-    }
+    const prevTask = tasks.find((t) => t._id === taskId);
+    await runOptimistic({
+      snapshot: () => ({
+        prevChecklist: prevTask?.checklist || [],
+        prevCommentTask: commentTask,
+      }),
+      apply: () => {
+        setTasks((prev) =>
+          prev.map((t) => (t._id === taskId ? { ...t, checklist: newChecklist } : t))
+        );
+        if (commentTask && commentTask._id === taskId) {
+          setCommentTask((prev) => (prev ? { ...prev, checklist: newChecklist } : null));
+        }
+      },
+      commit: () => tasksApi.update(id, taskId, { checklist: newChecklist }),
+      rollback: (snap) => {
+        setTasks((prev) =>
+          prev.map((t) => (t._id === taskId ? { ...t, checklist: snap.prevChecklist } : t))
+        );
+        if (snap.prevCommentTask && snap.prevCommentTask._id === taskId) {
+          setCommentTask(snap.prevCommentTask);
+        }
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to update subtasks'), 'error');
+      },
+    });
   };
 
   const confirmDeleteTask = async () => {
     if (!deleteTaskTarget) return;
-    const targetId = deleteTaskTarget._id;
-    try {
-      const res = await tasksApi.delete(id, targetId);
-      toast(res.message || 'Task deleted');
-      setTasks((prev) => prev.filter((t) => t._id !== targetId));
-      setDeleteTaskTarget(null);
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to delete', 'error');
-    }
+    const target = deleteTaskTarget;
+    const targetId = target._id;
+    await runOptimistic({
+      snapshot: () => ({
+        prevTasks: tasks,
+        prevCommentTask: commentTask,
+        target,
+      }),
+      apply: () => {
+        setTasks((prev) => prev.filter((t) => t._id !== targetId));
+        if (commentTask && commentTask._id === targetId) {
+          setCommentTask(null);
+        }
+        setDeleteTaskTarget(null);
+      },
+      commit: () => tasksApi.delete(id, targetId),
+      rollback: (snap) => {
+        setTasks(snap.prevTasks);
+        setCommentTask(snap.prevCommentTask);
+        setDeleteTaskTarget(snap.target);
+      },
+      onSuccess: (res) => {
+        toast(res.message || 'Task deleted');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to delete'), 'error');
+      },
+    });
   };
 
   // ── Member helpers ──────────────────────────────────────────────────────────
@@ -1776,16 +1933,29 @@ export default function ProjectWorkspaceClient({
 
   const confirmCancelProjectInvite = async () => {
     if (!cancelInviteTarget) return;
-    const invId = cancelInviteTarget._id;
+    const target = cancelInviteTarget;
+    const invId = target._id;
     setRespondingInviteId(invId);
     setIsDeletingItem(true);
     try {
-      await projectsApi.cancelInvitation(invId);
-      toast('Invitation revoked successfully', 'success');
-      setProjectInvitations((prev) => prev.filter((i) => i._id !== invId));
-      setCancelInviteTarget(null);
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to cancel invitation', 'error');
+      await runOptimistic({
+        snapshot: () => ({ prevInvitations: projectInvitations, target }),
+        apply: () => {
+          setProjectInvitations((prev) => prev.filter((i) => i._id !== invId));
+          setCancelInviteTarget(null);
+        },
+        commit: () => projectsApi.cancelInvitation(invId),
+        rollback: (snap) => {
+          setProjectInvitations(snap.prevInvitations);
+          setCancelInviteTarget(snap.target);
+        },
+        onSuccess: () => {
+          toast('Invitation revoked successfully', 'success');
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to cancel invitation'), 'error');
+        },
+      });
     } finally {
       setRespondingInviteId(null);
       setIsDeletingItem(false);
@@ -1807,19 +1977,34 @@ export default function ProjectWorkspaceClient({
   const saveRoleChange = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editingMember) return;
+    const target = editingMember;
     const ownerId = typeof project?.createdBy === 'object' ? project?.createdBy?._id : project?.createdBy;
-    if (editingMember.user?._id === ownerId && editingMember.role !== 'admin') {
+    if (target.user?._id === ownerId && target.role !== 'admin') {
       toast('The project creator/owner cannot be demoted', 'error');
       return;
     }
     setSaving(true);
     try {
-      await projectsApi.updateMemberRole(id, editingMember.user._id, { role: editingMember.role });
-      toast('Role updated');
-      setEditingMember(null);
-      await load();
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to update role', 'error');
+      await runOptimistic({
+        snapshot: () => ({ prevMembers: members, prevEditing: target }),
+        apply: () => {
+          setMembers((prev) =>
+            prev.map((m) => (m.user?._id === target.user._id ? { ...m, role: target.role } : m))
+          );
+          setEditingMember(null);
+        },
+        commit: () => projectsApi.updateMemberRole(id, target.user._id, { role: target.role }),
+        rollback: (snap) => {
+          setMembers(snap.prevMembers);
+          setEditingMember(snap.prevEditing);
+        },
+        onSuccess: () => {
+          toast('Role updated');
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to update role'), 'error');
+        },
+      });
     } finally {
       setSaving(false);
     }
@@ -1834,7 +2019,8 @@ export default function ProjectWorkspaceClient({
 
   const confirmRemoveMember = async () => {
     if (!removeMemberTarget) return;
-    const uid = removeMemberTarget.user._id;
+    const target = removeMemberTarget;
+    const uid = target.user._id;
     const ownerId = typeof project?.createdBy === 'object' ? project?.createdBy?._id : project?.createdBy;
     if (uid === ownerId) {
       toast('The project creator/owner cannot be removed from the project', 'error');
@@ -1843,12 +2029,24 @@ export default function ProjectWorkspaceClient({
     }
     setIsDeletingItem(true);
     try {
-      await projectsApi.removeMember(id, uid);
-      toast('Member removed successfully');
-      setRemoveMemberTarget(null);
-      await load();
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to remove', 'error');
+      await runOptimistic({
+        snapshot: () => ({ prevMembers: members, target }),
+        apply: () => {
+          setMembers((prev) => prev.filter((m) => m.user?._id !== uid));
+          setRemoveMemberTarget(null);
+        },
+        commit: () => projectsApi.removeMember(id, uid),
+        rollback: (snap) => {
+          setMembers(snap.prevMembers);
+          setRemoveMemberTarget(snap.target);
+        },
+        onSuccess: () => {
+          toast('Member removed successfully');
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to remove'), 'error');
+        },
+      });
     } finally {
       setIsDeletingItem(false);
     }
@@ -1859,8 +2057,7 @@ export default function ProjectWorkspaceClient({
   const isSuperAdminView = isAuthorizedSuperAdminAccount(user);
 
   if (loading) return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
-      {isSuperAdminView ? <AdminSidebar /> : <Sidebar />}
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)' }}>
       <BoardSkeleton />
     </div>
   );
@@ -1868,8 +2065,7 @@ export default function ProjectWorkspaceClient({
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position: 'relative' }}>
-      {isSuperAdminView ? <AdminSidebar /> : <Sidebar />}
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)', position: 'relative' }}>
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflowX: 'clip', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
 
         <div className="animate-fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>

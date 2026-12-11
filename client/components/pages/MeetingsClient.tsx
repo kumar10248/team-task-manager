@@ -16,7 +16,7 @@ import {
   generateTaskForgeRoomUrl,
 } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import Sidebar from '@/components/Sidebar';
+import { runOptimistic } from '@/lib/optimistic';
 import ConfirmModal from '@/components/ConfirmModal';
 import MeetingCard from '@/components/meetings/MeetingCard';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
@@ -232,14 +232,31 @@ export default function MeetingsClient({
     const id = typeof deleteMeetingTarget === 'object' ? deleteMeetingTarget._id : deleteMeetingTarget;
     setIsDeleting(true);
     try {
-      const res = await meetingsApi.delete(id);
-      setMeetings((prev) => prev.filter((m) => m._id !== id));
-      if (viewingMeeting?._id === id) setViewingMeeting(null);
-      toast(res.message || 'Meeting cancelled and deleted', 'success');
-      setDeleteMeetingTarget(null);
-    } catch (err: unknown) {
-      console.error(err);
-      toast('Failed to delete meeting', 'error');
+      await runOptimistic({
+        snapshot: () => ({
+          prevMeetings: meetings,
+          prevViewing: viewingMeeting,
+          prevTarget: deleteMeetingTarget,
+        }),
+        apply: () => {
+          setMeetings((prev) => prev.filter((m) => m._id !== id));
+          if (viewingMeeting?._id === id) setViewingMeeting(null);
+          setDeleteMeetingTarget(null);
+        },
+        commit: () => meetingsApi.delete(id),
+        rollback: (snap) => {
+          setMeetings(snap.prevMeetings);
+          setViewingMeeting(snap.prevViewing);
+          setDeleteMeetingTarget(snap.prevTarget);
+        },
+        onSuccess: (res) => {
+          toast(res.message || 'Meeting cancelled and deleted', 'success');
+        },
+        onError: (err) => {
+          console.error(err);
+          toast('Failed to delete meeting', 'error');
+        },
+      });
     } finally {
       setIsDeleting(false);
     }
@@ -282,8 +299,7 @@ export default function MeetingsClient({
 
   if (authLoading || (!user && loading)) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
-        <Sidebar />
+      <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)' }}>
         <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px' }}>
           <Card className="skeleton" style={{ height: 260 }} />
         </main>
@@ -292,8 +308,7 @@ export default function MeetingsClient({
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
-      <Sidebar />
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)' }}>
 
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '40px 48px', overflowY: 'auto' }}>
         {/* ── Header ── */}

@@ -14,7 +14,6 @@ import {
   TeamAttendanceMember,
 } from '@/lib/api';
 import { useRealtimeEvent, useRealtimeStatus } from '@/lib/realtime-context';
-import Sidebar from '@/components/Sidebar';
 import { DashboardSkeleton } from '@/components/Skeletons';
 import Modal from '@/components/Model';
 import { useToast } from '@/components/Toast';
@@ -453,8 +452,7 @@ export default function AttendanceClient({
 
   if (authLoading || (loading && logs.length === 0 && teamAttendance.length === 0)) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
-        <Sidebar />
+      <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)' }}>
         <DashboardSkeleton />
       </div>
     );
@@ -463,8 +461,7 @@ export default function AttendanceClient({
   const isClockedIn = Boolean(user?.isClockedIn);
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position: 'relative' }}>
-      <Sidebar />
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)', position: 'relative' }}>
 
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflowX: 'clip', position: 'relative', zIndex: 1 }}>
         <div className="animate-fade-in">

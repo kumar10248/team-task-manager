@@ -7,7 +7,7 @@ import { applyDarkMode, readStoredDarkMode } from '@/lib/theme';
 import { authApi, projectsApi, tokenHelpers, ProjectInvitation, ProjectAddPrivacy, UserPreferences } from '@/lib/api';
 import { browserTimeZone, zoneChoices, tzShortName } from '@/lib/timezone';
 import { useToast } from '@/components/Toast';
-import Sidebar from '@/components/Sidebar';
+import { getErrorMessage, runOptimistic } from '@/lib/optimistic';
 import ConfirmModal from '@/components/ConfirmModal';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import {
@@ -258,36 +258,60 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
     e.preventDefault();
     setSavingPrivacy(true);
     try {
-      const res = await authApi.updateMe({ projectAddPrivacy: privacy });
-      setUser(res.user);
-      toast('Project member privacy settings updated successfully!', 'success');
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to update privacy settings', 'error');
+      await runOptimistic({
+        snapshot: () => user,
+        apply: (prevUser) => {
+          if (prevUser) {
+            setUser({ ...prevUser, projectAddPrivacy: privacy });
+          }
+        },
+        commit: () => authApi.updateMe({ projectAddPrivacy: privacy }),
+        rollback: (prevUser) => {
+          if (prevUser) setUser(prevUser);
+        },
+        onSuccess: (res) => {
+          setUser(res.user);
+          toast('Project member privacy settings updated successfully!', 'success');
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to update privacy settings'), 'error');
+        },
+      });
     } finally {
       setSavingPrivacy(false);
     }
   };
 
   const handleAcceptInvitation = async (invId: string) => {
-    try {
-      const res = await projectsApi.acceptInvitation(invId);
-      toast(res.message || 'Successfully joined project! 🎉', 'success');
-      setInvitations((prev) => prev.filter((i) => i._id !== invId));
-      fetchInvitations();
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to accept invitation', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => invitations,
+      apply: () => setInvitations((prev) => prev.filter((i) => i._id !== invId)),
+      commit: () => projectsApi.acceptInvitation(invId),
+      rollback: (prevInvitations) => setInvitations(prevInvitations),
+      onSuccess: (res) => {
+        toast(res.message || 'Successfully joined project! 🎉', 'success');
+        fetchInvitations();
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to accept invitation'), 'error');
+      },
+    });
   };
 
   const handleDeclineInvitation = async (invId: string) => {
-    try {
-      await projectsApi.declineInvitation(invId);
-      toast('Invitation declined', 'success');
-      setInvitations((prev) => prev.filter((i) => i._id !== invId));
-      fetchInvitations();
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to decline invitation', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => invitations,
+      apply: () => setInvitations((prev) => prev.filter((i) => i._id !== invId)),
+      commit: () => projectsApi.declineInvitation(invId),
+      rollback: (prevInvitations) => setInvitations(prevInvitations),
+      onSuccess: () => {
+        toast('Invitation declined', 'success');
+        fetchInvitations();
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to decline invitation'), 'error');
+      },
+    });
   };
 
   const changePassword = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
@@ -463,8 +487,7 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
   ];
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position: 'relative' }}>
-      <Sidebar />
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)', position: 'relative' }}>
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
         <div className="animate-fade-in max-w-[780px]">
           <div className="mb-6">

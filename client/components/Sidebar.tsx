@@ -7,6 +7,7 @@ import { authApi, notificationsApi, AppPageKey } from '../lib/api';
 import { hasPageAccess } from '../lib/pageAccess';
 import { getSubscriptionDisplayMeta } from '../lib/subscriptionMeta';
 import { useRealtimeEvent } from '../lib/realtime-context';
+import { usePersistedSidebarCollapse } from '../lib/sidebarCollapse';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Settings, LogOut,
   Bell, LucideIcon, Search, Video, CreditCard,
@@ -51,29 +52,9 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const { collapsed, animateWidth, toggleCollapsed } = usePersistedSidebarCollapse(SIDEBAR_COLLAPSE_KEY);
   const [unreadCount, setUnreadCount] = useState(0);
   const [now, setNow] = useState<number>(() => Date.now());
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SIDEBAR_COLLAPSE_KEY);
-      if (saved === '1') {
-        const timer = setTimeout(() => setCollapsed(true), 0);
-        return () => clearTimeout(timer);
-      }
-    } catch {}
-  }, []);
-
-  const toggleCollapsed = () => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? '1' : '0');
-      } catch {}
-      return next;
-    });
-  };
 
   useEffect(() => {
     if (!user) return;
@@ -533,7 +514,10 @@ export default function Sidebar() {
       <div
         className="tf-sidebar-spacer"
         aria-hidden="true"
-        style={{ width: collapsed ? 100 : 268 }}
+        style={{
+          width: collapsed ? 100 : 268,
+          transition: animateWidth ? undefined : 'none',
+        }}
       />
       <aside
         data-sidebar-collapsed={collapsed ? 'true' : 'false'}
@@ -548,7 +532,9 @@ export default function Sidebar() {
           overflowX: 'hidden',
           flexShrink: 0,
           zIndex: 70,
-          transition: 'width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease',
+          transition: animateWidth
+            ? 'width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease'
+            : 'background-color 150ms ease',
         }}
       >
         {sidebarBody(false, collapsed)}

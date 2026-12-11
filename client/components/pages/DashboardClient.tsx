@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { dashboardApi, AttendanceLog } from '@/lib/api';
 import { useRealtimeEvent } from '@/lib/realtime-context';
-import Sidebar from '@/components/Sidebar';
 import WorkloadHeatmap from '@/components/dashboard/WorkloadHeatmap';
 import FocusBadge from '@/components/FocusBadge';
 import KudosRecapCard from '@/components/dashboard/KudosRecapCard';
@@ -255,8 +254,7 @@ export default function DashboardClient({
 
   if (authLoading || loading) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
-        <Sidebar />
+      <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)' }}>
         <DashboardSkeleton />
       </div>
     );
@@ -278,8 +276,7 @@ export default function DashboardClient({
   const completion = totalTasks ? Math.round((doneCount / totalTasks) * 100) : 0;
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position:'relative' }}>
-      <Sidebar />
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)', position:'relative' }}>
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflow: 'auto', position:'relative', zIndex:1 }}>
         
         <div className="animate-fade-in">

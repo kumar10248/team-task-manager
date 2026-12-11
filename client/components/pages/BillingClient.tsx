@@ -6,7 +6,6 @@ import { subscriptionApi, Subscription, RazorpayOptions, RazorpayResponse, trigg
 import { getSubscriptionDisplayMeta } from '@/lib/subscriptionMeta';
 import { ALL_PAGE_KEYS, getUserAllowedPages } from '@/lib/pageAccess';
 import { useToast } from '@/components/Toast';
-import Sidebar from '@/components/Sidebar';
 import ConfirmModal from '@/components/ConfirmModal';
 import { triggerConfetti } from '@/lib/confetti';
 import {
@@ -249,8 +248,7 @@ export default function BillingClient({
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
-      <Sidebar />
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)' }}>
 
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflowY: 'auto' }}>
         <div className="mb-8">

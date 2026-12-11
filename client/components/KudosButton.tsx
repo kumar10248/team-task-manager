@@ -6,6 +6,7 @@ import type { Kudos, KudosTargetType } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/Toast';
+import { getErrorMessage, runOptimistic } from '@/lib/optimistic';
 
 /** Loads kudos for one task (incl. its comments) or one doc, with add/remove helpers. */
 export function useKudos(projectId: string, scope: { task?: string; doc?: string }) {
@@ -69,15 +70,46 @@ export default function KudosButton({
   if (!canGive && kudos.length === 0) return null;
 
   const give = async () => {
+    const trimmedMessage = message.trim() || undefined;
+    const targets = [...new Set(recipientIds.filter((id) => id !== currentUserId))];
+    const now = new Date().toISOString();
+    const tempItems: Kudos[] = targets.map((recipientId, index) => ({
+      _id: `optimistic-kudos-${Date.now()}-${index}`,
+      from: { _id: currentUserId, name: 'You' },
+      to: { _id: recipientId, name: '' },
+      project: projectId,
+      targetType,
+      commentId: commentId || null,
+      targetTitle: '',
+      message: trimmedMessage,
+      createdAt: now,
+    }));
+    const tempIds = tempItems.map((item) => item._id);
+
     setBusy(true);
     try {
-      const res = await kudosApi.give(projectId, { targetType, targetId, commentId, message: message.trim() || undefined });
-      onAdded(res.kudos || []);
-      toast('Kudos sent 👏', 'success');
-      setOpen(false);
-      setMessage('');
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not send kudos', 'error');
+      await runOptimistic({
+        snapshot: () => ({ prevOpen: open, prevMessage: message }),
+        apply: () => {
+          onAdded(tempItems);
+          setOpen(false);
+          setMessage('');
+        },
+        commit: () => kudosApi.give(projectId, { targetType, targetId, commentId, message: trimmedMessage }),
+        rollback: (snap) => {
+          onRemoved(tempIds);
+          setOpen(snap.prevOpen);
+          setMessage(snap.prevMessage);
+        },
+        onSuccess: (res) => {
+          onRemoved(tempIds);
+          onAdded(res.kudos || []);
+          toast('Kudos sent 👏', 'success');
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Could not send kudos'), 'error');
+        },
+      });
     } finally {
       setBusy(false);
     }
@@ -86,10 +118,19 @@ export default function KudosButton({
   const takeBack = async () => {
     setBusy(true);
     try {
-      await Promise.all(mine.map((k) => kudosApi.remove(projectId, k._id)));
-      onRemoved(mine.map((k) => k._id));
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not remove kudos', 'error');
+      await runOptimistic({
+        snapshot: () => [...mine],
+        apply: (removed) => {
+          onRemoved(removed.map((k) => k._id));
+        },
+        commit: () => Promise.all(mine.map((k) => kudosApi.remove(projectId, k._id))),
+        rollback: (removed) => {
+          onAdded(removed);
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Could not remove kudos'), 'error');
+        },
+      });
     } finally {
       setBusy(false);
     }

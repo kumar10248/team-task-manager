@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { projectsApi } from '@/lib/api';
 import type { CreateProjectPayload, ProjectInvitation } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import Sidebar from '@/components/Sidebar';
+import { getErrorMessage, runOptimistic } from '@/lib/optimistic';
 import Modal from '@/components/Model';
 import ConfirmModal from '@/components/ConfirmModal';
 import { ProjectsSkeleton } from '@/components/Skeletons';
@@ -295,12 +295,19 @@ export default function ProjectsClient({
   const handleAcceptInvite = async (invId: string) => {
     setRespondingId(invId);
     try {
-      await projectsApi.acceptInvitation(invId);
-      toast('Invitation accepted! You have joined the project.', 'success');
-      setInvitations((prev) => prev.filter((i) => i._id !== invId));
-      load();
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to accept invitation', 'error');
+      await runOptimistic({
+        snapshot: () => invitations,
+        apply: () => setInvitations((prev) => prev.filter((i) => i._id !== invId)),
+        commit: () => projectsApi.acceptInvitation(invId),
+        rollback: (prevInvitations) => setInvitations(prevInvitations),
+        onSuccess: () => {
+          toast('Invitation accepted! You have joined the project.', 'success');
+          load();
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to accept invitation'), 'error');
+        },
+      });
     } finally {
       setRespondingId(null);
     }
@@ -309,11 +316,18 @@ export default function ProjectsClient({
   const handleDeclineInvite = async (invId: string) => {
     setRespondingId(invId);
     try {
-      await projectsApi.declineInvitation(invId);
-      toast('Invitation declined', 'success');
-      setInvitations((prev) => prev.filter((i) => i._id !== invId));
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to decline invitation', 'error');
+      await runOptimistic({
+        snapshot: () => invitations,
+        apply: () => setInvitations((prev) => prev.filter((i) => i._id !== invId)),
+        commit: () => projectsApi.declineInvitation(invId),
+        rollback: (prevInvitations) => setInvitations(prevInvitations),
+        onSuccess: () => {
+          toast('Invitation declined', 'success');
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to decline invitation'), 'error');
+        },
+      });
     } finally {
       setRespondingId(null);
     }
@@ -359,27 +373,57 @@ export default function ProjectsClient({
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
     setIsDeleting(true);
     try {
-      const res = await projectsApi.delete(deleteTarget._id);
-      toast(res.message || 'Project deleted');
-      setDeleteTarget(null);
-      load();
-    } catch (err) { toast(err instanceof Error ? err.message : 'Error', 'error'); }
-    finally { setIsDeleting(false); }
+      await runOptimistic({
+        snapshot: () => ({ prevProjects: projects, target }),
+        apply: () => {
+          setProjects((prev) => prev.filter((p) => p._id !== target._id));
+          setDeleteTarget(null);
+        },
+        commit: () => projectsApi.delete(target._id),
+        rollback: (snap) => {
+          setProjects(snap.prevProjects);
+          setDeleteTarget(snap.target);
+        },
+        onSuccess: (res) => {
+          toast(res.message || 'Project deleted');
+          load();
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Error'), 'error');
+        },
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const confirmCancelInvite = async () => {
     if (!cancelInviteTarget) return;
-    setRespondingSentId(cancelInviteTarget._id);
+    const target = cancelInviteTarget;
+    setRespondingSentId(target._id);
     setIsDeleting(true);
     try {
-      await projectsApi.cancelInvitation(cancelInviteTarget._id);
-      toast('Invitation revoked successfully', 'success');
-      setSentInvitations((prev) => prev.filter((i) => i._id !== cancelInviteTarget._id));
-      setCancelInviteTarget(null);
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to cancel invitation', 'error');
+      await runOptimistic({
+        snapshot: () => ({ prevSentInvitations: sentInvitations, target }),
+        apply: () => {
+          setSentInvitations((prev) => prev.filter((i) => i._id !== target._id));
+          setCancelInviteTarget(null);
+        },
+        commit: () => projectsApi.cancelInvitation(target._id),
+        rollback: (snap) => {
+          setSentInvitations(snap.prevSentInvitations);
+          setCancelInviteTarget(snap.target);
+        },
+        onSuccess: () => {
+          toast('Invitation revoked successfully', 'success');
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to cancel invitation'), 'error');
+        },
+      });
     } finally {
       setRespondingSentId(null);
       setIsDeleting(false);
@@ -387,33 +431,60 @@ export default function ProjectsClient({
   };
 
   const archiveProject = async (p: Project) => {
-    try {
-      await projectsApi.archive(p._id);
-      toast(`Project "${p.name}" archived`);
-      setProjects((prev) => prev.map((item) => item._id === p._id ? { ...item, status: 'archived' } : item));
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to archive project', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => p.status,
+      apply: () => {
+        setProjects((prev) => prev.map((item) => (item._id === p._id ? { ...item, status: 'archived' } : item)));
+      },
+      commit: () => projectsApi.archive(p._id),
+      rollback: (prevStatus) => {
+        setProjects((prev) => prev.map((item) => (item._id === p._id ? { ...item, status: prevStatus } : item)));
+      },
+      onSuccess: () => {
+        toast(`Project "${p.name}" archived`);
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to archive project'), 'error');
+      },
+    });
   };
 
   const restoreProject = async (p: Project) => {
-    try {
-      await projectsApi.restore(p._id);
-      toast(`Project "${p.name}" restored to active`);
-      setProjects((prev) => prev.map((item) => item._id === p._id ? { ...item, status: 'active' } : item));
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to restore project', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => p.status,
+      apply: () => {
+        setProjects((prev) => prev.map((item) => (item._id === p._id ? { ...item, status: 'active' } : item)));
+      },
+      commit: () => projectsApi.restore(p._id),
+      rollback: (prevStatus) => {
+        setProjects((prev) => prev.map((item) => (item._id === p._id ? { ...item, status: prevStatus } : item)));
+      },
+      onSuccess: () => {
+        toast(`Project "${p.name}" restored to active`);
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to restore project'), 'error');
+      },
+    });
   };
 
   const completeProject = async (p: Project) => {
-    try {
-      await projectsApi.complete(p._id);
-      toast(`Project "${p.name}" marked as completed! 🎉`);
-      setProjects((prev) => prev.map((item) => item._id === p._id ? { ...item, status: 'completed' } : item));
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to complete project', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => p.status,
+      apply: () => {
+        setProjects((prev) => prev.map((item) => (item._id === p._id ? { ...item, status: 'completed' } : item)));
+      },
+      commit: () => projectsApi.complete(p._id),
+      rollback: (prevStatus) => {
+        setProjects((prev) => prev.map((item) => (item._id === p._id ? { ...item, status: prevStatus } : item)));
+      },
+      onSuccess: () => {
+        toast(`Project "${p.name}" marked as completed! 🎉`);
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to complete project'), 'error');
+      },
+    });
   };
 
   const activeCount = projects.filter((p) => (p.status || 'active') === 'active').length;
@@ -431,16 +502,14 @@ export default function ProjectsClient({
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
-        <Sidebar />
+      <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)' }}>
         <ProjectsSkeleton />
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position: 'relative' }}>
-      <Sidebar />
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)', position: 'relative' }}>
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
 
         <div className="animate-fade-in">

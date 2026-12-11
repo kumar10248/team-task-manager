@@ -6,6 +6,7 @@ import { notificationsApi, projectsApi, Notification } from '../lib/api';
 import { pushWithLoader } from '../lib/urlNav';
 import { useRealtimeEvent } from '../lib/realtime-context';
 import { useToast } from './Toast';
+import { getErrorMessage, runOptimistic } from '../lib/optimistic';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -71,20 +72,44 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
     }
   });
 
-  const handleMarkAllRead = async () => {
-    try {
-      await notificationsApi.markAsRead();
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-      onUnreadChange?.(0);
-    } catch {}
+  const handleMarkAllRead = () => {
+    void runOptimistic({
+      snapshot: () => ({
+        notifications,
+        unread: notifications.filter((n) => !n.isRead).length,
+      }),
+      apply: () => {
+        setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+        onUnreadChange?.(0);
+      },
+      commit: () => notificationsApi.markAsRead(),
+      rollback: (snap) => {
+        setNotifications(snap.notifications);
+        onUnreadChange?.(snap.unread);
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to mark notifications as read'), 'error');
+      },
+    });
   };
 
-  const handleNotificationClick = async (n: Notification) => {
+  const handleNotificationClick = (n: Notification) => {
     if (!n.isRead) {
-      try {
-        await notificationsApi.markAsRead([n._id]);
-        setNotifications(prev => prev.map(notif => notif._id === n._id ? { ...notif, isRead: true } : notif));
-      } catch {}
+      void runOptimistic({
+        snapshot: () => ({
+          notifications,
+          unread: notifications.filter((item) => !item.isRead).length,
+        }),
+        apply: (snap) => {
+          setNotifications((prev) => prev.map((notif) => (notif._id === n._id ? { ...notif, isRead: true } : notif)));
+          onUnreadChange?.(Math.max(0, snap.unread - 1));
+        },
+        commit: () => notificationsApi.markAsRead([n._id]),
+        rollback: (snap) => {
+          setNotifications(snap.notifications);
+          onUnreadChange?.(snap.unread);
+        },
+      });
     }
     const pid = typeof n.project === 'object' && n.project ? n.project._id : (typeof n.project === 'string' ? n.project : null);
     if (pid) {
@@ -93,44 +118,78 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
     }
   };
 
-  const handleAcceptInvite = async (invitationId: string, notifId: string) => {
-    try {
-      const res = await projectsApi.acceptInvitation(invitationId);
-      toast(res.message || 'Invitation accepted! You are now a member.', 'success');
-      setHandledInvites(prev => ({ ...prev, [invitationId]: 'accepted' }));
-      setNotifications(prev => prev.map(n => {
-        const thisInvId = typeof n.invitation === 'object' && n.invitation ? n.invitation._id : n.invitation;
-        if (n._id === notifId || thisInvId === invitationId) {
-          return {
-            ...n,
-            isRead: true,
-            isJoined: true,
-            invitationStatus: 'accepted',
-            text: n.text ? n.text.replace(/\s*Please accept or decline the invitation\.?/gi, '').trim() : n.text,
-          };
-        }
-        return n;
-      }));
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to accept invitation', 'error');
-    }
+  const handleAcceptInvite = (invitationId: string, notifId: string) => {
+    void runOptimistic({
+      snapshot: () => ({
+        notifications,
+        handledInvites,
+        unread: notifications.filter((n) => !n.isRead).length,
+      }),
+      apply: (snap) => {
+        const nextNotifications = snap.notifications.map((n) => {
+          const thisInvId = typeof n.invitation === 'object' && n.invitation ? n.invitation._id : n.invitation;
+          if (n._id === notifId || thisInvId === invitationId) {
+            return {
+              ...n,
+              isRead: true,
+              isJoined: true,
+              invitationStatus: 'accepted' as const,
+              text: n.text ? n.text.replace(/\s*Please accept or decline the invitation\.?/gi, '').trim() : n.text,
+            };
+          }
+          return n;
+        });
+        setHandledInvites((prev) => ({ ...prev, [invitationId]: 'accepted' }));
+        setNotifications(nextNotifications);
+        onUnreadChange?.(nextNotifications.filter((item) => !item.isRead).length);
+      },
+      commit: () => projectsApi.acceptInvitation(invitationId),
+      rollback: (snap) => {
+        setNotifications(snap.notifications);
+        setHandledInvites(snap.handledInvites);
+        onUnreadChange?.(snap.unread);
+      },
+      onSuccess: (res) => {
+        toast(res.message || 'Invitation accepted! You are now a member.', 'success');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to accept invitation'), 'error');
+      },
+    });
   };
 
-  const handleDeclineInvite = async (invitationId: string, notifId: string) => {
-    try {
-      await projectsApi.declineInvitation(invitationId);
-      toast('Invitation declined', 'success');
-      setHandledInvites(prev => ({ ...prev, [invitationId]: 'declined' }));
-      setNotifications(prev => prev.map(n => {
-        const thisInvId = typeof n.invitation === 'object' && n.invitation ? n.invitation._id : n.invitation;
-        if (n._id === notifId || thisInvId === invitationId) {
-          return { ...n, isRead: true, isJoined: false, invitationStatus: 'declined' };
-        }
-        return n;
-      }));
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to decline invitation', 'error');
-    }
+  const handleDeclineInvite = (invitationId: string, notifId: string) => {
+    void runOptimistic({
+      snapshot: () => ({
+        notifications,
+        handledInvites,
+        unread: notifications.filter((n) => !n.isRead).length,
+      }),
+      apply: (snap) => {
+        const nextNotifications = snap.notifications.map((n) => {
+          const thisInvId = typeof n.invitation === 'object' && n.invitation ? n.invitation._id : n.invitation;
+          if (n._id === notifId || thisInvId === invitationId) {
+            return { ...n, isRead: true, isJoined: false, invitationStatus: 'declined' as const };
+          }
+          return n;
+        });
+        setHandledInvites((prev) => ({ ...prev, [invitationId]: 'declined' }));
+        setNotifications(nextNotifications);
+        onUnreadChange?.(nextNotifications.filter((item) => !item.isRead).length);
+      },
+      commit: () => projectsApi.declineInvitation(invitationId),
+      rollback: (snap) => {
+        setNotifications(snap.notifications);
+        setHandledInvites(snap.handledInvites);
+        onUnreadChange?.(snap.unread);
+      },
+      onSuccess: () => {
+        toast('Invitation declined', 'success');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to decline invitation'), 'error');
+      },
+    });
   };
 
   return (

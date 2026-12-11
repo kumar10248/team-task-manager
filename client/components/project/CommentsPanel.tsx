@@ -5,6 +5,7 @@ import { tasksApi } from '@/lib/api';
 import type { Task, TaskStatus, Comment, ChecklistItem, TimeLog, ProjectMember, Cycle, Module } from '@/lib/api';
 import { useTimer } from '@/lib/timer-context';
 import { useToast } from '@/components/Toast';
+import { getErrorMessage, runOptimistic } from '@/lib/optimistic';
 import Modal from '@/components/Model';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -110,25 +111,35 @@ export default function CommentsPanel({
   }, [task.comments, task.status]);
 
   const handleCycleUpdate = async (newCycleId: string) => {
-    setTaskCycle(newCycleId);
-    try {
-      const res = await tasksApi.update(projectId, task._id, { cycle: newCycleId || null });
-      toast('Sprint cycle updated', 'success');
-      if (onTaskUpdate && res.task) onTaskUpdate(res.task);
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to update cycle', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => taskCycle,
+      apply: () => setTaskCycle(newCycleId),
+      commit: () => tasksApi.update(projectId, task._id, { cycle: newCycleId || null }),
+      rollback: (prevCycle) => setTaskCycle(prevCycle),
+      onSuccess: (res) => {
+        toast('Sprint cycle updated', 'success');
+        if (onTaskUpdate && res.task) onTaskUpdate(res.task);
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to update cycle'), 'error');
+      },
+    });
   };
 
   const handleModuleUpdate = async (newModuleId: string) => {
-    setTaskModule(newModuleId);
-    try {
-      const res = await tasksApi.update(projectId, task._id, { module: newModuleId || null });
-      toast('Feature module updated', 'success');
-      if (onTaskUpdate && res.task) onTaskUpdate(res.task);
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to update module', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => taskModule,
+      apply: () => setTaskModule(newModuleId),
+      commit: () => tasksApi.update(projectId, task._id, { module: newModuleId || null }),
+      rollback: (prevModule) => setTaskModule(prevModule),
+      onSuccess: (res) => {
+        toast('Feature module updated', 'success');
+        if (onTaskUpdate && res.task) onTaskUpdate(res.task);
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to update module'), 'error');
+      },
+    });
   };
 
   // Global Persistent Timer Hook
@@ -206,17 +217,27 @@ export default function CommentsPanel({
   }, [projectId, task._id]);
 
   const handleStatusUpdate = async (newStatus: TaskStatus) => {
-    setTaskStatus(newStatus);
-    if (onStatusChange) onStatusChange(task._id, newStatus);
-    try {
-      const res = await tasksApi.update(projectId, task._id, { status: newStatus });
-      if (res.success && res.task) {
-        if (onTaskUpdate) onTaskUpdate(res.task);
-        toast(`Task moved to ${STATUS_COLS.find((c) => c.key === newStatus)?.label || newStatus}`);
-      }
-    } catch {
-      toast('Failed to update status', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => taskStatus,
+      apply: () => {
+        setTaskStatus(newStatus);
+        if (onStatusChange) onStatusChange(task._id, newStatus);
+      },
+      commit: () => tasksApi.update(projectId, task._id, { status: newStatus }),
+      rollback: (prevStatus) => {
+        setTaskStatus(prevStatus);
+        if (onStatusChange) onStatusChange(task._id, prevStatus);
+      },
+      onSuccess: (res) => {
+        if (res.success && res.task) {
+          if (onTaskUpdate) onTaskUpdate(res.task);
+          toast(`Task moved to ${STATUS_COLS.find((c) => c.key === newStatus)?.label || newStatus}`);
+        }
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to update status'), 'error');
+      },
+    });
   };
 
   const handleLogManualTime = async (mins: number, note: string) => {
@@ -254,44 +275,76 @@ export default function CommentsPanel({
     const updated = taskChecklist.map((item, i) =>
       i === idx ? { ...item, completed: !item.completed } : item
     );
-    setTaskChecklist(updated);
-    if (onChecklistUpdate) onChecklistUpdate(task._id, updated);
-    try {
-      await tasksApi.update(projectId, task._id, { checklist: updated });
-      const completedCount = updated.filter((c) => c.completed).length;
-      if (completedCount === updated.length && updated.length > 0) {
-        toast('All subtasks completed! 🎉', 'success');
-      }
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to update subtask', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => taskChecklist,
+      apply: () => {
+        setTaskChecklist(updated);
+        if (onChecklistUpdate) onChecklistUpdate(task._id, updated);
+      },
+      commit: () => tasksApi.update(projectId, task._id, { checklist: updated }),
+      rollback: (prevList) => {
+        setTaskChecklist(prevList);
+        if (onChecklistUpdate) onChecklistUpdate(task._id, prevList);
+      },
+      onSuccess: () => {
+        const completedCount = updated.filter((c) => c.completed).length;
+        if (completedCount === updated.length && updated.length > 0) {
+          toast('All subtasks completed! 🎉', 'success');
+        }
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to update subtask'), 'error');
+      },
+    });
   };
 
   const handleAddChecklist = async () => {
-    const trimmed = newChecklistText.trim();
+    const rawInput = newChecklistText;
+    const trimmed = rawInput.trim();
     if (!trimmed) return;
     const updated = [...taskChecklist, { title: trimmed, completed: false }];
-    setTaskChecklist(updated);
-    setNewChecklistText('');
-    if (onChecklistUpdate) onChecklistUpdate(task._id, updated);
-    try {
-      await tasksApi.update(projectId, task._id, { checklist: updated });
-      toast('Subtask added', 'success');
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to add subtask', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => ({ prevList: taskChecklist, prevInput: rawInput }),
+      apply: () => {
+        setTaskChecklist(updated);
+        setNewChecklistText('');
+        if (onChecklistUpdate) onChecklistUpdate(task._id, updated);
+      },
+      commit: () => tasksApi.update(projectId, task._id, { checklist: updated }),
+      rollback: (snap) => {
+        setTaskChecklist(snap.prevList);
+        setNewChecklistText(snap.prevInput);
+        if (onChecklistUpdate) onChecklistUpdate(task._id, snap.prevList);
+      },
+      onSuccess: () => {
+        toast('Subtask added', 'success');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to add subtask'), 'error');
+      },
+    });
   };
 
   const handleRemoveChecklist = async (idx: number) => {
     const updated = taskChecklist.filter((_, i) => i !== idx);
-    setTaskChecklist(updated);
-    if (onChecklistUpdate) onChecklistUpdate(task._id, updated);
-    try {
-      await tasksApi.update(projectId, task._id, { checklist: updated });
-      toast('Subtask removed', 'success');
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to remove subtask', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => taskChecklist,
+      apply: () => {
+        setTaskChecklist(updated);
+        if (onChecklistUpdate) onChecklistUpdate(task._id, updated);
+      },
+      commit: () => tasksApi.update(projectId, task._id, { checklist: updated }),
+      rollback: (prevList) => {
+        setTaskChecklist(prevList);
+        if (onChecklistUpdate) onChecklistUpdate(task._id, prevList);
+      },
+      onSuccess: () => {
+        toast('Subtask removed', 'success');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to remove subtask'), 'error');
+      },
+    });
   };
 
   const scrollCommentListToBottom = () => {
@@ -388,46 +441,59 @@ export default function CommentsPanel({
     };
 
     const newComments = [...comments, optimisticComment];
-    setComments(newComments);
-    onCommentsUpdateRef.current?.(task._id, newComments);
-    setText('');
     setSending(true);
-    requestAnimationFrame(scrollCommentListToBottom);
-
     try {
-      const res = await tasksApi.addComment(projectId, task._id, { text: trimmed });
-      if (res.success && res.comment) {
-        const finalComments = newComments.map((c) => (c._id === tempId ? res.comment : c));
-        setComments(finalComments);
-        if (onCommentsUpdate) onCommentsUpdate(task._id, finalComments);
-      }
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to add comment', 'error');
-      // Rollback
-      const reverted = comments.filter((c) => c._id !== tempId);
-      setComments(reverted);
-      if (onCommentsUpdate) onCommentsUpdate(task._id, reverted);
-      setText(trimmed);
+      await runOptimistic({
+        snapshot: () => comments,
+        apply: () => {
+          setComments(newComments);
+          onCommentsUpdateRef.current?.(task._id, newComments);
+          setText('');
+          requestAnimationFrame(scrollCommentListToBottom);
+        },
+        commit: () => tasksApi.addComment(projectId, task._id, { text: trimmed }),
+        rollback: (prevComments) => {
+          setComments(prevComments);
+          onCommentsUpdateRef.current?.(task._id, prevComments);
+          setText(trimmed);
+        },
+        onSuccess: (res) => {
+          if (res.success && res.comment) {
+            const finalComments = newComments.map((c) => (c._id === tempId ? res.comment : c));
+            setComments(finalComments);
+            onCommentsUpdateRef.current?.(task._id, finalComments);
+          }
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to add comment'), 'error');
+        },
+      });
     } finally {
       setSending(false);
     }
   };
 
   const deleteComment = async (commentId: string) => {
-    const prevComments = comments;
-    const filtered = comments.filter((c) => c._id !== commentId);
-    setComments(filtered);
-    if (onCommentsUpdate) onCommentsUpdate(task._id, filtered);
-    setConfirmDeleteId(null);
-
-    try {
-      await tasksApi.deleteComment(projectId, task._id, commentId);
-      toast('Comment deleted');
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to delete comment', 'error');
-      setComments(prevComments);
-      if (onCommentsUpdate) onCommentsUpdate(task._id, prevComments);
-    }
+    await runOptimistic({
+      snapshot: () => comments,
+      apply: (prevComments) => {
+        const filtered = prevComments.filter((c) => c._id !== commentId);
+        setComments(filtered);
+        if (onCommentsUpdate) onCommentsUpdate(task._id, filtered);
+        setConfirmDeleteId(null);
+      },
+      commit: () => tasksApi.deleteComment(projectId, task._id, commentId),
+      rollback: (prevComments) => {
+        setComments(prevComments);
+        if (onCommentsUpdate) onCommentsUpdate(task._id, prevComments);
+      },
+      onSuccess: () => {
+        toast('Comment deleted');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to delete comment'), 'error');
+      },
+    });
   };
 
   const startEditing = (comment: Comment) => {
@@ -438,22 +504,30 @@ export default function CommentsPanel({
   const saveEdit = async (commentId: string) => {
     const trimmed = editText.trim();
     if (!trimmed) return;
-    const prevComments = comments;
-    const updated = comments.map((c) =>
-      c._id === commentId ? { ...c, text: trimmed, editedAt: new Date().toISOString() } : c
-    );
-    setComments(updated);
-    if (onCommentsUpdate) onCommentsUpdate(task._id, updated);
-    setEditingCommentId(null);
-
-    try {
-      await tasksApi.updateComment(projectId, task._id, commentId, { text: trimmed });
-      toast('Comment updated');
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Failed to update comment', 'error');
-      setComments(prevComments);
-      if (onCommentsUpdate) onCommentsUpdate(task._id, prevComments);
-    }
+    await runOptimistic({
+      snapshot: () => ({ prevComments: comments, prevEditId: commentId, prevEditText: editText }),
+      apply: (snap) => {
+        const updated = snap.prevComments.map((c) =>
+          c._id === commentId ? { ...c, text: trimmed, editedAt: new Date().toISOString() } : c
+        );
+        setComments(updated);
+        if (onCommentsUpdate) onCommentsUpdate(task._id, updated);
+        setEditingCommentId(null);
+      },
+      commit: () => tasksApi.updateComment(projectId, task._id, commentId, { text: trimmed }),
+      rollback: (snap) => {
+        setComments(snap.prevComments);
+        if (onCommentsUpdate) onCommentsUpdate(task._id, snap.prevComments);
+        setEditingCommentId(snap.prevEditId);
+        setEditText(snap.prevEditText);
+      },
+      onSuccess: () => {
+        toast('Comment updated');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to update comment'), 'error');
+      },
+    });
   };
 
   return (

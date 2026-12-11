@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { subscriptionApi, RazorpayOptions, RazorpayResponse } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import Sidebar from '@/components/Sidebar';
 import { triggerConfetti } from '@/lib/confetti';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -138,9 +137,7 @@ export default function TrialExpiredPaywall() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--color-bg)' }}>
-      <Sidebar />
-
+    <div style={{ display: 'flex', flex: 1, minWidth: 0, width: '100%', minHeight: '100%', background: 'var(--color-bg)' }}>
       <main style={{
         flex: 1,
         padding: '48px 32px',

@@ -7,7 +7,7 @@ import { tasksApi, ChecklistItem } from '@/lib/api';
 import { formatDue, isDueOverdue } from '@/lib/timezone';
 import { buildUrlWithParams, pushWithLoader } from '@/lib/urlNav';
 import { useToast } from '@/components/Toast';
-import Sidebar from '@/components/Sidebar';
+import { getErrorMessage, runOptimistic } from '@/lib/optimistic';
 import { TasksTableSkeleton } from '@/components/Skeletons';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { Card } from '@/components/ui/card';
@@ -150,12 +150,19 @@ export default function TasksClient({
   }, [user, toast]);
 
   const updateStatus = async (task: Task, status: TaskStatus): Promise<void> => {
-    try {
-      await tasksApi.update(task.projectId, task._id, { status });
-      setAllTasks((prev) => prev.map((t) => (t._id === task._id ? { ...t, status } : t)));
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'An error occurred', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => task.status,
+      apply: () => {
+        setAllTasks((prev) => prev.map((t) => (t._id === task._id ? { ...t, status } : t)));
+      },
+      commit: () => tasksApi.update(task.projectId, task._id, { status }),
+      rollback: (prevStatus) => {
+        setAllTasks((prev) => prev.map((t) => (t._id === task._id ? { ...t, status: prevStatus } : t)));
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'An error occurred'), 'error');
+      },
+    });
   };
 
   const toggleExpanded = (taskId: string) => {
@@ -168,66 +175,87 @@ export default function TasksClient({
       idx === itemIdx ? { ...item, completed: !item.completed } : item
     );
 
-    // Optimistic UI update
-    setAllTasks((prev) =>
-      prev.map((t) => (t._id === task._id ? { ...t, checklist: nextList } : t))
-    );
-
-    try {
-      await tasksApi.update(task.projectId, task._id, { checklist: nextList });
-      const completedCount = nextList.filter((c) => c.completed).length;
-      if (completedCount === nextList.length && nextList.length > 0) {
-        toast(`All subtasks finished for "${task.title}"! 🎉`, 'success');
-      }
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to update subtask', 'error');
-      // Rollback
-      setAllTasks((prev) =>
-        prev.map((t) => (t._id === task._id ? { ...t, checklist: currentList } : t))
-      );
-    }
+    await runOptimistic({
+      snapshot: () => currentList,
+      apply: () => {
+        setAllTasks((prev) =>
+          prev.map((t) => (t._id === task._id ? { ...t, checklist: nextList } : t))
+        );
+      },
+      commit: () => tasksApi.update(task.projectId, task._id, { checklist: nextList }),
+      rollback: (prevList) => {
+        setAllTasks((prev) =>
+          prev.map((t) => (t._id === task._id ? { ...t, checklist: prevList } : t))
+        );
+      },
+      onSuccess: () => {
+        const completedCount = nextList.filter((c) => c.completed).length;
+        if (completedCount === nextList.length && nextList.length > 0) {
+          toast(`All subtasks finished for "${task.title}"! 🎉`, 'success');
+        }
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to update subtask'), 'error');
+      },
+    });
   };
 
   const addSubtaskItem = async (task: Task) => {
-    const text = (newSubtaskInputs[task._id] || '').trim();
+    const rawInput = newSubtaskInputs[task._id] || '';
+    const text = rawInput.trim();
     if (!text) return;
 
     const currentList = task.checklist || [];
     const nextList = [...currentList, { title: text, completed: false }];
 
-    setAllTasks((prev) =>
-      prev.map((t) => (t._id === task._id ? { ...t, checklist: nextList } : t))
-    );
-    setNewSubtaskInputs((prev) => ({ ...prev, [task._id]: '' }));
-
-    try {
-      await tasksApi.update(task.projectId, task._id, { checklist: nextList });
-      toast('Subtask added', 'success');
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to add subtask', 'error');
-      setAllTasks((prev) =>
-        prev.map((t) => (t._id === task._id ? { ...t, checklist: currentList } : t))
-      );
-    }
+    await runOptimistic({
+      snapshot: () => ({ prevList: currentList, prevInput: rawInput }),
+      apply: () => {
+        setAllTasks((prev) =>
+          prev.map((t) => (t._id === task._id ? { ...t, checklist: nextList } : t))
+        );
+        setNewSubtaskInputs((prev) => ({ ...prev, [task._id]: '' }));
+      },
+      commit: () => tasksApi.update(task.projectId, task._id, { checklist: nextList }),
+      rollback: (snap) => {
+        setAllTasks((prev) =>
+          prev.map((t) => (t._id === task._id ? { ...t, checklist: snap.prevList } : t))
+        );
+        setNewSubtaskInputs((prev) => ({ ...prev, [task._id]: snap.prevInput }));
+      },
+      onSuccess: () => {
+        toast('Subtask added', 'success');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to add subtask'), 'error');
+      },
+    });
   };
 
   const removeSubtaskItem = async (task: Task, itemIdx: number) => {
     const currentList = task.checklist || [];
     const nextList = currentList.filter((_, idx) => idx !== itemIdx);
 
-    setAllTasks((prev) =>
-      prev.map((t) => (t._id === task._id ? { ...t, checklist: nextList } : t))
-    );
-
-    try {
-      await tasksApi.update(task.projectId, task._id, { checklist: nextList });
-      toast('Subtask removed', 'success');
-    } catch (err: unknown) {
-      toast(err instanceof Error ? err.message : 'Failed to remove subtask', 'error');
-      setAllTasks((prev) =>
-        prev.map((t) => (t._id === task._id ? { ...t, checklist: currentList } : t))
-      );
-    }
+    await runOptimistic({
+      snapshot: () => currentList,
+      apply: () => {
+        setAllTasks((prev) =>
+          prev.map((t) => (t._id === task._id ? { ...t, checklist: nextList } : t))
+        );
+      },
+      commit: () => tasksApi.update(task.projectId, task._id, { checklist: nextList }),
+      rollback: (prevList) => {
+        setAllTasks((prev) =>
+          prev.map((t) => (t._id === task._id ? { ...t, checklist: prevList } : t))
+        );
+      },
+      onSuccess: () => {
+        toast('Subtask removed', 'success');
+      },
+      onError: (err) => {
+        toast(getErrorMessage(err, 'Failed to remove subtask'), 'error');
+      },
+    });
   };
 
   const filtered = allTasks.filter((t) => {
@@ -242,16 +270,14 @@ export default function TasksClient({
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)' }}>
-        <Sidebar />
+      <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)' }}>
         <TasksTableSkeleton />
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100%', flex: 1, background: 'var(--color-bg)', position: 'relative' }}>
-      <Sidebar />
+    <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)', position: 'relative' }}>
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
         <div className="animate-fade-in">
           {/* Header */}

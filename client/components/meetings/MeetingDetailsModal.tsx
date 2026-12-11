@@ -2,6 +2,7 @@
 import { useState, FormEvent } from 'react';
 import { meetingsApi, tasksApi, Meeting, User, getPersonalizedMeetLink } from '@/lib/api';
 import { useToast } from '@/components/Toast';
+import { runOptimistic } from '@/lib/optimistic';
 import Modal from '@/components/Model';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,34 +45,49 @@ export default function MeetingDetailsModal({
       completed: !updatedAgenda[index].completed,
     };
     const updatedMeeting = { ...meeting, agenda: updatedAgenda };
-    onMeetingUpdated(updatedMeeting);
 
-    try {
-      await meetingsApi.update(meeting._id, { agenda: updatedAgenda });
-    } catch (err: unknown) {
-      console.error(err);
-      toast('Failed to update agenda item', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => meeting,
+      apply: () => onMeetingUpdated(updatedMeeting),
+      commit: () => meetingsApi.update(meeting._id, { agenda: updatedAgenda }),
+      rollback: (prevMeeting) => onMeetingUpdated(prevMeeting),
+      onError: (err) => {
+        console.error(err);
+        toast('Failed to update agenda item', 'error');
+      },
+    });
   };
 
   const addAgendaItemToViewing = async () => {
-    if (!newAgendaItemTitle.trim()) return;
+    const rawInput = newAgendaItemTitle;
+    const trimmed = rawInput.trim();
+    if (!trimmed) return;
+
     const updatedAgenda = [
       ...(meeting.agenda || []),
-      { title: newAgendaItemTitle.trim(), completed: false },
+      { title: trimmed, completed: false },
     ];
-    setNewAgendaItemTitle('');
-
     const updatedMeeting = { ...meeting, agenda: updatedAgenda };
-    onMeetingUpdated(updatedMeeting);
 
-    try {
-      await meetingsApi.update(meeting._id, { agenda: updatedAgenda });
-      toast('Agenda item added', 'success');
-    } catch (err: unknown) {
-      console.error(err);
-      toast('Failed to add agenda item', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => ({ prevMeeting: meeting, prevInput: rawInput }),
+      apply: () => {
+        setNewAgendaItemTitle('');
+        onMeetingUpdated(updatedMeeting);
+      },
+      commit: () => meetingsApi.update(meeting._id, { agenda: updatedAgenda }),
+      rollback: (snap) => {
+        onMeetingUpdated(snap.prevMeeting);
+        setNewAgendaItemTitle(snap.prevInput);
+      },
+      onSuccess: () => {
+        toast('Agenda item added', 'success');
+      },
+      onError: (err) => {
+        console.error(err);
+        toast('Failed to add agenda item', 'error');
+      },
+    });
   };
 
   const handleCreateTaskFromMeeting = async (e: FormEvent) => {
@@ -103,14 +119,20 @@ export default function MeetingDetailsModal({
   };
 
   const handleUpdateStatus = async (newStatus: string) => {
-    try {
-      const res = await meetingsApi.update(meeting._id, { status: newStatus });
-      onMeetingUpdated(res.meeting);
-      toast(`Meeting marked as ${newStatus}`, 'success');
-    } catch (err: unknown) {
-      console.error(err);
-      toast('Failed to update meeting status', 'error');
-    }
+    await runOptimistic({
+      snapshot: () => meeting,
+      apply: () => onMeetingUpdated({ ...meeting, status: newStatus as Meeting['status'] }),
+      commit: () => meetingsApi.update(meeting._id, { status: newStatus }),
+      rollback: (prevMeeting) => onMeetingUpdated(prevMeeting),
+      onSuccess: (res) => {
+        onMeetingUpdated(res.meeting);
+        toast(`Meeting marked as ${newStatus}`, 'success');
+      },
+      onError: (err) => {
+        console.error(err);
+        toast('Failed to update meeting status', 'error');
+      },
+    });
   };
 
   return (
