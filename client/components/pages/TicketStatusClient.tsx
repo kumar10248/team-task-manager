@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CalendarClock, Check, Radar, RefreshCw, XCircle } from 'lucide-react';
+import { AlertCircle, CalendarClock, Check, Radar, XCircle } from 'lucide-react';
 import { intakeApi } from '@/lib/api';
 import type { PublicTicketStage, PublicTicketStatus } from '@/lib/api';
+import RefreshButton from '@/components/RefreshButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -107,9 +108,13 @@ export default function TicketStatusClient({ token }: { token: string }) {
               <h2 className="text-base font-semibold text-ink mt-1 break-words">{status.ticket.title}</h2>
               <div className="text-xs text-ink-muted mt-1">Submitted {formatDate(status.ticket.submittedAt)}</div>
             </div>
-            <Button variant="ghost" size="icon" onClick={load} disabled={refreshing} title="Refresh">
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </Button>
+            <RefreshButton
+              iconOnly
+              variant="ghost"
+              size="icon"
+              onRefresh={load}
+              refreshing={refreshing}
+            />
           </div>
 
           {/* Timeline */}

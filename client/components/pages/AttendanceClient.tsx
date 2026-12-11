@@ -16,6 +16,7 @@ import {
 import { useRealtimeEvent, useRealtimeStatus } from '@/lib/realtime-context';
 import { DashboardSkeleton } from '@/components/Skeletons';
 import Modal from '@/components/Model';
+import RefreshButton from '@/components/RefreshButton';
 import { useToast } from '@/components/Toast';
 import SmoothFilterContainer from '@/components/SmoothFilterContainer';
 import { Button } from '@/components/ui/button';
@@ -512,17 +513,11 @@ export default function AttendanceClient({
                   )}
                 </Button>
               )}
-              <Button
-                type="button"
-                variant="outline"
+              <RefreshButton
                 size="lg"
-                onClick={() => loadAttendance(true)}
-                disabled={loading}
-                className="gap-2"
-              >
-                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-                Refresh
-              </Button>
+                onRefresh={() => void loadAttendance(true)}
+                refreshing={loading}
+              />
               <Button
                 type="button"
                 variant="outline"

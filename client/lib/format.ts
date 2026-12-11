@@ -27,3 +27,32 @@ export function formatTimeAgo(dateInput: string | Date | null | undefined): stri
     year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
   });
 }
+
+/**
+ * Formats a timestamp for Refresh buttons, showing "just now" under 60s
+ * and "1 min ago" / "X mins ago" thereafter.
+ */
+export function formatRefreshedAgo(
+  dateInput: number | string | Date | null | undefined,
+  nowMs: number = Date.now(),
+): string {
+  if (dateInput === null || dateInput === undefined) return '';
+  const dateMs =
+    typeof dateInput === 'number'
+      ? dateInput
+      : (typeof dateInput === 'string' ? new Date(dateInput) : dateInput).getTime();
+  if (Number.isNaN(dateMs)) return '';
+
+  const diffSec = Math.max(0, Math.floor((nowMs - dateMs) / 1000));
+  if (diffSec < 60) return 'just now';
+
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin === 1) return '1 min ago';
+  if (diffMin < 60) return `${diffMin} mins ago`;
+
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour === 1) return '1 hr ago';
+  if (diffHour < 24) return `${diffHour} hrs ago`;
+
+  return formatTimeAgo(new Date(dateMs));
+}

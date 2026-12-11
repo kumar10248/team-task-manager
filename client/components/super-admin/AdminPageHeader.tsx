@@ -1,7 +1,6 @@
 'use client';
-import { RefreshCw } from 'lucide-react';
 import { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import RefreshButton from '@/components/RefreshButton';
 
 interface AdminPageHeaderProps {
   section: string;
@@ -37,15 +36,7 @@ export default function AdminPageHeader({
       <div className="flex flex-wrap items-center gap-2">
         {actions}
         {onRefresh && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onRefresh}
-            disabled={refreshing}
-          >
-            <RefreshCw className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
-          </Button>
+          <RefreshButton onRefresh={onRefresh} refreshing={refreshing} />
         )}
       </div>
     </div>

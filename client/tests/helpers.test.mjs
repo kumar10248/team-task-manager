@@ -1,6 +1,6 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatTimeAgo } from '../lib/format.ts';
+import { formatRefreshedAgo, formatTimeAgo } from '../lib/format.ts';
 import { fetchClientIp, tokenHelpers, authApi, dashboardApi, adminApi, subscriptionApi } from '../lib/api.ts';
 import { buildUrlWithParams } from '../lib/urlNav.ts';
 import { getSubscriptionDisplayMeta } from '../lib/subscriptionMeta.ts';
@@ -56,6 +56,16 @@ describe('formatTimeAgo helper', () => {
     assert.equal(formatTimeAgo(new Date(now - 2 * 60 * 60 * 1000)), '2h ago');
     assert.equal(formatTimeAgo(new Date(now - 26 * 60 * 60 * 1000)), 'yesterday');
     assert.equal(formatTimeAgo(new Date(now - 3 * 24 * 60 * 60 * 1000)), '3d ago');
+  });
+
+  it('formats refresh button timestamps as just now under 60s and x mins ago thereafter', () => {
+    const now = Date.now();
+    assert.equal(formatRefreshedAgo(null, now), '');
+    assert.equal(formatRefreshedAgo(now - 15 * 1000, now), 'just now');
+    assert.equal(formatRefreshedAgo(now - 60 * 1000, now), '1 min ago');
+    assert.equal(formatRefreshedAgo(now - 7 * 60 * 1000, now), '7 mins ago');
+    assert.equal(formatRefreshedAgo(now - 60 * 60 * 1000, now), '1 hr ago');
+    assert.equal(formatRefreshedAgo(now - 3 * 60 * 60 * 1000, now), '3 hrs ago');
   });
 });
 
