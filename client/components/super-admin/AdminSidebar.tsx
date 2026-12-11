@@ -1,10 +1,16 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { authApi } from '@/lib/api';
+import type { UserPreferences } from '@/lib/api';
+import { applyDarkMode, DARK_MODE_STORAGE_KEY, readStoredDarkMode } from '@/lib/theme';
+import { getErrorMessage, runOptimistic } from '@/lib/optimistic';
 import { usePersistedSidebarCollapse } from '@/lib/sidebarCollapse';
+import { useToast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import Logo from '@/components/brand/Logo';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
@@ -22,6 +28,8 @@ import {
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
+  Moon,
+  Sun,
   LucideIcon,
 } from 'lucide-react';
 
@@ -44,11 +52,109 @@ const ADMIN_NAV: AdminNavItem[] = [
 
 const ADMIN_SIDEBAR_COLLAPSE_KEY = 'karyoflow:adminSidebarCollapsed';
 
+const darkThemeListeners = new Set<() => void>();
+
+function notifyDarkThemeListeners() {
+  for (const listener of darkThemeListeners) {
+    listener();
+  }
+}
+
+function subscribeDarkTheme(listener: () => void) {
+  darkThemeListeners.add(listener);
+  if (typeof window === 'undefined') {
+    return () => {
+      darkThemeListeners.delete(listener);
+    };
+  }
+  const onStorage = (event: StorageEvent) => {
+    if (!event.key || event.key === DARK_MODE_STORAGE_KEY) {
+      listener();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    darkThemeListeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+function readClientDarkTheme(): boolean {
+  const stored = readStoredDarkMode();
+  if (stored !== null) return stored;
+  if (typeof document !== 'undefined') {
+    return document.documentElement.classList.contains('dark');
+  }
+  return false;
+}
+
 export default function AdminSidebar() {
-  const { user, logout, isImpersonating } = useAuth();
+  const { user, setUser, logout, isImpersonating } = useAuth();
   const pathname = usePathname();
+  const toast = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [togglingTheme, setTogglingTheme] = useState(false);
   const { collapsed, animateWidth, toggleCollapsed } = usePersistedSidebarCollapse(ADMIN_SIDEBAR_COLLAPSE_KEY);
+
+  const storedDark = useSyncExternalStore(
+    subscribeDarkTheme,
+    readClientDarkTheme,
+    () => false,
+  );
+  const isDark = typeof user?.preferences?.darkMode === 'boolean' ? user.preferences.darkMode : storedDark;
+
+  const toggleDarkMode = async (requestedDark?: boolean) => {
+    if (togglingTheme) return;
+    const nextDark = typeof requestedDark === 'boolean' ? requestedDark : !isDark;
+    if (nextDark === isDark) return;
+    const nextPrefs: UserPreferences = {
+      emailNotifs: user?.preferences?.emailNotifs !== false,
+      pushNotifs: Boolean(user?.preferences?.pushNotifs),
+      darkMode: nextDark,
+    };
+    setTogglingTheme(true);
+    try {
+      await runOptimistic({
+        snapshot: () => ({ prevUser: user, prevDark: isDark }),
+        apply: (snap) => {
+          applyDarkMode(nextDark, true);
+          notifyDarkThemeListeners();
+          if (snap.prevUser) {
+            setUser({
+              ...snap.prevUser,
+              preferences: nextPrefs,
+            });
+          }
+        },
+        commit: () => authApi.updateMe({ preferences: { darkMode: nextDark } }),
+        rollback: (snap) => {
+          applyDarkMode(snap.prevDark, true);
+          notifyDarkThemeListeners();
+          if (snap.prevUser) {
+            setUser(snap.prevUser);
+          }
+        },
+        onSuccess: (res) => {
+          if (res.user) {
+            setUser({
+              ...res.user,
+              preferences: {
+                ...nextPrefs,
+                ...(res.user.preferences || {}),
+                darkMode: nextDark,
+              },
+            });
+          }
+          toast(nextDark ? 'Dark mode enabled' : 'Light mode enabled', 'success');
+        },
+        onError: (err) => {
+          toast(getErrorMessage(err, 'Failed to update theme preference'), 'error');
+        },
+      });
+    } finally {
+      setTogglingTheme(false);
+    }
+  };
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -72,19 +178,14 @@ export default function AdminSidebar() {
         <Link
           href="/admin"
           onClick={() => isDrawer && setMobileOpen(false)}
-          className="flex items-center gap-2.5 rounded-full no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none"
-          title="Karyoflow admin overview"
+          className="flex items-center gap-2.5 rounded-xl no-underline focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/40 focus-visible:outline-none"
+          title="Karyoflow super admin overview"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/70 shadow-sm backdrop-blur-md dark:border-white/25 dark:bg-white/15">
-            <Logo size={22} tone="auto" markOnly />
-          </span>
+          <Logo size={isCompact ? 30 : 28} tone="auto" markOnly className="drop-shadow-xs" />
           {!isCompact && (
             <div className="min-w-0 leading-tight">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[15px] font-semibold tracking-tight text-ink dark:text-white">Karyoflow</span>
-                <span className="rounded-full border border-black/10 bg-white/60 px-1.5 py-px text-[10px] font-semibold text-ink-muted dark:border-white/20 dark:bg-white/14 dark:text-blue-100">Admin</span>
-              </div>
-              <div className="text-[11px] text-ink-muted dark:text-blue-100/75">Control console</div>
+              <div className="text-[15px] font-semibold tracking-tight text-ink dark:text-white">Karyoflow</div>
+              <div className="text-[11px] font-medium text-primary dark:text-blue-200/90">Super Admin</div>
             </div>
           )}
         </Link>
@@ -95,7 +196,7 @@ export default function AdminSidebar() {
             variant="ghost"
             size="icon-sm"
             onClick={() => setMobileOpen(false)}
-            aria-label="Close admin menu"
+            aria-label="Close super admin menu"
             className="rounded-full border border-[var(--tf-glass-edge)] bg-white/50 text-ink-muted backdrop-blur-md hover:bg-white/80 hover:text-ink dark:border-white/20 dark:bg-white/12 dark:text-slate-100 dark:hover:bg-white/22 dark:hover:text-white"
           >
             <X size={16} />
@@ -106,7 +207,7 @@ export default function AdminSidebar() {
             variant="ghost"
             size="icon-sm"
             onClick={toggleCollapsed}
-            aria-label={isCompact ? 'Expand admin sidebar' : 'Collapse admin sidebar'}
+            aria-label={isCompact ? 'Expand super admin sidebar' : 'Collapse super admin sidebar'}
             title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
             className="rounded-full border border-[var(--tf-glass-edge)] bg-white/55 text-ink-muted shadow-xs backdrop-blur-md hover:bg-white/85 hover:text-ink dark:border-white/25 dark:bg-white/15 dark:text-white dark:hover:bg-white/25"
           >
@@ -134,8 +235,8 @@ export default function AdminSidebar() {
               className={`relative flex h-10 items-center text-[13.5px] no-underline transition-all focus-visible:ring-3 focus-visible:ring-ring/30 dark:focus-visible:ring-white/30 focus-visible:outline-none ${
                 isCompact
                   ? active
-                    ? 'justify-center rounded-full bg-white font-semibold text-slate-900 shadow-lg dark:bg-blue-600 dark:text-white dark:shadow-[0_6px_18px_rgba(37,99,235,0.45)]'
-                    : 'justify-center rounded-full border border-white/60 bg-white/40 text-ink-muted backdrop-blur-md hover:bg-white/70 hover:text-ink dark:border-white/14 dark:bg-white/8 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white'
+                    ? 'justify-center rounded-full bg-white font-semibold text-slate-900 shadow-[0_6px_16px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,1)] dark:bg-gradient-to-b dark:from-blue-500 dark:to-blue-600 dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_6px_18px_rgba(37,99,235,0.48)]'
+                    : 'justify-center rounded-full border border-white/60 bg-white/40 text-ink-muted backdrop-blur-md hover:bg-white/75 hover:text-ink dark:border-white/14 dark:bg-white/8 dark:text-slate-200 dark:hover:bg-white/16 dark:hover:text-white'
                   : active
                   ? 'tf-nav-pill-active gap-3 pl-4 pr-5'
                   : 'mr-3.5 gap-3 rounded-full border border-white/65 bg-white/45 px-4 font-medium text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-md hover:border-white hover:bg-white/70 hover:text-ink dark:border-white/14 dark:bg-white/8 dark:text-slate-100/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:hover:border-white/25 dark:hover:bg-white/14 dark:hover:text-white'
@@ -148,34 +249,69 @@ export default function AdminSidebar() {
         })}
       </nav>
 
-      {/* Bottom Signed-in Admin Profile & Logout */}
+      {/* Bottom Theme Toggle, Signed-in Super Admin Profile & Logout */}
       <Separator className="bg-black/8 dark:bg-white/12" />
       <div className={`flex flex-col gap-2.5 p-3 ${isCompact ? 'items-center px-2' : 'px-3.5'}`}>
         {!isCompact ? (
-          <div className="rounded-2xl border border-white/75 bg-white/50 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md dark:border-white/15 dark:bg-white/8 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-primary dark:text-emerald-300">
-              <ShieldCheck size={12} /> Root Admin Verified
+          <>
+            <div className="flex h-10 w-full items-center justify-between gap-2 rounded-2xl border border-white/75 bg-white/50 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
+              <label
+                htmlFor={isDrawer ? 'admin-dark-mode-drawer' : 'admin-dark-mode-desktop'}
+                className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-ink select-none dark:text-white"
+              >
+                {isDark ? <Sun size={15} className="text-amber-300" /> : <Moon size={15} className="text-primary" />}
+                <span>Dark Mode</span>
+              </label>
+              <Switch
+                id={isDrawer ? 'admin-dark-mode-drawer' : 'admin-dark-mode-desktop'}
+                checked={isDark}
+                disabled={togglingTheme}
+                onCheckedChange={(checked) => void toggleDarkMode(checked)}
+                aria-label="Dark Mode"
+              />
             </div>
-            <div className="mt-1 truncate text-[13px] font-semibold text-ink dark:text-white">
-              {user?.name || 'Super Admin'}
+
+            <div className="rounded-2xl border border-white/75 bg-white/50 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md dark:border-white/15 dark:bg-white/8 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-primary dark:text-emerald-300">
+                <ShieldCheck size={12} /> Super Admin Verified
+              </div>
+              <div className="mt-1 truncate text-[13px] font-semibold text-ink dark:text-white">
+                {user?.name || 'Super Admin'}
+              </div>
+              <div className="truncate text-[11.5px] text-ink-muted dark:text-blue-100/70">
+                {user?.email}
+              </div>
             </div>
-            <div className="truncate text-[11.5px] text-ink-muted dark:text-blue-100/70">
-              {user?.email}
-            </div>
-          </div>
+          </>
         ) : (
-          <div
-            title={`Root Admin Verified: ${user?.name || 'Super Admin'}`}
-            className="flex size-9 items-center justify-center rounded-full border border-white/70 bg-white/55 text-ink-muted backdrop-blur-md dark:border-white/18 dark:bg-white/12 dark:text-emerald-300"
-          >
-            <ShieldCheck size={16} />
-          </div>
+          <>
+            <div
+              title={isDark ? 'Dark Mode: On' : 'Dark Mode: Off'}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/70 bg-white/55 px-2 py-2 text-ink-muted backdrop-blur-md dark:border-white/18 dark:bg-white/12"
+            >
+              {isDark ? <Sun size={14} className="text-amber-300" /> : <Moon size={14} className="text-primary" />}
+              <Switch
+                size="sm"
+                checked={isDark}
+                disabled={togglingTheme}
+                onCheckedChange={(checked) => void toggleDarkMode(checked)}
+                aria-label="Dark Mode"
+              />
+            </div>
+
+            <div
+              title={`Super Admin Verified: ${user?.name || 'Super Admin'}`}
+              className="flex size-9 items-center justify-center rounded-full border border-white/70 bg-white/55 text-ink-muted backdrop-blur-md dark:border-white/18 dark:bg-white/12 dark:text-emerald-300"
+            >
+              <ShieldCheck size={16} />
+            </div>
+          </>
         )}
 
         <button
           type="button"
           onClick={() => logout('/admin/login')}
-          aria-label="Sign out of Admin Panel"
+          aria-label="Sign out of Super Admin Panel"
           title="Sign Out"
           className={`flex h-9 items-center justify-center gap-2 rounded-full border border-white/65 bg-white/45 text-[13px] font-medium text-ink-muted backdrop-blur-md transition-colors hover:bg-white/75 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/14 dark:bg-white/8 dark:text-slate-200 dark:hover:bg-white/16 dark:hover:text-white dark:focus-visible:ring-white/30 ${
             isCompact ? 'w-9' : 'w-full'
@@ -191,33 +327,50 @@ export default function AdminSidebar() {
     <>
       {/* Mobile / Tablet Top Sticky Header (< 1024px) */}
       <header className="tf-mobile-header">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             onClick={() => setMobileOpen(true)}
-            aria-label="Open admin menu"
-            className="text-ink hover:bg-page hover:text-ink dark:text-white dark:hover:bg-white/10 dark:hover:text-white"
+            aria-label="Open super admin menu"
+            className="rounded-full border border-white/75 bg-white/55 text-ink-muted shadow-xs backdrop-blur-md hover:bg-white/85 hover:text-ink dark:border-white/18 dark:bg-white/12 dark:text-slate-100 dark:hover:bg-white/22 dark:hover:text-white"
           >
-            <Menu size={20} />
+            <Menu size={18} />
           </Button>
-          <Link href="/admin" className="flex items-center gap-2 no-underline" title="Karyoflow admin overview">
+          <Link href="/admin" className="flex items-center gap-2 no-underline" title="Karyoflow super admin overview">
             <Logo size={26} tone="auto" />
-            <span className="rounded-full bg-[var(--color-neutral-soft)] px-2 py-px text-xs font-medium text-[var(--color-neutral-text)] dark:bg-white/10 dark:text-slate-300">Admin</span>
+            <span className="rounded-full border border-black/10 bg-white/65 px-2 py-0.5 text-[11px] font-semibold text-primary dark:border-white/20 dark:bg-white/14 dark:text-blue-200">
+              Super Admin
+            </span>
           </Link>
         </div>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => logout('/admin/login')}
-          aria-label="Sign out of Admin Panel"
-          className="text-ink-muted hover:bg-page hover:text-ink dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-        >
-          <LogOut size={14} /> Sign Out
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <div
+            title={isDark ? 'Dark Mode: On' : 'Dark Mode: Off'}
+            className="flex h-8 items-center gap-1.5 rounded-full border border-white/75 bg-white/55 px-2.5 shadow-xs backdrop-blur-md dark:border-white/18 dark:bg-white/12"
+          >
+            {isDark ? <Sun size={14} className="text-amber-300" /> : <Moon size={14} className="text-primary" />}
+            <Switch
+              size="sm"
+              checked={isDark}
+              disabled={togglingTheme}
+              onCheckedChange={(checked) => void toggleDarkMode(checked)}
+              aria-label="Dark Mode"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => logout('/admin/login')}
+            aria-label="Sign out of Super Admin Panel"
+            className="rounded-full border border-white/75 bg-white/55 px-3 text-ink-muted shadow-xs backdrop-blur-md hover:bg-white/85 hover:text-ink dark:border-white/18 dark:bg-white/12 dark:text-slate-100 dark:hover:bg-white/22 dark:hover:text-white"
+          >
+            <LogOut size={14} /> <span className="max-sm:hidden">Sign Out</span>
+          </Button>
+        </div>
       </header>
 
       {/* Desktop Floating Glassy Sidebar (>= 1024px) */}
@@ -256,7 +409,7 @@ export default function AdminSidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Super Admin navigation menu"
-          className="tf-glass-sheet-sidebar gap-0 overflow-y-auto border-r border-white/70 text-ink outline-none data-[side=left]:w-[282px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/15 dark:text-white"
+          className="tf-glass-sheet-sidebar gap-0 overflow-y-auto border-r border-white/75 pb-[calc(12px+env(safe-area-inset-bottom))] text-ink outline-none data-[side=left]:w-[282px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/15 dark:text-white"
         >
           <SheetTitle className="sr-only">Super Admin navigation menu</SheetTitle>
           {renderBody(true, false)}
