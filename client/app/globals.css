@@ -793,6 +793,41 @@ input:checked + .toggle-slider:before {
     0 24px 60px rgba(2, 6, 23, 0.7);
 }
 
+.tf-glass-sheet-right {
+  scrollbar-width: none;
+  border-top-left-radius: 24px;
+  border-bottom-left-radius: 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(219, 234, 254, 0.84) 0%,
+    rgba(239, 246, 255, 0.78) 50%,
+    rgba(241, 245, 249, 0.86) 100%
+  ) !important;
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.75),
+    -20px 0 50px rgba(15, 23, 42, 0.16);
+}
+.tf-glass-sheet-right::-webkit-scrollbar,
+.tf-glass-sheet-right-scroll::-webkit-scrollbar {
+  display: none;
+}
+.tf-glass-sheet-right-scroll {
+  scrollbar-width: none;
+}
+.dark .tf-glass-sheet-right {
+  background: linear-gradient(
+    180deg,
+    rgba(64, 112, 192, 0.52) 0%,
+    rgba(26, 49, 92, 0.70) 48%,
+    rgba(11, 19, 36, 0.90) 100%
+  ) !important;
+  box-shadow:
+    inset 1px 0 0 rgba(191, 219, 254, 0.22),
+    -24px 0 60px rgba(2, 6, 23, 0.72);
+}
+
 /* Detached Liquid Glass Spotlight (⌘K Command Palette) */
 .tf-liquid-spotlight-pill {
   background: linear-gradient(
@@ -1111,6 +1146,7 @@ input:checked + .toggle-slider:before {
       0 10px 28px rgba(2, 6, 23, 0.45);
   }
 
+  .tf-sidebar-desktop-frame,
   .tf-sidebar-desktop,
   .tf-sidebar-spacer {
     display: none !important;

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { X, Bell, AtSign, CheckCircle2, MessageSquare, Plus, UserPlus, Check, UserMinus, UserCheck, HandHeart } from 'lucide-react';
 import { notificationsApi, projectsApi, Notification } from '../lib/api';
 import { pushWithLoader } from '../lib/urlNav';
+import { formatTimeAgo } from '../lib/format';
 import { useRealtimeEvent } from '../lib/realtime-context';
 import { useToast } from './Toast';
 import { getErrorMessage, runOptimistic } from '../lib/optimistic';
@@ -12,6 +13,7 @@ import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/comp
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 interface NotificationsPanelProps {
   isOpen: boolean;
@@ -197,54 +199,63 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="gap-0 border-l-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-popover)] outline-none data-[side=right]:w-[400px] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[400px]"
+        className="tf-glass-sheet-right gap-0 border-l border-white/75 text-ink outline-none data-[side=right]:w-[410px] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[410px] dark:border-white/15 dark:text-white"
       >
         {/* Header */}
-        <SheetHeader className="flex-row items-center justify-between gap-0 px-6 py-4">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Bell size={16} color="var(--color-primary)" />
+        <SheetHeader className="flex-row items-center justify-between gap-0 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex size-9 items-center justify-center rounded-full border border-white/75 bg-white/60 text-primary shadow-xs backdrop-blur-md dark:border-white/20 dark:bg-white/12 dark:text-blue-200">
+              <Bell size={16} />
             </div>
-            <SheetTitle style={{ fontSize: 16, color: 'var(--color-text)', fontWeight: 600 }}>Activity Feed</SheetTitle>
+            <SheetTitle className="text-base font-semibold tracking-tight text-ink dark:text-white">
+              Activity Feed
+            </SheetTitle>
           </div>
           <SheetClose
             render={
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 aria-label="Close activity feed"
-                className="text-[var(--color-text-muted)]"
+                className="rounded-full border border-white/75 bg-white/55 text-ink-muted shadow-xs backdrop-blur-md hover:bg-white/85 hover:text-ink dark:border-white/18 dark:bg-white/12 dark:text-slate-100 dark:hover:bg-white/22 dark:hover:text-white"
               />
             }
           >
-            <X size={18} />
+            <X size={16} />
           </SheetClose>
         </SheetHeader>
-        <Separator className="bg-[var(--color-border)]" />
+        <Separator className="bg-black/8 dark:bg-white/12" />
 
         {/* Content */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, padding: '0 8px' }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-muted)' }}>Recent</span>
+        <div className="tf-glass-sheet-right-scroll flex-1 overflow-y-auto p-4">
+          <div className="mb-3 flex items-center justify-between px-1.5">
+            <span className="text-xs font-semibold tracking-wider text-ink-muted uppercase dark:text-blue-100/70">
+              Recent
+            </span>
             {notifications.some(n => !n.isRead) && (
               <Button
                 type="button"
                 variant="link"
                 size="xs"
                 onClick={handleMarkAllRead}
-                className="h-auto px-0 text-xs font-medium text-[var(--color-primary)]"
+                className="h-auto px-0 text-xs font-medium text-primary dark:text-blue-300"
               >
                 Mark all as read
               </Button>
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div className="flex flex-col gap-2.5">
             {loading ? (
-              <div style={{ textAlign: 'center', padding: '24px', color: 'var(--color-text-muted)', fontSize: 14 }}>Loading...</div>
+              <div className="py-8 text-center text-sm text-ink-muted dark:text-blue-100/70">
+                Loading...
+              </div>
             ) : notifications.length === 0 ? (
-              <div className="tf-empty"><Bell size={40} strokeWidth={1.5} color="var(--color-text-muted)" />You&apos;re all caught up!</div>
+              <div className="tf-empty rounded-2xl border border-white/65 bg-white/40 py-10 backdrop-blur-md dark:border-white/14 dark:bg-white/[0.06]">
+                <Bell size={38} strokeWidth={1.5} className="text-ink-muted dark:text-blue-100/60" />
+                <span>You&apos;re all caught up!</span>
+              </div>
             ) : notifications.map((n) => {
               const userName = n.sender?.name || 'System';
               let Icon = Bell;
@@ -287,64 +298,70 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                 !isJoined && !isDeclined && (n.invitationStatus === 'expired' || (!invId && !n.isJoined))
               );
 
+              const timeLabel = formatTimeAgo(n.createdAt) || new Date(n.createdAt).toLocaleDateString('en-IN');
+
               return (
-                <div 
-                  key={n._id} 
+                <div
+                  key={n._id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleNotificationClick(n)}
-                  style={{ 
-                    display: 'flex', gap: 12, padding: 12, borderRadius: 8, cursor: 'pointer', transition: 'background-color 0.15s ease',
-                    background: !n.isRead ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleNotificationClick(n);
+                    }
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = !n.isRead ? 'var(--color-primary-soft)' : 'var(--color-bg)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = !n.isRead ? 'var(--color-primary-soft)' : 'var(--color-surface)'; }}
+                  className={cn(
+                    'flex cursor-pointer gap-3 rounded-2xl border p-3.5 backdrop-blur-md transition-all duration-150 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
+                    !n.isRead
+                      ? 'border-white/85 bg-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_22px_rgba(37,99,235,0.09)] ring-1 ring-primary/15 hover:bg-white/90 dark:border-blue-300/30 dark:bg-blue-500/18 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(37,99,235,0.22)] dark:ring-blue-400/20 dark:hover:bg-blue-500/26'
+                      : 'border-white/65 bg-white/42 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] hover:border-white/85 hover:bg-white/65 dark:border-white/14 dark:bg-white/[0.06] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] dark:hover:border-white/25 dark:hover:bg-white/[0.12]',
+                  )}
                 >
-                  <div style={{ position: 'relative', flexShrink: 0, alignSelf: 'flex-start' }}>
-                    <Avatar size="lg" className="after:hidden">
+                  <div className="relative shrink-0 self-start">
+                    <Avatar size="lg" className="ring-2 ring-white/75 after:hidden dark:ring-white/20">
                       {n.sender?.avatar && <AvatarImage src={n.sender.avatar} alt={userName} />}
-                      <AvatarFallback
-                        className="bg-[var(--color-neutral-soft)] text-sm font-semibold text-heading"
-                      >
+                      <AvatarFallback className="bg-primary/12 text-sm font-semibold text-primary dark:bg-white/15 dark:text-white">
                         {n.sender?.name?.[0]?.toUpperCase() || 'S'}
                       </AvatarFallback>
                     </Avatar>
-                    <div style={{ position: 'absolute', bottom: -4, right: -4, width: 20, height: 20, borderRadius: '50%', background: 'var(--color-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--color-border)' }}>
+                    <div className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border border-white/85 bg-white/90 shadow-xs backdrop-blur-md dark:border-white/25 dark:bg-slate-900/90">
                       <Icon size={10} color={color} />
                     </div>
                   </div>
 
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, color: !n.isRead ? 'var(--color-text)' : 'var(--color-text-muted)', lineHeight: 1.5 }}>
-                      <span style={{ fontWeight: 600, color: 'var(--color-text)' }}>{userName}</span>{' '}
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className={cn(
+                        'text-[13.5px] leading-relaxed',
+                        !n.isRead ? 'text-ink dark:text-white' : 'text-ink-muted dark:text-blue-100/80',
+                      )}
+                    >
+                      <span className="font-semibold text-ink dark:text-white">{userName}</span>{' '}
                       {isJoined && n.text ? n.text.replace(/\s*Please accept or decline the invitation\.?/gi, '').trim() : n.text}
                     </div>
 
                     {n.type === 'invitation' && (
-                      <div style={{ marginTop: 8 }}>
+                      <div className="mt-2.5">
                         {isJoined ? (
-                          <Badge
-                            variant="success"
-                            className="gap-1"
-                          >
+                          <Badge variant="success" className="gap-1">
                             <Check size={12} strokeWidth={2.5} /> Joined
                           </Badge>
                         ) : isDeclined ? (
-                          <Badge
-                            variant="neutral"
-                            className="gap-1"
-                          >
+                          <Badge variant="neutral" className="gap-1">
                             <X size={12} /> Invitation declined
                           </Badge>
                         ) : isExpired ? (
-                          <Badge
-                            variant="neutral"
-                          >
+                          <Badge variant="neutral">
                             Invitation no longer active
                           </Badge>
                         ) : invId ? (
-                          <div style={{ display: 'flex', gap: 8 }}>
+                          <div className="flex flex-wrap gap-2">
                             <Button
                               type="button"
                               size="sm"
+                              className="rounded-full"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleAcceptInvite(invId, n._id);
@@ -356,6 +373,7 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                               type="button"
                               variant="outline"
                               size="sm"
+                              className="rounded-full border-white/75 bg-white/60 backdrop-blur-md hover:bg-white dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleDeclineInvite(invId, n._id);
@@ -368,9 +386,11 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                       </div>
                     )}
 
-                    <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                      {new Date(n.createdAt).toLocaleDateString('en-IN')}
-                      {!n.isRead && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-primary)' }} />}
+                    <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-ink-muted dark:text-blue-100/65">
+                      <span>{timeLabel}</span>
+                      {!n.isRead && (
+                        <span className="size-2 rounded-full bg-primary ring-4 ring-primary/20 dark:bg-blue-400 dark:ring-blue-400/25" />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -380,13 +400,17 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
         </div>
 
         {/* Footer */}
-        <Separator className="bg-[var(--color-border)]" />
-        <div style={{ padding: 16, textAlign: 'center' }}>
+        <Separator className="bg-black/8 dark:bg-white/12" />
+        <div className="p-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="w-full"
+            onClick={() => {
+              onClose();
+              pushWithLoader(router, '/settings?tab=preferences');
+            }}
+            className="w-full rounded-full border-white/80 bg-white/60 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md hover:bg-white/85 dark:border-white/18 dark:bg-white/12 dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:bg-white/20"
           >
             View Notification Settings
           </Button>

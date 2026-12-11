@@ -223,19 +223,8 @@ export default function Sidebar() {
             <X size={16} />
           </Button>
         ) : (
-          <div className={cn('flex items-center gap-1.5', isCompact && 'flex-col')}>
+          <div className={cn('flex items-center', !isCompact && 'pr-2')}>
             {bellButton(true, () => setNotifsOpen(true))}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={toggleCollapsed}
-              aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="rounded-full border border-[var(--tf-glass-edge)] bg-white/55 text-ink-muted shadow-xs backdrop-blur-md hover:bg-white/85 hover:text-ink dark:border-white/25 dark:bg-white/15 dark:text-white dark:hover:bg-white/25"
-            >
-              {isCompact ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
-            </Button>
           </div>
         )}
       </div>
@@ -529,26 +518,42 @@ export default function Sidebar() {
           transition: animateWidth ? undefined : 'none',
         }}
       />
-      <aside
-        data-sidebar-collapsed={collapsed ? 'true' : 'false'}
-        className="tf-sidebar-desktop flex-col text-ink transition-colors dark:text-white"
+      <div
+        className="tf-sidebar-desktop-frame"
         style={{
           width: collapsed ? 76 : 246,
           position: 'fixed',
           top: isImpersonating ? 58 : 12,
           left: 12,
           bottom: 12,
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          flexShrink: 0,
           zIndex: 70,
+          overflow: 'visible',
           transition: animateWidth
-            ? 'width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease'
-            : 'background-color 150ms ease',
+            ? 'width 240ms cubic-bezier(0.22, 1, 0.36, 1)'
+            : 'none',
         }}
       >
-        {sidebarBody(false, collapsed)}
-      </aside>
+        <aside
+          data-sidebar-collapsed={collapsed ? 'true' : 'false'}
+          className="tf-sidebar-desktop h-full w-full flex-col text-ink transition-colors dark:text-white"
+          style={{
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            transition: 'background-color 150ms ease',
+          }}
+        >
+          {sidebarBody(false, collapsed)}
+        </aside>
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="absolute top-3.5 -right-3.5 z-20 flex size-7 items-center justify-center rounded-full bg-white text-slate-800 shadow-[0_4px_14px_rgba(15,23,42,0.18)] ring-[5px] ring-white/40 backdrop-blur-md transition-all duration-150 hover:scale-105 hover:ring-white/60 active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none dark:border dark:border-blue-200/30 dark:bg-[#1a3363]/95 dark:text-white dark:shadow-[0_6px_18px_rgba(2,6,23,0.6)] dark:ring-white/15 dark:hover:bg-blue-600 dark:hover:ring-white/30"
+        >
+          {collapsed ? <ChevronRight size={14} strokeWidth={2.4} /> : <ChevronLeft size={14} strokeWidth={2.4} />}
+        </button>
+      </div>
 
       {/* Mobile / Tablet Slide-Over Drawer */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
