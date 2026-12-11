@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import Logo from '@/components/brand/Logo';
+import LiquidWordmark from '@/components/brand/LiquidWordmark';
 import { cn } from '@/lib/utils';
 import {
   ArrowRight, BarChart3, CalendarClock, Check, Clock, CreditCard, Layers, LucideIcon,
@@ -735,37 +736,46 @@ export default function HomePage() {
         </section>
       </div>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-line bg-surface">
-        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-14 sm:grid-cols-[1.5fr_1fr_1fr] sm:px-8 sm:py-16 lg:px-10">
-          <div>
-            <Link href="/" className="inline-flex items-center no-underline" title="Karyoflow home">
-              <Logo size={24} />
-            </Link>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">
-              Co-operative CRM and project management for teams that ship.
-            </p>
+      {/* ── Footer: frosted glass panel with a glass wordmark ── */}
+      <footer className="tf-footer relative isolate overflow-hidden px-3 pb-3 pt-16 sm:px-5 sm:pb-5 sm:pt-24">
+        <div className="tf-glass-panel relative mx-auto max-w-6xl overflow-hidden rounded-[28px] sm:rounded-[36px]">
+          <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1fr_1.6fr] lg:gap-10 lg:p-10">
+            <div className="flex flex-col justify-between gap-6">
+              <div>
+                <Link href="/" className="inline-flex items-center no-underline" title="Karyoflow home">
+                  <Logo size={26} />
+                </Link>
+                <p className="mt-4 max-w-xs text-[22px] font-medium leading-snug tracking-[-0.01em] text-heading" style={{ color: 'var(--color-heading)' }}>
+                  Co-operative CRM and project management for teams that ship.
+                </p>
+              </div>
+            </div>
+
+            <div className="tf-glass-card grid grid-cols-2 gap-6 rounded-[22px] p-5 sm:p-6">
+              <div>
+                <div className="mb-3 text-xs font-medium text-ink-muted">Product</div>
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {navLinks.map(([label, href]) => (
+                    <li key={href}><a href={href} className="text-sm text-ink no-underline hover:text-brand">{label}</a></li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <div className="mb-3 text-xs font-medium text-ink-muted">Account</div>
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {([['Sign in', '/login'], ['Sign up', '/signup'], ['Dashboard', '/dashboard']] as const).map(([label, href]) => (
+                    <li key={href}><Link href={href} className="text-sm text-ink no-underline hover:text-brand">{label}</Link></li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
-          <div>
-            <div className="mb-3 text-xs font-medium text-ink-muted">Product</div>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {navLinks.map(([label, href]) => (
-                <li key={href}><a href={href} className="text-sm text-ink no-underline hover:text-brand">{label}</a></li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <div className="mb-3 text-xs font-medium text-ink-muted">Account</div>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {([['Sign in', '/login'], ['Sign up', '/signup'], ['Dashboard', '/dashboard']] as const).map(([label, href]) => (
-                <li key={href}><Link href={href} className="text-sm text-ink no-underline hover:text-brand">{label}</Link></li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-line">
-          <div className="mx-auto max-w-6xl px-6 py-6 text-xs text-ink-muted sm:px-8 lg:px-10">
-            © {new Date().getFullYear()} Karyoflow · karyoflow.com ·
+
+          {/* Glass wordmark: see-through letters with lit bevels; melts like liquid under the cursor */}
+          <LiquidWordmark text="Karyoflow" />
+
+          <div className="relative border-t border-white/40 px-5 py-4 text-center text-xs text-ink-muted dark:border-white/10 sm:px-8">
+            © {new Date().getFullYear()} Karyoflow · karyoflow.com
           </div>
         </div>
       </footer>
