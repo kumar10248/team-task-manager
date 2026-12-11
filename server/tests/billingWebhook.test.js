@@ -320,6 +320,28 @@ describe('Billing & Razorpay Webhook Security', () => {
     assert.ok(text.includes('pay_inv_987654'));
     assert.ok(text.includes('INR 3,000.00'));
     assert.ok(text.includes('Pro Plan - Monthly'));
+    assert.ok(text.includes('karyoflowofficial@gmail.com'));
+  });
+
+  it('buildPaymentInvoicePdf preserves long admin grant metadata without truncation', () => {
+    const { pdfBuffer } = buildPaymentInvoicePdf({
+      user: { name: 'Dev Admin', email: 'dev@karyoflow.com' },
+      subscription: { billingCycle: 'custom' },
+      entry: {
+        paymentId: 'admin_days_2_1796303812345_9988',
+        orderId: 'admin_custom_1796303812345_7766',
+        amount: 0,
+        plan: 'Custom 2 Days Grant',
+        paidAt: '2026-12-09T10:00:00.000Z',
+        gateway: 'Admin Panel',
+        paymentMethod: '2 Days (Super Admin Grant)',
+      },
+    });
+    const text = pdfBuffer.toString('utf8');
+    assert.ok(text.includes('2 Days \\(Super Admin Grant\\)'));
+    assert.ok(text.includes('admin_days_2_1796303812345_9988'));
+    assert.ok(text.includes('admin_custom_1796303812345_7766'));
+    assert.ok(!text.includes('admin_days_2_17963038...'));
   });
 
   it('downloadInvoice streams application/pdf for matching paymentId or index and returns 404 when missing', async () => {
