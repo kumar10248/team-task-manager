@@ -518,7 +518,7 @@ export default function ProjectsClient({
               <p className="mb-1 text-xs font-medium text-muted-foreground">Workspace</p>
               <h1 className="tf-page-title">Projects</h1>
             </div>
-            <Button onClick={() => setShowModal(true)} className="gap-2 px-4">
+            <Button onClick={() => setShowModal(true)}>
               <Plus className="w-4 h-4" /> New Project
             </Button>
           </div>

@@ -85,6 +85,12 @@ function classifyApiActivity(method, rawPath) {
   if (/^\/api\/admin\/projects\/[^/]+$/.test(cleanPath) && m === 'DELETE') {
     return { category: 'DELETE', actionLabel: 'Project Deleted Forever' };
   }
+  if (cleanPath === '/api/admin/notifications') {
+    return { category: 'READ', actionLabel: 'Admin Notifications Viewed' };
+  }
+  if (cleanPath === '/api/admin/notifications/read') {
+    return { category: 'READ', actionLabel: 'Admin Notifications Marked Read' };
+  }
   if (cleanPath === '/api/admin/attendance/policy' || cleanPath === '/api/dashboard/attendance-policy') {
     return m === 'PUT'
       ? { category: 'UPDATE', actionLabel: 'Attendance Policy Updated' }

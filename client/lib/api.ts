@@ -870,8 +870,24 @@ export interface Notification {
   invitationStatus?: 'pending' | 'accepted' | 'declined' | 'expired';
 }
 
+export interface PaginatedNotificationsResponse {
+  success: boolean;
+  notifications: Notification[];
+  totalCount?: number;
+  unreadCount?: number;
+  page?: number;
+  limit?: number;
+  hasMore?: boolean;
+}
+
 export const notificationsApi = {
-  list:       () => get<{ success: boolean; notifications: Notification[] }>('/notifications'),
+  list: (params: { page?: number; limit?: number } = {}) => {
+    const cleanParams: Record<string, string> = {};
+    if (params.page !== undefined) cleanParams.page = String(params.page);
+    if (params.limit !== undefined) cleanParams.limit = String(params.limit);
+    const qs = new URLSearchParams(cleanParams).toString();
+    return get<PaginatedNotificationsResponse>(`/notifications${qs ? `?${qs}` : ''}`);
+  },
   markAsRead: (notificationIds?: string[]) => patch<{ success: boolean }>('/notifications/read', { notificationIds }),
   startFocus: (d: { minutes?: number; taskId?: string } = {}) => post<{ success: boolean; focusUntil: string }>('/notifications/focus', d),
   stopFocus:  () => del<{ success: boolean; released: number }>('/notifications/focus'),
@@ -1426,6 +1442,36 @@ export interface ApiActivityItem {
   createdAt: string;
 }
 
+export type AdminNotificationFilter = 'all' | 'auth' | 'changes';
+
+export interface AdminNotificationItem {
+  _id: string;
+  user: { _id: string; name: string; email: string; avatar?: string | null; isSuperAdmin?: boolean } | null;
+  userName?: string | null;
+  userEmail?: string | null;
+  method: string;
+  category: ActivityCategory;
+  actionLabel: string;
+  path: string;
+  statusCode: number;
+  ip?: string | null;
+  outcomeMessage?: string | null;
+  impersonatedBy?: { _id: string; name: string; email: string } | null;
+  createdAt: string;
+  isRead: boolean;
+}
+
+export interface AdminNotificationsResponse {
+  success: boolean;
+  notifications: AdminNotificationItem[];
+  totalCount: number;
+  unreadCount: number;
+  readAt: string | null;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+}
+
 export interface AdminActivityResponse {
   success: boolean;
   logs: ApiActivityItem[];
@@ -1489,6 +1535,15 @@ export const adminApi = {
     const qs = new URLSearchParams(cleanParams).toString();
     return get<AdminActivityResponse>(`/admin/activity${qs ? `?${qs}` : ''}`);
   },
+  getNotifications: (params: { page?: number; limit?: number; filter?: AdminNotificationFilter } = {}) => {
+    const cleanParams: Record<string, string> = {};
+    if (params.page !== undefined) cleanParams.page = String(params.page);
+    if (params.limit !== undefined) cleanParams.limit = String(params.limit);
+    if (params.filter) cleanParams.filter = params.filter;
+    const qs = new URLSearchParams(cleanParams).toString();
+    return get<AdminNotificationsResponse>(`/admin/notifications${qs ? `?${qs}` : ''}`);
+  },
+  markNotificationsRead: () => patch<{ success: boolean; readAt: string; unreadCount: number }>('/admin/notifications/read', {}),
   getPayments: (params: { search?: string; gateway?: AdminPaymentGatewayFilter; page?: number; limit?: number; export?: boolean } = {}) => {
     const cleanParams: Record<string, string> = {};
     Object.entries(params).forEach(([k, v]) => {

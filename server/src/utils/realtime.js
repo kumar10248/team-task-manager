@@ -3,6 +3,8 @@ const ProjectMember = require('../models/ProjectMember');
 
 /** @type {Map<string, Set<import('express').Response>>} */
 const clientsByUser = new Map();
+/** @type {Set<string>} */
+const superAdminUserIds = new Set();
 
 function formatSseFrame(eventName, data) {
   const payload = JSON.stringify(data ?? {});
@@ -12,8 +14,11 @@ function formatSseFrame(eventName, data) {
 /**
  * Registers an authenticated SSE response stream for a user.
  */
-function registerClient(userId, req, res) {
+function registerClient(userId, req, res, isSuperAdmin = false) {
   const key = String(userId);
+  if (isSuperAdmin) {
+    superAdminUserIds.add(key);
+  }
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
@@ -55,6 +60,7 @@ function registerClient(userId, req, res) {
       current.delete(res);
       if (current.size === 0) {
         clientsByUser.delete(key);
+        superAdminUserIds.delete(key);
       }
     }
   }
@@ -172,6 +178,14 @@ async function emitAttendanceToTeam(userId, eventName, data = {}) {
   }
 }
 
+function emitToSuperAdmins(eventName, data = {}) {
+  if (superAdminUserIds.size === 0) return 0;
+  return emitToUsers(Array.from(superAdminUserIds), eventName, {
+    ...data,
+    timestamp: data.timestamp || Date.now(),
+  });
+}
+
 function getConnectedClientCount() {
   let count = 0;
   for (const set of clientsByUser.values()) {
@@ -185,6 +199,7 @@ module.exports = {
   emitToUser,
   emitToUsers,
   emitToProject,
+  emitToSuperAdmins,
   emitAttendanceToTeam,
   getConnectedClientCount,
 };

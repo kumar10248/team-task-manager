@@ -227,7 +227,6 @@ export default function AdminPaymentsClient({
             size="lg"
             onClick={() => void exportPaymentsCSV()}
             disabled={exporting || (payments?.totalCount ?? 0) === 0}
-            className="px-4"
           >
             <Download className="size-3.5" /> {exporting ? 'Exporting…' : 'Export CSV'}
           </Button>

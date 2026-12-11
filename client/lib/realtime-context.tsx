@@ -21,7 +21,8 @@ export type RealtimeEventType =
   | 'triage:updated'
   | 'cycle:updated'
   | 'module:updated'
-  | 'meeting:updated';
+  | 'meeting:updated'
+  | 'admin:activity';
 
 export interface RealtimeEventPayload {
   projectId?: string;
@@ -60,6 +61,7 @@ const SUBSCRIBED_EVENTS: RealtimeEventType[] = [
   'cycle:updated',
   'module:updated',
   'meeting:updated',
+  'admin:activity',
 ];
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {

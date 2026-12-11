@@ -674,7 +674,6 @@ export default function TaskFormModal({
               type="button"
               variant="outline"
               onClick={() => onAddTag(newTagInput)}
-              className="px-4"
             >
               Add
             </Button>
@@ -759,7 +758,6 @@ export default function TaskFormModal({
               type="button"
               variant="outline"
               onClick={onAddChecklistItem}
-              className="px-4"
             >
               + Add
             </Button>
@@ -767,8 +765,8 @@ export default function TaskFormModal({
         </Card>
 
         <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-          <Button type="button" variant="outline" size="lg" onClick={onClose} className="px-4">Cancel</Button>
-          <Button type="submit" size="lg" disabled={saving} className="px-4">
+          <Button type="button" variant="outline" size="lg" onClick={onClose}>Cancel</Button>
+          <Button type="submit" size="lg" disabled={saving}>
             {saving ? (editingTask ? 'Saving…' : 'Creating…') : (editingTask ? 'Save Changes' : 'Create Task')}
           </Button>
         </div>

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../lib/auth-context';
@@ -59,10 +59,10 @@ export default function Sidebar() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    notificationsApi.list()
+    notificationsApi.list({ page: 1, limit: 20 })
       .then((res) => {
         if (active && res.success) {
-          setUnreadCount(res.notifications.filter((n) => !n.isRead).length);
+          setUnreadCount(typeof res.unreadCount === 'number' ? res.unreadCount : res.notifications.filter((n) => !n.isRead).length);
         }
       })
       .catch(() => {});
@@ -137,6 +137,37 @@ export default function Sidebar() {
     .map((key) => visibleNav.find((item) => item.key === key))
     .filter((item): item is NavItem => Boolean(item))
     .slice(0, 4);
+
+  // Bottom dock: a glass highlight glides to the tapped tab right away, then settles on the active route.
+  const [pendingTab, setPendingTab] = useState<{ href: string; from: string } | null>(null);
+  const [dockGlider, setDockGlider] = useState<{ left: number; top: number; width: number; height: number; instant: boolean } | null>(null);
+  const dockRef = useRef<HTMLElement | null>(null);
+  const dockTabRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const activeTabHref = tabItems.find((item) => isActive(item.href))?.href ?? null;
+  const dockTarget = pendingTab && pendingTab.from === pathname ? pendingTab.href : activeTabHref;
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = dockTarget ? dockTabRefs.current[dockTarget] : null;
+      if (!el || el.offsetWidth === 0) {
+        setDockGlider(null);
+        return;
+      }
+      setDockGlider((prev) => ({
+        left: el.offsetLeft,
+        top: el.offsetTop,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        instant: prev === null,
+      }));
+    };
+    place();
+    const dock = dockRef.current;
+    if (!dock || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(place);
+    observer.observe(dock);
+    return () => observer.disconnect();
+  }, [dockTarget]);
 
   const toggleClock = async () => {
     try {
@@ -462,26 +493,42 @@ export default function Sidebar() {
       </header>
 
       {/* Phone / Tablet Floating Glass Capsule Dock (< 1024px) */}
-      <nav className="tf-bottom-nav" aria-label="Primary">
+      <nav ref={dockRef} className="tf-bottom-nav" aria-label="Primary">
+        <span
+          aria-hidden="true"
+          className={cn('tf-dock-glider pointer-events-none absolute left-0 top-0 rounded-full', dockGlider?.instant && 'is-instant')}
+          style={{
+            transform: `translate3d(${dockGlider?.left ?? 0}px, ${dockGlider?.top ?? 0}px, 0)`,
+            width: dockGlider?.width ?? 0,
+            height: dockGlider?.height ?? 0,
+            opacity: dockGlider ? 1 : 0,
+          }}
+        />
         {tabItems.map(({ label, href, icon: Icon }) => {
           const active = isActive(href);
+          const highlighted = dockTarget === href;
           return (
             <Link
               key={href}
               href={href}
+              ref={(el) => {
+                dockTabRefs.current[href] = el;
+              }}
+              onPointerDown={() => setPendingTab({ href, from: pathname })}
+              onClick={() => setPendingTab({ href, from: pathname })}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'relative flex h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 no-underline transition-all duration-200 active:scale-[0.96] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
-                active
-                  ? 'bg-white font-semibold text-slate-900 shadow-[0_6px_16px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,1)] dark:bg-gradient-to-b dark:from-blue-500 dark:to-blue-600 dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_6px_18px_rgba(37,99,235,0.48)]'
-                  : 'text-ink-muted hover:bg-white/55 hover:text-ink dark:text-blue-100/75 dark:hover:bg-white/12 dark:hover:text-white',
+                'relative z-10 flex h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 no-underline transition-[color,transform] duration-300 active:scale-[0.96] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
+                highlighted
+                  ? 'font-semibold text-slate-900 dark:text-white'
+                  : 'text-ink-muted hover:text-ink dark:text-blue-100/75 dark:hover:text-white',
               )}
             >
               <span className="flex items-center justify-center">
                 <Icon
                   size={18}
-                  strokeWidth={active ? 2.2 : 1.85}
-                  className={active ? 'text-primary dark:text-white' : undefined}
+                  strokeWidth={highlighted ? 2.2 : 1.85}
+                  className={cn('transition-colors duration-300', highlighted && 'text-primary dark:text-white')}
                 />
               </span>
               <span className="max-w-full truncate text-[10.5px] leading-tight tracking-[-0.01em]">
@@ -494,7 +541,7 @@ export default function Sidebar() {
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open navigation menu"
-          className="relative flex h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-ink-muted transition-all duration-200 hover:bg-white/55 hover:text-ink active:scale-[0.96] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:text-blue-100/75 dark:hover:bg-white/12 dark:hover:text-white dark:focus-visible:ring-white/30"
+          className="relative z-10 flex h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-ink-muted transition-all duration-200 hover:bg-white/55 hover:text-ink active:scale-[0.96] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:text-blue-100/75 dark:hover:bg-white/12 dark:hover:text-white dark:focus-visible:ring-white/30"
         >
           <span className="relative flex items-center justify-center">
             <Menu size={18} strokeWidth={1.85} />

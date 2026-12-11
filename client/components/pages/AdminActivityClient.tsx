@@ -163,7 +163,6 @@ export default function AdminActivityClient({
             size="lg"
             onClick={exportActivityCSV}
             disabled={activityLogs.length === 0}
-            className="px-4"
           >
             <Download className="size-3.5" /> Export CSV
           </Button>

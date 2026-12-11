@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const ApiActivityLog = require('../models/ApiActivityLog');
 const { resolveIpPair } = require('../utils/ip');
 const { classifyApiActivity } = require('../utils/activityClassifier');
+const { emitToSuperAdmins } = require('../utils/realtime');
 const { JWT_SECRET } = require('../config/jwt');
 
 const isSensitiveKey = (key) =>
@@ -221,6 +222,11 @@ function apiActivityLogger(req, res, next) {
       const sanitizedPath = sanitizeLoggedPath(rawPath);
       const { category, actionLabel } = classifyApiActivity(req.method, sanitizedPath);
 
+      const isSelfNotificationNoise = /^\/api\/(admin\/(notifications|activity)|events)/i.test(sanitizedPath);
+      const shouldNotifyAdmin =
+        !isSelfNotificationNoise &&
+        (category === 'AUTH' || category === 'CREATE' || category === 'UPDATE' || category === 'DELETE');
+
       ApiActivityLog.create({
         user: userId,
         userName,
@@ -239,11 +245,28 @@ function apiActivityLogger(req, res, next) {
         requestPayload: buildRequestPayload(req),
         responsePayload: res.locals.activityResponse !== undefined ? res.locals.activityResponse : null,
         impersonatedBy: impersonator?._id || null,
-      }).catch((err) => {
-        if (process.env.NODE_ENV !== 'production') {
-          console.error('[apiActivityLogger] failed to record log:', err.message);
-        }
-      });
+      })
+        .then((created) => {
+          if (shouldNotifyAdmin && created) {
+            emitToSuperAdmins('admin:activity', {
+              _id: String(created._id),
+              category,
+              actionLabel,
+              method: req.method,
+              path: sanitizedPath,
+              statusCode: res.statusCode,
+              userName,
+              userEmail,
+              outcomeMessage: created.outcomeMessage || null,
+              createdAt: created.createdAt || new Date().toISOString(),
+            });
+          }
+        })
+        .catch((err) => {
+          if (process.env.NODE_ENV !== 'production') {
+            console.error('[apiActivityLogger] failed to record log:', err.message);
+          }
+        });
     } catch {
       // Never break response flow
     }

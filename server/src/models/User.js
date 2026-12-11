@@ -158,6 +158,10 @@ const userSchema = new mongoose.Schema(
       ref: 'Task',
       default: null,
     },
+    adminNotificationsReadAt: {
+      type: Date,
+      default: null,
+    },
     // IANA zone (e.g. "Asia/Kolkata"), detected from the browser; used for deadlines.
     timezone: {
       type: String,

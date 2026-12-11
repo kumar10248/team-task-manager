@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
@@ -117,6 +117,9 @@ const navLinks: Array<[string, string]> = [
   ['Pricing', '#pricing'],
 ];
 
+/** Project-related words cycled every 2 seconds in the hero headline. */
+const HERO_CYCLE_WORDS = ['chaos', 'tasks', 'plans', 'cycles', 'sprints', 'shifts'] as const;
+
 /** Number of plan items shown on small screens before "Show all". */
 const MOBILE_VISIBLE_ITEMS = 5;
 
@@ -128,10 +131,10 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 
 function SectionHeading({ eyebrow, title, desc }: { eyebrow: string; title: string; desc?: string }) {
   return (
-    <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
+    <div className="mx-auto mb-10 max-w-[720px] text-center sm:mb-12">
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="text-[clamp(24px,3vw,32px)] font-semibold leading-tight tracking-[-0.01em] text-heading" style={{ color: "var(--color-heading)" }}>{title}</h2>
-      {desc && <p className="mt-3 text-base leading-relaxed text-ink-muted">{desc}</p>}
+      <h2 className="text-balance text-[clamp(24px,3vw,32px)] font-semibold leading-tight tracking-[-0.01em] text-heading" style={{ color: "var(--color-heading)" }}>{title}</h2>
+      {desc && <p className="mt-3 text-balance text-base leading-relaxed text-ink-muted">{desc}</p>}
     </div>
   );
 }
@@ -311,53 +314,192 @@ export default function HomePage() {
   const { user } = useAuth();
   const signedIn = !!user;
   const [scrolled, setScrolled] = useState(false);
+  // Laptops/desktops (>= 1024px) get a regular, non-sticky header that scrolls away with the page.
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerFloating = (scrolled && !isDesktop) || menuOpen;
+  const [wordIndex, setWordIndex] = useState(0);
+  const [wordPhase, setWordPhase] = useState<'idle' | 'exiting' | 'entering'>('idle');
+
+  const [activeHref, setActiveHref] = useState<string | null>(null);
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+  const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const progressRef = useRef<HTMLDivElement | null>(null);
+
+  // Scroll state + reading-progress bar (progress is written straight to the DOM to avoid re-renders).
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 8);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // Scrollspy: highlight the nav link for the section currently in the middle of the viewport.
+  useEffect(() => {
+    const sections = navLinks
+      .map(([, href]) => document.querySelector<HTMLElement>(href))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (!sections.length || typeof IntersectionObserver === 'undefined') return;
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const id = `#${entry.target.id}`;
+          if (entry.isIntersecting) visible.add(id);
+          else visible.delete(id);
+        });
+        const current = navLinks.map(([, href]) => href).find((href) => visible.has(href)) ?? null;
+        setActiveHref(current);
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    sections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // Slide the glass highlight under the hovered link, falling back to the active section.
+  const indicatorTarget = hoveredHref ?? activeHref;
+  useLayoutEffect(() => {
+    const el = indicatorTarget ? navLinkRefs.current[indicatorTarget] : null;
+    setIndicator(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+  }, [indicatorTarget, headerFloating]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const prefersReducedMotion =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let exitTimer: number | undefined;
+    let enterTimer: number | undefined;
+
+    const interval = window.setInterval(() => {
+      if (prefersReducedMotion) {
+        setWordIndex((i) => (i + 1) % HERO_CYCLE_WORDS.length);
+        return;
+      }
+
+      setWordPhase('exiting');
+      exitTimer = window.setTimeout(() => {
+        setWordIndex((i) => (i + 1) % HERO_CYCLE_WORDS.length);
+        setWordPhase('entering');
+        enterTimer = window.setTimeout(() => {
+          setWordPhase('idle');
+        }, 20);
+      }, 220);
+    }, 2000);
+
+    return () => {
+      window.clearInterval(interval);
+      if (exitTimer !== undefined) window.clearTimeout(exitTimer);
+      if (enterTimer !== undefined) window.clearTimeout(enterTimer);
+    };
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-page text-ink">
+    <div className="relative min-h-screen overflow-x-clip bg-page text-ink">
 
       {/* ── Navbar ── */}
-      <header
-        className={cn(
-          'sticky top-0 z-[100] border-b transition-colors duration-200',
-          scrolled || menuOpen ? 'border-line bg-surface' : 'border-transparent bg-page',
-        )}
-      >
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center no-underline hover:opacity-85" title="Karyoflow home">
+      <header className="sticky top-0 z-[100] h-[72px] px-3 sm:h-[84px] sm:px-4 lg:static">
+        <nav
+          className={cn(
+            'tf-header-island relative mx-auto flex items-center justify-between gap-4',
+            headerFloating
+              ? 'is-floating mt-2.5 h-[58px] max-w-5xl rounded-[18px] pl-3 pr-2 sm:mt-3 sm:pl-4'
+              : 'mt-0 h-full max-w-6xl rounded-none px-1 sm:px-2 lg:px-4',
+          )}
+        >
+          <Link
+            href="/"
+            className="flex items-center rounded-full px-1 py-1 no-underline transition-opacity hover:opacity-85"
+            title="Karyoflow home"
+          >
             <Logo size={28} />
           </Link>
 
-          <div className="hidden items-center gap-8 md:flex">
+          <div
+            className="tf-apple-glass-pill absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full p-1 md:flex"
+            onMouseLeave={() => setHoveredHref(null)}
+          >
+            <span
+              aria-hidden
+              className="tf-nav-glider pointer-events-none absolute inset-y-1 rounded-full"
+              style={{
+                transform: `translateX(${indicator?.left ?? 0}px)`,
+                width: indicator?.width ?? 0,
+                opacity: indicator ? 1 : 0,
+              }}
+            />
             {navLinks.map(([label, href]) => (
-              <a key={href} href={href} className="text-sm font-medium text-ink-muted no-underline transition-colors hover:text-ink">
+              <a
+                key={href}
+                href={href}
+                ref={(el) => {
+                  navLinkRefs.current[href] = el;
+                }}
+                onMouseEnter={() => setHoveredHref(href)}
+                onFocus={() => setHoveredHref(href)}
+                onBlur={() => setHoveredHref(null)}
+                aria-current={activeHref === href ? 'location' : undefined}
+                className={cn(
+                  'relative z-10 rounded-full px-4 py-1.5 text-[14px] font-medium no-underline transition-colors duration-200',
+                  indicatorTarget === href ? 'text-ink dark:text-white' : 'text-ink-muted hover:text-ink dark:hover:text-white',
+                )}
+              >
                 {label}
               </a>
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {signedIn ? (
-              <Button render={<Link href="/dashboard" />} variant="outline" className="hidden no-underline sm:inline-flex">
-                Go to dashboard <ArrowRight size={14} />
+              <Button
+                render={<Link href="/dashboard" />}
+                className="hidden h-auto justify-center px-[20px] py-[10px] text-[14px] no-underline sm:inline-flex"
+              >
+                Go to dashboard <ArrowRight size={16} />
               </Button>
             ) : (
               <>
-                <Button render={<Link href="/login" />} variant="ghost" className="hidden no-underline sm:inline-flex">Sign in</Button>
-                <Button render={<Link href="/signup" />} variant="outline" className="hidden no-underline sm:inline-flex">Get started</Button>
+                <Button
+                  render={<Link href="/login" />}
+                  variant="outline"
+                  className="hidden h-auto justify-center px-[20px] py-[10px] text-[14px] no-underline sm:inline-flex"
+                >
+                  Sign in
+                </Button>
+                <Button
+                  render={<Link href="/signup" />}
+                  className="hidden h-auto justify-center px-[20px] py-[10px] text-[14px] no-underline sm:inline-flex"
+                >
+                  Get started
+                </Button>
               </>
             )}
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
-              className="md:hidden"
+              className="tf-apple-glass-btn rounded-full md:hidden"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
@@ -365,15 +507,19 @@ export default function HomePage() {
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </Button>
           </div>
+
+          <div aria-hidden className="tf-header-progress-track pointer-events-none absolute inset-x-5 bottom-0 h-[2px] overflow-hidden rounded-full">
+            <div ref={progressRef} className="tf-header-progress h-full w-full origin-left rounded-full" style={{ transform: 'scaleX(0)' }} />
+          </div>
         </nav>
       </header>
 
       {/* Mobile menu */}
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="top" className="gap-0 border-b border-line bg-surface px-4 pb-6 sm:px-6" showCloseButton={false}>
+        <SheetContent side="top" className="tf-apple-glass-header-scrolled gap-0 border-b px-4 pb-6 sm:px-6" showCloseButton={false}>
           <SheetTitle className="sr-only">Menu</SheetTitle>
           {/* The sheet sits above the sticky header, so it repeats the logo and a close button */}
-          <div className="mb-2 flex h-16 items-center justify-between">
+          <div className="mb-2 flex items-center justify-between py-4">
             <Link href="/" onClick={() => setMenuOpen(false)} className="flex items-center no-underline" title="Karyoflow home">
               <Logo size={28} />
             </Link>
@@ -387,7 +533,7 @@ export default function HomePage() {
                 key={href}
                 href={href}
                 onClick={() => setMenuOpen(false)}
-                className="border-b border-line py-3 text-base font-medium text-ink no-underline"
+                className="border-b border-line py-3 text-[14px] font-medium text-ink no-underline"
               >
                 {label}
               </a>
@@ -395,15 +541,15 @@ export default function HomePage() {
           </div>
           <div className="mt-6 grid gap-3">
             {signedIn ? (
-              <Button render={<Link href="/dashboard" />} size="lg" className="w-full justify-center no-underline">
+              <Button render={<Link href="/dashboard" />} size="lg" className="h-auto w-full justify-center px-[20px] py-[11px] text-[14px] no-underline">
                 Go to dashboard <ArrowRight size={16} />
               </Button>
             ) : (
               <>
-                <Button render={<Link href="/signup" />} size="lg" className="w-full justify-center no-underline">
+                <Button render={<Link href="/signup" />} size="lg" className="h-auto w-full justify-center px-[20px] py-[11px] text-[14px] no-underline">
                   Start for free <ArrowRight size={16} />
                 </Button>
-                <Button render={<Link href="/login" />} variant="outline" size="lg" className="w-full justify-center no-underline">
+                <Button render={<Link href="/login" />} variant="outline" size="lg" className="h-auto w-full justify-center px-[20px] py-[11px] text-[14px] no-underline">
                   Sign in
                 </Button>
               </>
@@ -416,20 +562,55 @@ export default function HomePage() {
       <div role="main">
         {/* ── Hero ── */}
         <section className="relative">
-          <div className="mx-auto max-w-6xl px-4 pb-10 pt-12 text-center sm:px-6 sm:pt-20 lg:px-8">
+          <div className="mx-auto max-w-6xl px-4 pb-14 pt-8 text-center sm:px-6 sm:pb-18 sm:pt-12 lg:px-8">
             <div className="animate-slide-up">
-              <span className="badge badge-info mb-6">Co-operative CRM & project management</span>
               <h1 className="mx-auto max-w-3xl text-[clamp(32px,6vw,52px)] font-semibold leading-[1.1] tracking-[-0.02em] text-heading" style={{ color: "var(--color-heading)" }}>
-                Where teams turn <span className="text-brand">chaos</span> into execution
+                Where teams turn{' '}
+                <span
+                  aria-live="polite"
+                  className="-mx-[0.12em] -my-[0.08em] inline-grid overflow-hidden px-[0.12em] py-[0.08em] align-baseline text-brand"
+                >
+                  {HERO_CYCLE_WORDS.map((word) => (
+                    <span
+                      key={`measure-${word}`}
+                      aria-hidden="true"
+                      className="pointer-events-none invisible col-start-1 row-start-1 select-none whitespace-nowrap"
+                    >
+                      {word}
+                    </span>
+                  ))}
+                  <span
+                    className="col-start-1 row-start-1 inline-block justify-self-center whitespace-nowrap will-change-transform sm:justify-self-start"
+                    style={{
+                      transform:
+                        wordPhase === 'exiting'
+                          ? 'translateY(-75%)'
+                          : wordPhase === 'entering'
+                            ? 'translateY(75%)'
+                            : 'translateY(0)',
+                      opacity: wordPhase === 'idle' ? 1 : 0,
+                      filter: wordPhase === 'idle' ? 'blur(0px)' : 'blur(3px)',
+                      transition:
+                        wordPhase === 'entering'
+                          ? 'none'
+                          : wordPhase === 'exiting'
+                            ? 'transform 220ms cubic-bezier(0.4, 0, 1, 1), opacity 200ms ease-in, filter 200ms ease-in'
+                            : 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease-out, filter 300ms ease-out',
+                    }}
+                  >
+                    {HERO_CYCLE_WORDS[wordIndex]}
+                  </span>
+                </span>{' '}
+                into execution
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
                 Projects, tasks, meetings and attendance in one fast, focused workspace, so everyone knows what to do next.
               </p>
-              <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                <Button render={<Link href={signedIn ? '/dashboard' : '/signup'} />} size="lg" className="justify-center px-6 no-underline">
+              <div className="mt-7 flex flex-row flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:gap-3">
+                <Button render={<Link href={signedIn ? '/dashboard' : '/signup'} />} className="h-auto justify-center px-4 py-2 text-[13px] no-underline sm:px-[20px] sm:py-[10px] sm:text-[14px]">
                   {signedIn ? 'Go to dashboard' : 'Start for free'} <ArrowRight size={16} />
                 </Button>
-                <Button render={<a href="#features" />} variant="outline" size="lg" className="justify-center px-6 no-underline">
+                <Button render={<a href="#features" />} variant="outline" className="h-auto justify-center px-4 py-2 text-[13px] no-underline sm:px-[20px] sm:py-[10px] sm:text-[14px]">
                   See features
                 </Button>
               </div>
@@ -556,7 +737,7 @@ export default function HomePage() {
 
       {/* ── Footer ── */}
       <footer className="border-t border-line bg-surface">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[1.5fr_1fr_1fr] sm:px-6 lg:px-8">
+        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-14 sm:grid-cols-[1.5fr_1fr_1fr] sm:px-8 sm:py-16 lg:px-10">
           <div>
             <Link href="/" className="inline-flex items-center no-underline" title="Karyoflow home">
               <Logo size={24} />
@@ -583,7 +764,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="border-t border-line">
-          <div className="mx-auto max-w-6xl px-4 py-5 text-xs text-ink-muted sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-6xl px-6 py-6 text-xs text-ink-muted sm:px-8 lg:px-10">
             © {new Date().getFullYear()} Karyoflow · karyoflow.com ·
           </div>
         </div>

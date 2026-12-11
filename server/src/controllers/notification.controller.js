@@ -9,7 +9,7 @@ const { hasEmailProviderConfigured, sendNotificationEmail } = require('../utils/
 
 /**
  * GET /api/notifications
- * Get all notifications for the logged-in user
+ * Get paginated notifications for the logged-in user (20 items per chunk by default)
  */
 exports.getNotifications = async (req, res) => {
   try {
@@ -18,14 +18,24 @@ exports.getNotifications = async (req, res) => {
       await endFocus(req.user._id);
     }
 
-    const [notifications, memberships, createdProjects, userInvitations] = await Promise.all([
-      Notification.find({ recipient: req.user._id, held: { $ne: true } })
-        .populate('sender', 'name avatar')
-        .populate('project', 'name color')
-        .populate('invitation', 'status role project')
-        .sort({ createdAt: -1 })
-        .limit(50)
-        .lean(),
+    const parsedPage = Math.max(1, parseInt(req.query?.page, 10) || 1);
+    const parsedLimit = Math.min(50, Math.max(1, parseInt(req.query?.limit, 10) || 20));
+    const skip = (parsedPage - 1) * parsedLimit;
+    const baseFilter = { recipient: req.user._id, held: { $ne: true } };
+
+    const listQuery = Notification.find(baseFilter)
+      .populate('sender', 'name avatar')
+      .populate('project', 'name color')
+      .populate('invitation', 'status role project')
+      .sort({ createdAt: -1 });
+    if (skip > 0 && typeof listQuery.skip === 'function') {
+      listQuery.skip(skip);
+    }
+
+    const [notifications, totalCount, unreadCount, memberships, createdProjects, userInvitations] = await Promise.all([
+      listQuery.limit(parsedLimit).lean(),
+      Notification.countDocuments(baseFilter),
+      Notification.countDocuments({ ...baseFilter, isRead: false }),
       ProjectMember.find({ user: req.user._id }).populate('project', 'name').lean(),
       Project.find({ createdBy: req.user._id }).select('name').lean(),
       ProjectInvitation.find({ user: req.user._id }).select('_id project status').lean(),
@@ -118,7 +128,16 @@ exports.getNotifications = async (req, res) => {
       };
     });
 
-    res.json({ success: true, notifications: enriched });
+    const hasMore = skip + enriched.length < totalCount;
+    res.json({
+      success: true,
+      notifications: enriched,
+      totalCount,
+      unreadCount,
+      page: parsedPage,
+      limit: parsedLimit,
+      hasMore,
+    });
   } catch (err) {
     console.error('Fetch notifications error:', err);
     res.status(500).json({ success: false, message: 'Server error fetching notifications' });

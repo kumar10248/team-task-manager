@@ -1944,6 +1944,122 @@ exports.getApiActivity = async (req, res) => {
   }
 };
 
+function buildAdminNotificationFilter(filterType = 'all') {
+  const normalized = String(filterType || 'all').trim().toLowerCase();
+  const baseNoiseExclusion = { $not: /^\/api\/(admin\/(notifications|activity)|events)/i };
+
+  if (normalized === 'auth') {
+    return {
+      path: baseNoiseExclusion,
+      $or: [
+        { category: 'AUTH' },
+        {
+          category: { $exists: false },
+          path: /^\/api\/(auth\/(login|signup|logout|verify-signup-otp|resend-signup-otp|forgot-password|reset-password|change-password|stop-impersonation|me\/delete-otp)|admin\/users\/[^/]+\/impersonate)/i,
+        },
+      ],
+    };
+  }
+
+  const targetCategories = normalized === 'changes' ? ['CREATE', 'UPDATE', 'DELETE'] : ['AUTH', 'CREATE', 'UPDATE', 'DELETE'];
+  return {
+    path: baseNoiseExclusion,
+    $or: [
+      { category: { $in: targetCategories } },
+      { category: { $exists: false }, method: { $ne: 'GET' } },
+      { category: null, method: { $ne: 'GET' } },
+    ],
+  };
+}
+
+/**
+ * GET /api/admin/notifications
+ * Paginated Super Admin activity notifications covering all user activity & auth events (20 chunks).
+ */
+exports.getAdminNotifications = async (req, res) => {
+  try {
+    const filterType = String(req.query?.filter || 'all').trim().toLowerCase();
+    const parsedPage = Math.max(1, parseInt(req.query?.page, 10) || 1);
+    const parsedLimit = Math.min(50, Math.max(1, parseInt(req.query?.limit, 10) || 20));
+    const skip = (parsedPage - 1) * parsedLimit;
+
+    const queryFilter = buildAdminNotificationFilter(filterType);
+    const allFeedFilter = buildAdminNotificationFilter('all');
+    const storedReadAt = req.user?.adminNotificationsReadAt ? new Date(req.user.adminNotificationsReadAt) : null;
+    const unreadBaseline =
+      storedReadAt && !Number.isNaN(storedReadAt.getTime())
+        ? storedReadAt
+        : new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const listQuery = ApiActivityLog.find(queryFilter)
+      .populate('user', 'name email avatar isSuperAdmin')
+      .populate('impersonatedBy', 'name email')
+      .sort({ createdAt: -1 });
+    if (skip > 0 && typeof listQuery.skip === 'function') {
+      listQuery.skip(skip);
+    }
+
+    const [logs, totalCount, unreadCount] = await Promise.all([
+      listQuery.limit(parsedLimit).lean(),
+      ApiActivityLog.countDocuments(queryFilter),
+      ApiActivityLog.countDocuments({
+        ...allFeedFilter,
+        createdAt: { $gt: unreadBaseline },
+      }),
+    ]);
+
+    const notifications = logs.map((log) => {
+      const classified = classifyApiActivity(log.method, log.path);
+      const createdTime = log.createdAt ? new Date(log.createdAt).getTime() : 0;
+      return {
+        _id: String(log._id),
+        user: log.user || null,
+        userName: log.user?.name || log.userName || null,
+        userEmail: log.user?.email || log.userEmail || null,
+        method: log.method,
+        category: log.category || classified.category,
+        actionLabel: log.actionLabel || classified.actionLabel,
+        path: log.path,
+        statusCode: log.statusCode,
+        ip: log.serverIp || log.ip || null,
+        outcomeMessage: log.outcomeMessage || null,
+        impersonatedBy: log.impersonatedBy || null,
+        createdAt: log.createdAt,
+        isRead: createdTime <= unreadBaseline.getTime(),
+      };
+    });
+
+    res.json({
+      success: true,
+      notifications,
+      totalCount,
+      unreadCount,
+      readAt: storedReadAt ? storedReadAt.toISOString() : null,
+      page: parsedPage,
+      limit: parsedLimit,
+      hasMore: skip + notifications.length < totalCount,
+    });
+  } catch (err) {
+    console.error('Admin getAdminNotifications error:', err);
+    res.status(500).json({ success: false, message: 'Failed to load admin notifications' });
+  }
+};
+
+/**
+ * PUT / PATCH /api/admin/notifications/read
+ * Marks Super Admin activity notifications as read up to the current timestamp.
+ */
+exports.markAdminNotificationsRead = async (req, res) => {
+  try {
+    const readAt = new Date();
+    await User.updateOne({ _id: req.user._id }, { $set: { adminNotificationsReadAt: readAt } });
+    res.json({ success: true, readAt: readAt.toISOString(), unreadCount: 0 });
+  } catch (err) {
+    console.error('Admin markAdminNotificationsRead error:', err);
+    res.status(500).json({ success: false, message: 'Failed to mark admin notifications read' });
+  }
+};
+
 function escapeAttendanceRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

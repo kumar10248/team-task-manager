@@ -1,7 +1,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatRefreshedAgo, formatTimeAgo } from '../lib/format.ts';
-import { fetchClientIp, tokenHelpers, authApi, dashboardApi, adminApi, subscriptionApi } from '../lib/api.ts';
+import { fetchClientIp, tokenHelpers, authApi, dashboardApi, adminApi, notificationsApi, subscriptionApi } from '../lib/api.ts';
 import { buildUrlWithParams } from '../lib/urlNav.ts';
 import { getSubscriptionDisplayMeta } from '../lib/subscriptionMeta.ts';
 
@@ -323,6 +323,34 @@ describe('api client token, IP fallback & attendance payload helpers', () => {
     const adminResult = await adminApi.downloadInvoice('u-cust-9', 'pay_123');
     assert.equal(requests[1].url, 'http://localhost:8000/api/admin/payments/u-cust-9/invoices/pay_123');
     assert.equal(adminResult.filename, 'Karyoflow-INV-202612-PAY123.pdf');
+  });
+
+  it('notificationsApi and adminApi.getNotifications serialize 20-item chunk pagination cleanly', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'http://localhost:8000';
+    globalThis.window = { location: { pathname: '/admin', protocol: 'http:' } };
+    globalThis.document = { cookie: '' };
+    globalThis.localStorage = { getItem: () => 'tok_admin', setItem: () => {}, removeItem: () => {} };
+
+    const calls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      calls.push({ url: String(url), method: init.method || 'GET' });
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return { success: true, notifications: [], totalCount: 45, unreadCount: 6, hasMore: true, page: 1, limit: 20 };
+        },
+      };
+    };
+
+    await notificationsApi.list({ page: 2, limit: 20 });
+    await adminApi.getNotifications({ page: 1, limit: 20, filter: 'auth' });
+    await adminApi.markNotificationsRead();
+
+    assert.equal(calls[0].url, 'http://localhost:8000/api/notifications?page=2&limit=20');
+    assert.equal(calls[1].url, 'http://localhost:8000/api/admin/notifications?page=1&limit=20&filter=auth');
+    assert.equal(calls[2].url, 'http://localhost:8000/api/admin/notifications/read');
+    assert.equal(calls[2].method, 'PATCH');
   });
 
   it('rejects cleanly when NEXT_PUBLIC_API_URL is missing', async () => {

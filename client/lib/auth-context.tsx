@@ -204,7 +204,7 @@ export function AuthProvider({
     return d.user;
   };
 
-  const logout = async (redirectTo = '/login'): Promise<void> => {
+  const logout = async (redirectTo = '/'): Promise<void> => {
     try {
       await authApi.logout();
     } catch {
@@ -219,7 +219,7 @@ export function AuthProvider({
       setCoveringAdminName(null);
       setIsImpersonating(false);
       setImpersonator(null);
-      const target = typeof redirectTo === 'string' ? redirectTo : '/login';
+      const target = typeof redirectTo === 'string' ? redirectTo : '/';
       window.location.href = target;
     }
   };

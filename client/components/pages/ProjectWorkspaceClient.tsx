@@ -2111,7 +2111,7 @@ export default function ProjectWorkspaceClient({
                     render={<Link href="/billing" />}
                     variant="outline"
                     size="lg"
-                    className="gap-2 px-4 no-underline"
+                    className="no-underline"
                   >
                     <Lock size={14} /> Upgrade to Unlock
                   </Button>
@@ -2121,7 +2121,6 @@ export default function ProjectWorkspaceClient({
                     variant="outline"
                     size="lg"
                     onClick={exportTasksCSV}
-                    className="gap-2 px-4"
                     title="Export all project tasks to CSV"
                   >
                     <Download size={16} /> Export CSV
@@ -2129,10 +2128,10 @@ export default function ProjectWorkspaceClient({
                 )}
                 {myRole === 'admin' && project?.hasActiveSubscription !== false && (
                   <>
-                    <Button variant="outline" size="lg" onClick={openAddMemberModal} className="gap-2 px-4">
+                    <Button variant="outline" size="lg" onClick={openAddMemberModal}>
                       <UserPlus size={16} /> Add Member
                     </Button>
-                    <Button size="lg" onClick={openCreateTask} className="gap-2 px-4">
+                    <Button size="lg" onClick={openCreateTask}>
                       <Plus size={16} /> Add Task
                     </Button>
                   </>
@@ -2457,7 +2456,7 @@ export default function ProjectWorkspaceClient({
                 <Button
                   render={<Link href="/billing" />}
                   size="lg"
-                  className="gap-2 px-4 no-underline"
+                  className="no-underline"
                 >
                   Upgrade Subscription <ArrowRight size={14} />
                 </Button>
@@ -2823,8 +2822,8 @@ export default function ProjectWorkspaceClient({
               </NativeSelect>
             </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <Button type="button" variant="outline" size="lg" className="px-4" onClick={() => setEditingMember(null)}>Cancel</Button>
-              <Button type="submit" size="lg" className="px-4" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
+              <Button type="button" variant="outline" size="lg"  onClick={() => setEditingMember(null)}>Cancel</Button>
+              <Button type="submit" size="lg"  disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
             </div>
           </form>
         </Modal>
@@ -2961,7 +2960,6 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-4"
                 onClick={() => setShowProjectMeetingModal(false)}
               >
                 Cancel
@@ -2970,7 +2968,6 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingMeeting}
                 size="lg"
-                className="px-4"
               >
                 {submittingMeeting ? 'Scheduling…' : 'Schedule Sync'}
               </Button>
@@ -3087,7 +3084,6 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-4"
                 onClick={() => setShowCycleModal(false)}
               >
                 Cancel
@@ -3096,7 +3092,6 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingCycle}
                 size="lg"
-                className="px-4"
               >
                 {submittingCycle ? 'Saving…' : editingCycle ? 'Update Sprint' : 'Create Sprint'}
               </Button>
@@ -3158,7 +3153,6 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-4"
                 onClick={() => setRolloverModalCycle(null)}
               >
                 Cancel
@@ -3168,7 +3162,6 @@ export default function ProjectWorkspaceClient({
                 onClick={handleCompleteSprintWithRollover}
                 disabled={submittingRollover}
                 size="lg"
-                className="px-4"
               >
                 {submittingRollover ? 'Completing…' : 'Complete & Rollover Tasks'}
               </Button>
@@ -3284,7 +3277,6 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-4"
                 onClick={() => setShowModuleModal(false)}
               >
                 Cancel
@@ -3293,7 +3285,6 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingModule}
                 size="lg"
-                className="px-4"
               >
                 {submittingModule ? 'Saving…' : editingModule ? 'Update Module' : 'Create Module'}
               </Button>
@@ -3470,7 +3461,6 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-4"
                 onClick={() => setConvertTicketTarget(null)}
               >
                 Cancel
@@ -3479,7 +3469,6 @@ export default function ProjectWorkspaceClient({
                 type="submit"
                 disabled={submittingConvert}
                 size="lg"
-                className="px-4"
               >
                 {submittingConvert ? 'Converting…' : 'Convert to Task 🚀'}
               </Button>
@@ -3510,7 +3499,6 @@ export default function ProjectWorkspaceClient({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="px-4"
                 onClick={() => setDeclineTicketTarget(null)}
               >
                 Cancel
@@ -3520,7 +3508,6 @@ export default function ProjectWorkspaceClient({
                 disabled={submittingDecline}
                 size="lg"
                 variant="destructive"
-                className="px-4"
               >
                 {submittingDecline ? 'Declining…' : 'Confirm Decline'}
               </Button>

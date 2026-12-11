@@ -3,15 +3,17 @@ import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { authApi } from '@/lib/api';
+import { authApi, adminApi } from '@/lib/api';
 import type { UserPreferences } from '@/lib/api';
 import { applyDarkMode, DARK_MODE_STORAGE_KEY, readStoredDarkMode } from '@/lib/theme';
 import { getErrorMessage, runOptimistic } from '@/lib/optimistic';
+import { useRealtimeEvent } from '@/lib/realtime-context';
 import { usePersistedSidebarCollapse } from '@/lib/sidebarCollapse';
 import { useToast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import Logo from '@/components/brand/Logo';
+import AdminNotificationsPanel from './AdminNotificationsPanel';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -30,6 +32,7 @@ import {
   ChevronRight,
   Moon,
   Sun,
+  Bell,
   LucideIcon,
 } from 'lucide-react';
 
@@ -93,8 +96,52 @@ export default function AdminSidebar() {
   const pathname = usePathname();
   const toast = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifsOpen, setNotifsOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [togglingTheme, setTogglingTheme] = useState(false);
   const { collapsed, animateWidth, toggleCollapsed } = usePersistedSidebarCollapse(ADMIN_SIDEBAR_COLLAPSE_KEY);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    adminApi.getNotifications({ page: 1, limit: 20 })
+      .then((res) => {
+        if (active && res.success) {
+          setUnreadCount(res.unreadCount);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  useRealtimeEvent('admin:activity', () => {
+    if (!notifsOpen) {
+      setUnreadCount((prev) => prev + 1);
+    }
+  });
+
+  const unreadLabel = unreadCount > 99 ? '99+' : String(unreadCount);
+
+  const bellButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={() => setNotifsOpen(true)}
+      aria-label={unreadCount > 0 ? `Open platform notifications (${unreadCount} unread)` : 'Open platform notifications'}
+      title="Platform Activity Notifications"
+      className="relative rounded-full border border-white/75 bg-white/55 text-ink-muted shadow-xs backdrop-blur-md hover:bg-white/85 hover:text-ink dark:border-white/18 dark:bg-white/12 dark:text-slate-100 dark:hover:bg-white/22 dark:hover:text-white"
+    >
+      <Bell size={16} />
+      {unreadCount > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white/80 dark:ring-[#1c3259]">
+          {unreadLabel}
+        </span>
+      )}
+    </Button>
+  );
 
   const storedDark = useSyncExternalStore(
     subscribeDarkTheme,
@@ -190,7 +237,7 @@ export default function AdminSidebar() {
           )}
         </Link>
 
-        {isDrawer && (
+        {isDrawer ? (
           <Button
             type="button"
             variant="ghost"
@@ -201,6 +248,10 @@ export default function AdminSidebar() {
           >
             <X size={16} />
           </Button>
+        ) : (
+          <div className={isCompact ? 'flex items-center' : 'flex items-center pr-2'}>
+            {bellButton}
+          </div>
         )}
       </div>
 
@@ -335,6 +386,7 @@ export default function AdminSidebar() {
         </div>
 
         <div className="flex items-center gap-1.5">
+          {bellButton}
           <div
             title={isDark ? 'Dark Mode: On' : 'Dark Mode: Off'}
             className="flex h-8 items-center gap-1.5 rounded-full border border-white/75 bg-white/55 px-2.5 shadow-xs backdrop-blur-md dark:border-white/18 dark:bg-white/12"
@@ -419,6 +471,12 @@ export default function AdminSidebar() {
           {renderBody(true, false)}
         </SheetContent>
       </Sheet>
+
+      <AdminNotificationsPanel
+        isOpen={notifsOpen}
+        onClose={() => setNotifsOpen(false)}
+        onUnreadChange={setUnreadCount}
+      />
     </>
   );
 }

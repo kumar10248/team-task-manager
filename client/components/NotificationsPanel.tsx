@@ -21,19 +21,34 @@ interface NotificationsPanelProps {
   onUnreadChange?: (count: number) => void;
 }
 
+const NOTIFICATION_CHUNK_SIZE = 20;
+
 export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: NotificationsPanelProps) {
   const router = useRouter();
   const toast = useToast();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [handledInvites, setHandledInvites] = useState<Record<string, 'accepted' | 'declined'>>({});
 
-  const refreshNotifications = useCallback(async () => {
+  const resolveUnreadCount = (items: Notification[], serverUnread?: number) =>
+    typeof serverUnread === 'number' ? serverUnread : items.filter((n) => !n.isRead).length;
+
+  const refreshLatestNotifications = useCallback(async () => {
     try {
-      const res = await notificationsApi.list();
+      const res = await notificationsApi.list({ page: 1, limit: NOTIFICATION_CHUNK_SIZE });
       if (res.success) {
-        setNotifications(res.notifications);
-        onUnreadChange?.(res.notifications.filter((n) => !n.isRead).length);
+        setNotifications((prev) => {
+          const latestIds = new Set(res.notifications.map((n) => n._id));
+          const tail = prev.filter((n) => !latestIds.has(n._id));
+          return [...res.notifications, ...tail];
+        });
+        if (typeof res.hasMore === 'boolean') {
+          setHasMore((prevHasMore) => prevHasMore || Boolean(res.hasMore));
+        }
+        onUnreadChange?.(resolveUnreadCount(res.notifications, res.unreadCount));
       }
     } catch {
       // Ignore silent refresh failure
@@ -46,11 +61,13 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
     const startTimer = setTimeout(() => {
       if (active) setLoading(true);
     }, 0);
-    notificationsApi.list()
+    notificationsApi.list({ page: 1, limit: NOTIFICATION_CHUNK_SIZE })
       .then((res) => {
         if (active && res.success) {
           setNotifications(res.notifications);
-          onUnreadChange?.(res.notifications.filter((n) => !n.isRead).length);
+          setPage(res.page || 1);
+          setHasMore(Boolean(res.hasMore));
+          onUnreadChange?.(resolveUnreadCount(res.notifications, res.unreadCount));
         }
       })
       .finally(() => {
@@ -62,15 +79,38 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
     };
   }, [isOpen, onUnreadChange]);
 
+  const handleViewMore = async () => {
+    if (loadingMore || !hasMore) return;
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const res = await notificationsApi.list({ page: nextPage, limit: NOTIFICATION_CHUNK_SIZE });
+      if (res.success) {
+        setNotifications((prev) => {
+          const seen = new Set(prev.map((n) => n._id));
+          const appended = res.notifications.filter((n) => !seen.has(n._id));
+          return [...prev, ...appended];
+        });
+        setPage(res.page || nextPage);
+        setHasMore(Boolean(res.hasMore));
+        onUnreadChange?.(resolveUnreadCount(res.notifications, res.unreadCount));
+      }
+    } catch (err) {
+      toast(getErrorMessage(err, 'Failed to load more notifications'), 'error');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   useRealtimeEvent('notification:new', () => {
     if (isOpen) {
-      void refreshNotifications();
+      void refreshLatestNotifications();
     }
   });
 
   useRealtimeEvent('notifications:released', () => {
     if (isOpen) {
-      void refreshNotifications();
+      void refreshLatestNotifications();
     }
   });
 
@@ -396,6 +436,18 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                 </div>
               );
             })}
+            {hasMore && !loading && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={loadingMore}
+                onClick={() => void handleViewMore()}
+                className="mt-1 w-full rounded-full border-white/80 bg-white/55 text-xs font-medium text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md hover:bg-white/80 dark:border-white/18 dark:bg-white/10 dark:text-white dark:hover:bg-white/18"
+              >
+                {loadingMore ? 'Loading more…' : 'View more'}
+              </Button>
+            )}
           </div>
         </div>
 

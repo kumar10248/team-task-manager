@@ -10,6 +10,9 @@ router.use(requireSuperAdmin);
 
 router.get('/metrics', adminController.getMetrics);
 router.get('/activity', adminController.getApiActivity);
+router.get('/notifications', adminController.getAdminNotifications);
+router.put('/notifications/read', adminController.markAdminNotificationsRead);
+router.patch('/notifications/read', adminController.markAdminNotificationsRead);
 router.get('/payments', adminController.getPayments);
 router.get('/payments/:userId/invoices/:paymentRef', adminController.downloadUserInvoice);
 router.get('/attendance', adminController.getAttendance);
