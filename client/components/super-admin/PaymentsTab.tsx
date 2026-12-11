@@ -176,7 +176,7 @@ export default function PaymentsTab({
               })}
             </div>
 
-            <div className="relative w-full max-w-[340px] flex-1 basis-[240px]">
+            <div className="relative w-full max-w-[24.2857rem] flex-1 basis-[17.1429rem]">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="text"
@@ -233,7 +233,7 @@ export default function PaymentsTab({
             </Empty>
           ) : (
             <>
-              <Table className="min-w-[880px]">
+              <Table className="min-w-[62.8571rem]">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="px-4 text-xs font-medium text-muted-foreground">Date &amp; Time</TableHead>

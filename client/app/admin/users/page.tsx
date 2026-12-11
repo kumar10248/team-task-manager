@@ -27,7 +27,7 @@ export default async function AdminUsersPage({
   );
 
   return (
-    <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
+    <Suspense fallback={<Skeleton className="h-[20rem] w-full rounded-2xl" />}>
       <AdminUsersClient
         initialUsers={res?.users || null}
         initialSearch={search}

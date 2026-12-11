@@ -489,7 +489,7 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
   return (
     <div style={{ display: 'flex', minHeight: '100%', width: '100%', flex: 1, minWidth: 0, background: 'var(--color-bg)', position: 'relative' }}>
       <main style={{ flex: 1, minWidth: 0, width: '100%', padding: '32px 48px', overflow: 'auto', position: 'relative', zIndex: 1 }}>
-        <div className="animate-fade-in max-w-[780px]">
+        <div className="animate-fade-in max-w-[55.7143rem]">
           <div className="mb-6">
             <h1 className="tf-page-title">Settings Hub</h1>
             <p className="mt-1 text-sm text-muted-foreground">Account</p>
@@ -960,7 +960,7 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
                     <h2 className="tf-section-title">Security Settings</h2>
                   </div>
 
-                  <form onSubmit={changePassword} className="max-w-[420px] space-y-4">
+                  <form onSubmit={changePassword} className="max-w-[30rem] space-y-4">
                     <p className="text-sm leading-relaxed text-muted-foreground">
                       Regularly updating your password helps keep your account secure. Ensure your new password is at least 6 characters long.
                     </p>
@@ -1067,7 +1067,7 @@ export default function SettingsClient({ initialTab = 'profile' }: { initialTab?
           }
         }}
       >
-        <DialogContent className="sm:max-w-[460px]">
+        <DialogContent className="sm:max-w-[32.8571rem]">
           {deleteStep === 'confirm' ? (
             <form onSubmit={handleRequestDeleteOtp}>
               <DialogHeader>

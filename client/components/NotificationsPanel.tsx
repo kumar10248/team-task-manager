@@ -239,7 +239,7 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="tf-glass-sheet-right gap-0 border-l border-white/75 text-ink outline-none data-[side=right]:w-[410px] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[410px] dark:border-white/15 dark:text-white"
+        className="tf-glass-sheet-right gap-0 border-l border-white/75 text-ink outline-none data-[side=right]:w-[29.2857rem] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[29.2857rem] dark:border-white/15 dark:text-white"
       >
         {/* Header */}
         <SheetHeader className="flex-row items-center justify-between gap-0 px-5 py-4">
@@ -374,7 +374,7 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                   <div className="min-w-0 flex-1">
                     <div
                       className={cn(
-                        'text-[13.5px] leading-relaxed',
+                        'text-[0.9643rem] leading-relaxed',
                         !n.isRead ? 'text-ink dark:text-white' : 'text-ink-muted dark:text-blue-100/80',
                       )}
                     >
@@ -426,7 +426,7 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
                       </div>
                     )}
 
-                    <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-ink-muted dark:text-blue-100/65">
+                    <div className="mt-1.5 flex items-center gap-2 text-[0.8214rem] text-ink-muted dark:text-blue-100/65">
                       <span>{timeLabel}</span>
                       {!n.isRead && (
                         <span className="size-2 rounded-full bg-primary ring-4 ring-primary/20 dark:bg-blue-400 dark:ring-blue-400/25" />
@@ -453,7 +453,7 @@ export default function NotificationsPanel({ isOpen, onClose, onUnreadChange }: 
 
         {/* Footer */}
         <Separator className="bg-black/8 dark:bg-white/12" />
-        <div className="p-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <div className="p-4 pb-[calc(1.1429rem+env(safe-area-inset-bottom))]">
           <Button
             type="button"
             variant="outline"

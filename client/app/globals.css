@@ -106,14 +106,15 @@
   --space-7: 48px;
 
   /* Type scale */
-  --text-caption: 12px;
-  --text-body: 14px;
-  --text-emphasis: 16px;
-  --text-section: 20px;
-  --text-page: 24px;
+  /* rem-based so they grow with the fluid root size on large screens (1rem = 14px up to 1440px wide) */
+  --text-caption: 0.8571rem;
+  --text-body: 1rem;
+  --text-emphasis: 1.1429rem;
+  --text-section: 1.4286rem;
+  --text-page: 1.7143rem;
 
   /* Control height */
-  --control-height: 38px;
+  --control-height: 2.7143rem;
 
   /* Legacy aliases (pre-redesign names still referenced in components) */
   --bg-base: var(--color-bg);
@@ -138,17 +139,25 @@
   }
 }
 
+/* Fluid root size: 14px up to 1440px wide, then grows smoothly to 19px at 2560px+.
+   Everything sized in rem (Tailwind spacing, text, containers, buttons, sidebar) scales with it. */
+html {
+  font-size: clamp(14px, calc(14px + (100vw - 1440px) * 0.004464), 19px);
+}
+
 html, body {
   background: var(--tf-canvas-bg);
   background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  font-size: var(--text-body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   max-width: 100%;
   overflow-x: clip;
+}
+body {
+  font-size: var(--text-body);
 }
 
 /* Let full-viewport page shells show the ambient canvas gradient behind glass components */
@@ -466,7 +475,7 @@ input:checked + .toggle-slider:before {
   font-family: inherit;
   color: var(--text-secondary);
   line-height: 1.6;
-  font-size: 14px;
+  font-size: 1rem;
 }
 .comment-markdown p { margin-bottom: 8px; }
 .comment-markdown p:last-child { margin-bottom: 0; }
@@ -475,7 +484,7 @@ input:checked + .toggle-slider:before {
   padding: 2px 6px;
   border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: 0.8571rem;
   color: var(--color-heading);
 }
 .comment-markdown pre {
@@ -512,7 +521,7 @@ input:checked + .toggle-slider:before {
 .doc-markdown {
   font-family: inherit;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
@@ -603,7 +612,7 @@ input:checked + .toggle-slider:before {
   background: transparent;
   padding: 0;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 0.9286rem;
 }
 .doc-markdown blockquote {
   border-left: 3px solid var(--color-primary);
@@ -1109,6 +1118,9 @@ input:checked + .toggle-slider:before {
 
 /* ── Landing footer: frosted glass panel ── */
 .tf-footer {
+  /* Skip rendering work for the footer until it's near the viewport */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
   background:
     radial-gradient(120% 80% at 50% 100%, #c9d6ff 0%, transparent 60%),
     linear-gradient(180deg, transparent 0%, #e7ecfb 30%, #dfe6fb 100%);
@@ -1122,9 +1134,9 @@ input:checked + .toggle-slider:before {
 /* Frosted glass panel with a thick, rounded rim */
 .tf-glass-panel {
   isolation: isolate;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.22) 100%);
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  /* No backdrop-filter: the footer backdrop is a smooth gradient, so blurring it is invisible
+     but forces a costly re-composite on every scroll frame. */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.26) 100%);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
@@ -1181,9 +1193,7 @@ input:checked + .toggle-slider:before {
 
 /* Nested glass card (links) */
 .tf-glass-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.28) 100%);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.32) 100%);
   border: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
@@ -1201,10 +1211,8 @@ input:checked + .toggle-slider:before {
 /* Glass wordmark */
 .tf-liquid-wordmark {
   cursor: default;
-  filter: drop-shadow(0 14px 24px rgba(15, 23, 42, 0.18));
-}
-.dark .tf-liquid-wordmark {
-  filter: drop-shadow(0 14px 28px rgba(2, 6, 23, 0.5));
+  /* Own compositor layer: the filtered result is rasterised once and simply moved while scrolling */
+  transform: translateZ(0);
 }
 
 /* Signature connected luminous white active pill with smooth concave edge fillets */
@@ -1513,7 +1521,7 @@ input:checked + .toggle-slider:before {
 
   .tf-tab-btn {
     padding: 10px 12px;
-    font-size: 12px !important;
+    font-size: 0.8571rem !important;
   }
 
   /* Automatically stack shell flex containers column-wise when Sidebar mobile header is active */

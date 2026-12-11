@@ -279,7 +279,7 @@ export default function ApiActivityTab({
 
           {/* Tier 2: Search & Attribute Selects */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-            <div className="relative w-full max-w-[360px] flex-1 basis-[240px]">
+            <div className="relative w-full max-w-[25.7143rem] flex-1 basis-[17.1429rem]">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="text"
@@ -371,7 +371,7 @@ export default function ApiActivityTab({
               </Empty>
             ) : (
               <>
-                <Table className="min-w-[860px]">
+                <Table className="min-w-[61.4286rem]">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="px-4 text-xs font-medium text-muted-foreground">Time</TableHead>
@@ -444,7 +444,7 @@ export default function ApiActivityTab({
                               )}
                             </TableCell>
 
-                            <TableCell className="max-w-[360px] whitespace-normal px-4 py-3" title={log.path}>
+                            <TableCell className="max-w-[25.7143rem] whitespace-normal px-4 py-3" title={log.path}>
                               <div className="flex min-w-0 items-center gap-1.5">
                                 <Badge
                                   className="shrink-0 rounded-full font-mono"
@@ -519,7 +519,7 @@ export default function ApiActivityTab({
                                 >
                                   {log.statusCode}
                                 </Badge>
-                                <span className="min-w-[40px] text-right font-mono text-xs text-muted-foreground">
+                                <span className="min-w-[2.8571rem] text-right font-mono text-xs text-muted-foreground">
                                   {log.durationMs}ms
                                 </span>
                                 {isExpanded ? <ChevronUp size={14} className="text-primary" /> : <ChevronDown size={14} className="text-muted-foreground" />}
@@ -554,7 +554,7 @@ export default function ApiActivityTab({
                                       </Button>
                                     </div>
                                     {log.userAgent && (
-                                      <div className="max-w-[320px] truncate" title={log.userAgent}>
+                                      <div className="max-w-[22.8571rem] truncate" title={log.userAgent}>
                                         <span className="text-muted-foreground">Agent: </span>
                                         <span className="text-muted-foreground">{log.userAgent}</span>
                                       </div>
@@ -600,7 +600,7 @@ export default function ApiActivityTab({
                                       </Button>
                                     </div>
                                     <pre
-                                      className={`m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed ${
+                                      className={`m-0 max-h-[22.8571rem] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed ${
                                         log.requestPayload ? 'text-foreground' : 'text-muted-foreground'
                                       }`}
                                     >
@@ -640,7 +640,7 @@ export default function ApiActivityTab({
                                       </Button>
                                     </div>
                                     <pre
-                                      className={`m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed ${
+                                      className={`m-0 max-h-[22.8571rem] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed ${
                                         hasResponsePayload ? 'text-foreground' : 'text-muted-foreground'
                                       }`}
                                     >

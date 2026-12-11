@@ -34,7 +34,7 @@ export default async function AdminPaymentsPage({
   ]);
 
   return (
-    <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
+    <Suspense fallback={<Skeleton className="h-[20rem] w-full rounded-2xl" />}>
       <AdminPaymentsClient
         initialMetrics={metricsRes?.metrics || null}
         initialPayments={paymentsRes?.success ? paymentsRes : null}

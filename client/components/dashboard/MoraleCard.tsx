@@ -126,7 +126,7 @@ export default function MoraleCard() {
                   <div key={d.day} className="absolute bottom-0 flex h-full items-end justify-center" style={{ left, width: `${barW}%` }} title={tip}>
                     {value !== null ? (
                       <div
-                        className="w-[60%] max-w-[18px] rounded-t-sm"
+                        className="w-[60%] max-w-[1.2857rem] rounded-t-sm"
                         style={{
                           height: `${Math.max(((value - 1) / 4) * 100, 4)}%`,
                           background:
@@ -141,7 +141,7 @@ export default function MoraleCard() {
                 );
               })}
             </div>
-            <div className="mt-2 flex justify-between text-[11px] text-muted-foreground">
+            <div className="mt-2 flex justify-between text-[0.7857rem] text-muted-foreground">
               <span>{shortDay(data.series[0].day)}</span>
               <span>Charged ⚡ = 5 · Drained 🪫 = 1</span>
               <span>{shortDay(data.series[data.series.length - 1].day)}</span>

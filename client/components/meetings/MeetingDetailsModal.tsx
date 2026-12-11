@@ -217,7 +217,7 @@ export default function MeetingDetailsModal({
               <span>•</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {meeting.createdBy?.avatar ? (
-                  <Avatar className="size-[18px] after:hidden">
+                  <Avatar className="size-[1.2857rem] after:hidden">
                     <AvatarImage src={meeting.createdBy.avatar} alt={meeting.createdBy.name} />
                   </Avatar>
                 ) : null}
@@ -274,7 +274,7 @@ export default function MeetingDetailsModal({
                 <Avatar
                   key={p._id || idx}
                   title={p.name}
-                  className="size-[26px] overflow-hidden after:hidden"
+                  className="size-[1.8571rem] overflow-hidden after:hidden"
                   style={{
                     marginLeft: idx > 0 ? -6 : 0,
                     border: '2px solid var(--color-surface)',
@@ -282,7 +282,7 @@ export default function MeetingDetailsModal({
                 >
                   {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
                   <AvatarFallback
-                    className="bg-brand text-[12px] font-semibold text-white"
+                    className="bg-brand text-[0.8571rem] font-semibold text-white"
                   >
                     {p.name?.[0]?.toUpperCase()}
                   </AvatarFallback>
@@ -409,7 +409,7 @@ export default function MeetingDetailsModal({
                 placeholder="e.g. Kumar to update auth cookies by tomorrow"
                 value={quickTaskTitle}
                 onChange={(e) => setQuickTaskTitle(e.target.value)}
-                className="flex-1 min-w-[200px]"
+                className="flex-1 min-w-[14.2857rem]"
               />
               <Button type="submit" variant="outline" disabled={creatingTask}>
                 {creatingTask ? 'Adding…' : '+ Create Task'}

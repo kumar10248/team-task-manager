@@ -52,7 +52,7 @@ export default function TrialBanner() {
         borderBottom: `1px solid ${isUrgent ? 'var(--color-danger)' : 'var(--color-warning)'}`,
       }}
     >
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto flex max-w-[100rem] flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Badge
             variant={isUrgent ? 'danger' : 'warning'}

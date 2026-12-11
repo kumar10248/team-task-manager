@@ -42,7 +42,7 @@ export default async function AdminAttendancePage({
   const res = await serverFetch<AdminAttendanceResponse>(`/admin/attendance?${qs.toString()}`);
 
   return (
-    <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
+    <Suspense fallback={<Skeleton className="h-[20rem] w-full rounded-2xl" />}>
       <AdminAttendanceClient
         initialData={res || null}
         initialUserId={userId}

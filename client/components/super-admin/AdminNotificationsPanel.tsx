@@ -191,7 +191,7 @@ export default function AdminNotificationsPanel({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="tf-glass-sheet-right gap-0 border-l border-white/75 text-ink outline-none data-[side=right]:w-[420px] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[420px] dark:border-white/15 dark:text-white"
+        className="tf-glass-sheet-right gap-0 border-l border-white/75 text-ink outline-none data-[side=right]:w-[30rem] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[30rem] dark:border-white/15 dark:text-white"
       >
         {/* Header */}
         <SheetHeader className="flex-row items-center justify-between gap-0 px-5 py-4">
@@ -203,7 +203,7 @@ export default function AdminNotificationsPanel({
               <SheetTitle className="text-base font-semibold tracking-tight text-ink dark:text-white">
                 Platform Activity Feed
               </SheetTitle>
-              <p className="text-[11px] text-ink-muted dark:text-blue-100/70">
+              <p className="text-[0.7857rem] text-ink-muted dark:text-blue-100/70">
                 All user actions &amp; authentication events
               </p>
             </div>
@@ -333,7 +333,7 @@ export default function AdminNotificationsPanel({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="truncate text-[13.5px] font-semibold text-ink dark:text-white">
+                        <span className="truncate text-[0.9643rem] font-semibold text-ink dark:text-white">
                           {actorName}
                         </span>
                         <Badge
@@ -348,23 +348,23 @@ export default function AdminNotificationsPanel({
                               ? 'success'
                               : 'neutral'
                           }
-                          className="h-5 px-2 text-[10px]"
+                          className="h-5 px-2 text-[0.7143rem]"
                         >
                           {item.category}
                         </Badge>
                       </div>
 
-                      <div className="mt-0.5 text-[13px] font-medium text-ink dark:text-blue-50">
+                      <div className="mt-0.5 text-[0.9286rem] font-medium text-ink dark:text-blue-50">
                         {item.actionLabel}
                       </div>
 
                       {item.outcomeMessage && (
-                        <div className="mt-0.5 line-clamp-2 text-[12px] text-ink-muted dark:text-blue-100/75">
+                        <div className="mt-0.5 line-clamp-2 text-[0.8571rem] text-ink-muted dark:text-blue-100/75">
                           {item.outcomeMessage}
                         </div>
                       )}
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-ink-muted dark:text-blue-100/65">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[0.7857rem] text-ink-muted dark:text-blue-100/65">
                         <span>{timeLabel}</span>
                         <span>· {item.statusCode}</span>
                         {item.ip && <span className="truncate">· {item.ip}</span>}
@@ -397,7 +397,7 @@ export default function AdminNotificationsPanel({
 
         {/* Footer */}
         <Separator className="bg-black/8 dark:bg-white/12" />
-        <div className="p-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <div className="p-4 pb-[calc(1.1429rem+env(safe-area-inset-bottom))]">
           <Button
             type="button"
             variant="outline"

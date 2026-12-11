@@ -71,7 +71,7 @@ export default function UsersTab({
     <Card>
       <CardContent className="tf-card-pad">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="relative w-full max-w-[320px] flex-1 basis-[220px]">
+          <div className="relative w-full max-w-[22.8571rem] flex-1 basis-[15.7143rem]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
@@ -146,7 +146,7 @@ export default function UsersTab({
               </EmptyHeader>
             </Empty>
           ) : (
-            <Table className="min-w-[920px]">
+            <Table className="min-w-[65.7143rem]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="px-4 text-xs font-medium text-muted-foreground">User Details</TableHead>

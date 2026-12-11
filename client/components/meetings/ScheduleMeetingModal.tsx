@@ -342,7 +342,7 @@ export default function ScheduleMeetingModal({
                       <Check size={12} color="var(--color-primary)" />
                     ) : (
                       <Avatar className="size-4 after:hidden">
-                        <AvatarFallback className="bg-[var(--color-neutral-soft)] text-[12px] text-heading">
+                        <AvatarFallback className="bg-[var(--color-neutral-soft)] text-[0.8571rem] text-heading">
                           {m.name?.[0]?.toUpperCase()}
                         </AvatarFallback>
                       </Avatar>

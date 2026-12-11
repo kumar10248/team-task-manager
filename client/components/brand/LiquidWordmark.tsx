@@ -69,9 +69,11 @@ export default function LiquidWordmark({ text }: { text: string }) {
     let inside = false;
     let hover = 0; // 0..1, eased presence of the pointer
     let energy = 0; // 0..1, extra turbulence from pointer speed
-    let visible = true;
+    let visible = false;
     let frame = 0;
-    const t0 = performance.now();
+    let t0 = 0;
+    let lastBlur = -1;
+    let lastScale = -1;
 
     const toSvg = (clientX: number, clientY: number) => {
       const ctm = svg.getScreenCTM();
@@ -79,8 +81,26 @@ export default function LiquidWordmark({ text }: { text: string }) {
       return new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
     };
 
+    // Write filter params only when they change noticeably: every change re-runs the whole filter chain.
+    const setFilter = (blur: number, scale: number) => {
+      if (Math.abs(blur - lastBlur) > 0.05) {
+        lastBlur = blur;
+        blurRef.current?.setAttribute('stdDeviation', blur.toFixed(2));
+      }
+      if (Math.abs(scale - lastScale) > 0.25) {
+        lastScale = scale;
+        displaceRef.current?.setAttribute('scale', scale.toFixed(2));
+      }
+    };
+
+    /**
+     * Runs only while the pointer is interacting or the letters are still settling.
+     * At rest the wordmark is completely static, so the browser renders the filter once
+     * and scrolling never pays for it.
+     */
     const tick = (now: number) => {
       frame = 0;
+      if (!t0) t0 = now;
       const t = (now - t0) / 1000;
 
       smooth.x += (pointer.x - smooth.x) * 0.12;
@@ -88,18 +108,21 @@ export default function LiquidWordmark({ text }: { text: string }) {
       const speed = Math.hypot(smooth.x - last.x, smooth.y - last.y);
       last.x = smooth.x;
       last.y = smooth.y;
-      energy = Math.min(1, energy * 0.94 + speed * 0.004);
-      hover += ((inside ? 1 : 0) - hover) * 0.08;
+      energy = Math.min(1, energy * 0.92 + speed * 0.004);
+      hover += ((inside ? 1 : 0) - hover) * 0.1;
+      if (!inside && hover < 0.004) hover = 0;
+      if (energy < 0.004) energy = 0;
 
       const sigma = FONT_SIZE * 1.1;
+      let moving = false;
       for (let i = 0; i < n; i++) {
         const dx = smooth.x - centers[i];
         const dy = smooth.y - BASELINE * 0.6;
         const influence = hover * Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
 
-        // Idle float: each letter bobs on its own phase.
-        const floatY = Math.sin(t * 1.3 + i * 0.75) * (4 + 10 * influence + 14 * energy);
-        const floatX = Math.cos(t * 0.9 + i * 1.1) * (1.5 + 6 * energy);
+        // Float only while interacting; it fades to zero with hover/energy, so rest is truly still.
+        const floatY = Math.sin(t * 1.3 + i * 0.75) * (10 * influence + 14 * energy);
+        const floatX = Math.cos(t * 0.9 + i * 1.1) * (6 * energy);
         // Near the pointer: drift toward it and swell, so neighbours overlap and melt.
         const targetX = floatX + dx * 0.22 * influence;
         const targetY = floatY + dy * 0.18 * influence;
@@ -109,22 +132,35 @@ export default function LiquidWordmark({ text }: { text: string }) {
         o.x += (targetX - o.x) * 0.16;
         o.y += (targetY - o.y) * 0.16;
         o.s += (targetS - o.s) * 0.16;
+        if (Math.abs(o.x) > 0.05 || Math.abs(o.y) > 0.05 || Math.abs(o.s - 1) > 0.0005) moving = true;
+        else {
+          o.x = 0;
+          o.y = 0;
+          o.s = 1;
+        }
 
         const g = letterRefs.current[i];
         if (g) {
-          const cx = centers[i];
-          g.setAttribute(
-            'transform',
-            `translate(${(o.x + cx).toFixed(2)} ${(o.y + BASELINE * 0.6).toFixed(2)}) scale(${o.s.toFixed(4)}) translate(${(-cx).toFixed(2)} ${(-BASELINE * 0.6).toFixed(2)})`,
-          );
+          if (o.x === 0 && o.y === 0 && o.s === 1) g.removeAttribute('transform');
+          else {
+            const cx = centers[i];
+            g.setAttribute(
+              'transform',
+              `translate(${(o.x + cx).toFixed(2)} ${(o.y + BASELINE * 0.6).toFixed(2)}) scale(${o.s.toFixed(4)}) translate(${(-cx).toFixed(2)} ${(-BASELINE * 0.6).toFixed(2)})`,
+            );
+          }
         }
       }
 
-      // More blur under the threshold = letters merge more (gooey). Idle stays crisp.
-      blurRef.current?.setAttribute('stdDeviation', (1.2 + 7 * hover + 4 * energy).toFixed(2));
-      displaceRef.current?.setAttribute('scale', (10 + 18 * hover + 30 * energy).toFixed(2));
+      // More blur under the threshold = letters merge more (gooey). Rest stays crisp.
+      setFilter(1.2 + 7 * hover + 4 * energy, 10 + 18 * hover + 30 * energy);
 
-      if (visible) frame = requestAnimationFrame(tick);
+      const active = inside || hover > 0 || energy > 0 || moving;
+      if (active && visible) frame = requestAnimationFrame(tick);
+      else if (!active) {
+        setFilter(1.2, 10);
+        t0 = 0;
+      }
     };
     const start = () => {
       if (!frame && visible) frame = requestAnimationFrame(tick);
@@ -142,16 +178,17 @@ export default function LiquidWordmark({ text }: { text: string }) {
           smooth.y = last.y = p.y;
         }
       }
+      start();
     };
     const onLeave = () => {
       inside = false;
+      start();
     };
 
-    // Only animate while the footer is on screen.
+    // Never animate off screen.
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible) start();
-      else if (frame) {
+      if (!visible && frame) {
         cancelAnimationFrame(frame);
         frame = 0;
       }
@@ -162,7 +199,6 @@ export default function LiquidWordmark({ text }: { text: string }) {
     svg.addEventListener('pointerdown', onMove);
     svg.addEventListener('pointerleave', onLeave);
     svg.addEventListener('pointercancel', onLeave);
-    start();
     return () => {
       io.disconnect();
       svg.removeEventListener('pointermove', onMove);
@@ -182,7 +218,7 @@ export default function LiquidWordmark({ text }: { text: string }) {
   } as const;
 
   return (
-    <div aria-hidden="true" className="relative mx-auto mt-6 max-w-[1400px] select-none px-2 sm:mt-8">
+    <div aria-hidden="true" className="relative mx-auto mt-6 max-w-[100rem] select-none px-2 sm:mt-8">
       <svg
         ref={svgRef}
         viewBox={`${-PAD} 0 ${width + PAD * 2} ${HEIGHT}`}
@@ -193,11 +229,7 @@ export default function LiquidWordmark({ text }: { text: string }) {
 
           {/* Liquid: soft turbulence, then blur + alpha threshold so overlapping letters fuse ("goo"). */}
           <filter id="tf-liquid-goo" x="-10%" y="-30%" width="120%" height="160%" colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.009 0.02" numOctaves="2" seed="7" result="noise">
-              {!reducedMotion && (
-                <animate attributeName="baseFrequency" dur="14s" values="0.009 0.02;0.013 0.026;0.009 0.02" repeatCount="indefinite" />
-              )}
-            </feTurbulence>
+            <feTurbulence type="fractalNoise" baseFrequency="0.009 0.02" numOctaves="2" seed="7" result="noise" />
             <feDisplacementMap ref={displaceRef} in="SourceGraphic" in2="noise" scale="10" xChannelSelector="R" yChannelSelector="G" result="wavy" />
             <feGaussianBlur ref={blurRef} in="wavy" stdDeviation="1.2" result="blur" />
             {/* Alpha threshold: overlapping letters fuse into one liquid shape */}

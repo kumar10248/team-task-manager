@@ -383,10 +383,10 @@ export default function TaskFormModal({
                       fontSize: 12,
                     }}
                   >
-                    <Avatar className="size-[18px] after:hidden">
+                    <Avatar className="size-[1.2857rem] after:hidden">
                       {member?.user?.avatar && <AvatarImage src={member.user.avatar} alt={name} />}
                       <AvatarFallback
-                        className="text-[10px] font-semibold text-white"
+                        className="text-[0.7143rem] font-semibold text-white"
                         style={{ background: 'var(--color-primary)' }}
                       >
                         {name[0]?.toUpperCase()}
@@ -467,7 +467,7 @@ export default function TaskFormModal({
                       <Avatar className="size-6 after:hidden">
                         {m.user?.avatar && <AvatarImage src={m.user.avatar} alt={m.user.name} />}
                         <AvatarFallback
-                          className="text-[10px] font-semibold text-white"
+                          className="text-[0.7143rem] font-semibold text-white"
                           style={{ background: 'var(--color-primary)' }}
                         >
                           {m.user.name?.[0]?.toUpperCase()}
@@ -681,7 +681,7 @@ export default function TaskFormModal({
         </div>
 
         {/* Subtasks Checklist */}
-        <Card className="mb-6 block gap-0 rounded-[12px] border border-line bg-page p-4 shadow-none ring-0">
+        <Card className="mb-6 block gap-0 rounded-[0.8571rem] border border-line bg-page p-4 shadow-none ring-0">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <FieldLabel>
               Subtask Checklist {taskForm.checklist.length > 0 && `(${taskForm.checklist.filter(c => c.completed).length}/${taskForm.checklist.length})`}

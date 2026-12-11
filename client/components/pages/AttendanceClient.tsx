@@ -920,7 +920,7 @@ export default function AttendanceClient({
               ) : (
                 <>
                   <div className="tf-scroll-x">
-                  <Table className="min-w-[880px] text-sm">
+                  <Table className="min-w-[62.8571rem] text-sm">
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="h-auto px-4 py-3 text-xs font-medium text-muted-foreground">Team Member</TableHead>

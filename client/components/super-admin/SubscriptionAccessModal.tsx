@@ -61,7 +61,7 @@ export default function SubscriptionAccessModal({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto p-6 sm:max-w-[520px]">
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto p-6 sm:max-w-[37.1429rem]">
         <DialogHeader className="pr-8">
           <DialogTitle className="text-xl font-semibold text-foreground">
             Customize User Access
@@ -139,7 +139,7 @@ export default function SubscriptionAccessModal({
                 size="sm"
                 variant="outline"
                 onClick={() => setCustomMode('set_from_now')}
-                className={`flex-1 basis-[160px] ${
+                className={`flex-1 basis-[11.4286rem] ${
                   customMode === 'set_from_now'
                     ? 'border-primary bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary'
                     : 'text-muted-foreground'
@@ -152,7 +152,7 @@ export default function SubscriptionAccessModal({
                 size="sm"
                 variant="outline"
                 onClick={() => setCustomMode('add_days')}
-                className={`flex-1 basis-[160px] ${
+                className={`flex-1 basis-[11.4286rem] ${
                   customMode === 'add_days'
                     ? 'border-primary bg-primary/8 text-primary hover:bg-primary/8 hover:text-primary'
                     : 'text-muted-foreground'

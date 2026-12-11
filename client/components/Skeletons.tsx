@@ -108,7 +108,7 @@ export function BoardSkeleton() {
 
       <div className="tf-grid-3" style={{ gap: 24 }}>
         {['To Do', 'In Progress', 'Done'].map((col, idx) => (
-          <Card key={col} className="min-h-[480px] border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]">
+          <Card key={col} className="min-h-[34.2857rem] border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]">
             <CardContent className="p-4">
               <div className="mb-4 flex justify-between">
                 <Skeleton className="h-4 w-24" />

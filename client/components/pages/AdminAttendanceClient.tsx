@@ -260,7 +260,7 @@ export default function AdminAttendanceClient({
   const policy = data?.policy;
 
   return (
-    <div className="mx-auto max-w-[1360px]">
+    <div className="mx-auto max-w-[97.1429rem]">
       <AdminPageHeader
         section="User Attendance"
         title="Platform Attendance & Shift Audit"
@@ -359,7 +359,7 @@ export default function AdminAttendanceClient({
               </EmptyHeader>
             </Empty>
           ) : (
-            <div className="grid max-h-[340px] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid max-h-[24.2857rem] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
               {liveUsers.map((u) => {
                 const activeIp = u.isClockedIn ? u.lastClockInIp : u.lastClockOutIp;
                 const isSelected = selectedUserId === u._id;
@@ -469,14 +469,14 @@ export default function AdminAttendanceClient({
             </h2>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px]">
+              <div className="relative min-w-[14.2857rem]">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="text"
                   placeholder="Search user or IP…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-8 w-[210px] pl-8 text-xs"
+                  className="h-8 w-[15rem] pl-8 text-xs"
                 />
               </div>
 
@@ -547,7 +547,7 @@ export default function AdminAttendanceClient({
               </Empty>
             ) : (
               <>
-                <Table className="min-w-[960px]">
+                <Table className="min-w-[68.5714rem]">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="px-4 text-xs font-medium text-muted-foreground">User</TableHead>

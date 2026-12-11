@@ -106,7 +106,7 @@ export default function KudosRecapCard({ currentUserId, currentUserName }: { cur
             <Button size="icon-xs" variant="outline" onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month">
               <ChevronLeft size={14} />
             </Button>
-            <span className="min-w-[110px] text-center text-xs font-medium text-foreground">{monthLabel(month)}</span>
+            <span className="min-w-[7.8571rem] text-center text-xs font-medium text-foreground">{monthLabel(month)}</span>
             <Button size="icon-xs" variant="outline" disabled={isFuture} onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month">
               <ChevronRight size={14} />
             </Button>
@@ -160,7 +160,7 @@ export default function KudosRecapCard({ currentUserId, currentUserName }: { cur
                             )}
                           </div>
                           {k.message && <div className="mt-0.5 text-xs italic text-muted-foreground">“{k.message}”</div>}
-                          <div className="mt-0.5 text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 text-[0.7857rem] text-muted-foreground">
                             {new Date(k.createdAt).toLocaleDateString()}
                             {typeof k.project === 'object' && k.project?.name ? ` · ${k.project.name}` : ''}
                           </div>
@@ -186,7 +186,7 @@ export default function KudosRecapCard({ currentUserId, currentUserName }: { cur
                       >
                         <Avatar className="size-6">
                           {t.user.avatar && <AvatarImage src={t.user.avatar} alt={t.user.name} />}
-                          <AvatarFallback className="bg-brand text-[10px] font-semibold text-white">
+                          <AvatarFallback className="bg-brand text-[0.7143rem] font-semibold text-white">
                             {t.user.name?.[0]?.toUpperCase()}
                           </AvatarFallback>
                         </Avatar>

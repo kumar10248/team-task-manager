@@ -72,7 +72,7 @@ export default function TrashTab({
         >
           <Icon className="size-3.5" />
           <span>{label}</span>
-          <Badge variant={active ? 'default' : 'secondary'} className="ml-1 h-4 px-1.5 text-[11px]">
+          <Badge variant={active ? 'default' : 'secondary'} className="ml-1 h-4 px-1.5 text-[0.7857rem]">
             {count}
           </Badge>
         </Button>
@@ -90,7 +90,7 @@ export default function TrashTab({
       >
         <Icon className="size-3.5" />
         <span>{label}</span>
-        <Badge variant={active ? 'default' : 'secondary'} className="ml-1 h-4 px-1.5 text-[11px]">
+        <Badge variant={active ? 'default' : 'secondary'} className="ml-1 h-4 px-1.5 text-[0.7857rem]">
           {count}
         </Badge>
       </Button>
@@ -134,7 +134,7 @@ export default function TrashTab({
             </p>
           </div>
 
-          <div className="relative w-full max-w-[280px] flex-1 basis-[200px]">
+          <div className="relative w-full max-w-[20rem] flex-1 basis-[14.2857rem]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
@@ -236,7 +236,7 @@ export default function TrashTab({
               </EmptyHeader>
             </Empty>
           ) : isAccountsView ? (
-            <Table className="min-w-[780px]">
+            <Table className="min-w-[55.7143rem]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="px-4 text-xs font-medium text-muted-foreground">Account</TableHead>
@@ -318,7 +318,7 @@ export default function TrashTab({
               </TableBody>
             </Table>
           ) : (
-            <Table className="min-w-[860px]">
+            <Table className="min-w-[61.4286rem]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="px-4 text-xs font-medium text-muted-foreground">Type</TableHead>
@@ -339,7 +339,7 @@ export default function TrashTab({
                           {badge.label}
                         </Badge>
                       </TableCell>
-                      <TableCell className="max-w-[320px] px-4 py-3">
+                      <TableCell className="max-w-[22.8571rem] px-4 py-3">
                         <div className="truncate font-medium text-foreground">{item.title}</div>
                         <div className="truncate text-xs text-muted-foreground">{item.subtitle}</div>
                       </TableCell>

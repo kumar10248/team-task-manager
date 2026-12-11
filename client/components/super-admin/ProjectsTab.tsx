@@ -26,7 +26,7 @@ export default function ProjectsTab({
           All Workspaces Across Platform
         </h3>
 
-        <Table className="min-w-[920px]">
+        <Table className="min-w-[65.7143rem]">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="px-4 text-xs font-medium text-muted-foreground">Project Name</TableHead>
@@ -51,7 +51,7 @@ export default function ProjectsTab({
                       <div>
                         <div className="font-medium text-foreground">{p.name}</div>
                         {p.description && (
-                          <div className="max-w-[260px] truncate text-xs text-muted-foreground">
+                          <div className="max-w-[18.5714rem] truncate text-xs text-muted-foreground">
                             {p.description}
                           </div>
                         )}

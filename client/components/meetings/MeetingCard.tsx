@@ -223,7 +223,7 @@ export default function MeetingCard({
             <Avatar
               key={p._id || idx}
               title={p.name}
-              className="size-[26px] overflow-hidden after:hidden"
+              className="size-[1.8571rem] overflow-hidden after:hidden"
               style={{
                 marginLeft: idx > 0 ? -6 : 0,
                 border: '2px solid var(--color-surface)',
@@ -231,7 +231,7 @@ export default function MeetingCard({
             >
               {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
               <AvatarFallback
-                className="bg-brand text-[12px] font-semibold text-white"
+                className="bg-brand text-[0.8571rem] font-semibold text-white"
               >
                 {p.name?.[0]?.toUpperCase()}
               </AvatarFallback>

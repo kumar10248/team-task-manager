@@ -132,9 +132,9 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 
 function SectionHeading({ eyebrow, title, desc }: { eyebrow: string; title: string; desc?: string }) {
   return (
-    <div className="mx-auto mb-10 max-w-[720px] text-center sm:mb-12">
+    <div className="mx-auto mb-10 max-w-[51.4286rem] text-center sm:mb-12">
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="text-balance text-[clamp(24px,3vw,32px)] font-semibold leading-tight tracking-[-0.01em] text-heading" style={{ color: "var(--color-heading)" }}>{title}</h2>
+      <h2 className="text-balance text-[clamp(1.7143rem,3vw,2.2857rem)] font-semibold leading-tight tracking-[-0.01em] text-heading" style={{ color: "var(--color-heading)" }}>{title}</h2>
       {desc && <p className="mt-3 text-balance text-base leading-relaxed text-ink-muted">{desc}</p>}
     </div>
   );
@@ -169,7 +169,7 @@ function ProductPreview() {
   ];
 
   return (
-    <div aria-hidden="true" className="overflow-hidden rounded-[12px] border border-line bg-surface shadow-[0_4px_16px_rgba(15,23,42,0.08)]">
+    <div aria-hidden="true" className="overflow-hidden rounded-[0.8571rem] border border-line bg-surface shadow-[0_4px_16px_rgba(15,23,42,0.08)]">
       {/* Window chrome */}
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <span className="size-2.5 rounded-full bg-slate-300" />
@@ -209,7 +209,7 @@ function ProductPreview() {
 
           <div className="mb-5 grid grid-cols-2 gap-2 sm:mb-6 sm:grid-cols-4 sm:gap-3">
             {stats.map((s) => (
-              <div key={s.label} className="rounded-[12px] border border-line bg-surface p-3 sm:p-4">
+              <div key={s.label} className="rounded-[0.8571rem] border border-line bg-surface p-3 sm:p-4">
                 <div className="mb-1 text-xs text-ink-muted">{s.label}</div>
                 <div className={cn('text-xl font-semibold leading-none sm:text-2xl', s.danger ? 'text-danger' : 'text-ink')}>{s.value}</div>
               </div>
@@ -226,11 +226,11 @@ function ProductPreview() {
                 </div>
                 <div className="flex flex-col gap-2">
                   {col.cards.map((card, i) => (
-                    <div key={card.title} className={cn('rounded-[12px] border border-line bg-surface p-3', i > 0 && 'hidden sm:block')}>
+                    <div key={card.title} className={cn('rounded-[0.8571rem] border border-line bg-surface p-3', i > 0 && 'hidden sm:block')}>
                       <div className="mb-2 text-sm font-medium text-ink">{card.title}</div>
                       <div className="flex items-center justify-between gap-2">
                         <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', PRIORITY_STYLES[card.priority])}>{card.priority}</span>
-                        <span className="flex size-6 items-center justify-center rounded-full bg-navy text-[10px] font-semibold text-white">{card.who}</span>
+                        <span className="flex size-6 items-center justify-center rounded-full bg-navy text-[0.7143rem] font-semibold text-white">{card.who}</span>
                       </div>
                     </div>
                   ))}
@@ -252,7 +252,7 @@ function PlanCard({ plan, signedIn }: { plan: Plan; signedIn: boolean }) {
   return (
     <div
       className={cn(
-        'relative flex flex-col rounded-[12px] border bg-surface p-6 sm:p-8',
+        'relative flex flex-col rounded-[0.8571rem] border bg-surface p-6 sm:p-8',
         plan.featured ? 'border-brand ring-1 ring-brand' : 'border-line',
       )}
     >
@@ -262,7 +262,7 @@ function PlanCard({ plan, signedIn }: { plan: Plan; signedIn: boolean }) {
       </div>
 
       <div className="flex items-baseline gap-2">
-        <span className="text-[40px] font-semibold leading-none tracking-[-0.01em] text-heading">{plan.price}</span>
+        <span className="text-[2.8571rem] font-semibold leading-none tracking-[-0.01em] text-heading">{plan.price}</span>
         <span className="text-sm text-ink-muted">{plan.period}</span>
       </div>
       <p className="mt-3 text-sm leading-relaxed text-ink-muted">{plan.blurb}</p>
@@ -421,12 +421,12 @@ export default function HomePage() {
     <div className="relative min-h-screen overflow-x-clip bg-page text-ink">
 
       {/* ── Navbar ── */}
-      <header className="sticky top-0 z-[100] h-[72px] px-3 sm:h-[84px] sm:px-4 lg:static">
+      <header className="sticky top-0 z-[100] h-[5.1429rem] px-3 sm:h-[6rem] sm:px-4 lg:static">
         <nav
           className={cn(
             'tf-header-island relative mx-auto flex items-center justify-between gap-4',
             headerFloating
-              ? 'is-floating mt-2.5 h-[58px] max-w-5xl rounded-[18px] pl-3 pr-2 sm:mt-3 sm:pl-4'
+              ? 'is-floating mt-2.5 h-[4.1429rem] max-w-5xl rounded-[1.2857rem] pl-3 pr-2 sm:mt-3 sm:pl-4'
               : 'mt-0 h-full max-w-6xl rounded-none px-1 sm:px-2 lg:px-4',
           )}
         >
@@ -463,7 +463,7 @@ export default function HomePage() {
                 onBlur={() => setHoveredHref(null)}
                 aria-current={activeHref === href ? 'location' : undefined}
                 className={cn(
-                  'relative z-10 rounded-full px-4 py-1.5 text-[14px] font-medium no-underline transition-colors duration-200',
+                  'relative z-10 rounded-full px-4 py-1.5 text-[1rem] font-medium no-underline transition-colors duration-200',
                   indicatorTarget === href ? 'text-ink dark:text-white' : 'text-ink-muted hover:text-ink dark:hover:text-white',
                 )}
               >
@@ -476,7 +476,7 @@ export default function HomePage() {
             {signedIn ? (
               <Button
                 render={<Link href="/dashboard" />}
-                className="hidden h-auto justify-center px-[20px] py-[10px] text-[14px] no-underline sm:inline-flex"
+                className="hidden h-auto justify-center px-[1.4286rem] py-[0.7143rem] text-[1rem] no-underline sm:inline-flex"
               >
                 Go to dashboard <ArrowRight size={16} />
               </Button>
@@ -485,13 +485,13 @@ export default function HomePage() {
                 <Button
                   render={<Link href="/login" />}
                   variant="outline"
-                  className="hidden h-auto justify-center px-[20px] py-[10px] text-[14px] no-underline sm:inline-flex"
+                  className="hidden h-auto justify-center px-[1.4286rem] py-[0.7143rem] text-[1rem] no-underline sm:inline-flex"
                 >
                   Sign in
                 </Button>
                 <Button
                   render={<Link href="/signup" />}
-                  className="hidden h-auto justify-center px-[20px] py-[10px] text-[14px] no-underline sm:inline-flex"
+                  className="hidden h-auto justify-center px-[1.4286rem] py-[0.7143rem] text-[1rem] no-underline sm:inline-flex"
                 >
                   Get started
                 </Button>
@@ -534,7 +534,7 @@ export default function HomePage() {
                 key={href}
                 href={href}
                 onClick={() => setMenuOpen(false)}
-                className="border-b border-line py-3 text-[14px] font-medium text-ink no-underline"
+                className="border-b border-line py-3 text-[1rem] font-medium text-ink no-underline"
               >
                 {label}
               </a>
@@ -542,15 +542,15 @@ export default function HomePage() {
           </div>
           <div className="mt-6 grid gap-3">
             {signedIn ? (
-              <Button render={<Link href="/dashboard" />} size="lg" className="h-auto w-full justify-center px-[20px] py-[11px] text-[14px] no-underline">
+              <Button render={<Link href="/dashboard" />} size="lg" className="h-auto w-full justify-center px-[1.4286rem] py-[0.7857rem] text-[1rem] no-underline">
                 Go to dashboard <ArrowRight size={16} />
               </Button>
             ) : (
               <>
-                <Button render={<Link href="/signup" />} size="lg" className="h-auto w-full justify-center px-[20px] py-[11px] text-[14px] no-underline">
+                <Button render={<Link href="/signup" />} size="lg" className="h-auto w-full justify-center px-[1.4286rem] py-[0.7857rem] text-[1rem] no-underline">
                   Start for free <ArrowRight size={16} />
                 </Button>
-                <Button render={<Link href="/login" />} variant="outline" size="lg" className="h-auto w-full justify-center px-[20px] py-[11px] text-[14px] no-underline">
+                <Button render={<Link href="/login" />} variant="outline" size="lg" className="h-auto w-full justify-center px-[1.4286rem] py-[0.7857rem] text-[1rem] no-underline">
                   Sign in
                 </Button>
               </>
@@ -565,7 +565,7 @@ export default function HomePage() {
         <section className="relative">
           <div className="mx-auto max-w-6xl px-4 pb-14 pt-8 text-center sm:px-6 sm:pb-18 sm:pt-12 lg:px-8">
             <div className="animate-slide-up">
-              <h1 className="mx-auto max-w-3xl text-[clamp(32px,6vw,52px)] font-semibold leading-[1.1] tracking-[-0.02em] text-heading" style={{ color: "var(--color-heading)" }}>
+              <h1 className="mx-auto max-w-3xl text-[clamp(2.2857rem,6vw,3.7143rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-heading" style={{ color: "var(--color-heading)" }}>
                 Where teams turn{' '}
                 <span
                   aria-live="polite"
@@ -608,10 +608,10 @@ export default function HomePage() {
                 Projects, tasks, meetings and attendance in one fast, focused workspace, so everyone knows what to do next.
               </p>
               <div className="mt-7 flex flex-row flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:gap-3">
-                <Button render={<Link href={signedIn ? '/dashboard' : '/signup'} />} className="h-auto justify-center px-4 py-2 text-[13px] no-underline sm:px-[20px] sm:py-[10px] sm:text-[14px]">
+                <Button render={<Link href={signedIn ? '/dashboard' : '/signup'} />} className="h-auto justify-center px-4 py-2 text-[0.9286rem] no-underline sm:px-[1.4286rem] sm:py-[0.7143rem] sm:text-[1rem]">
                   {signedIn ? 'Go to dashboard' : 'Start for free'} <ArrowRight size={16} />
                 </Button>
-                <Button render={<a href="#features" />} variant="outline" className="h-auto justify-center px-4 py-2 text-[13px] no-underline sm:px-[20px] sm:py-[10px] sm:text-[14px]">
+                <Button render={<a href="#features" />} variant="outline" className="h-auto justify-center px-4 py-2 text-[0.9286rem] no-underline sm:px-[1.4286rem] sm:py-[0.7143rem] sm:text-[1rem]">
                   See features
                 </Button>
               </div>
@@ -652,7 +652,7 @@ export default function HomePage() {
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
               {features.map(({ icon: Icon, title, desc }) => (
-                <div key={title} className="flex gap-4 rounded-[12px] border border-line bg-surface p-5 sm:flex-col sm:gap-0 sm:p-6">
+                <div key={title} className="flex gap-4 rounded-[0.8571rem] border border-line bg-surface p-5 sm:flex-col sm:gap-0 sm:p-6">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand/10 sm:mb-4">
                     <Icon size={20} className="text-brand" />
                   </span>
@@ -680,7 +680,7 @@ export default function HomePage() {
                   </span>
                   <div className="pt-2 md:pt-0">
                     <h3 className="mb-1.5 text-base font-semibold text-ink">{title}</h3>
-                    <p className="text-sm leading-relaxed text-ink-muted md:mx-auto md:max-w-[260px]">{desc}</p>
+                    <p className="text-sm leading-relaxed text-ink-muted md:mx-auto md:max-w-[18.5714rem]">{desc}</p>
                   </div>
                 </li>
               ))}
@@ -700,7 +700,7 @@ export default function HomePage() {
               {plans.map((plan) => <PlanCard key={plan.name} plan={plan} signedIn={signedIn} />)}
             </div>
 
-            <div className="mt-8 flex flex-col items-start gap-3 rounded-[12px] border border-line bg-surface px-5 py-4 text-sm text-ink-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8">
+            <div className="mt-8 flex flex-col items-start gap-3 rounded-[0.8571rem] border border-line bg-surface px-5 py-4 text-sm text-ink-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8">
               <span className="flex items-center gap-2">
                 <ShieldCheck size={16} className="text-brand" />
                 Secure checkout by <strong className="font-semibold text-ink">Razorpay</strong>
@@ -719,9 +719,9 @@ export default function HomePage() {
 
         {/* ── CTA ── */}
         <section className="px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-[12px] bg-navy px-6 py-10 sm:px-10 sm:py-12 md:flex-row md:items-center md:justify-between">
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-[0.8571rem] bg-navy px-6 py-10 sm:px-10 sm:py-12 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 className="text-[clamp(22px,3vw,28px)] font-semibold leading-tight text-white" style={{ color: "#FFFFFF" }}>Ready to bring clarity to your team?</h2>
+              <h2 className="text-[clamp(1.5714rem,3vw,2rem)] font-semibold leading-tight text-white" style={{ color: "#FFFFFF" }}>Ready to bring clarity to your team?</h2>
               <p className="mt-2 text-base text-slate-300">Start today. No credit card required.</p>
             </div>
             <Button
@@ -738,20 +738,20 @@ export default function HomePage() {
 
       {/* ── Footer: frosted glass panel with a glass wordmark ── */}
       <footer className="tf-footer relative isolate overflow-hidden px-3 pb-3 pt-16 sm:px-5 sm:pb-5 sm:pt-24">
-        <div className="tf-glass-panel relative mx-auto max-w-6xl overflow-hidden rounded-[28px] sm:rounded-[36px]">
+        <div className="tf-glass-panel relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] sm:rounded-[2.5714rem]">
           <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1fr_1.6fr] lg:gap-10 lg:p-10">
             <div className="flex flex-col justify-between gap-6">
               <div>
                 <Link href="/" className="inline-flex items-center no-underline" title="Karyoflow home">
                   <Logo size={26} />
                 </Link>
-                <p className="mt-4 max-w-xs text-[22px] font-medium leading-snug tracking-[-0.01em] text-heading" style={{ color: 'var(--color-heading)' }}>
+                <p className="mt-4 max-w-xs text-[1.5714rem] font-medium leading-snug tracking-[-0.01em] text-heading" style={{ color: 'var(--color-heading)' }}>
                   Co-operative CRM and project management for teams that ship.
                 </p>
               </div>
             </div>
 
-            <div className="tf-glass-card grid grid-cols-2 gap-6 rounded-[22px] p-5 sm:p-6">
+            <div className="tf-glass-card grid grid-cols-2 gap-6 rounded-[1.5714rem] p-5 sm:p-6">
               <div>
                 <div className="mb-3 text-xs font-medium text-ink-muted">Product</div>
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">

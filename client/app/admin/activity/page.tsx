@@ -47,7 +47,7 @@ export default async function AdminActivityPage({
   const res = await serverFetch<AdminActivityResponse>(`/admin/activity?${qs.toString()}`);
 
   return (
-    <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
+    <Suspense fallback={<Skeleton className="h-[20rem] w-full rounded-2xl" />}>
       <AdminActivityClient
         initialData={res || null}
         initialUserId={userId}

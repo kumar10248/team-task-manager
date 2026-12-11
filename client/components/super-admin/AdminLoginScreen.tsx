@@ -64,7 +64,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
   if (user && !isAuthorizedSuperAdminAccount(user)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-page p-4">
-        <Card className="w-full max-w-[480px] rounded-xl border border-line bg-surface text-center shadow-[var(--shadow-card)]">
+        <Card className="w-full max-w-[34.2857rem] rounded-xl border border-line bg-surface text-center shadow-[var(--shadow-card)]">
           <CardContent className="p-8">
             <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-danger-soft">
               <ShieldAlert size={24} className="text-danger" />
@@ -95,7 +95,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-page p-4">
-      <div className="animate-slide-up w-full max-w-[440px]">
+      <div className="animate-slide-up w-full max-w-[31.4286rem]">
         <div className="mb-6 text-center">
           <LogoMark size={40} className="mx-auto mb-4" />
           <Badge
@@ -133,7 +133,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
                   placeholder="admin@domain.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-[38px]"
+                  className="h-[2.7143rem]"
                 />
               </div>
 
@@ -150,7 +150,7 @@ export default function AdminLoginScreen({ onSuccess }: AdminLoginScreenProps) {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-[38px] pr-11"
+                    className="h-[2.7143rem] pr-11"
                   />
                   <Button
                     type="button"

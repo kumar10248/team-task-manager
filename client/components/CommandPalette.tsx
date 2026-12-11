@@ -223,7 +223,7 @@ export default function CommandPalette() {
         showCloseButton={false}
         initialFocus={inputRef}
         aria-label="Command palette"
-        className="top-[14vh] flex max-w-[calc(100%-1.5rem)] translate-y-0 flex-col gap-3 !border-0 !bg-transparent p-0 !shadow-none !backdrop-blur-none ring-0 outline-none sm:top-[16vh] sm:max-w-[540px]"
+        className="top-[14vh] flex max-w-[calc(100%-1.5rem)] translate-y-0 flex-col gap-3 !border-0 !bg-transparent p-0 !shadow-none !backdrop-blur-none ring-0 outline-none sm:top-[16vh] sm:max-w-[38.5714rem]"
         onKeyDown={onKeyDown}
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
@@ -241,7 +241,7 @@ export default function CommandPalette() {
               setSelectedIndex(0);
             }}
             aria-label="Search commands and projects"
-            className="h-auto flex-1 !rounded-none !border-0 !bg-transparent p-0 text-[15.5px] font-normal text-slate-900 !shadow-none !backdrop-blur-none outline-none placeholder:text-slate-500 focus:!bg-transparent focus-visible:!border-0 focus-visible:!bg-transparent focus-visible:!ring-0 focus-visible:outline-none dark:!bg-transparent dark:text-white dark:placeholder:text-white/55 dark:focus-visible:!bg-transparent"
+            className="h-auto flex-1 !rounded-none !border-0 !bg-transparent p-0 text-[1.1071rem] font-normal text-slate-900 !shadow-none !backdrop-blur-none outline-none placeholder:text-slate-500 focus:!bg-transparent focus-visible:!border-0 focus-visible:!bg-transparent focus-visible:!ring-0 focus-visible:outline-none dark:!bg-transparent dark:text-white dark:placeholder:text-white/55 dark:focus-visible:!bg-transparent"
           />
           <button
             type="button"
@@ -254,8 +254,8 @@ export default function CommandPalette() {
         </div>
 
         {/* Bottom Floating Detached Glass Results Card */}
-        <div className="tf-liquid-spotlight-card overflow-hidden rounded-[26px] p-2">
-          <div className="tf-glass-spotlight-list max-h-[340px] overflow-y-auto">
+        <div className="tf-liquid-spotlight-card overflow-hidden rounded-[1.8571rem] p-2">
+          <div className="tf-glass-spotlight-list max-h-[24.2857rem] overflow-y-auto">
             {filteredItems.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-slate-600 dark:text-white/65">
                 No matching commands or projects found.
@@ -289,7 +289,7 @@ export default function CommandPalette() {
                         />
                         <span
                           className={cn(
-                            'truncate text-[14.5px]',
+                            'truncate text-[1.0357rem]',
                             isSelected ? 'font-semibold' : 'font-normal',
                           )}
                         >
@@ -311,7 +311,7 @@ export default function CommandPalette() {
                         {isSelected ? (
                           <CornerDownLeft size={14} className="text-slate-600 dark:text-white/80" />
                         ) : (
-                          <span className="text-[11px] font-medium text-slate-400 dark:text-white/45">
+                          <span className="text-[0.7857rem] font-medium text-slate-400 dark:text-white/45">
                             {item.category}
                           </span>
                         )}

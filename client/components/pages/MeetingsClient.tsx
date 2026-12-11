@@ -414,7 +414,7 @@ export default function MeetingsClient({
                         {activeHeroMeeting.participants.slice(0, 3).map((p, idx) => (
                           <Avatar key={p._id || idx} title={p.name} className="h-5 w-5 border border-background">
                             {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
-                            <AvatarFallback className="text-[12px] bg-brand text-white">
+                            <AvatarFallback className="text-[0.8571rem] bg-brand text-white">
                               {p.name?.[0]?.toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
@@ -528,7 +528,7 @@ export default function MeetingsClient({
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-[210px] rounded-xl" />
+                <Skeleton key={i} className="h-[15rem] rounded-xl" />
               ))}
             </div>
           ) : filteredMeetings.length === 0 ? (

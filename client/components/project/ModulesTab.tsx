@@ -115,9 +115,9 @@ export default function ModulesTab({
                     <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Lead:</span>
                     {leadObj ? (
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <Avatar className="size-[18px]">
+                        <Avatar className="size-[1.2857rem]">
                           {leadObj.avatar && <AvatarImage src={leadObj.avatar} alt={leadObj.name} />}
-                          <AvatarFallback className="bg-brand text-[12px] font-semibold text-white">
+                          <AvatarFallback className="bg-brand text-[0.8571rem] font-semibold text-white">
                             {leadObj.name?.[0]?.toUpperCase() || 'U'}
                           </AvatarFallback>
                         </Avatar>

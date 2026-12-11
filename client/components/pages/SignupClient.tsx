@@ -161,7 +161,7 @@ function SignupContent() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-page p-4">
-      <div className="animate-slide-up w-full max-w-[440px]">
+      <div className="animate-slide-up w-full max-w-[31.4286rem]">
         <div className="mb-6 text-center">
           <Link href="/" className="inline-block" title="Karyoflow Home">
             <LogoMark size={40} className="mx-auto mb-4" />
@@ -192,7 +192,7 @@ function SignupContent() {
                       placeholder={placeholder}
                       value={form[key]}
                       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                      className="h-[38px]"
+                      className="h-[2.7143rem]"
                     />
                   </div>
                 ))}
@@ -209,7 +209,7 @@ function SignupContent() {
                       placeholder="Min. 6 characters"
                       value={form.password}
                       onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      className="h-[38px] pr-11"
+                      className="h-[2.7143rem] pr-11"
                     />
                     <Button
                       type="button"
@@ -237,7 +237,7 @@ function SignupContent() {
                       placeholder="Re-enter password"
                       value={form.confirmPassword}
                       onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-                      className="h-[38px] pr-11"
+                      className="h-[2.7143rem] pr-11"
                     />
                     <Button
                       type="button"

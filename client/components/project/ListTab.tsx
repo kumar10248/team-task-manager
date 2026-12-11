@@ -167,7 +167,7 @@ export default function ListTab({
                             >
                               {u.avatar && <AvatarImage src={u.avatar} alt={u.name} />}
                               <AvatarFallback
-                                className="text-[10px] font-semibold text-white"
+                                className="text-[0.7143rem] font-semibold text-white"
                                 style={{ background: 'var(--color-primary)' }}
                               >
                                 {u.name?.[0]?.toUpperCase()}

@@ -92,7 +92,7 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-page p-4">
-      <div className="animate-slide-up w-full max-w-[440px]">
+      <div className="animate-slide-up w-full max-w-[31.4286rem]">
         <div className="mb-6 text-center">
           <Link href="/" className="inline-block" title="Karyoflow Home">
             <LogoMark size={40} className="mx-auto mb-4" />
@@ -136,7 +136,7 @@ export default function LoginPage() {
                   placeholder="you@company.com"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="h-[38px]"
+                  className="h-[2.7143rem]"
                 />
               </div>
 
@@ -161,7 +161,7 @@ export default function LoginPage() {
                     placeholder="••••••••"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="h-[38px] pr-11"
+                    className="h-[2.7143rem] pr-11"
                   />
                   <Button
                     type="button"

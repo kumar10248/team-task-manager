@@ -97,7 +97,7 @@ export default function AdminOverviewClient({
   ];
 
   return (
-    <div className="mx-auto max-w-[1320px]">
+    <div className="mx-auto max-w-[94.2857rem]">
       <AdminPageHeader
         section="Overview"
         title="Platform Control Overview"
@@ -109,7 +109,7 @@ export default function AdminOverviewClient({
       {loading && !metrics ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-[120px] rounded-xl" />
+            <Skeleton key={i} className="h-[8.5714rem] rounded-xl" />
           ))}
         </div>
       ) : (

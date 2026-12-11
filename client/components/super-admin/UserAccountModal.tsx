@@ -409,7 +409,7 @@ export default function UserAccountModal({
                   <div style={{ fontSize: 14, color: 'var(--color-text-muted)', padding: '16px 0' }}>No payment or access override history yet.</div>
                 ) : (
                   <div className="tf-scroll-x">
-                    <Table className="min-w-[520px]">
+                    <Table className="min-w-[37.1429rem]">
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
                           <TableHead className="px-4 text-xs font-medium text-muted-foreground">Date</TableHead>

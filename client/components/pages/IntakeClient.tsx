@@ -114,7 +114,7 @@ export default function PublicIntakePage() {
   if (loadError || !projectInfo) {
     return (
       <div className="min-h-screen bg-page flex items-center justify-center p-6">
-        <Card className="max-w-[440px] w-full text-center bg-surface border border-line rounded-xl shadow-[var(--shadow-card)] p-6">
+        <Card className="max-w-[31.4286rem] w-full text-center bg-surface border border-line rounded-xl shadow-[var(--shadow-card)] p-6">
           <CardContent className="pt-4 space-y-4">
             <div className="w-12 h-12 rounded-full bg-danger-soft flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6 text-danger" />
@@ -135,7 +135,7 @@ export default function PublicIntakePage() {
   return (
     <div className="min-h-screen bg-page px-4 py-12 flex flex-col items-center">
       {/* Brand Header */}
-      <div className="max-w-[640px] w-full mb-8 text-center">
+      <div className="max-w-[45.7143rem] w-full mb-8 text-center">
         <Badge variant="default" className="mb-4 gap-1.5 px-2.5 text-xs font-medium">
           <Sparkles className="w-3.5 h-3.5" /> Karyoflow Client Intake
         </Badge>
@@ -143,14 +143,14 @@ export default function PublicIntakePage() {
           {projectInfo.name}
         </h1>
         {projectInfo.description && (
-          <p className="text-sm text-ink-muted mx-auto max-w-[520px] leading-relaxed">
+          <p className="text-sm text-ink-muted mx-auto max-w-[37.1429rem] leading-relaxed">
             {projectInfo.description}
           </p>
         )}
       </div>
 
       {/* Main Container */}
-      <Card className="max-w-[640px] w-full bg-surface border border-line rounded-xl p-2 sm:p-4 shadow-[var(--shadow-card)]">
+      <Card className="max-w-[45.7143rem] w-full bg-surface border border-line rounded-xl p-2 sm:p-4 shadow-[var(--shadow-card)]">
         <CardContent className="pt-4">
           {submittedTicket ? (
             /* Success Screen */
@@ -161,7 +161,7 @@ export default function PublicIntakePage() {
 
               <div>
                 <h3 className="text-xl font-semibold text-ink mb-2">Request Received!</h3>
-                <p className="text-sm text-ink-muted leading-relaxed max-w-[460px] mx-auto">
+                <p className="text-sm text-ink-muted leading-relaxed max-w-[32.8571rem] mx-auto">
                   Thank you, <strong className="font-medium text-ink">{clientName}</strong>. Your ticket has been logged into the project triage queue. Our team has been notified and will review it shortly.
                 </p>
               </div>
@@ -180,7 +180,7 @@ export default function PublicIntakePage() {
                   <Button variant="outline" render={<Link href={`/intake/status/${submittedTicket.trackingToken}`} />}>
                     <Radar className="w-4 h-4" /> Track this request
                   </Button>
-                  <p className="text-xs text-ink-muted max-w-[420px] mx-auto break-all">
+                  <p className="text-xs text-ink-muted max-w-[30rem] mx-auto break-all">
                     Bookmark this link to check progress any time: {ticketStatusUrl(submittedTicket.trackingToken)}
                   </p>
                 </div>

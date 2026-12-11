@@ -105,15 +105,15 @@ export default function ActiveTimerWidget() {
                 <span title="Comments, mentions and status updates are held until focus ends">
                   🎧 Focusing until {new Date(focusUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                 </span>
-                <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[11px]" onClick={() => void extendFocus(30)}>
+                <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[0.7857rem]" onClick={() => void extendFocus(30)}>
                   +30m
                 </Button>
-                <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[11px] text-muted-foreground" onClick={() => void endFocus()}>
+                <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[0.7857rem] text-muted-foreground" onClick={() => void endFocus()}>
                   End focus
                 </Button>
               </>
             ) : (
-              <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[11px]" onClick={() => void extendFocus(60)}>
+              <Button type="button" variant="link" size="xs" className="h-auto p-0 text-[0.7857rem]" onClick={() => void extendFocus(60)}>
                 🎧 Focus for 1h
               </Button>
             )}

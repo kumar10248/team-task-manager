@@ -27,7 +27,7 @@ function Menubar({ className, ...props }: MenubarPrimitive.Props) {
     <MenubarPrimitive
       data-slot="menubar"
       className={cn(
-        "flex h-8 items-center gap-0.5 rounded-lg border border-[var(--tf-glass-edge)] bg-[var(--tf-glass-subtle)] p-[3px] shadow-[var(--tf-glass-highlight)] backdrop-blur-md",
+        "flex h-8 items-center gap-0.5 rounded-lg border border-[var(--tf-glass-edge)] bg-[var(--tf-glass-subtle)] p-[0.2143rem] shadow-[var(--tf-glass-highlight)] backdrop-blur-md",
         className
       )}
       {...props}

@@ -65,7 +65,7 @@ export default function TicketStatusClient({ token }: { token: string }) {
   if (error && !status) {
     return (
       <div className="min-h-screen bg-page flex items-center justify-center p-4">
-        <Card className="max-w-[440px] w-full text-center">
+        <Card className="max-w-[31.4286rem] w-full text-center">
           <CardContent className="py-10 space-y-3">
             <AlertCircle className="w-8 h-8 text-danger mx-auto" />
             <h1 className="text-lg font-semibold text-ink">Status link not found</h1>
@@ -90,7 +90,7 @@ export default function TicketStatusClient({ token }: { token: string }) {
 
   return (
     <div className="min-h-screen bg-page px-4 py-12 flex flex-col items-center">
-      <div className="max-w-[600px] w-full mb-6 text-center">
+      <div className="max-w-[42.8571rem] w-full mb-6 text-center">
         <Badge variant="default" className="mb-3 gap-1.5 px-2.5 text-xs font-medium">
           <Radar className="w-3.5 h-3.5" /> Request tracker
         </Badge>
@@ -98,7 +98,7 @@ export default function TicketStatusClient({ token }: { token: string }) {
         <h1 className="text-2xl font-semibold text-heading mt-1">{headline(status)}</h1>
       </div>
 
-      <Card className="max-w-[600px] w-full shadow-[var(--shadow-card)]">
+      <Card className="max-w-[42.8571rem] w-full shadow-[var(--shadow-card)]">
         <CardContent className="p-6 space-y-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">

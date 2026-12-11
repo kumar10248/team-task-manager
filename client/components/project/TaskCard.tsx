@@ -195,7 +195,7 @@ export default function TaskCard({
           const doneCount = task.checklist.filter((item) => item.completed).length;
           const pct = Math.round((doneCount / total) * 100);
           return (
-            <Card size="sm" className="mb-3 block gap-0 rounded-[8px] border border-line bg-page px-3 py-2 ring-0">
+            <Card size="sm" className="mb-3 block gap-0 rounded-[0.5714rem] border border-line bg-page px-3 py-2 ring-0">
               <div
                 onClick={(e) => {
                   e.stopPropagation();
@@ -215,7 +215,7 @@ export default function TaskCard({
               </div>
               <Progress
                 value={pct}
-                className={`[&_[data-slot=progress-track]]:h-[3px] [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-[var(--color-neutral-soft)] [&_[data-slot=progress-indicator]]:duration-300 ${doneCount === total ? '[&_[data-slot=progress-indicator]]:bg-success' : '[&_[data-slot=progress-indicator]]:bg-brand'}`}
+                className={`[&_[data-slot=progress-track]]:h-[0.2143rem] [&_[data-slot=progress-track]]:rounded-[2px] [&_[data-slot=progress-track]]:bg-[var(--color-neutral-soft)] [&_[data-slot=progress-indicator]]:duration-300 ${doneCount === total ? '[&_[data-slot=progress-indicator]]:bg-success' : '[&_[data-slot=progress-indicator]]:bg-brand'}`}
               />
 
               {showChecklist && (

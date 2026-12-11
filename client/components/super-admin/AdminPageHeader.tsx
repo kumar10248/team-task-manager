@@ -21,7 +21,7 @@ export default function AdminPageHeader({
 }: AdminPageHeaderProps) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-      <div className="min-w-0 flex-1 basis-[280px]">
+      <div className="min-w-0 flex-1 basis-[20rem]">
         <div className="mb-1 text-xs font-medium text-ink-muted">
           Admin Console • {section}
         </div>

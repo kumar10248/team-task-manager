@@ -393,7 +393,7 @@ export default function MeetingRoomPage() {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="e.g. Kumar Devashish"
-                className="h-[38px] pl-9"
+                className="h-[2.7143rem] pl-9"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && displayName.trim()) {
                     setInCall(true);

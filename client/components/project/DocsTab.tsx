@@ -298,7 +298,7 @@ export default function DocsTab({
           placeholder="Search docs, tags, content..."
           value={docSearch}
           onChange={(e) => onDocSearchChange(e.target.value)}
-          className="pr-7 pl-[30px]"
+          className="pr-7 pl-[2.1429rem]"
         />
         {docSearch && (
           <Button
@@ -602,7 +602,7 @@ export default function DocsTab({
                 addEditTag(editTagInput);
               }
             }}
-            className="h-8 w-[140px] px-2"
+            className="h-8 w-[10rem] px-2"
             style={{ fontSize: 12 }}
           />
         </div>

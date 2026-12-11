@@ -385,7 +385,7 @@ export default function TasksClient({
             ) : (
               <Card className="overflow-hidden border-border bg-surface shadow-[var(--shadow-card)]">
                 <div className="tf-scroll-x">
-                  <Table className="min-w-[820px]">
+                  <Table className="min-w-[58.5714rem]">
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
                         {['Task', 'Project', 'Subtasks', 'Status', 'Priority', 'Due Date', 'Update Status'].map((h) => (
@@ -410,7 +410,7 @@ export default function TasksClient({
                         return (
                           <React.Fragment key={t._id}>
                             <TableRow className={isExpanded ? 'border-b-0' : ''}>
-                              <TableCell className="px-4 py-3 w-[300px] max-w-[300px] whitespace-normal">
+                              <TableCell className="px-4 py-3 w-[21.4286rem] max-w-[21.4286rem] whitespace-normal">
                                 <div className="flex items-start gap-2">
                                   <span className="text-sm font-medium text-foreground break-words min-w-0">{t.title}</span>
                                   {t.isProjectLocked && (
@@ -428,7 +428,7 @@ export default function TasksClient({
                               <TableCell className="px-4 py-3 text-sm text-muted-foreground">
                                 {t.projectName}
                               </TableCell>
-                              <TableCell className="px-4 py-3 min-w-[160px]">
+                              <TableCell className="px-4 py-3 min-w-[11.4286rem]">
                                 {hasChecklist ? (
                                   <div className="space-y-1.5">
                                     <Button
@@ -510,7 +510,7 @@ export default function TasksClient({
                             {isExpanded && (
                               <TableRow className="bg-page hover:bg-page">
                                 <TableCell colSpan={7} className="px-6 py-4">
-                                  <Card className="max-w-[650px] border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+                                  <Card className="max-w-[46.4286rem] border-border bg-surface p-4 shadow-[var(--shadow-card)]">
                                     <div className="flex items-center justify-between mb-3">
                                       <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                         <CheckSquare className="w-3.5 h-3.5 text-primary" />

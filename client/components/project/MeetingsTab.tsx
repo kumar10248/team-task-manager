@@ -131,7 +131,7 @@ export default function MeetingsTab({
                           >
                             {p.avatar && <AvatarImage src={p.avatar} alt={p.name} />}
                             <AvatarFallback
-                              className="bg-brand text-[12px] font-semibold text-white"
+                              className="bg-brand text-[0.8571rem] font-semibold text-white"
                             >
                               {p.name?.[0]?.toUpperCase()}
                             </AvatarFallback>

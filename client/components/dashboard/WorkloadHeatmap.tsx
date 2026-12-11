@@ -43,7 +43,7 @@ function LoadBar({ person, dueSoonDays }: { person: WorkloadPerson; dueSoonDays:
   const meta = STATUS_META[person.status];
   const pct = Math.min(person.loadRatio * 100, 100);
   return (
-    <div className="flex min-w-[180px] flex-col gap-1">
+    <div className="flex min-w-[12.8571rem] flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
         <Badge variant="outline" className="border-none" style={{ background: meta.bg, color: meta.fg }}>
           {meta.label}
@@ -55,7 +55,7 @@ function LoadBar({ person, dueSoonDays }: { person: WorkloadPerson; dueSoonDays:
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full" style={{ width: `${pct}%`, background: meta.fg }} />
       </div>
-      <span className="text-[11px] text-muted-foreground">
+      <span className="text-[0.7857rem] text-muted-foreground">
         {person.openTaskCount} open · {person.remainingHours}h left
         {person.overdueCount > 0 && <> · <span style={{ color: 'var(--color-danger-text)' }}>{person.overdueCount} overdue</span></>}
         {person.unestimatedCount > 0 && <> · {person.unestimatedCount} unestimated</>}
@@ -122,7 +122,7 @@ export default function WorkloadHeatmap() {
                   {data.days.map((date) => {
                     const l = dayLabel(date);
                     return (
-                      <th key={date} className="w-8 text-center text-[10px] font-medium text-muted-foreground" title={l.full}>
+                      <th key={date} className="w-8 text-center text-[0.7143rem] font-medium text-muted-foreground" title={l.full}>
                         <div style={{ opacity: l.isWeekend ? 0.5 : 1 }}>{l.weekday}</div>
                         <div>{l.day}</div>
                       </th>
@@ -143,15 +143,15 @@ export default function WorkloadHeatmap() {
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <div className="max-w-[140px] truncate text-sm font-medium text-foreground">{p.user.name}</div>
-                          <div className="text-[11px] text-muted-foreground">{p.totalWorkedHours}h worked</div>
+                          <div className="max-w-[10rem] truncate text-sm font-medium text-foreground">{p.user.name}</div>
+                          <div className="text-[0.7857rem] text-muted-foreground">{p.totalWorkedHours}h worked</div>
                         </div>
                       </div>
                     </td>
                     {p.days.map((d) => (
                       <td
                         key={d.date}
-                        className="h-8 w-8 rounded-md text-center text-[10px] font-medium"
+                        className="h-8 w-8 rounded-md text-center text-[0.7143rem] font-medium"
                         style={cellStyle(d.workedHours, p.dailyCapacity)}
                         title={`${dayLabel(d.date).full}: ${d.workedHours}h clocked in · ${d.loggedHours}h logged on tasks`}
                       >

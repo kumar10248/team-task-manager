@@ -213,7 +213,7 @@ export default function AdminPaymentsClient({
   };
 
   return (
-    <div className="mx-auto max-w-[1360px]">
+    <div className="mx-auto max-w-[97.1429rem]">
       <AdminPageHeader
         section="Payments & Log"
         title="Payment & Override Log"
@@ -237,10 +237,10 @@ export default function AdminPaymentsClient({
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-[108px] rounded-2xl" />
+              <Skeleton key={i} className="h-[7.7143rem] rounded-2xl" />
             ))}
           </div>
-          <Skeleton className="h-[320px] rounded-2xl" />
+          <Skeleton className="h-[22.8571rem] rounded-2xl" />
         </div>
       ) : (
         <PaymentsTab

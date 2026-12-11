@@ -361,7 +361,7 @@ export default function CyclesTab({
                     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                       <Progress
                         value={pct}
-                        className="w-[100px] gap-0 [&_[data-slot=progress-indicator]]:bg-success [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-[var(--color-neutral-soft)]"
+                        className="w-[7.1429rem] gap-0 [&_[data-slot=progress-indicator]]:bg-success [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-[var(--color-neutral-soft)]"
                       />
                       {buildCycleTasksHref ? (
                         <Button

@@ -130,7 +130,7 @@ function ForgotPasswordContent() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-page p-4">
-      <div className="animate-slide-up w-full max-w-[440px]">
+      <div className="animate-slide-up w-full max-w-[31.4286rem]">
         <div className="mb-6 text-center">
           <LogoMark size={40} className="mx-auto mb-4" />
           <h1 className="mb-2 text-2xl font-semibold text-heading">
@@ -159,7 +159,7 @@ function ForgotPasswordContent() {
                     placeholder="you@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-[38px]"
+                    className="h-[2.7143rem]"
                   />
                 </div>
 
@@ -236,7 +236,7 @@ function ForgotPasswordContent() {
                       placeholder="Min. 6 characters"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="h-[38px] pr-11"
+                      className="h-[2.7143rem] pr-11"
                     />
                     <Button
                       type="button"
@@ -264,7 +264,7 @@ function ForgotPasswordContent() {
                       placeholder="Re-enter new password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="h-[38px] pr-11"
+                      className="h-[2.7143rem] pr-11"
                     />
                     <Button
                       type="button"

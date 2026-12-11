@@ -809,7 +809,7 @@ export default function CommentsPanel({
                 placeholder="Minutes (e.g. 45)"
                 value={manualMinutes}
                 onChange={(e) => setManualMinutes(e.target.value)}
-                className="w-[130px] shrink-0"
+                className="w-[9.2857rem] shrink-0"
               />
               <Input
                 type="text"

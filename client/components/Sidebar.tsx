@@ -197,7 +197,7 @@ export default function Sidebar() {
       {unreadCount > 0 && (
         <span
           className={cn(
-            'absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-white ring-2',
+            'absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[0.7143rem] font-semibold leading-none text-white ring-2',
             inSidebar ? 'ring-white/80 dark:ring-[#1c3259]' : 'ring-surface',
           )}
         >
@@ -236,8 +236,8 @@ export default function Sidebar() {
           <Logo size={isCompact ? 30 : 28} tone="auto" markOnly className="drop-shadow-xs" />
           {!isCompact && (
             <div className="min-w-0 leading-tight">
-              <div className="text-[15px] font-semibold tracking-tight text-ink dark:text-white">Karyoflow</div>
-              <div className="text-[11px] text-ink-muted dark:text-blue-100/75">Team workspace</div>
+              <div className="text-[1.0714rem] font-semibold tracking-tight text-ink dark:text-white">Karyoflow</div>
+              <div className="text-[0.7857rem] text-ink-muted dark:text-blue-100/75">Team workspace</div>
             </div>
           )}
         </Link>
@@ -271,7 +271,7 @@ export default function Sidebar() {
           title="Quick search (⌘K)"
           aria-label="Quick search"
           className={cn(
-            'flex h-10 w-full items-center rounded-full border border-white/75 bg-white/50 text-[13px] text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md transition-all hover:border-white hover:bg-white/75 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/18 dark:bg-white/10 dark:text-blue-100/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:border-white/30 dark:hover:bg-white/16 dark:hover:text-white dark:focus-visible:ring-white/30',
+            'flex h-10 w-full items-center rounded-full border border-white/75 bg-white/50 text-[0.9286rem] text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md transition-all hover:border-white hover:bg-white/75 hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-white/18 dark:bg-white/10 dark:text-blue-100/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:border-white/30 dark:hover:bg-white/16 dark:hover:text-white dark:focus-visible:ring-white/30',
             isCompact ? 'justify-center px-0' : 'justify-between px-3.5',
           )}
         >
@@ -280,7 +280,7 @@ export default function Sidebar() {
             {!isCompact && <span>Search…</span>}
           </span>
           {!isCompact && (
-            <kbd className="rounded-full border border-black/10 bg-white/60 px-2 py-0.5 text-[10px] font-medium text-ink-muted dark:border-white/20 dark:bg-white/12 dark:text-blue-100/90">⌘K</kbd>
+            <kbd className="rounded-full border border-black/10 bg-white/60 px-2 py-0.5 text-[0.7143rem] font-medium text-ink-muted dark:border-white/20 dark:bg-white/12 dark:text-blue-100/90">⌘K</kbd>
           )}
         </button>
       </div>
@@ -293,7 +293,7 @@ export default function Sidebar() {
           return (
             <div key={group.label} className={isCompact ? 'pt-3' : 'pt-3.5'}>
               {!isCompact && (
-                <div className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider text-ink-muted/85 uppercase dark:text-blue-100/60">{group.label}</div>
+                <div className="px-3.5 pb-1.5 text-[0.7857rem] font-semibold tracking-wider text-ink-muted/85 uppercase dark:text-blue-100/60">{group.label}</div>
               )}
               <div className="flex flex-col gap-1.5">
                 {items.map(({ label, href, icon: Icon }) => {
@@ -307,7 +307,7 @@ export default function Sidebar() {
                       aria-label={isCompact ? label : undefined}
                       title={isCompact ? label : undefined}
                       className={cn(
-                        'relative flex h-10 items-center text-[13.5px] no-underline transition-all focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
+                        'relative flex h-10 items-center text-[0.9643rem] no-underline transition-all focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
                         isCompact
                           ? active
                             ? 'justify-center rounded-full bg-white font-semibold text-slate-900 shadow-[0_6px_16px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,1)] dark:bg-gradient-to-b dark:from-blue-500 dark:to-blue-600 dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_6px_18px_rgba(37,99,235,0.48)]'
@@ -338,7 +338,7 @@ export default function Sidebar() {
               </span>
               <div className="min-w-0 leading-tight">
                 <div className="truncate text-xs font-semibold text-ink dark:text-white">Free trial</div>
-                <div className="truncate text-[11px] text-ink-muted dark:text-blue-100/70">{daysRemaining}d left • {percentUsed}% used</div>
+                <div className="truncate text-[0.7857rem] text-ink-muted dark:text-blue-100/70">{daysRemaining}d left • {percentUsed}% used</div>
               </div>
             </div>
 
@@ -359,7 +359,7 @@ export default function Sidebar() {
             }`}
           />
 
-          <div className="text-[11px] text-ink-muted dark:text-blue-100/70">
+          <div className="text-[0.7857rem] text-ink-muted dark:text-blue-100/70">
             Ends on <strong className="font-medium text-ink dark:text-white">{formattedEndDate}</strong>
           </div>
         </div>
@@ -387,8 +387,8 @@ export default function Sidebar() {
               className={cn('size-2 shrink-0 rounded-full', user?.isClockedIn ? 'bg-teal ring-4 ring-teal/25' : 'bg-slate-400 dark:bg-slate-400')}
             />
             <div className="min-w-0 leading-tight">
-              <div className="truncate text-[12.5px] font-medium text-ink dark:text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
-              <div className="truncate text-[11px] text-ink-muted dark:text-blue-100/70">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
+              <div className="truncate text-[0.8929rem] font-medium text-ink dark:text-white">{user?.isClockedIn ? 'On the clock' : 'Off the clock'}</div>
+              <div className="truncate text-[0.7857rem] text-ink-muted dark:text-blue-100/70">{user?.isClockedIn ? durationStr || '0h 0m' : 'Not clocked in'}</div>
             </div>
           </div>
           <button
@@ -441,8 +441,8 @@ export default function Sidebar() {
           {userAvatar(isCompact ? 'size-8' : 'size-9')}
           {!isCompact && (
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-semibold text-ink dark:text-white">{user?.name}</div>
-              <div className="truncate text-[11.5px] text-ink-muted dark:text-blue-100/70">{user?.email}</div>
+              <div className="truncate text-[0.9286rem] font-semibold text-ink dark:text-white">{user?.name}</div>
+              <div className="truncate text-[0.8214rem] text-ink-muted dark:text-blue-100/70">{user?.email}</div>
             </div>
           )}
         </Link>
@@ -518,7 +518,7 @@ export default function Sidebar() {
               onClick={() => setPendingTab({ href, from: pathname })}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'relative z-10 flex h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 no-underline transition-[color,transform] duration-300 active:scale-[0.96] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
+                'relative z-10 flex h-[3.5714rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 no-underline transition-[color,transform] duration-300 active:scale-[0.96] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/30',
                 highlighted
                   ? 'font-semibold text-slate-900 dark:text-white'
                   : 'text-ink-muted hover:text-ink dark:text-blue-100/75 dark:hover:text-white',
@@ -531,7 +531,7 @@ export default function Sidebar() {
                   className={cn('transition-colors duration-300', highlighted && 'text-primary dark:text-white')}
                 />
               </span>
-              <span className="max-w-full truncate text-[10.5px] leading-tight tracking-[-0.01em]">
+              <span className="max-w-full truncate text-[0.75rem] leading-tight tracking-[-0.01em]">
                 {TAB_LABELS[href] ?? label}
               </span>
             </Link>
@@ -541,7 +541,7 @@ export default function Sidebar() {
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open navigation menu"
-          className="relative z-10 flex h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-ink-muted transition-all duration-200 hover:bg-white/55 hover:text-ink active:scale-[0.96] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:text-blue-100/75 dark:hover:bg-white/12 dark:hover:text-white dark:focus-visible:ring-white/30"
+          className="relative z-10 flex h-[3.5714rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-ink-muted transition-all duration-200 hover:bg-white/55 hover:text-ink active:scale-[0.96] focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:text-blue-100/75 dark:hover:bg-white/12 dark:hover:text-white dark:focus-visible:ring-white/30"
         >
           <span className="relative flex items-center justify-center">
             <Menu size={18} strokeWidth={1.85} />
@@ -552,7 +552,7 @@ export default function Sidebar() {
               />
             )}
           </span>
-          <span className="max-w-full truncate text-[10.5px] leading-tight tracking-[-0.01em]">More</span>
+          <span className="max-w-full truncate text-[0.75rem] leading-tight tracking-[-0.01em]">More</span>
         </button>
       </nav>
 
@@ -561,18 +561,18 @@ export default function Sidebar() {
         className="tf-sidebar-spacer"
         aria-hidden="true"
         style={{
-          width: collapsed ? 100 : 268,
+          width: collapsed ? '7.1429rem' : '19.1429rem', // 100px / 268px at the 14px base; scales on large screens
           transition: animateWidth ? undefined : 'none',
         }}
       />
       <div
         className="tf-sidebar-desktop-frame"
         style={{
-          width: collapsed ? 76 : 246,
+          width: collapsed ? '5.4286rem' : '17.5714rem', // 76px / 246px at the 14px base
           position: 'fixed',
           top: isImpersonating ? 58 : 12,
-          left: 12,
-          bottom: 12,
+          left: '0.8571rem',
+          bottom: '0.8571rem',
           zIndex: 70,
           overflow: 'visible',
           transition: animateWidth
@@ -596,7 +596,7 @@ export default function Sidebar() {
           onClick={toggleCollapsed}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute top-3.5 -right-3.5 z-20 flex size-7 items-center justify-center rounded-full bg-white text-slate-800 shadow-[0_4px_14px_rgba(15,23,42,0.18)] ring-[5px] ring-white/40 backdrop-blur-md transition-all duration-150 hover:scale-105 hover:ring-white/60 active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none dark:border dark:border-blue-200/30 dark:bg-[#1a3363]/95 dark:text-white dark:shadow-[0_6px_18px_rgba(2,6,23,0.6)] dark:ring-white/15 dark:hover:bg-blue-600 dark:hover:ring-white/30"
+          className="absolute top-3.5 -right-3.5 z-20 flex size-7 items-center justify-center rounded-full bg-white text-slate-800 shadow-[0_4px_14px_rgba(15,23,42,0.18)] ring-[0.3571rem] ring-white/40 backdrop-blur-md transition-all duration-150 hover:scale-105 hover:ring-white/60 active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none dark:border dark:border-blue-200/30 dark:bg-[#1a3363]/95 dark:text-white dark:shadow-[0_6px_18px_rgba(2,6,23,0.6)] dark:ring-white/15 dark:hover:bg-blue-600 dark:hover:ring-white/30"
         >
           {collapsed ? <ChevronRight size={14} strokeWidth={2.4} /> : <ChevronLeft size={14} strokeWidth={2.4} />}
         </button>
@@ -608,7 +608,7 @@ export default function Sidebar() {
           side="left"
           showCloseButton={false}
           aria-label="Navigation menu"
-          className="tf-glass-sheet-sidebar gap-0 overflow-y-auto border-r border-white/75 pb-[calc(12px+env(safe-area-inset-bottom))] text-ink outline-none data-[side=left]:w-[282px] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/15 dark:text-white"
+          className="tf-glass-sheet-sidebar gap-0 overflow-y-auto border-r border-white/75 pb-[calc(0.8571rem+env(safe-area-inset-bottom))] text-ink outline-none data-[side=left]:w-[20.1429rem] data-[side=left]:max-w-[85vw] data-[side=left]:sm:max-w-[85vw] dark:border-white/15 dark:text-white"
         >
           <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           {sidebarBody(true, false)}

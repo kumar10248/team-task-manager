@@ -48,7 +48,7 @@ export default function PageAccessModal({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto p-6 sm:max-w-[520px]">
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto p-6 sm:max-w-[37.1429rem]">
         <DialogHeader className="pr-8">
           <DialogTitle className="flex items-center gap-2 text-xl font-semibold text-foreground">
             <Layers size={18} className="text-primary" />

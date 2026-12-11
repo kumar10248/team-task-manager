@@ -149,7 +149,7 @@ export default function AdminActivityClient({
   };
 
   return (
-    <div className="mx-auto max-w-[1360px]">
+    <div className="mx-auto max-w-[97.1429rem]">
       <AdminPageHeader
         section="API Activity & IPs"
         title="API Activity & Client IP Trail"

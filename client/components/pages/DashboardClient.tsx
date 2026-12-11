@@ -548,8 +548,8 @@ export default function DashboardClient({
                 </div>
               </div>
 
-              <div className="max-h-[360px] overflow-y-auto pr-2">
-                <Table className="min-w-[720px] text-sm">
+              <div className="max-h-[25.7143rem] overflow-y-auto pr-2">
+                <Table className="min-w-[51.4286rem] text-sm">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="px-4 font-medium text-muted-foreground">User</TableHead>

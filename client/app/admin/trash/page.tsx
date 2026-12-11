@@ -19,7 +19,7 @@ export default async function AdminTrashPage({
   const res = await serverFetch<{ success: boolean; items: TrashItem[]; summary: TrashSummary }>('/admin/trash?type=all');
 
   return (
-    <Suspense fallback={<Skeleton className="h-[280px] w-full rounded-2xl" />}>
+    <Suspense fallback={<Skeleton className="h-[20rem] w-full rounded-2xl" />}>
       <AdminTrashClient
         initialItems={res?.items || null}
         initialSummary={res?.summary || null}
