@@ -531,7 +531,7 @@ exports.deleteMeeting = async (req, res) => {
     res.json({
       success: true,
       softDeleted: true,
-      message: 'Meeting moved to Trash (only a Super Admin can restore it)',
+      message: 'Meeting moved to Trash',
     });
   } catch (err) {
     console.error('Failed to delete meeting:', err);

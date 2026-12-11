@@ -242,3 +242,30 @@ describe('Teammate directory', () => {
     assert.deepEqual(body.teammates.map((t) => String(t._id)).sort(), ['alice', 'bob']);
   });
 });
+
+describe('Meeting deletion response message', () => {
+  it('soft-deletes for a non-super-admin host without mentioning Super Admin restore', async () => {
+    let softDeletedBy = null;
+    const meeting = {
+      _id: 'm-del-1',
+      project: null,
+      createdBy: 'alice',
+      participants: ['alice'],
+      async softDelete(actorId) {
+        softDeletedBy = actorId;
+      },
+    };
+    stubs.stub(Meeting, 'findById', () => makeQuery(meeting));
+
+    const { statusCode, body } = await runHandler(meetingController.deleteMeeting, {
+      user: asUser('alice'),
+      params: { id: 'm-del-1' },
+    });
+
+    assert.equal(statusCode, 200);
+    assert.equal(body.success, true);
+    assert.equal(body.softDeleted, true);
+    assert.equal(softDeletedBy, 'alice');
+    assert.doesNotMatch(body.message, /Super Admin|restore/i);
+  });
+});

@@ -7,6 +7,7 @@ import { hasPageAccess } from '@/lib/pageAccess';
 import { pushWithLoader } from '@/lib/urlNav';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { useToast } from '@/components/Toast';
 import { cn } from '@/lib/utils';
 import {
   Search,
@@ -38,6 +39,8 @@ export default function CommandPalette() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [clockBusy, setClockBusy] = useState(false);
+  const toast = useToast();
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -79,16 +82,22 @@ export default function CommandPalette() {
   );
 
   const toggleClock = useCallback(async () => {
+    if (clockBusy || !user) return;
+    setClockBusy(true);
     close();
+    const wasClockedIn = Boolean(user.isClockedIn);
     try {
-      const res = user?.isClockedIn ? await authApi.clockOut() : await authApi.clockIn();
+      const res = wasClockedIn ? await authApi.clockOut() : await authApi.clockIn();
       if (res.success && setUser) {
         setUser(res.user);
+        toast(wasClockedIn ? 'Clocked out' : 'Clocked in');
       }
     } catch (err) {
-      console.error(err);
+      toast(err instanceof Error ? err.message : 'Could not update attendance', 'error');
+    } finally {
+      setClockBusy(false);
     }
-  }, [close, user, setUser]);
+  }, [clockBusy, close, user, setUser, toast]);
 
   // Build items list
   const rawDefaultItems: CommandItem[] = [
@@ -148,8 +157,8 @@ export default function CommandPalette() {
     },
     {
       id: 'action-clock',
-      title: user?.isClockedIn ? 'Clock Out' : 'Clock In',
-      subtitle: user?.isClockedIn ? 'End your shift' : 'Begin your shift',
+      title: clockBusy ? 'Updating clock status…' : user?.isClockedIn ? 'Clock Out' : 'Clock In',
+      subtitle: clockBusy ? 'Please wait' : user?.isClockedIn ? 'End your shift' : 'Begin your shift',
       icon: Clock,
       category: 'Actions',
       pageKey: 'attendance',

@@ -11,10 +11,11 @@ import { usePersistedSidebarCollapse } from '../lib/sidebarCollapse';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Settings, LogOut,
   Bell, LucideIcon, Search, Video, CreditCard,
-  Sparkles, Menu, X, Clock, ChevronLeft, ChevronRight
+  Sparkles, Menu, X, Clock, ChevronLeft, ChevronRight, Loader2
 } from 'lucide-react';
 import NotificationsPanel from './NotificationsPanel';
 import CommandPalette from './CommandPalette';
+import { useToast } from './Toast';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/brand/Logo';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -49,11 +50,14 @@ const SIDEBAR_COLLAPSE_KEY = 'karyoflow:sidebarCollapsed';
 
 export default function Sidebar() {
   const { user, logout, setUser, subscription, isCoveredByAdmin, ownedProjectsCount, isImpersonating } = useAuth();
+  const toast = useToast();
   const pathname = usePathname();
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { collapsed, animateWidth, toggleCollapsed } = usePersistedSidebarCollapse(SIDEBAR_COLLAPSE_KEY);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [clockBusy, setClockBusy] = useState(false);
+  const clockLockRef = useRef(false);
   const [now, setNow] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -170,12 +174,22 @@ export default function Sidebar() {
   }, [dockTarget]);
 
   const toggleClock = async () => {
+    if (clockLockRef.current || clockBusy || !user) return;
+    clockLockRef.current = true;
+    setClockBusy(true);
+    const wasClockedIn = Boolean(user.isClockedIn);
     try {
-      const res = user?.isClockedIn ? await authApi.clockOut() : await authApi.clockIn();
+      const res = wasClockedIn ? await authApi.clockOut() : await authApi.clockIn();
       if (res.success && setUser) {
         setUser(res.user);
+        toast(wasClockedIn ? 'Clocked out' : 'Clocked in');
       }
-    } catch {}
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not update attendance', 'error');
+    } finally {
+      clockLockRef.current = false;
+      setClockBusy(false);
+    }
   };
 
   const bellButton = (inSidebar: boolean, onClick: () => void) => (
@@ -394,14 +408,17 @@ export default function Sidebar() {
           <button
             type="button"
             onClick={toggleClock}
+            disabled={clockBusy}
+            aria-busy={clockBusy}
             className={cn(
-              'h-7 shrink-0 rounded-full px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:focus-visible:ring-white/40',
+              'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-70 dark:focus-visible:ring-white/40',
               user?.isClockedIn
                 ? 'border border-[var(--tf-glass-edge)] bg-white/70 text-ink hover:bg-white dark:border-white/20 dark:bg-white/14 dark:text-white dark:hover:bg-white/24'
                 : 'bg-primary text-white shadow-sm hover:bg-brand-hover dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100',
             )}
           >
-            {user?.isClockedIn ? 'Clock out' : 'Clock in'}
+            {clockBusy && <Loader2 size={12} className="animate-spin" />}
+            <span>{clockBusy ? 'Syncing…' : user?.isClockedIn ? 'Clock out' : 'Clock in'}</span>
           </button>
         </div>
       ) : (
@@ -409,17 +426,25 @@ export default function Sidebar() {
           <button
             type="button"
             onClick={toggleClock}
-            title={user?.isClockedIn ? `Clock out (${durationStr || '0h 0m'})` : 'Clock in'}
+            disabled={clockBusy}
+            aria-busy={clockBusy}
+            title={
+              clockBusy
+                ? 'Updating clock status…'
+                : user?.isClockedIn
+                  ? `Clock out (${durationStr || '0h 0m'})`
+                  : 'Clock in'
+            }
             aria-label={user?.isClockedIn ? 'Clock out' : 'Clock in'}
             className={cn(
-              'relative flex h-10 w-full items-center justify-center rounded-full border border-[var(--tf-glass-edge)] backdrop-blur-md transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none',
+              'relative flex h-10 w-full items-center justify-center rounded-full border border-[var(--tf-glass-edge)] backdrop-blur-md transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-70',
               user?.isClockedIn
                 ? 'border-teal/40 bg-teal/20 text-teal hover:bg-teal/30 dark:text-teal-300'
                 : 'bg-white/50 text-ink-muted hover:bg-white/80 hover:text-ink dark:border-white/15 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20',
             )}
           >
-            <Clock size={16} />
-            {user?.isClockedIn && (
+            {clockBusy ? <Loader2 size={16} className="animate-spin" /> : <Clock size={16} />}
+            {!clockBusy && user?.isClockedIn && (
               <span aria-hidden="true" className="absolute top-2 right-2 size-2 rounded-full bg-teal" />
             )}
           </button>

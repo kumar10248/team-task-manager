@@ -137,6 +137,7 @@ export default function AttendanceClient({
   const [loading, setLoading] = useState(!initialLogs);
   const [filtering, setFiltering] = useState(false);
   const [clockBusy, setClockBusy] = useState(false);
+  const clockLockRef = useRef(false);
   const [detectedIp, setDetectedIp] = useState<string | null>(null);
   const scope: 'all' | 'mine' = (searchParams?.get('scope') === 'mine' ? 'mine' : initialScope === 'mine' && !searchParams?.get('scope') ? 'mine' : 'all');
   const startDate = searchParams?.get('startDate') ?? initialStartDate;
@@ -281,7 +282,8 @@ export default function AttendanceClient({
   }, [user?.isClockedIn, user?.lastClockIn]);
 
   const handleClockToggle = async () => {
-    if (clockBusy || !user) return;
+    if (clockLockRef.current || clockBusy || !user) return;
+    clockLockRef.current = true;
     setClockBusy(true);
     try {
       const currentIp = await fetchClientIp(true);
@@ -304,6 +306,7 @@ export default function AttendanceClient({
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to update check-in status', 'error');
     } finally {
+      clockLockRef.current = false;
       setClockBusy(false);
     }
   };

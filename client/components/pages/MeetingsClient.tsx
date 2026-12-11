@@ -44,6 +44,7 @@ import {
   Search,
   Sparkles,
   Radio,
+  Loader2,
 } from 'lucide-react';
 
 const ScheduleMeetingModal = dynamic(() => import('@/components/meetings/ScheduleMeetingModal'));
@@ -74,6 +75,8 @@ export default function MeetingsClient({
   const [projects, setProjects] = useState<Project[]>(initialProjects || []);
   const [loading, setLoading] = useState(!initialMeetings);
   const [filtering, setFiltering] = useState(false);
+  const [startingInstant, setStartingInstant] = useState(false);
+  const instantLockRef = useRef(false);
   const [now, setNow] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -197,6 +200,9 @@ export default function MeetingsClient({
       router.push('/login');
       return;
     }
+    if (instantLockRef.current || startingInstant) return;
+    instantLockRef.current = true;
+    setStartingInstant(true);
     try {
       const start = new Date();
       const end = new Date(start.getTime() + 45 * 60000);
@@ -218,6 +224,9 @@ export default function MeetingsClient({
     } catch (err: unknown) {
       console.error(err);
       toast('Could not start instant meeting', 'error');
+    } finally {
+      instantLockRef.current = false;
+      setStartingInstant(false);
     }
   };
 
@@ -349,9 +358,19 @@ export default function MeetingsClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="outline" onClick={handleInstantMeeting} className="gap-2">
-              <Sparkles className="w-4 h-4 text-muted-foreground" />
-              Instant Meet
+            <Button
+              variant="outline"
+              onClick={handleInstantMeeting}
+              disabled={startingInstant}
+              aria-busy={startingInstant}
+              className="gap-2"
+            >
+              {startingInstant ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4 text-muted-foreground" />
+              )}
+              {startingInstant ? 'Starting…' : 'Instant Meet'}
             </Button>
 
             {/* While a meeting is live, "Join" is the screen's primary action */}
