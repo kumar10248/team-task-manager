@@ -7,6 +7,7 @@ import { hasPageAccess } from '@/lib/pageAccess';
 import { pushWithLoader } from '@/lib/urlNav';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 import {
   Search,
   LayoutDashboard,
@@ -23,7 +24,7 @@ interface CommandItem {
   id: string;
   title: string;
   subtitle?: string;
-  icon: React.ComponentType<{ size: number; color?: string }>;
+  icon: React.ComponentType<{ size: number; color?: string; className?: string }>;
   action: () => void;
   category: 'Navigation' | 'Projects' | 'Actions';
   pageKey?: AppPageKey;
@@ -222,147 +223,105 @@ export default function CommandPalette() {
         showCloseButton={false}
         initialFocus={inputRef}
         aria-label="Command palette"
-        className="top-[15vh] flex max-w-[calc(100%-2rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-0 shadow-[var(--shadow-popover)] ring-0 outline-none sm:max-w-[580px]"
+        className="top-[14vh] flex max-w-[calc(100%-1.5rem)] translate-y-0 flex-col gap-3 !border-0 !bg-transparent p-0 !shadow-none !backdrop-blur-none ring-0 outline-none sm:top-[16vh] sm:max-w-[540px]"
         onKeyDown={onKeyDown}
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
-        {/* Search Input Bar */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '12px 16px',
-            borderBottom: '1px solid var(--color-border)',
-          }}
-        >
-          <Search size={18} color="var(--color-text-muted)" />
+
+        {/* Top Floating Glass Search Pill */}
+        <div className="tf-liquid-spotlight-pill flex h-14 items-center gap-3 rounded-full px-5">
+          <Search size={18} className="shrink-0 text-slate-600 dark:text-white/75" />
           <Input
             ref={inputRef}
             type="text"
-            placeholder="Type a command or jump to project… (Esc to exit)"
+            placeholder="Search commands or jump to project…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
             aria-label="Search commands and projects"
-            className="h-auto flex-1 rounded-none border-0 bg-transparent p-0 text-base text-[var(--color-text)] shadow-none outline-none focus:shadow-none focus-visible:ring-0 focus-visible:outline-none md:text-base dark:bg-transparent"
+            className="h-auto flex-1 !rounded-none !border-0 !bg-transparent p-0 text-[15.5px] font-normal text-slate-900 !shadow-none !backdrop-blur-none outline-none placeholder:text-slate-500 focus:!bg-transparent focus-visible:!border-0 focus-visible:!bg-transparent focus-visible:!ring-0 focus-visible:outline-none dark:!bg-transparent dark:text-white dark:placeholder:text-white/55 dark:focus-visible:!bg-transparent"
           />
-          <kbd
-            style={{
-              fontSize: 12,
-              fontWeight: 500,
-              padding: '2px 8px',
-              borderRadius: 4,
-              background: 'var(--color-neutral-soft)',
-              color: 'var(--color-text-muted)',
-            }}
+          <button
+            type="button"
+            onClick={close}
+            title="Dismiss (Esc)"
+            className="shrink-0 rounded-xl border border-black/12 bg-white/50 px-2.5 py-1 text-xs font-medium text-slate-700 backdrop-blur-md transition-colors hover:bg-white/80 dark:border-white/25 dark:bg-white/10 dark:text-white/85 dark:hover:bg-white/20"
           >
-            ESC
-          </kbd>
+            ⌘K
+          </button>
         </div>
 
-        {/* Results List */}
-        <div style={{ maxHeight: 380, overflowY: 'auto', padding: 8 }}>
-          {filteredItems.length === 0 ? (
-            <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-              <p style={{ fontSize: 14 }}>No matching commands or projects found.</p>
-            </div>
-          ) : (
-            filteredItems.map((item, idx) => {
-              const isSelected = idx === selectedIndex;
-              const Icon = item.icon;
+        {/* Bottom Floating Detached Glass Results Card */}
+        <div className="tf-liquid-spotlight-card overflow-hidden rounded-[26px] p-2">
+          <div className="tf-glass-spotlight-list max-h-[340px] overflow-y-auto">
+            {filteredItems.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-slate-600 dark:text-white/65">
+                No matching commands or projects found.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-0.5">
+                {filteredItems.map((item, idx) => {
+                  const isSelected = idx === selectedIndex;
+                  const Icon = item.icon;
 
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => item.action()}
-                  onMouseEnter={() => setSelectedIndex(idx)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 12px',
-                    borderRadius: 8,
-                    cursor: 'pointer',
-                    background: isSelected ? 'var(--color-primary-soft)' : 'transparent',
-                    transition: 'background-color 0.15s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div
-                      style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 8,
-                        background: isSelected ? 'var(--color-surface)' : 'var(--color-bg)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: isSelected ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                      }}
-                    >
-                      <Icon size={16} />
-                    </div>
-                    <div>
-                      <div
-                        style={{
-                          fontSize: 14,
-                          fontWeight: 500,
-                          color: isSelected ? 'var(--color-primary)' : 'var(--color-text)',
-                        }}
-                      >
-                        {item.title}
-                      </div>
-                      {item.subtitle && (
-                        <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                          {item.subtitle}
-                        </div>
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => item.action()}
+                      onMouseEnter={() => setSelectedIndex(idx)}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-3 rounded-full px-4 py-2.5 text-left transition-all duration-150 focus:outline-none',
+                        isSelected
+                          ? 'bg-white/75 text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.98),0_6px_18px_rgba(15,23,42,0.08)] dark:bg-white/16 dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),inset_0_-1px_0_rgba(255,255,255,0.12)]'
+                          : 'text-slate-700 hover:bg-white/35 dark:text-white/80 dark:hover:bg-white/8',
                       )}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 500,
-                        color: 'var(--color-neutral-text)',
-                        padding: '2px 8px',
-                        borderRadius: 999,
-                        background: 'var(--color-neutral-soft)',
-                      }}
                     >
-                      {item.category}
-                    </span>
-                    {isSelected && <CornerDownLeft size={14} color="var(--color-primary)" />}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Icon
+                          size={16}
+                          className={cn(
+                            'shrink-0 transition-opacity',
+                            isSelected ? 'text-primary opacity-100 dark:text-white' : 'opacity-65',
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            'truncate text-[14.5px]',
+                            isSelected ? 'font-semibold' : 'font-normal',
+                          )}
+                        >
+                          {item.title}
+                        </span>
+                        {item.subtitle && (
+                          <span
+                            className={cn(
+                              'hidden truncate text-xs sm:inline',
+                              isSelected ? 'text-slate-500 dark:text-white/70' : 'text-slate-400 dark:text-white/45',
+                            )}
+                          >
+                            {item.subtitle}
+                          </span>
+                        )}
+                      </div>
 
-        {/* Footer shortcuts helper */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '8px 16px',
-            background: 'var(--color-bg)',
-            borderTop: '1px solid var(--color-border)',
-            fontSize: 12,
-            color: 'var(--color-text-muted)',
-          }}
-        >
-          <div style={{ display: 'flex', gap: 12 }}>
-            <span>↑↓ Navigate</span>
-            <span>↵ Select</span>
-            <span>esc Dismiss</span>
+                      <div className="flex shrink-0 items-center gap-2 text-xs">
+                        {isSelected ? (
+                          <CornerDownLeft size={14} className="text-slate-600 dark:text-white/80" />
+                        ) : (
+                          <span className="text-[11px] font-medium text-slate-400 dark:text-white/45">
+                            {item.category}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          <span style={{ color: 'var(--color-primary)', fontWeight: 500 }}>Karyoflow ⌘K</span>
         </div>
       </DialogContent>
     </Dialog>
