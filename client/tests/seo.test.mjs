@@ -14,15 +14,21 @@ const ORIGINAL_ENV = {
   NODE_ENV: process.env.NODE_ENV,
 };
 
-function loadRouteModule(relPath) {
+/**
+ * Loads an app route file (robots/sitemap) with its local imports replaced by
+ * injected values: `getSiteUrl` always, plus any extra `deps` such as a stubbed
+ * `fetchPublishedPosts` for the blog entries in the sitemap.
+ */
+function loadRouteModule(relPath, deps = {}) {
   const source = readFileSync(resolve(__dirname, '..', relPath), 'utf8')
-    .replace(/import\s*\{[^}]+\}\s*from\s*['"][^'"]+siteUrl['"];?\s*/g, '');
+    .replace(/import\s*\{[^}]+\}\s*from\s*['"][^'"]+(siteUrl|publicBlog)['"];?\s*/g, '');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   });
+  const injected = { getSiteUrl, ...deps };
   const mod = { exports: {} };
-  const fn = new Function('exports', 'module', 'getSiteUrl', outputText);
-  fn(mod.exports, mod, getSiteUrl);
+  const fn = new Function('exports', 'module', ...Object.keys(injected), outputText);
+  fn(mod.exports, mod, ...Object.values(injected));
   return mod.exports.default;
 }
 
@@ -72,15 +78,47 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     assert.equal(config.host, 'https://karyoflow.com');
   });
 
-  it('sitemap emits canonical public URLs', () => {
+  it('sitemap emits canonical public URLs, the blog and every published post', async () => {
     process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.com';
-    const sitemap = loadRouteModule('app/sitemap.ts');
-    const entries = sitemap();
+    const pages = {
+      1: { posts: [{ slug: 'first-post', publishedAt: '2026-12-01T00:00:00.000Z' }], totalPages: 2 },
+      2: { posts: [{ slug: 'second-post', publishedAt: null }], totalPages: 2 },
+    };
+    const requested = [];
+    const fetchPublishedPosts = async ({ page }) => {
+      requested.push(page);
+      return pages[page] || null;
+    };
+    const sitemap = loadRouteModule('app/sitemap.ts', { fetchPublishedPosts });
+    const entries = await sitemap();
     const urls = entries.map((e) => e.url);
     assert.deepEqual(urls, [
       'https://karyoflow.com/',
+      'https://karyoflow.com/blog',
+      'https://karyoflow.com/signup',
+      'https://karyoflow.com/blog/first-post',
+      'https://karyoflow.com/blog/second-post',
+    ]);
+    assert.deepEqual(requested, [1, 2]);
+    assert.equal(entries[0].priority, 1.0);
+    assert.ok(entries[3].lastModified instanceof Date);
+  });
+
+  it('sitemap still lists static pages when the blog API is unavailable', async () => {
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.com';
+    const sitemap = loadRouteModule('app/sitemap.ts', { fetchPublishedPosts: async () => null });
+    const urls = (await sitemap()).map((e) => e.url);
+    assert.deepEqual(urls, [
+      'https://karyoflow.com/',
+      'https://karyoflow.com/blog',
       'https://karyoflow.com/signup',
     ]);
-    assert.equal(entries[0].priority, 1.0);
+  });
+
+  it('robots lets crawlers into the public blog', () => {
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.com';
+    const rule = [loadRouteModule('app/robots.ts')().rules].flat()[0];
+    assert.ok(rule.allow.includes('/blog'));
+    assert.ok(!rule.disallow.some((d) => d.startsWith('/blog')));
   });
 });
