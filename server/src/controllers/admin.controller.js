@@ -1498,12 +1498,13 @@ exports.getTrashItems = async (req, res) => {
       });
     });
 
+    const { formatDateTimeInZone } = require('../utils/timezone');
     meetings.forEach((m) => {
       items.push({
         _id: m._id,
         type: 'meeting',
         title: m.title,
-        subtitle: `Host: ${m.createdBy?.name || 'Unknown'} • ${new Date(m.startTime).toLocaleDateString()}`,
+        subtitle: `Host: ${m.createdBy?.name || 'Unknown'} • ${formatDateTimeInZone(m.startTime)}`,
         projectName: m.project?.name || 'Workspace Sync',
         deletedAt: m.deletedAt || m.updatedAt,
         deletedBy: m.deletedBy || null,

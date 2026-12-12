@@ -44,9 +44,90 @@ function zonedTimeToUtc(day, time, tz) {
   return new Date(utc);
 }
 
+const DEFAULT_DISPLAY_TIMEZONE = 'Asia/Kolkata';
+
 /** YYYY-MM-DD of an instant in a zone. */
 function dayInZone(instant, tz) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant);
 }
 
-module.exports = { isValidTimeZone, zonedTimeToUtc, dayInZone };
+/**
+ * Picks the best valid IANA timezone for user-facing notifications/emails,
+ * falling back to IST (`Asia/Kolkata`) rather than the host server's UTC clock.
+ */
+function resolveDisplayTimeZone(preferred, fallback = DEFAULT_DISPLAY_TIMEZONE) {
+  if (isValidTimeZone(preferred)) return preferred;
+  if (isValidTimeZone(fallback)) return fallback;
+  return DEFAULT_DISPLAY_TIMEZONE;
+}
+
+/** Formats an instant as local date + time with short zone label, e.g. "12 Dec 2026, 01:40 pm IST". */
+function formatDateTimeInZone(instant, tz) {
+  const date = instant instanceof Date ? instant : new Date(instant);
+  if (Number.isNaN(date.getTime())) return '';
+  const zone = resolveDisplayTimeZone(tz);
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: zone,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZoneName: 'short',
+  }).format(date);
+}
+
+/** Formats a time-of-day only with short zone label, e.g. "02:25 pm IST". */
+function formatTimeInZone(instant, tz) {
+  const date = instant instanceof Date ? instant : new Date(instant);
+  if (Number.isNaN(date.getTime())) return '';
+  const zone = resolveDisplayTimeZone(tz);
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: zone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZoneName: 'short',
+  }).format(date);
+}
+
+/**
+ * Formats a meeting start/end interval cleanly in local time (e.g.
+ * "12 Dec 2026, 01:40 pm – 02:25 pm IST" when on the same calendar day).
+ */
+function formatMeetingWindowInZone(startInstant, endInstant, tz) {
+  const zone = resolveDisplayTimeZone(tz);
+  const start = startInstant instanceof Date ? startInstant : new Date(startInstant);
+  if (Number.isNaN(start.getTime())) return '';
+
+  if (!endInstant) return formatDateTimeInZone(start, zone);
+  const end = endInstant instanceof Date ? endInstant : new Date(endInstant);
+  if (Number.isNaN(end.getTime())) return formatDateTimeInZone(start, zone);
+
+  if (dayInZone(start, zone) === dayInZone(end, zone)) {
+    const startPart = new Intl.DateTimeFormat('en-IN', {
+      timeZone: zone,
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(start);
+    return `${startPart} – ${formatTimeInZone(end, zone)}`;
+  }
+
+  return `${formatDateTimeInZone(start, zone)} – ${formatDateTimeInZone(end, zone)}`;
+}
+
+module.exports = {
+  DEFAULT_DISPLAY_TIMEZONE,
+  isValidTimeZone,
+  zonedTimeToUtc,
+  dayInZone,
+  resolveDisplayTimeZone,
+  formatDateTimeInZone,
+  formatTimeInZone,
+  formatMeetingWindowInZone,
+};

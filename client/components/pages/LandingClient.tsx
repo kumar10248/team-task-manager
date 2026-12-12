@@ -749,7 +749,7 @@ export default function HomePage() {
         </section>
 
         {/* ── CTA ── */}
-        <section className="px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+        <section className="px-4 sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-[0.8571rem] bg-navy px-6 py-10 sm:px-10 sm:py-12 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-[clamp(1.5714rem,3vw,2rem)] font-semibold leading-tight text-white" style={{ color: "#FFFFFF" }}>Ready to bring clarity to your team?</h2>

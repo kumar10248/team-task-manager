@@ -708,6 +708,25 @@ describe('Auth, Exponential Lockout, IP Attribution & Activity Logging', () => {
       assert.match(emailedPayloads[0].text, /Assigned by: Priya Sharma/);
       assert.match(emailedPayloads[0].text, /Project: Website Redesign/);
       assert.match(emailedPayloads[0].text, /Task: ui design/);
+
+      await notificationController.createNotification({
+        recipient: 'u-active',
+        sender: 'u-sender',
+        type: 'system',
+        text: 'scheduled meeting "Quick Sync" for 12 Dec 2026, 01:40 pm IST',
+        meetingTitle: 'Quick Sync',
+        meetingStartTime: new Date('2026-12-12T08:10:00.000Z'),
+        meetingEndTime: new Date('2026-12-12T08:55:00.000Z'),
+        meetingLink: 'https://karyoflow.com/room/quick-sync',
+      });
+      await new Promise((r) => setTimeout(r, 15));
+      assert.equal(emailedPayloads.length, 2);
+      assert.match(emailedPayloads[1].html, /MEETING/);
+      assert.match(emailedPayloads[1].html, /01:40 pm IST/);
+      assert.match(emailedPayloads[1].html, /01:40 pm – 02:25 pm IST/);
+      assert.match(emailedPayloads[1].text, /When: 12 Dec 2026, 01:40 pm – 02:25 pm IST/);
+      assert.match(emailedPayloads[1].text, /https:\/\/karyoflow\.com\/room\/quick-sync/);
+      assert.doesNotMatch(emailedPayloads[1].text, /8:10/);
     } finally {
       global.fetch = prevFetch;
       if (prevKey === undefined) delete process.env.RESEND_API_KEY;

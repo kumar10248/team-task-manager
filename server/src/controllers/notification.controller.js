@@ -6,6 +6,7 @@ const Task = require('../models/Task');
 const User = require('../models/User');
 const { shouldHold, isFocusing, endFocus, HOLDABLE_TYPES } = require('../utils/focus');
 const { hasEmailProviderConfigured, sendNotificationEmail } = require('../utils/email');
+const { resolveDisplayTimeZone, formatDateTimeInZone } = require('../utils/timezone');
 
 /**
  * GET /api/notifications
@@ -170,7 +171,20 @@ exports.markAsRead = async (req, res) => {
 /**
  * Helper function to create a notification (used internally by other controllers)
  */
-exports.createNotification = async ({ recipient, sender, type, project, task, invitation, text }) => {
+exports.createNotification = async ({
+  recipient,
+  sender,
+  type,
+  project,
+  task,
+  invitation,
+  text,
+  meetingTitle,
+  meetingStartTime,
+  meetingEndTime,
+  meetingLink,
+  meetingTimezone,
+}) => {
   try {
     if (sender && recipient && recipient.toString() === sender.toString()) return; // don't notify self
 
@@ -179,15 +193,20 @@ exports.createNotification = async ({ recipient, sender, type, project, task, in
     if (needsUserLookup) {
       try {
         recipientUser = await User.findById(recipient)
-          .select('name email focusUntil preferences')
+          .select('name email focusUntil preferences timezone')
           .lean();
       } catch {
         recipientUser = null;
       }
     }
 
+    const recipientZone = resolveDisplayTimeZone(recipientUser?.timezone, meetingTimezone);
+    const notificationText = meetingStartTime && meetingTitle
+      ? `scheduled meeting "${meetingTitle}" for ${formatDateTimeInZone(meetingStartTime, recipientZone)}`
+      : text;
+
     const held = HOLDABLE_TYPES.has(type) ? shouldHold(type, recipientUser) : false;
-    await Notification.create({ recipient, sender, type, project, task, invitation, text, held });
+    await Notification.create({ recipient, sender, type, project, task, invitation, text: notificationText, held });
 
     if (
       !held &&
@@ -206,7 +225,7 @@ exports.createNotification = async ({ recipient, sender, type, project, task, in
         to: recipientUser.email,
         name: recipientUser.name,
         type,
-        text,
+        text: notificationText,
         projectId: project,
         taskId: task,
         senderName: senderUser?.name || null,
@@ -216,6 +235,11 @@ exports.createNotification = async ({ recipient, sender, type, project, task, in
         taskPriority: taskDoc?.priority || null,
         taskStatus: taskDoc?.status || null,
         taskDueDate: taskDoc?.dueDate || null,
+        recipientTimezone: recipientZone,
+        meetingTitle: meetingTitle || null,
+        meetingStartTime: meetingStartTime || null,
+        meetingEndTime: meetingEndTime || null,
+        meetingLink: meetingLink || null,
       }).catch((emailErr) => {
         console.error('[Email Service] Failed to send notification email:', emailErr.message);
       });

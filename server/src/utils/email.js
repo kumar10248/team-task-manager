@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { resolveDisplayTimeZone, formatMeetingWindowInZone } = require('./timezone');
 
 /**
  * Strips whitespace and accidental wrapping quotes (common when pasting into hosting env UIs).
@@ -773,16 +774,27 @@ async function sendNotificationEmail({
   taskTitle,
   taskPriority,
   taskDueDate,
+  recipientTimezone,
+  meetingTitle,
+  meetingStartTime,
+  meetingEndTime,
+  meetingLink,
 }) {
   const safeName = escapeHtml(name || 'there');
-  const rawType = String(type || 'update').toUpperCase();
+  const isMeetingNotification = Boolean(meetingTitle || meetingStartTime);
+  const rawType = isMeetingNotification ? 'MEETING' : String(type || 'update').toUpperCase();
   const safeType = escapeHtml(rawType);
   const summary = buildNotificationSummary({ text, senderName });
   const workspaceUrl = resolveWorkspaceUrl();
-  const targetUrl = projectId ? `${workspaceUrl}/projects/${encodeURIComponent(String(projectId))}` : `${workspaceUrl}/dashboard`;
+  const targetUrl = projectId
+    ? `${workspaceUrl}/projects/${encodeURIComponent(String(projectId))}`
+    : isMeetingNotification
+      ? `${workspaceUrl}/meetings`
+      : `${workspaceUrl}/dashboard`;
   const safeTargetUrl = escapeHtml(targetUrl);
+  const targetTimeZone = resolveDisplayTimeZone(recipientTimezone);
 
-  const actorLabel = rawType === 'ASSIGNMENT' ? 'Assigned by' : 'Triggered by';
+  const actorLabel = rawType === 'ASSIGNMENT' ? 'Assigned by' : isMeetingNotification ? 'Scheduled by' : 'Triggered by';
   const detailRows = [];
   if (senderName) {
     detailRows.push({
@@ -792,6 +804,18 @@ async function sendNotificationEmail({
   }
   if (projectName) {
     detailRows.push({ label: 'Project', value: String(projectName) });
+  }
+  if (meetingTitle) {
+    detailRows.push({ label: 'Meeting', value: String(meetingTitle) });
+  }
+  if (meetingStartTime) {
+    const formattedWindow = formatMeetingWindowInZone(meetingStartTime, meetingEndTime, targetTimeZone);
+    if (formattedWindow) {
+      detailRows.push({ label: 'When', value: formattedWindow });
+    }
+  }
+  if (meetingLink) {
+    detailRows.push({ label: 'Meeting link', value: String(meetingLink) });
   }
   if (taskTitle) {
     detailRows.push({ label: 'Task', value: String(taskTitle) });
@@ -805,7 +829,12 @@ async function sendNotificationEmail({
     if (!Number.isNaN(parsedDue.getTime())) {
       detailRows.push({
         label: 'Due date',
-        value: parsedDue.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+        value: parsedDue.toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          timeZone: targetTimeZone,
+        }),
       });
     }
   }
@@ -851,7 +880,7 @@ async function sendNotificationEmail({
               </div>
               ${detailsTableHtml}
               <a href="${safeTargetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 11px 22px; background-color: #2547D0; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; border-radius: 8px;">
-                ${projectName ? `Open ${escapeHtml(projectName)} →` : 'View in Karyoflow →'}
+                ${projectName ? `Open ${escapeHtml(projectName)} →` : isMeetingNotification ? 'Open Meetings →' : 'View in Karyoflow →'}
               </a>
             </td>
           </tr>
@@ -886,11 +915,16 @@ async function sendNotificationEmail({
   });
 }
 
-function formatEmailDate(value) {
+function formatEmailDate(value, tz) {
   if (!value) return null;
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: resolveDisplayTimeZone(tz),
+  });
 }
 
 /**

@@ -2,6 +2,7 @@ const Meeting = require('../models/Meeting');
 const ProjectMember = require('../models/ProjectMember');
 const { createNotification } = require('./notification.controller');
 const { emitToProject, emitToUsers } = require('../utils/realtime');
+const { resolveDisplayTimeZone, formatDateTimeInZone } = require('../utils/timezone');
 
 const idStr = (v) => (v && v._id ? v._id.toString() : v ? v.toString() : '');
 
@@ -246,19 +247,36 @@ exports.createMeeting = async (req, res) => {
     });
 
     const populated = await Meeting.findById(meeting._id)
-      .populate('createdBy', 'name email avatar')
-      .populate('participants', 'name email avatar')
+      .populate('createdBy', 'name email avatar timezone')
+      .populate('participants', 'name email avatar timezone')
       .populate('project', 'name color');
 
-    // Notify participants
+    const hostZone = resolveDisplayTimeZone(req.user?.timezone);
+    const participantZoneById = new Map();
+    if (Array.isArray(populated?.participants)) {
+      populated.participants.forEach((p) => {
+        if (p && typeof p === 'object' && p._id && p.timezone) {
+          participantZoneById.set(p._id.toString(), p.timezone);
+        }
+      });
+    }
+
+    // Notify participants in their local timezone (defaulting to host zone / IST)
     finalParticipants.forEach((uid) => {
       if (uid && uid.toString() !== req.user._id.toString()) {
+        const uidStr = uid.toString();
+        const targetZone = resolveDisplayTimeZone(participantZoneById.get(uidStr), hostZone);
         createNotification({
           recipient: uid,
           sender: req.user._id,
           type: 'system',
           project: project || undefined,
-          text: `scheduled meeting "${title}" for ${new Date(startTime).toLocaleString()}`,
+          text: `scheduled meeting "${meeting.title}" for ${formatDateTimeInZone(meeting.startTime, targetZone)}`,
+          meetingTitle: meeting.title,
+          meetingStartTime: meeting.startTime,
+          meetingEndTime: meeting.endTime,
+          meetingLink: meeting.meetLink,
+          meetingTimezone: targetZone,
         });
       }
     });

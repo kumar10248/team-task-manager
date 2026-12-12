@@ -7,7 +7,7 @@ import { isAdminPanelAccount } from '@/lib/adminConfig';
 import { getDefaultHomeRoute } from '@/lib/pageAccess';
 import { tokenHelpers, authApi } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import { Eye, EyeOff, Mail } from 'lucide-react';
+import { Eye, EyeOff, Mail, ArrowLeft } from 'lucide-react';
 import { LogoMark } from '@/components/brand/Logo';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -91,7 +91,15 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-page p-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-page p-4 pt-16 sm:pt-4">
+      <Button
+        render={<Link href="/" />}
+        variant="outline"
+        className="tf-apple-glass-btn absolute top-4 left-4 z-20 h-auto gap-1.5 rounded-full px-3.5 py-2 text-[14px] no-underline sm:top-6 sm:left-6"
+      >
+        <ArrowLeft className="size-4" />
+        <span>Back</span>
+      </Button>
       <div className="animate-slide-up w-full max-w-[31.4286rem]">
         <div className="mb-6 text-center">
           <Link href="/" className="inline-block" title="Karyoflow Home">
