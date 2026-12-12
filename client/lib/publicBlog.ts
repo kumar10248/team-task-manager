@@ -39,5 +39,12 @@ export function fetchPublishedPost(slug: string) {
 
 export function formatBlogDate(value?: string | null) {
   if (!value) return '';
-  return new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
 }
