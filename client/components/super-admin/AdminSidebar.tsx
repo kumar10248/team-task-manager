@@ -34,6 +34,7 @@ import {
   Sun,
   Bell,
   Newspaper,
+  CircleHelp,
   UserCog,
   LucideIcon,
 } from 'lucide-react';
@@ -58,6 +59,7 @@ const ADMIN_NAV: AdminNavItem[] = [
   { section: 'payments',   label: 'Payments & Log',    href: '/admin/payments',   icon: TrendingUp,      description: 'Revenue & overrides' },
   { section: 'activity',   label: 'API Activity & IPs',href: '/admin/activity',   icon: Activity,        description: 'Live audit trail' },
   { section: 'blogs',      label: 'Blog',              href: '/admin/blogs',      icon: Newspaper,       description: 'Public blog posts' },
+  { section: 'faqs',       label: 'FAQ',               href: '/admin/faqs',       icon: CircleHelp,      description: 'Public FAQ questions' },
   { section: 'admins',     label: 'Admins & Roles',    href: '/admin/admins',     icon: UserCog,         description: 'Admin accounts & permissions' },
 ];
 

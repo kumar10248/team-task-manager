@@ -15,6 +15,7 @@ export const TRASH_TYPE_LABELS: Record<TrashItemType, { label: string; color: st
   member: { label: 'Removed Member', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' },
   invitation: { label: 'Invitation', color: 'var(--color-neutral-text)', bg: 'var(--color-neutral-soft)' },
   blog: { label: 'Blog Post', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)' },
+  faq: { label: 'FAQ', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)' },
 };
 
 export function getSubBadge(sub: AdminUser['subscription'], accessScope?: AccessScope | null) {

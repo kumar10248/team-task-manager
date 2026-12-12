@@ -19,6 +19,7 @@ const WorkspaceSetting = require('../models/WorkspaceSetting');
 const CheckIn = require('../models/CheckIn');
 const Kudos = require('../models/Kudos');
 const Blog = require('../models/Blog');
+const Faq = require('../models/Faq');
 const { permanentlyDeleteProjectCascade } = require('../utils/projectAccess');
 const { isAuthorizedSuperAdmin } = require('../utils/superAdmin');
 const { normalizeIpRule, evaluateIpPolicy, resolveIpPair } = require('../utils/ip');
@@ -92,6 +93,7 @@ async function countTrashItems() {
     invitations,
     commentTasks,
     blogs,
+    faqs,
   ] = await Promise.all([
     Project.countDocuments({ isDeleted: true }),
     Task.countDocuments({ isDeleted: true }),
@@ -110,11 +112,12 @@ async function countTrashItems() {
       { $count: 'count' },
     ]).option({ includeDeleted: true }),
     Blog.countDocuments({ isDeleted: true }),
+    Faq.countDocuments({ isDeleted: true }),
   ]);
 
   const comments = commentTasks[0]?.count || 0;
   return {
-    total: projects + tasks + comments + meetings + cycles + modules + docs + tickets + users + members + invitations + blogs,
+    total: projects + tasks + comments + meetings + cycles + modules + docs + tickets + users + members + invitations + blogs + faqs,
     byType: {
       project: projects,
       task: tasks,
@@ -128,6 +131,7 @@ async function countTrashItems() {
       member: members,
       invitation: invitations,
       blog: blogs,
+      faq: faqs,
     },
   };
 }
@@ -1374,6 +1378,7 @@ exports.getTrashItems = async (req, res) => {
       invitations,
       tasksWithDeletedComments,
       blogs,
+      faqs,
     ] = await Promise.all([
       type === 'all' || type === 'project'
         ? Project.find({ isDeleted: true })
@@ -1450,6 +1455,12 @@ exports.getTrashItems = async (req, res) => {
       type === 'all' || type === 'blog'
         ? Blog.find({ isDeleted: true })
             .select('title slug status authorName deletedAt deletedBy updatedAt')
+            .populate('deletedBy', 'name email avatar')
+            .lean()
+        : [],
+      type === 'all' || type === 'faq'
+        ? Faq.find({ isDeleted: true })
+            .select('question category status deletedAt deletedBy updatedAt')
             .populate('deletedBy', 'name email avatar')
             .lean()
         : [],
@@ -1607,6 +1618,18 @@ exports.getTrashItems = async (req, res) => {
       });
     });
 
+    faqs.forEach((f) => {
+      items.push({
+        _id: f._id,
+        type: 'faq',
+        title: f.question,
+        subtitle: `${f.category || 'General'} • ${f.status === 'published' ? 'Was published' : 'Draft'}`,
+        projectName: 'FAQ',
+        deletedAt: f.deletedAt || f.updatedAt,
+        deletedBy: f.deletedBy || null,
+      });
+    });
+
     items.sort((a, b) => new Date(b.deletedAt).getTime() - new Date(a.deletedAt).getTime());
     const summary = await countTrashItems();
 
@@ -1641,6 +1664,7 @@ exports.restoreTrashItem = async (req, res) => {
       member: ProjectMember,
       invitation: ProjectInvitation,
       blog: Blog,
+      faq: Faq,
     };
 
     if (type === 'comment') {
@@ -1748,6 +1772,7 @@ exports.permanentDeleteTrashItem = async (req, res) => {
       member: ProjectMember,
       invitation: ProjectInvitation,
       blog: Blog,
+      faq: Faq,
     };
 
     const Model = simpleModelMap[type];

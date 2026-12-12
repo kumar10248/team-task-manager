@@ -19,6 +19,7 @@ const ADMIN_SECTIONS = {
   payments: ['read'],
   activity: ['read'],
   blogs: ['read', 'create', 'update', 'delete'],
+  faqs: ['read', 'create', 'update', 'delete'],
 };
 
 const ADMIN_SECTION_KEYS = Object.keys(ADMIN_SECTIONS);

@@ -7,6 +7,7 @@ const PRODUCT_LINKS: Array<[string, string]> = [
   ['How it works', '/#how-it-works'],
   ['Pricing', '/#pricing'],
   ['Blog', '/blog'],
+  ['FAQ', '/faq'],
 ];
 
 const ACCOUNT_LINKS: Array<[string, string]> = [

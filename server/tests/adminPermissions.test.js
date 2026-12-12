@@ -44,6 +44,12 @@ describe('admin permissions', () => {
     assert.equal(hasAdminPermission(admin, 'blogs', 'create'), true);
     assert.equal(hasAdminPermission(admin, 'blogs', 'delete'), false);
     assert.equal(hasAdminPermission(admin, 'users', 'read'), false);
+    assert.equal(hasAdminPermission(admin, 'faqs', 'read'), false);
+  });
+
+  it('FAQ page supports full CRUD permissions', () => {
+    const perms = normalizeAdminPermissions({ faqs: { create: true, update: true, delete: true } });
+    assert.deepEqual(perms.faqs, { read: true, create: true, update: true, delete: true });
   });
 
   it('middleware blocks missing permissions with 403', () => {

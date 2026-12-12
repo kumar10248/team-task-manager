@@ -32,7 +32,8 @@ export type AdminSection =
   | 'trash'
   | 'payments'
   | 'activity'
-  | 'blogs';
+  | 'blogs'
+  | 'faqs';
 export type AdminAction = 'read' | 'create' | 'update' | 'delete';
 export type AdminPermissions = Record<AdminSection, Record<AdminAction, boolean>>;
 
@@ -1284,7 +1285,8 @@ export type TrashItemType =
   | 'user'
   | 'member'
   | 'invitation'
-  | 'blog';
+  | 'blog'
+  | 'faq';
 
 export interface TrashItem {
   _id: string;
@@ -1652,6 +1654,16 @@ export const adminApi = {
   createBlog: (data: BlogPayload) => post<{ success: boolean; message: string; post: BlogPost }>('/admin/blogs', data),
   updateBlog: (postId: string, data: Partial<BlogPayload>) =>
     patch<{ success: boolean; message: string; post: BlogPost }>(`/admin/blogs/${postId}`, data),
+  // FAQs
+  getFaqs: () =>
+    get<{ success: boolean; faqs: Faq[]; counts: { all: number; published: number; draft: number } }>('/admin/faqs'),
+  createFaq: (data: FaqPayload) => post<{ success: boolean; message: string; faq: Faq }>('/admin/faqs', data),
+  updateFaq: (faqId: string, data: Partial<FaqPayload>) =>
+    patch<{ success: boolean; message: string; faq: Faq }>(`/admin/faqs/${faqId}`, data),
+  reorderFaqs: (ids: string[]) => patch<{ success: boolean; message: string }>('/admin/faqs/reorder', { ids }),
+  /** Moves the FAQ to Trash (restore it from Trash & Recovery). */
+  deleteFaq: (faqId: string) => del<{ success: boolean; softDeleted?: boolean; message: string }>(`/admin/faqs/${faqId}`),
+
   /** Moves the post to Trash (restore it from Trash & Recovery). */
   deleteBlog: (postId: string) => del<{ success: boolean; softDeleted?: boolean; message: string }>(`/admin/blogs/${postId}`),
 };
@@ -1701,6 +1713,26 @@ export interface BlogPayload {
   metaTitle?: string;
   metaDescription?: string;
   authorName?: string;
+}
+
+export interface Faq {
+  _id: string;
+  question: string;
+  /** Markdown */
+  answer: string;
+  category: string;
+  status: BlogStatus;
+  showOnHome: boolean;
+  order: number;
+  updatedAt?: string;
+}
+
+export interface FaqPayload {
+  question: string;
+  answer: string;
+  category?: string;
+  status: BlogStatus;
+  showOnHome?: boolean;
 }
 
 export interface PublicBlogListResponse {

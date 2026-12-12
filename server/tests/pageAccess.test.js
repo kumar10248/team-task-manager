@@ -14,6 +14,7 @@ const IntakeTicket = require('../src/models/IntakeTicket');
 const ProjectMember = require('../src/models/ProjectMember');
 const ProjectInvitation = require('../src/models/ProjectInvitation');
 const Blog = require('../src/models/Blog');
+const Faq = require('../src/models/Faq');
 const adminController = require('../src/controllers/admin.controller');
 const { verifyProjectSubscription } = require('../src/controllers/subscription.controller');
 const { requirePageAccess } = require('../src/middleware/auth.middleware');
@@ -258,6 +259,7 @@ describe('Page-Wise Access Control & Everything Scope', () => {
     stubs.stub(ProjectMember, 'countDocuments', () => Promise.resolve(0));
     stubs.stub(ProjectInvitation, 'countDocuments', () => Promise.resolve(0));
     stubs.stub(Blog, 'countDocuments', () => Promise.resolve(0));
+    stubs.stub(Faq, 'countDocuments', () => Promise.resolve(0));
     stubs.stub(User, 'find', () =>
       makeQuery([
         { _id: 'u-paid-1', name: 'Paid', email: 'paid@example.com', isSuperAdmin: false, accessScope: 'all' },

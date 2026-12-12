@@ -1,13 +1,6 @@
 import type { ReactNode } from 'react';
-import PublicSiteHeader from '@/components/blog/PublicSiteHeader';
-import SiteFooter from '@/components/brand/SiteFooter';
+import PublicSiteShell from '@/components/blog/PublicSiteShell';
 
 export default function BlogLayout({ children }: { children: ReactNode }) {
-  return (
-    <div className="tf-blog-page relative min-h-screen overflow-x-clip bg-page text-ink">
-      <PublicSiteHeader />
-      <main>{children}</main>
-      <SiteFooter />
-    </div>
-  );
+  return <PublicSiteShell>{children}</PublicSiteShell>;
 }

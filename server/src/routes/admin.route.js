@@ -3,6 +3,7 @@ const router = express.Router();
 const adminController = require('../controllers/admin.controller');
 const staffAdminController = require('../controllers/staffAdmin.controller');
 const blogController = require('../controllers/blog.controller');
+const faqController = require('../controllers/faq.controller');
 const { protect } = require('../middleware/auth.middleware');
 const {
   requireSuperAdmin,
@@ -67,6 +68,13 @@ router.post('/blogs/upload-image', canWriteBlogs, blogController.uploadImage);
 router.post('/blogs', can('blogs', 'create'), blogController.adminCreate);
 router.patch('/blogs/:id', can('blogs', 'update'), blogController.adminUpdate);
 router.delete('/blogs/:id', can('blogs', 'delete'), blogController.adminDelete);
+
+// FAQs (landing page FAQ section + public /faq page)
+router.get('/faqs', can('faqs', 'read'), faqController.adminList);
+router.post('/faqs', can('faqs', 'create'), faqController.adminCreate);
+router.patch('/faqs/reorder', can('faqs', 'update'), faqController.adminReorder);
+router.patch('/faqs/:id', can('faqs', 'update'), faqController.adminUpdate);
+router.delete('/faqs/:id', can('faqs', 'delete'), faqController.adminDelete);
 
 // Staff admin accounts — Super Admin only
 router.get('/admins', requireSuperAdmin, staffAdminController.listAdmins);

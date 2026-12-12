@@ -13,6 +13,7 @@ const LINKS: Array<[string, string]> = [
   ['Features', '/#features'],
   ['Pricing', '/#pricing'],
   ['Blog', '/blog'],
+  ['FAQ', '/faq'],
 ];
 
 /** Header for public content pages (blog), styled like the landing page header. */
@@ -21,7 +22,7 @@ export default function PublicSiteHeader() {
   const pathname = usePathname() || '';
   const [menuOpen, setMenuOpen] = useState(false);
   const signedIn = Boolean(user);
-  const isActive = (href: string) => href === '/blog' && pathname.startsWith('/blog');
+  const isActive = (href: string) => href.startsWith('/') && !href.includes('#') && pathname.startsWith(href);
 
   return (
     <header className="sticky top-0 z-[100] px-3 pt-2.5 sm:px-4 sm:pt-3">

@@ -1,4 +1,4 @@
-import type { BlogPost, PublicBlogListResponse } from './api';
+import type { BlogPost, Faq, PublicBlogListResponse } from './api';
 
 const BASE_URL = (process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || '')
   .trim()
@@ -47,4 +47,11 @@ export function formatBlogDate(value?: string | null) {
     year: 'numeric',
     timeZone: 'Asia/Kolkata',
   });
+}
+
+/** Published FAQs in display order; `home` returns only the landing page subset. */
+export function fetchPublishedFaqs(options: { home?: boolean } = {}) {
+  return publicFetch<{ success: boolean; faqs: Faq[]; categories: string[] }>(
+    `/faqs${options.home ? '?home=1' : ''}`,
+  );
 }

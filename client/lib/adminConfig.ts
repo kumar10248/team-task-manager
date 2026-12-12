@@ -61,6 +61,11 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
     actions: ['read', 'create', 'update', 'delete'],
     actionHints: { read: 'View posts', create: 'Write posts', update: 'Edit & publish', delete: 'Delete posts' },
   },
+  {
+    key: 'faqs', label: 'FAQ', href: '/admin/faqs', description: 'Public FAQ questions',
+    actions: ['read', 'create', 'update', 'delete'],
+    actionHints: { read: 'View FAQs', create: 'Add questions', update: 'Edit, publish & reorder', delete: 'Delete questions' },
+  },
 ];
 
 export const ADMIN_ACTIONS: AdminAction[] = ['read', 'create', 'update', 'delete'];

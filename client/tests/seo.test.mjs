@@ -95,13 +95,14 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     assert.deepEqual(urls, [
       'https://karyoflow.com/',
       'https://karyoflow.com/blog',
+      'https://karyoflow.com/faq',
       'https://karyoflow.com/signup',
       'https://karyoflow.com/blog/first-post',
       'https://karyoflow.com/blog/second-post',
     ]);
     assert.deepEqual(requested, [1, 2]);
     assert.equal(entries[0].priority, 1.0);
-    assert.ok(entries[3].lastModified instanceof Date);
+    assert.ok(entries[4].lastModified instanceof Date);
   });
 
   it('sitemap still lists static pages when the blog API is unavailable', async () => {
@@ -111,6 +112,7 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     assert.deepEqual(urls, [
       'https://karyoflow.com/',
       'https://karyoflow.com/blog',
+      'https://karyoflow.com/faq',
       'https://karyoflow.com/signup',
     ]);
   });
@@ -119,6 +121,7 @@ describe('SEO siteUrl, robots, and sitemap', () => {
     process.env.NEXT_PUBLIC_SITE_URL = 'https://karyoflow.com';
     const rule = [loadRouteModule('app/robots.ts')().rules].flat()[0];
     assert.ok(rule.allow.includes('/blog'));
+    assert.ok(rule.allow.includes('/faq'));
     assert.ok(!rule.disallow.some((d) => d.startsWith('/blog')));
   });
 });

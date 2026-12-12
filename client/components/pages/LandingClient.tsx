@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import Logo from '@/components/brand/Logo';
 import SiteFooter from '@/components/brand/SiteFooter';
+import FaqList, { FaqJsonLd } from '@/components/faq/FaqList';
+import type { Faq } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import {
   ArrowRight, BarChart3, CalendarClock, Check, Clock, CreditCard, Layers, LucideIcon,
@@ -119,7 +121,7 @@ const navLinks: Array<[string, string]> = [
 ];
 
 /** Links to other pages (kept out of the section scrollspy above). */
-const pageLinks: Array<[string, string]> = [['Blog', '/blog']];
+const pageLinks: Array<[string, string]> = [['Blog', '/blog'], ['FAQ', '/faq']];
 
 /** Project-related words cycled every 2 seconds in the hero headline. */
 const HERO_CYCLE_WORDS = ['chaos', 'tasks', 'plans', 'cycles', 'sprints', 'shifts'] as const;
@@ -314,7 +316,7 @@ function PlanCard({ plan, signedIn }: { plan: Plan; signedIn: boolean }) {
 
 /* ───────────────────────── Page ───────────────────────── */
 
-export default function HomePage() {
+export default function HomePage({ faqs = [] }: { faqs?: Faq[] }) {
   const { user } = useAuth();
   const signedIn = !!user;
   const [scrolled, setScrolled] = useState(false);
@@ -747,6 +749,26 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* ── FAQ (managed from Admin → FAQ) ── */}
+        {faqs.length > 0 && (
+          <section id="faq" className="scroll-mt-16 px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+            <FaqJsonLd faqs={faqs} />
+            <div className="mx-auto max-w-3xl">
+              <SectionHeading
+                eyebrow="FAQ"
+                title="Questions, answered"
+                desc="Everything teams usually ask before they switch to Karyoflow."
+              />
+              <FaqList faqs={faqs} openFirst />
+              <div className="mt-6 text-center">
+                <Link href="/faq" className="text-sm font-medium text-brand no-underline hover:underline">
+                  See all questions →
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ── CTA ── */}
         <section className="px-4 sm:px-6 lg:px-8">
